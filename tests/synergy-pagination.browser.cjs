@@ -27,7 +27,7 @@ const device=process.env.EVERCRAFT_ANALYSIS_DEVICE||"iPhone 13";
     const page=await context.newPage();
     await page.goto(base+"?test=#/analysis/gisa");
     await page.getByRole("button",{name:"Analyze deck",exact:true}).click();
-    await page.getByRole("link",{name:"Find Upgrades"}).click();
+    await page.getByRole("link",{name:"Explore Synergy"}).click(); await page.waitForURL("**/#/synergy/*"); await page.evaluate(()=>{location.hash=location.hash.replace("#/synergy/","#/upgrades/")});
     const section=await browseSynergies(page);
     const rows=section.locator("[data-synergy-name]");
     const next=section.getByRole("button",{name:"Load more synergies",exact:true});

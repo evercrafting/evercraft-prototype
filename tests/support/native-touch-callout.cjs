@@ -82,7 +82,7 @@ async function assertSharedTapFeedback(locator,faceSelector=null,{excluded=false
       other:face.getAnimations().map(a=>({id:a.id,state:a.playState}))};
     const frames=animation.effect.getKeyframes(),timing=animation.effect.getTiming(),hash=location.hash;
     animation.currentTime=80;
-    const pressed=widths(),complete=pressed.every((w,i)=>baseline[i]>0&&Math.abs(w/baseline[i]-.92)<.025);
+    const pressed=widths(),complete=pressed.every((w,i)=>baseline[i]>0&&Math.abs(w/baseline[i]-.97)<.012);
     const childOnly=descendants.some(el=>el.getAnimations().some(a=>a.id==="evercraft-shared-tap-feedback"));
     const moved=send("pointermove",120);
     const canceled=animation.playState==="idle"&&!current();
@@ -101,7 +101,7 @@ async function assertSharedTapFeedback(locator,faceSelector=null,{excluded=false
   if(excluded){assert.deepEqual(result,{accepted:true,absent:true});return;}
   assert(result.accepted&&result.moved&&result.repeat&&result.up&&result.restarted&&result.canceled&&result.settled&&result.complete&&!result.childOnly&&result.restored&&result.interruptionRestored&&result.hash===result.after,JSON.stringify(result));
   assert.equal(result.duration,230);
-  assert.deepEqual(result.frames,[[1,1],[.92,.86],[1,1]]);
+  assert.deepEqual(result.frames,[[1,1],[.97,.96],[1,1]]);
 }
 async function assertSharedTapRestored(locator){
   await locator.waitFor();

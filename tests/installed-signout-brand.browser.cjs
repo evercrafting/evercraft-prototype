@@ -2,6 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const {pickerSelectionTarget}=require('./support/picker-selection-target.cjs');
 const byAddress={legacy:'https://evercrafting.github.io/evercraft-prototype/',branded:'https://joinevercraft.com/'};
 const pageURL=byAddress[process.env.EVERCRAFT_SIGNIN_ADDRESS||'legacy'];
 assert(pageURL,'Use legacy or branded test address');
@@ -164,7 +165,16 @@ async function exerciseInstantPicker(page,selector,option,expected){
   }
   assert.deepEqual(await trigger.boundingBox(),box,selector+' stable hit geometry');
   await page.touchscreen.tap(x,y);
-  await page.getByRole('menuitemradio',{name:option,exact:true}).tap();
+  const optionRow=page.getByRole('menuitemradio',{name:option,exact:true});
+  const optionHandle=await optionRow.elementHandle();
+  try{
+    // An option tap must address the actual distinct row, not the original
+    // trigger's intentionally reserved repeat-tap dismissal area. Keep the
+    // eight immediate open/close cycles above unchanged; only this real
+    // selection action waits for its own non-overlapping, hittable geometry.
+    await page.waitForFunction(pickerSelectionTarget,{row:optionHandle,anchor:box},{timeout:5000});
+  }finally{await optionHandle.dispose();}
+  await optionRow.tap();
   assert.equal(await select.inputValue(),expected,selector+' original select changes');
   // The new selected row must also align to the same trigger and remain immediately dismissible.
   const newBox=await trigger.boundingBox(),newX=newBox.x+newBox.width/2,newY=newBox.y+newBox.height/2;
@@ -388,12 +398,16 @@ async function exerciseInstantPicker(page,selector,option,expected){
    assert.equal(result.status,0,suite+' regression failed on '+engine);
    if(headed)assert.equal(headed.status,0,'headed WebKit behavioral or calibrated timing regression failed');
  }
- // Append-only browser cases extend the already-required mobile journey.
- // The existing suites above keep their exact invocation and assertions.
- // New files need no edit to this protected executable or to a manifest.
- const additions=spawnSync(process.execPath,[path.join(root,'.github/release/run-mobile-regressions.mjs')],{
-   cwd:root,stdio:'inherit',timeout:360000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
- });
- assert.equal(additions.error,undefined,'append-only mobile regression execution failed');
- assert.equal(additions.status,0,'append-only mobile regression failed on '+engine);
+ // Default/legacy callers still run every registered case here. Only the
+ // protected reusable workflow passes this explicit mode, and its existing
+ // mobile aggregate then requires the separate exact-ref registry job.
+ // The workflow change's own PR is tested both ways: old trusted main runs
+ // the full legacy invocation, candidate-YAML validation runs the new join.
+ if(!(process.argv.length===3&&process.argv[2]==='--required-registry-shard')){
+   const additions=spawnSync(process.execPath,[path.join(root,'.github/release/run-mobile-regressions.mjs')],{
+     cwd:root,stdio:'inherit',timeout:360000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
+   });
+   assert.equal(additions.error,undefined,'append-only mobile regression execution failed');
+   assert.equal(additions.status,0,'append-only mobile regression failed on '+engine);
+ }else console.log('Registry runs in separate mandatory exact-ref mobile job; this result alone is not mobile acceptance.');
 })().catch(e=>{console.error(e);process.exitCode=1});

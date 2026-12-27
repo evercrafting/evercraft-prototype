@@ -1,10 +1,10 @@
 name: Release gate trigger
 # Untrusted, read-only signal: runs on every PR event with no token permissions and no code checkout.
-# Its completion starts the trusted Release gate (workflow_run, loaded from main). Editing this file in a
-# PR can only stop the signal; the 5-minute sweep still dispatches the gate.
+# Its completion wakes the existing trusted sweep, which chooses one eligible candidate. Editing this file
+# in a PR can only stop the signal; the 5-minute sweep still dispatches the gate.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, edited]
+    types: [opened, synchronize, reopened, ready_for_review, edited, auto_merge_enabled]
     branches: [main]
 permissions: {}
 jobs:

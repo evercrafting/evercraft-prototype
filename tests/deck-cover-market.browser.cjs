@@ -88,9 +88,14 @@ async function main(){
       await page.locator("#dt-unfinished .chip.draft").getByText(/99/).waitFor();
       assert.equal(await amount("unfinished").count(),0);
       await go("#/list/partial");
-      await value.getByText("Partial total",{exact:true}).waitFor();
-      await value.getByText("1 unpriced",{exact:true}).waitFor();
       await expectText(value.locator("dd").first(),"$1,373.70");
+      assert.equal(await value.locator("dd").count(),1,"only the estimated dollar value is shown");
+      assert.equal(await value.getByText(/Partial total|unpriced/).count(),0);
+      await go("#/deck/partial");
+      await expectText(page.locator("#deck-overview-price"),"$1,373.70");
+      await page.locator('#deck-overview-price[aria-label="Estimated USD deck value $1,373.70"]').waitFor();
+      assert.equal(await page.locator("#deck-overview-price-note").count(),0);
+      assert.equal(await page.locator(".deck-overview").getByText("Partial total",{exact:true}).count(),0);
 
       await go("#/list/coverlive");
       await expectText(value.locator("dd").first(),"$1,485.70");
@@ -125,7 +130,8 @@ async function main(){
       assert.equal(await value.getByText(/estimated or last known/).count(),0,"estimated usage isn't a separate Decklist line");
       await expectText(value.locator("dd").first(),"$1,573.70");
       await go("#/deck/coverlive");
-      await page.locator("#deck-overview-price-note").getByText(/estimated or last known/).waitFor();
+      await page.locator('#deck-overview-price[aria-label*="estimated or last known"]').waitFor();
+      assert.equal(await page.locator("#deck-overview-price-note").count(),0,"price coverage is accessible without a separate Overview line");
       await go("#/list/coverlive");
       await page.locator("#g-sol-ring button.open").tap();
       await dialog.getByRole("button",{name:/Change printing/}).tap();

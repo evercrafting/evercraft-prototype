@@ -49,7 +49,7 @@ async function verify(engine,device,width){
     await confirmed.locator("summary").tap();
     await confirmed.getByRole("button",{name:"Import as new deck"}).waitFor();
     await confirmed.getByRole("button",{name:"Analyze"}).waitFor();
-    await confirmed.getByRole("button",{name:"Find upgrades"}).waitFor();
+    await confirmed.getByRole("button",{name:"Find synergies"}).waitFor();
     await blood.locator("h3 a").tap();
     await page.waitForFunction(()=>document.activeElement?.dataset.releaseId==="precon:nac:blood-in-the-water");
     assert.equal(await details.evaluate(node=>node.open),false);

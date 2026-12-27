@@ -43,8 +43,10 @@ async function main() {
     };
 
     await page.goto(base + "#/deck/gisa");
-    // The manual background picture button was removed; the header menu is the remaining dialog trigger.
-    assert.equal(await page.locator('header.bar [data-a="cover"]').count(), 0, "no manual background picture button");
+    // Overview has no picture button or menu; the shared menu remains accessible from Decks.
+    await page.locator(".deck-overview").waitFor();
+    assert.equal(await page.locator('header.bar [data-a="cover"],header.bar [data-a="drawer"]').count(), 0);
+    await page.goto(base + "#/decks");
     const cover = page.locator("header.bar").getByRole("button", { name: "Open menu" });
     await cover.focus();
     await page.keyboard.press("Enter");

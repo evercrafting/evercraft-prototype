@@ -58,14 +58,14 @@ test("native route drag admission matches Explore without removing real href or 
   assert(css.includes('body:has(> #app) :is(a[href^="#/"]:not([download],[target],[draggable="true"])'));
   assert(app.includes('class="dt-hit" draggable="false" href=')&&app.includes('a draggable="false" href="#/deck/'));
 });
-test("ordinary press uses Explore values and temporary, passive gesture ownership",()=>{
+test("ordinary press uses quiet shared tokens and temporary, passive gesture ownership",()=>{
   const start=app.indexOf("const sharedTapControl=");
   const end=app.indexOf('document.addEventListener("keydown",event=>{\n  if(event.key==="Tab")',start);
   const source=app.slice(start,end);
-  for(const token of [".recent-deck",".dtile",".home-expansion-art-link",".home-expansion-title-link",".home-coming-banner","button.btn","#dock","#explore-layer",".notification-sheet",".viewer",".ec-floating-control","[data-cxpick]","prefers-reduced-motion: reduce","--ec-motion-press","--ec-motion-feedback","--ec-motion-curve",'scale:".92",opacity:String(baseOpacity*.86)',"duration,fill:","AbortController","pointercancel","pointerup","signal:scope.signal","Math.hypot","cancelSharedTapPress"])
+  for(const token of [".recent-deck",".dtile",".home-expansion-art-link",".home-expansion-title-link",".home-coming-banner","button.btn","#dock","#explore-layer",".notification-sheet",".viewer",".ec-floating-control","[data-cxpick]","prefers-reduced-motion: reduce","--ec-motion-press","--ec-motion-feedback","--ec-motion-curve",'"--ec-tap-scale"','"--ec-tap-opacity"','scale:timing.scale,opacity:String(baseOpacity*timing.opacity)',"duration,fill:","AbortController","pointercancel","lostpointercapture","pointerup","signal:scope.signal","Math.hypot","cancelSharedTapPress"])
     assert(source.includes(token)||token==="duration:"&&source.includes("{duration}"),"missing "+token);
   assert(!/preventDefault\(|stop(?:Immediate)?Propagation\(|setTimeout\(|requestAnimationFrame\(|setPointerCapture/.test(source));
-  assert(css.includes("transform:scale(.92);opacity:.86;"),"reuse approved Explore values");
+  assert(css.includes("--ec-tap-scale:.97;--ec-tap-opacity:.96;")&&css.includes("transform:scale(var(--ec-tap-scale));opacity:var(--ec-tap-opacity);"),"reuse quiet Explore values");
   assert(source.includes('if(control.matches(".recent-deck"))return control;'));
   assert(source.includes('return control.closest(".dtile")')&&source.includes('return control.closest(".home-coming-banner")'));
   assert(!source.includes('querySelector(".recent-deck-art")')&&!source.includes('querySelector(".deck-tile-art")'));

@@ -3,6 +3,7 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const {fixtureNetworkLifecycle,navigateFixtureRoute}=require("./support/fixture-network-lifecycle.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 const width=Number(process.env.EC_MOTION_WIDTH||390);
 const displayMode=wk&&process.env.EC_QA_HEADED==="1"?"virtual-display":"headless";
@@ -22,6 +23,7 @@ const {recentPrintingFeed}=require("./support/scroll-pacing-fixture.cjs");
     try{return key.startsWith("/")&&recentPrintingFeed(new URL("https:/"+key))}catch{return false}
   }
   const fixtureEvidence=new WeakMap();
+  const fixtureNetworks=new WeakMap(),fixturePhases=new WeakMap();
   const observedFeeds=new Set();
   function record(evidence,request){
     const u=new URL(request.url()),key="/"+u.host+u.pathname+u.search;
@@ -30,11 +32,13 @@ const {recentPrintingFeed}=require("./support/scroll-pacing-fixture.cjs");
   async function fixture(profile){
   const context=await browser.newContext({...profile,viewport:{width,height:650},serviceWorkers:"block",reducedMotion:"no-preference"});
   const evidence=new Set();fixtureEvidence.set(context,evidence);
+  const network=fixtureNetworkLifecycle(context);fixtureNetworks.set(context,network);
+  fixturePhases.set(context,"active");
   // WebKit may report a protocol CORS notice before its page-level request
   // event. Record the actual request at context and interception boundaries.
   context.on("request",request=>record(evidence,request));
   await useLocalLibrary(context,"Interaction scroll fixture");
-  await context.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
+  await context.route(u=>u.origin!==new URL(host.base).origin,network.wrap(r=>r.abort()));
   // The release service is intentionally unavailable in this guest fixture.
   // A deterministic HTTP response exercises the real fallback and avoids
   // WebKit reporting a synthetic route.abort() as a page exception. No
@@ -43,12 +47,12 @@ const {recentPrintingFeed}=require("./support/scroll-pacing-fixture.cjs");
     "https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/releases.json",
     "https://raw.githubusercontent.com/evercrafting/evercraft-prototype/product-data/products.json"
   ]);
-  await context.route(u=>publisherFeeds.has(u.href)||recentPrintingFeed(u),r=>{record(evidence,r.request());return r.fulfill({
+  await context.route(u=>publisherFeeds.has(u.href)||recentPrintingFeed(u),network.wrap(r=>{record(evidence,r.request());return r.fulfill({
     status:r.request().method()==="OPTIONS"?204:503,
     headers:{"access-control-allow-origin":new URL(host.base).origin,"access-control-allow-credentials":"true","vary":"Origin","access-control-allow-methods":"GET, OPTIONS",
       "access-control-allow-headers":"cache-control, pragma","cache-control":"no-store","content-type":"application/json"},
     body:r.request().method()==="OPTIONS"?"":"{}"
-  });});
+  });}));
   await context.addInitScript(()=>{
     // Inspect only installed document touchmove listeners, without changing
     // dispatch, scrolling, input cancellation, or the runtime render clock.
@@ -98,7 +102,7 @@ const {recentPrintingFeed}=require("./support/scroll-pacing-fixture.cjs");
   let context=await fixture(devices[wk?"Desktop Safari":"Pixel 7"]);
   let p=await context.newPage(),errors=[],networkNotices=[],pendingNotices=[];
   function observe(page){
-    const evidence=fixtureEvidence.get(page.context());
+    const owner=page.context(),evidence=fixtureEvidence.get(owner);
     page.on("request",request=>record(evidence,request));
     page.on("pageerror",error=>{
       const suffix=" due to access control checks.";
@@ -107,7 +111,10 @@ const {recentPrintingFeed}=require("./support/scroll-pacing-fixture.cjs");
       // pageerror event delivery order is not a browser contract. This still
       // requires exact per-context request evidence; unknown errors fail.
       if(wk&&knownFeedKey(key))pendingNotices.push({key,evidence,message:error.message});
-      else errors.push(error.message);
+      else {
+        errors.push(error.message);
+        console.log("SCROLL_FIXTURE_PAGEERROR",JSON.stringify({error:error.message,phase:fixturePhases.get(owner),route:page.url(),network:fixtureNetworks.get(owner).snapshot()}));
+      }
     });
   }
   async function assertRuntime(page){
@@ -115,6 +122,26 @@ const {recentPrintingFeed}=require("./support/scroll-pacing-fixture.cjs");
     const evidence=fixtureEvidence.get(page.context());
     for(const url of result.attempts)record(evidence,{url:()=>url});
     assert.deepEqual(result.errors,[],"no native ErrorEvent or unhandled rejection in the active app");
+  }
+  async function closeMeasuredWebKitContext(owner,page){
+    // A document can have active artwork, price and other fixture requests
+    // after the feed promises complete. Drain protocol traffic AND intercepted
+    // handlers after (never during) measurement; a stuck request fails closed.
+    fixturePhases.set(owner,"draining");
+    await page.evaluate(async()=>{
+      if(typeof Fn!=="undefined"&&Fn)await Fn;
+      if(typeof releaseRefreshRequest!=="undefined"&&releaseRefreshRequest)await releaseRefreshRequest;
+      if(typeof homeReleaseRequest!=="undefined"&&homeReleaseRequest)await homeReleaseRequest;
+    });
+    const network=fixtureNetworks.get(owner);
+    await network.waitForQuiet();
+    await assertRuntime(page);
+    // Keep pageerror observations attached THROUGH disposal. Do not exclude
+    // a Context is stopped message, teardown error or any genuine app error.
+    fixturePhases.set(owner,"closing");
+    await owner.close();
+    fixturePhases.set(owner,"closed");
+    console.log("SCROLL_FIXTURE_CONTEXT_CLOSED",JSON.stringify(network.snapshot()));
   }
   observe(p);
   let pane=p.locator("#app > main.screen");
@@ -155,7 +182,7 @@ const {recentPrintingFeed}=require("./support/scroll-pacing-fixture.cjs");
     }
   }
   await blank.close();
-  await p.goto(host.base+"#/home");
+  await navigateFixtureRoute(p,host.base+"#/home");
   await pane.waitFor();await p.bringToFront();
   const expectedHz=process.env.EC_MOTION_EXPECT_HZ===undefined?null:Number(process.env.EC_MOTION_EXPECT_HZ);
   const calibration=calibrate(control,nativeControls,expectedHz),{calibrated}=calibration;
@@ -165,7 +192,7 @@ const {recentPrintingFeed}=require("./support/scroll-pacing-fixture.cjs");
   const routes=["#/home","#/decks","#/cards","#/new","#/tools","#/settings","#/deck/gisa","#/list/gisa"];
   let exercised=0;
   for(const route of routes){
-    await p.goto(host.base+route);await pane.waitFor();
+    await navigateFixtureRoute(p,host.base+route);await pane.waitFor();
     await p.waitForTimeout(150);
     await pane.evaluate(el=>{el.scrollTop=0});
     const dim=await pane.evaluate(el=>({height:el.scrollHeight-el.clientHeight,rect:el.getBoundingClientRect().toJSON()}));
@@ -272,15 +299,7 @@ const {recentPrintingFeed}=require("./support/scroll-pacing-fixture.cjs");
   }
   assert.deepEqual(timingResults.map(row=>row.route).filter(route=>route!=="#/tools"),routes.filter(route=>route!=="#/tools"),"all seven core scroll routes must yield real movement samples");
   if(wk){
-    // Let the real bundled/optional feed requests settle before disposing
-    // the measurement context; teardown must not abort in-flight app fetches.
-    await p.evaluate(async()=>{
-      if(typeof Fn!=="undefined"&&Fn)await Fn;
-      if(typeof releaseRefreshRequest!=="undefined"&&releaseRefreshRequest)await releaseRefreshRequest;
-      if(typeof homeReleaseRequest!=="undefined"&&homeReleaseRequest)await homeReleaseRequest;
-    });
-    await assertRuntime(p);
-    await context.close();
+    await closeMeasuredWebKitContext(context,p);
     context=await fixture(devices["iPhone 13"]);
     p=await context.newPage();observe(p);pane=p.locator("#app > main.screen");
   }
@@ -317,7 +336,7 @@ const {recentPrintingFeed}=require("./support/scroll-pacing-fixture.cjs");
       }
       await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
     }
-    await p.goto(host.base+"#/home");await p.locator("#home-title").waitFor();
+    await navigateFixtureRoute(p,host.base+"#/home");await p.locator("#home-title").waitFor();
     await pane.evaluate(el=>{el.scrollTop=0});
     const rect=await pane.boundingBox();
     await drag(width/2,rect.y+rect.height*.75,0,-Math.min(200,rect.height*.4));
@@ -331,7 +350,8 @@ const {recentPrintingFeed}=require("./support/scroll-pacing-fixture.cjs");
     assert.equal(await p.evaluate(()=>window.__scrollQA.blocking()),0);
     await cdp.detach();
   }
-  await assertRuntime(p);
+  if(wk)await closeMeasuredWebKitContext(context,p);
+  else await assertRuntime(p);
   for(const {key,evidence,message} of pendingNotices){
     if(evidence.has(key))networkNotices.push(message);
     else errors.push(message);

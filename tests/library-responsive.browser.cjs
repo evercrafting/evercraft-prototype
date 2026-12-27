@@ -3,6 +3,7 @@ const path=require("node:path");
 const layoutTargets=require("./support/responsive-layout-targets.cjs").loadTargets();
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const {fixtureNetworkLifecycle}=require("./support/fixture-network-lifecycle.cjs");
 const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
 const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
 // The preceding fixture is deliberately unscored. Exercise the actual
@@ -83,10 +84,11 @@ async function assertCompactCenter(tile){
  try{
   const context=await browser.newContext({...width<1024?devices[engine==="webkit"?"iPhone 13":"Pixel 7"]:{},viewport:{width,height:width>=650?950:844},deviceScaleFactor:1,reducedMotion:"reduce",serviceWorkers:"block"});
   if(process.env.EVERCRAFT_NAV_INSTALLED==="1")await context.addInitScript(()=>Object.defineProperty(navigator,"standalone",{value:true}));
+  const network=fixtureNetworkLifecycle(context);
   await useLocalLibrary(context,"Responsive fixture");
   let collectionResponses=0;
   // Deterministic geometry-only image fixture. Contents do NOT certify catalog art correctness.
-  await context.route(url=>url.origin!==new URL(host.base).origin,r=>{
+  await context.route(url=>url.origin!==new URL(host.base).origin,network.wrap(r=>{
     const req=r.request(),cors={"access-control-allow-origin":"*","access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":req.headers()["access-control-request-headers"]||"content-type, accept"};
     if(req.method()==="OPTIONS")return r.fulfill({status:204,headers:cors});
     // The optional refresh is unrelated to control geometry. Serve the exact
@@ -110,7 +112,7 @@ async function assertCompactCenter(tile){
       return r.fulfill({status:200,contentType:"image/webp",headers:cors,path:path.join(process.cwd(),"img/ghoulcaller-gisa-art.webp")});
     }
     return r.fulfill({status:503,contentType:"application/json",headers:cors,body:"{}"});
-  });
+  }));
   const page=await context.newPage();page.setDefaultTimeout(18000);
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   // Let the first document complete its controlled catalog refresh before
@@ -131,6 +133,10 @@ async function assertCompactCenter(tile){
    }
    state.pins=["responsive-library-0","responsive-library-1"];localStorage.ec5=JSON.stringify(state);
   });
+  // Do not cancel in-flight synthetic collection/artwork requests during a
+  // full-document replacement. The existing exact pageerror guard still
+  // applies, and a request that does not settle fails the fixture.
+  await network.waitForQuiet();
   await page.goto(host.base+"?responsive-fixture#/decks");
   const screen=page.locator("main.decks-screen"),first=page.locator("#dlist .library-cover").first(),search=page.getByRole("searchbox",{name:"Search decks"});
   await first.waitFor();await page.locator(".library-original-art img").evaluate(el=>el.decode());await page.evaluate(()=>document.fonts.ready);
@@ -288,6 +294,8 @@ async function assertCompactCenter(tile){
   await screen.evaluate(el=>{el.scrollTop=el.scrollHeight;return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
   const bounds=await last.evaluate(el=>({bottom:el.getBoundingClientRect().bottom,dock:document.querySelector("#dock .cap").getBoundingClientRect().top}));
   assert(bounds.bottom<=bounds.dock+1,"Last cover can scroll above floating dock: "+JSON.stringify(bounds));
+  await network.waitForQuiet();
+  await context.close(); // retain pageerror observer through disposal
   assert.deepEqual(errors,[]);
   console.log("LIBRARY_COLLECTION_FIXTURE",JSON.stringify({engine,width,collectionResponses}));
   console.log(engine,width,"PASS Library 2.0 responsive geometry, exact original art source, both densities, search/pagination, no history pollution, dock clearance");

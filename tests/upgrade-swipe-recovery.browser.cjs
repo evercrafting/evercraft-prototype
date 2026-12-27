@@ -43,7 +43,7 @@ async function main() {
     await page.goto(base + "?test=#/analysis/gisa");
     await page.getByRole("button", { name: "Analyze deck", exact: true }).tap();
     await page.getByRole("status").filter({ hasText: "Analysis ready" }).first().waitFor({ timeout: 35000 });
-    await page.getByRole("link", { name: "Find Upgrades" }).tap();
+    await page.getByRole("link", { name: "Explore Synergy" }).tap(); await page.waitForURL("**/#/synergy/*"); await page.evaluate(()=>{location.hash=location.hash.replace("#/synergy/","#/upgrades/")});
     await page.evaluate(({ amulet, small, normal, large }) => {
       const state = JSON.parse(localStorage.ec5);
       const deck = state.decks.gisa;

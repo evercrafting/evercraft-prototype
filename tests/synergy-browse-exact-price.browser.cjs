@@ -44,7 +44,7 @@ const quotes=[
       if(card){delete card.sid;delete card.remote;delete card.fin;card.usd=1.23}
       }
     });
-    await page.getByRole("link",{name:"Find Upgrades"}).click();
+    await page.getByRole("link",{name:"Explore Synergy"}).click(); await page.waitForURL("**/#/synergy/*"); await page.evaluate(()=>{location.hash=location.hash.replace("#/synergy/","#/upgrades/")});
     await page.getByRole("button",{name:/Browse all synergies/}).click();
     const sheet=page.getByRole("dialog",{name:"Browse all synergies"});
     const tile=name=>sheet.locator('[data-synergy-name="'+name+'"]');

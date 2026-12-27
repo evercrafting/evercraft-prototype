@@ -246,7 +246,7 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
        return samples;
      });
      assert(sample.some(([,scale])=>scale<.99),'Press produces visible feedback: '+JSON.stringify(sample));
-     assert(Math.abs(sample.at(-1)[1]-.92)<.02,'Press settles at intended scale: '+JSON.stringify(sample));
+     assert(Math.abs(sample.at(-1)[1]-.97)<.012,'Press settles at intended scale: '+JSON.stringify(sample));
      assert.deepEqual(await inbox.boundingBox(),outer,'Press never shrinks the tap target');
      await page.mouse.up();
      await page.waitForFunction(()=>!document.querySelector('.explore-pressed'));

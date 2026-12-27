@@ -1,3 +1,5 @@
+import {mountGroupDmPane} from './group-hub.mjs?v=group-premium2';
+import {groupDmTransport} from './group-dm-transport.mjs?v=groups6';
 import {watchInbox} from './inbox-refresh.mjs';
 import {mountPresenceLifecycle} from './presence-lifecycle.mjs?v=presence-checked1';
 import {mountPeerPresence, mountOwnPresence} from './presence-controls.mjs?v=presence-checked1-status-polish1-header-presence1';
@@ -364,6 +366,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     const labels = { send: 'Send request', accept: 'Accept', decline: 'Decline', cancel: 'Cancel request', remove: 'Remove friend' };
     if (person.relationship === 'friend') {
       const message = button('Message', parent, () => void open('messages', person.id));
+      message.dataset.socialAction='message';
       if(options.labelPeer) message.setAttribute('aria-label','Message '+person.display_name);
     }
     for (const action of options.compactRequest && person.relationship === 'incoming' ? ['decline','accept'] : ops) {
@@ -415,6 +418,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
             : 'Couldn’t confirm this change. Try again.';
         } finally { writeBusy=false; }
       });
+      control.dataset.socialAction=action;
       if(options.labelPeer) control.setAttribute('aria-label',labels[action]+' '+person.display_name);
       if(compact) {
         control.classList.add('social-request-icon');
@@ -467,7 +471,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     button('Edit Profile',card,()=>{
       closeSocial();
       location.hash='#/profile/edit';
-    });
+    }).dataset.socialAction='edit-profile';
   }
   function openFriendPanel(panel, filter) {
     friendReturn = {panel, y:scrollbox.scrollTop, filter:filter?.value || '', generation:accountSnapshot()?.generation};
@@ -483,7 +487,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     let stopConnectCamera=()=>{};
     const add = node('section', null, content, { class:'social-card social-add social-add-page social-friend-connect' });
     const head = node('div',null,add,{class:'social-friend-connect-heading'});
-    node('p','Connect with friends by scanning their QR or finding their account.',head,{class:'social-copy'});
+    node('p','Search or scan a friend’s QR code.',head,{class:'social-copy'});
     const requests=button('Requests',head,()=>{
       history.pushState({...history.state,[friendPanelMarker]:'requests'},'',hash('friends'));
       void open('friends',{panel:'requests',focus:true});
@@ -538,6 +542,9 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       const lookupSubmit=node('button','Find',form,{type:'submit',class:'btn',hidden:''});
       lookup.addEventListener('input',()=>{lookupSubmit.hidden=!lookup.value.trim();});
       const match = node('div', null, find, { class:'social-friend-match','aria-live':'polite' });
+      // Direct search is the first action; preserve matching keyboard and visual order.
+      find.insertBefore(form,scanToggle);
+      find.insertBefore(match,scanToggle);
       // Keep lookup on the existing authorized exact-match service. No prefix
       // enumeration, speculative code/link searches or friend writes.
       let lookupRevision=0, lookupTimer, lookupController, lastLookup;
@@ -861,8 +868,13 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       const links=node('div',null,content,{class:'social-friend-destinations'});
       if(coverage.friendLookup || coverage.friendCode)
         addButton=button('Add a friend',links,()=>openFriendPanel('add',friendFilter));
+      if(addButton)addButton.dataset.socialAction='add-friend';
       requestsButton=button('Requests',links,()=>openFriendPanel('requests',friendFilter));
-      if(coverage.blockPrivacy)blockedButton=button('Blocked',links,()=>openFriendPanel('blocked',friendFilter));
+      requestsButton.dataset.socialAction='requests';
+      if(coverage.blockPrivacy){
+        blockedButton=button('Blocked',links,()=>openFriendPanel('blocked',friendFilter));
+        blockedButton.dataset.socialAction='blocked';
+      }
     }
     const people = await readOverview('friends');
     viewing.signal.throwIfAborted();
@@ -1037,24 +1049,18 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
   async function showGroups(create=false,initialPeer) {
     if(!installedGroupDmReleased||typeof broker.groupAction!=='function')return;
     const started=request;
-    const [self,people,pane,transport]=await Promise.all([
-      query('profile'),readOverview('friends'),import('./group-hub.mjs'),import('./group-dm-transport.mjs?v=groups6')
-    ]);
+    const [self,people]=await Promise.all([query('profile'),readOverview('friends')]);
     started.signal.throwIfAborted();
     if(self?.relationship!=='self'||typeof self.id!=='string'||!Array.isArray(people))throw Object.assign(Error('No verified account'),{status:401});
-    const styleId='installed-group-dm-styles';
-    if(!document.getElementById(styleId)){
-      const link=document.createElement('link');link.id=styleId;link.rel='stylesheet';
-      link.href=new URL('installed-social/installed-ui/group-dm-pane.css?v=groups6',appURL).href;
-      document.head.append(link);
-    }
-    const groupRoot=node('section',null,content,{class:'social-group-pane','aria-label':'Group chats'});
+    // The group base and current presentation are part of the initial shell.
+    // Never inject styles after the group has already painted.
+    const groupRoot=node('section',null,content,{class:'social-group-pane group-premium','aria-label':'Group chats'});
     const friendChoices=people.filter(p=>p.relationship==='friend').map(p=>({id:p.id,name:p.display_name}));
-    pane.mountGroupDmPane(groupRoot,{
+    mountGroupDmPane(groupRoot,{
       back:exitButton,forwarding,friendAvatar,reactionRequest:broker.action,
       enabled:true,create,initialPeer,heading:title,viewer:self.id,friendChoices,signal:started.signal,feed:accountFeed(),
       mountPresence:installedPresenceReleased?showStatus:null,
-      api:transport.groupDmTransport({enabled:true,action:broker.groupAction}),
+      api:groupDmTransport({enabled:true,action:broker.groupAction}),
       // Shared group wallpaper rides the same release flag as 1:1 shared wallpaper and only exists when the
       // verified broker exposes the bounded wallpaper request (which accepts group paths only with group DMs on).
       wallpaper:installedSharedWallpaperReleased&&typeof broker.wallpaperRequest==='function'
@@ -1562,7 +1568,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         node('strong','Chat background',panel);
         node('p','Only you can see this photo, on this device.',panel);
         const wallpaperInput=node('input',null,panel,{type:'file',accept:'image/jpeg,image/png,image/webp,image/gif',hidden:''});
-        const pick=button('Choose photo',panel,()=>wallpaperInput.click());
+        const pick=button('Choose photo',panel,()=>{if(!window.EvercraftAttachmentSource?.(pick,wallpaperInput))wallpaperInput.click();});
         const status=node('p','',panel,{role:'status'});
         const remove=button('Remove background',panel,()=>void update(()=>skin.clear()));
         remove.disabled=!hasWall;

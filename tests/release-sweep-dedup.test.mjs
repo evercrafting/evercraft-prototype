@@ -39,35 +39,80 @@ function fake({main=A,prs=[pr()],runs=[],gateStatus=status(),behind=1}={}){
 }
 test('actual dispatcher makes no API compare or dispatch on repeated identical base',async()=>{
   const f=fake();
-  await sweep({api:f.api,repo:R,log:()=>{}});
-  await sweep({api:f.api,repo:R,log:()=>{}});
+  await sweep({api:f.api,repo:R,log:()=>{},verify:async()=>true});
+  await sweep({api:f.api,repo:R,log:()=>{},verify:async()=>true});
   assert.equal(f.posts().length,0);assert.equal(f.compare().length,0);
 });
 test('changed base dispatches once per eligible PR, next receipt suppresses it',async()=>{
   const f=fake({main:B,prs:[pr(),pr()]});
-  await sweep({api:f.api,repo:R,log:()=>{}});
+  await sweep({api:f.api,repo:R,log:()=>{},verify:async()=>true});
   assert.equal(f.posts().length,1);
   assert.deepEqual(JSON.parse(f.posts()[0].opt.body),{ref:'main',inputs:{pr:'42'}});
   const next=fake({main:B,gateStatus:status('failure',B)});
-  await sweep({api:next.api,repo:R,log:()=>{}});
+  await sweep({api:next.api,repo:R,log:()=>{},verify:async()=>true});
   assert.equal(next.posts().length,0);
 });
-test('active runs, drafts, fork and QA candidates remain untouched; fresh independent work progresses',async()=>{
+test('active gates are never raced by another exact-base candidate',async()=>{
   const q=pr(43);q.head={...q.head,ref:'qa/unsafe'};
   const fork=pr(44);fork.head={...fork.head,repo:{full_name:'other/repo'}};
   const f=fake({prs:[pr(),q,fork,pr(45,{draft:true}),pr(46)],runs:[{status:'in_progress',display_title:'Gate PR 42'}],gateStatus:null});
-  await sweep({api:f.api,repo:R,log:()=>{}});
-  assert.equal(f.posts().length,1);
-  assert.equal(JSON.parse(f.posts()[0].opt.body).inputs.pr,'46');
+  await sweep({api:f.api,repo:R,log:()=>{},verify:async()=>true});
+  assert.equal(f.posts().length,0);
 });
 test('active SHA trigger and pending decision never dispatch another gate',async()=>{
   for(const f of [fake({runs:[{status:'queued',display_title:'Gate PR '+H}],gateStatus:null}),fake({main:B,gateStatus:status('pending')})]){
-    await sweep({api:f.api,repo:R,log:()=>{}});
+    await sweep({api:f.api,repo:R,log:()=>{},verify:async()=>true});
     assert.equal(f.posts().length,0);
   }
 });
 test('ambiguous comparison fails closed and does not write',async()=>{
   const f=fake({main:B,behind:null});
-  await assert.rejects(sweep({api:f.api,repo:R,log:()=>{}}),/Invalid comparison/);
+  await assert.rejects(sweep({api:f.api,repo:R,log:()=>{},verify:async()=>true}),/Invalid comparison/);
   assert.equal(f.posts().length,0);
+});
+
+test('three concurrent eligible routine PRs are admitted in FIFO order only after each preceding live verification',async()=>{
+  const queue=[pr(46),pr(42),pr(43)];
+  let main=A,ready=true,runs=[],posts=[];
+  const api=async(path,opt={})=>{
+    if(path.endsWith('/git/ref/heads/main'))return {object:{sha:main}};
+    if(path.includes('/release-gate.yml/runs?'))return {workflow_runs:runs};
+    if(path.includes('/pulls?'))return queue;
+    if(path.endsWith('/status'))return {statuses:[]};
+    if(path.endsWith('/dispatches')){posts.push(Number(JSON.parse(opt.body).inputs.pr));return null;}
+    throw Error('unexpected '+path);
+  };
+  const tick=()=>sweep({api,repo:R,verify:async()=>ready,log:()=>{}});
+  for(const n of [42,43,46]){
+    await tick();assert.equal(posts.at(-1),n);
+    const count=posts.length;
+    runs=[{id:n,status:'in_progress',display_title:'Gate PR '+n}];
+    await tick();assert.equal(posts.length,count);
+    runs=[];queue.splice(queue.findIndex(p=>p.number===n),1);
+    main=String(n%10).repeat(40);ready=false;
+    await tick();assert.equal(posts.length,count);
+    ready=true;
+  }
+  await tick();assert.deepEqual(posts,[42,43,46]);
+});
+
+test('exact native review has a bounded wait; stale review alone can be cancelled, never active jobs',async()=>{
+  for(const scenario of ['fresh','expired','stale','running','changed']){
+    const now=Date.parse('2026-12-26T12:00:00Z');
+    const runs=[{id:99,status:'waiting',display_title:'Gate PR 42'}],posts=[];
+    const api=async(path,opt={})=>{
+      if(path.endsWith('/git/ref/heads/main'))return {object:{sha:A}};
+      if(path.includes('/release-gate.yml/runs?'))return {workflow_runs:runs};
+      if(path.includes('/pulls?'))return [pr(42),pr(43)];
+      if(path.includes('/runs/99/jobs'))return {jobs:[
+        {name:'Owner review PR 42 head '+H+' base '+(scenario==='stale'||scenario==='changed'?B:A),status:'waiting',started_at:new Date(now-(scenario==='expired'?16:1)*60000).toISOString()},
+        {name:'mandatory mobile',status:scenario==='running'?'in_progress':'completed'}]};
+      if(path.endsWith('/runs/99'))return {status:scenario==='changed'?'in_progress':'waiting'};
+      if(path.endsWith('/status'))return {statuses:[]};
+      if(path.endsWith('/cancel')||path.endsWith('/dispatches')){posts.push(path.endsWith('/cancel')?'cancel':JSON.parse(opt.body).inputs.pr);return null;}
+      throw Error('unexpected '+path);
+    };
+    await sweep({api,repo:R,now:()=>now,verify:async()=>true,log:()=>{}});
+    assert.deepEqual(posts,scenario==='expired'?['43']:scenario==='stale'?['cancel']:[],scenario);
+  }
 });

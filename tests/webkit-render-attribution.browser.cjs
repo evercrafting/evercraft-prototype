@@ -7,11 +7,12 @@ const {webkit,chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playw
 const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs');
 const {summarize,calibrate,evaluate}=require('./support/scroll-pacing-metrics.cjs');
 const {recentPrintingFeed}=require('./support/scroll-pacing-fixture.cjs');
+const {eligibleViewportCandidates}=require('./support/viewport-isolation-eligibility.cjs');
 const width=390,height=650,headed=process.env.EC_QA_HEADED==='1';
 const mode=headed?'virtual-display':'headless';
-const phase=['general','chrome','optimize','verify','runtime','idle-indicators'].includes(process.env.EC_RENDER_ATTRIBUTION_PHASE)?process.env.EC_RENDER_ATTRIBUTION_PHASE:'general';
+const phase=['general','chrome','optimize','verify','runtime','idle-indicators','viewport-isolation'].includes(process.env.EC_RENDER_ATTRIBUTION_PHASE)?process.env.EC_RENDER_ATTRIBUTION_PHASE:'general';
 const engine=process.env.EC_RENDER_ATTRIBUTION_ENGINE==='chromium'?'chromium':'webkit';
-const routes=phase==='runtime'?['#/new']:phase==='idle-indicators'?['#/home','#/new','#/decks']:phase!=='general'?['#/home','#/new']:['#/home','#/new','#/deck/gisa'];
+const routes=phase==='viewport-isolation'?['#/decks','#/cards','#/new','#/list/gisa']:phase==='runtime'?['#/new']:phase==='idle-indicators'?['#/home','#/new','#/decks']:phase!=='general'?['#/home','#/new']:['#/home','#/new','#/deck/gisa'];
 const selector='#app > main.screen';
 const variants=[
   ['shell-hidden','body>#dock,body>#dock *,#app>:not(main.screen),#app>:not(main.screen) *{visibility:hidden!important;pointer-events:none!important}'],
@@ -86,7 +87,26 @@ const idleDock='[data-ec-qa-idle-pill="dock"]',idleOther='[data-ec-qa-idle-pill]
 const idle2D=sel=>sel+'{transform:translate(var(--ec-qa-pill-x),var(--ec-qa-pill-y))!important;transition:none!important}';
 const idleStatic=sel=>sel+'{left:var(--ec-qa-pill-x)!important;top:var(--ec-qa-pill-y)!important;transform:none!important;transition:none!important}';
 const idleCandidates=[['dock-idle-2d',idle2D(idleDock)],['all-idle-2d',idle2D(idleOther)],['dock-idle-static',idleStatic(idleDock)],['all-idle-static',idleStatic(idleOther)]];
+// Measured on DeckCheck: layout/style containment on card tiles and the
+// native scroll owner; viewport-aware paint on deck results. EverCraft covers
+// vary in height, so never use guessed intrinsic heights or skip text/menus.
+const viewportTileSelector=[
+ '.decks-screen #dlist>.library-cover',
+ '.directory-results.directory-grid>.fitem-row>.directory-card',
+ '#listmain[data-decklist-layout=grid] #decklist-results .gc>.open'
+].join(',');
+const viewportArtSelector=[
+ '.decks-screen[data-library-layout=gallery] #dlist>.library-cover:not(:has(>.deck-tile-art>img[data-commander-full-card]:not([hidden])))>.deck-tile-art',
+ '.directory-results.directory-grid>.fitem-row>.directory-card>.directory-card-art',
+ '#listmain[data-decklist-layout=grid] #decklist-results .gc>.open'
+].join(',');
+const viewportCandidates=[
+ ['tile-layout-style',viewportTileSelector+'{contain:layout style!important}'],
+ ['sized-art-viewport',viewportArtSelector+'{content-visibility:auto!important}'],
+ ['contained-scrollport',selector+'{contain:layout style!important}']
+];
 function variantsFor(route){
+ if(phase==='viewport-isolation')return viewportCandidates;
  if(phase==='idle-indicators')return idleCandidates;
  if(phase==='runtime'||phase==='verify')return route==='#/new'?[['runtime-disabled',runtimeDisabled]]:rootCandidates;
  if(phase==='optimize')return route==='#/new'?scrollCandidates:dockCandidates;
@@ -98,28 +118,43 @@ function variantsFor(route){
   ['scrollport-plus-sticky',promoteScroll+promoteSticky]
  ]:chromeVariants;
 }
-const intendedVisualParity=new Set(['scrollport-promoted','bounded-paint','dock-promoted','header-promoted','scrollport-plus-dock','scrollport-plus-sticky',...candidateNames,...rootCandidates.map(x=>x[0]),...idleCandidates.map(x=>x[0]),'runtime-disabled']);
+const intendedVisualParity=new Set(['scrollport-promoted','bounded-paint','dock-promoted','header-promoted','scrollport-plus-dock','scrollport-plus-sticky',...candidateNames,...rootCandidates.map(x=>x[0]),...idleCandidates.map(x=>x[0]),...viewportCandidates.map(x=>x[0]),'runtime-disabled']);
 const log=(event,detail)=>console.log(event,JSON.stringify({engine,mode,phase,width,...detail}));
 const geometry=async pane=>pane.evaluate(el=>{const r=el.getBoundingClientRect();return {range:el.scrollHeight-el.clientHeight,left:r.left,top:r.top,width:r.width,height:r.height,scrollWidth:el.scrollWidth}});
 const sameGeometry=(a,b)=>Object.keys(a).every(k=>Math.abs(a[k]-b[k])<=1);
 const settle=async(page,pane)=>{await pane.evaluate(el=>{el.scrollTop=0});await page.waitForTimeout(260)};
-async function sample(page,pane,amount=320){
+async function sample(page,pane,amount=phase==='viewport-isolation'?640:320,pattern="long"){
  await settle(page,pane);
  const g=await geometry(pane);
  assert(g.range>=25,'native measurement requires actual scroll room');
  await page.mouse.move(Math.round(g.left+g.width/2),Math.round(g.top+g.height*.5));
- await page.evaluate(ms=>{
-  const timestamps=[],first=performance.now();let hidden=document.hidden;
+ await pane.evaluate((el,{ms,short})=>{
+  const timestamps=[],offsets=[],first=performance.now();let hidden=document.hidden;
   window.__qaRenderFrames=null;
-  function tick(t){hidden=hidden||document.hidden;timestamps.push(t);if(performance.now()-first>=ms)window.__qaRenderFrames={timestamps,hidden};else requestAnimationFrame(tick)}
+  const onScroll=()=>offsets.push(el.scrollTop);
+  if(short)el.addEventListener('scroll',onScroll,{passive:true});
+  function tick(t){
+   hidden=hidden||document.hidden;timestamps.push(t);
+   if(performance.now()-first>=ms){
+    if(short)el.removeEventListener('scroll',onScroll);
+    window.__qaRenderFrames={timestamps,hidden,offsets,finished:performance.now()};
+   }else requestAnimationFrame(tick);
+  }
   requestAnimationFrame(tick);
- },700);
- await page.mouse.wheel(0,Math.min(amount,g.range));
+ },{ms:pattern==='short'?1100:700,short:pattern==='short'});
+ if(pattern==='short'){
+  for(const delta of [84,-40,112,-52,144,-68]){
+   await page.mouse.wheel(0,delta);await page.waitForTimeout(100);
+  }
+ }else await page.mouse.wheel(0,Math.min(amount,g.range));
+ const inputComplete=pattern==='short'?await page.evaluate(()=>performance.now()):null;
  await page.waitForFunction(()=>Array.isArray(window.__qaRenderFrames?.timestamps),{},{timeout:10000,polling:100});
  const raw=await page.evaluate(()=>window.__qaRenderFrames);
  const moved=await pane.evaluate(el=>el.scrollTop);
  assert(moved>5,'native wheel did not move measured scrollport');
- return {...summarize(raw),moved,geometry:g};
+ const directions=(raw.offsets||[]).slice(1).map((value,index)=>Math.sign(value-raw.offsets[index])).filter(Boolean);
+ const reversals=directions.slice(1).filter((direction,index)=>direction!==directions[index]).length;
+ return {...summarize(raw),moved,geometry:g,pattern,reversals,scrollEvents:raw.offsets?.length||0,patternValid:pattern!=='short'||reversals>=2&&inputComplete<=raw.finished};
 }
 async function idleSample(page){
  const raw=await page.evaluate(()=>new Promise(resolve=>{
@@ -151,16 +186,26 @@ async function idleLayerSummary(page){
 }
 async function screenshotAt(page,pane,y){
  await pane.evaluate((el,y)=>{el.scrollTop=y},y);await page.waitForTimeout(150);
+ if(phase==='viewport-isolation')await settleVisibleAssets(page);
  return page.screenshot({animations:'disabled',caret:'hide'});
 }
 async function pixelDiff(page,a,b){
  return page.evaluate(async ([a,b])=>{
   const read=async url=>{const i=new Image();i.src=url;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);return x.getImageData(0,0,i.width,i.height).data};
   const l=await read(a),r=await read(b);if(l.length!==r.length)throw Error('screenshot size mismatch');
-  let sum=0,bad=0,max=0;for(let i=0;i<l.length;i+=4){let d=0;for(let c=0;c<3;c++){let v=Math.abs(l[i+c]-r[i+c]);sum+=v;d=Math.max(d,v)}if(d>3)bad++;max=Math.max(max,d)}
+  let sum=0,bad=0,max=0;for(let i=0;i<l.length;i+=4){let d=0;for(let c=0;c<3;c++){let v=Math.abs(l[i+c]-r[i+c]);sum+=v;d=Math.max(d,v)}d=Math.max(d,Math.abs(l[i+3]-r[i+3]));if(d>3)bad++;max=Math.max(max,d)}
   return {mean:sum/(l.length/4*3),pctOver3:bad/(l.length/4)*100,max};
  },['data:image/png;base64,'+a.toString('base64'),'data:image/png;base64,'+b.toString('base64')]);
 }
+// Compare the actual outer tile boxes, not merely aggregate scroll height.
+const viewportBoxes=async page=>page.evaluate(({tiles,art,selector})=>{
+ const pane=document.querySelector(selector),origin=pane.getBoundingClientRect();
+ const nodes=[...pane.querySelectorAll(tiles+','+art)];
+ return nodes.map(node=>{const r=node.getBoundingClientRect();return {
+  id:node.id,kind:node.className,x:r.x-origin.x,y:r.y-origin.y+pane.scrollTop,w:r.width,h:r.height
+ }});
+},{tiles:viewportTileSelector,art:viewportArtSelector,selector});
+const exactBoxes=(a,b)=>a.length>0&&a.length===b.length&&a.every((v,i)=>v.id===b[i].id&&v.kind===b[i].kind&&['x','y','w','h'].every(k=>Math.abs(v[k]-b[i][k])<.01));
 async function inventory(page){
  return page.evaluate(()=>{
   const idlePills=[];
@@ -205,12 +250,34 @@ async function inventory(page){
   await control.setContent('<style>html,body{margin:0;height:100%;overflow:hidden;background:#101010}main{height:100%;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}div{height:249px;border-bottom:1px solid #272727}</style><main>'+('<div></div>'.repeat(24))+'</main>');
   const native=[];for(let i=0;i<2;i++)native.push(await sample(control,control.locator('main')));
   const calibration=calibrate(idle,native);
+  const shortNative=[];if(phase==='viewport-isolation')for(let i=0;i<2;i++)shortNative.push(await sample(control,control.locator('main'),320,'short'));
+  const shortCalibration=phase==='viewport-isolation'?calibrate(idle,shortNative):null;
   const backend=await control.evaluate(()=>{
    const c=document.createElement('canvas');const gl=c.getContext('webgl');let renderer=null,vendor=null;
    if(gl){const ext=gl.getExtension('WEBGL_debug_renderer_info');renderer=gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL||gl.RENDERER);vendor=gl.getParameter(ext?.UNMASKED_VENDOR_WEBGL||gl.VENDOR);gl.getExtension('WEBGL_lose_context')?.loseContext()}
    return {renderer,vendor,ua:navigator.userAgent,dpr:devicePixelRatio,screen:{width:screen.width,height:screen.height}};
   });
-  log('RENDER_DEEP_CONTROL',{calibration,idle,native,backend,runner:{platform:os.platform(),logicalCPUs:os.cpus().length,release:os.release()}});
+  log('RENDER_DEEP_CONTROL',{calibration,shortCalibration,shortNative,idle,native,backend,runner:{platform:os.platform(),logicalCPUs:os.cpus().length,release:os.release()}});
+  if(phase==='viewport-isolation'){
+   // Native IO, not an artificial callback: verify whether a document root
+   // lookahead survives clipping by a nested scroll owner.
+   await control.setContent('<style>html,body{margin:0;height:100%;overflow:hidden}main{height:300px;width:100%;overflow:auto}aside{height:400px}#probe-art{height:100px}footer{height:800px}</style><main><aside></aside><div id="probe-art"></div><footer></footer></main>');
+   const lookahead=await control.evaluate(async()=>{
+    const root=document.querySelector('main'),target=document.querySelector('#probe-art');
+    const sample=options=>new Promise((resolve,reject)=>{
+     const timeout=setTimeout(()=>{observer.disconnect();reject(Error('Native intersection delivery missing'))},3000);
+     const observer=new IntersectionObserver(([entry])=>{
+      clearTimeout(timeout);observer.disconnect();resolve({intersects:entry.isIntersecting,ratio:entry.intersectionRatio,top:entry.boundingClientRect.top,bottom:entry.rootBounds?.bottom});
+     },options);
+     observer.observe(target);
+    });
+    const [implicit,explicit]=await Promise.all([sample({rootMargin:'150% 0px'}),sample({root,rootMargin:'150% 0px'})]);
+    const scrollMarginSupported='scrollMargin' in IntersectionObserver.prototype;
+    const scrollMargin=scrollMarginSupported?await sample({rootMargin:'150% 0px',scrollMargin:'150% 0px'}):null;
+    return {implicit,explicit,scrollMarginSupported,scrollMargin,rootBottom:root.getBoundingClientRect().bottom,targetTop:target.getBoundingClientRect().top};
+   });
+   log('RENDER_NATIVE_LOOKAHEAD',lookahead);
+  }
   await control.close();
   const live=await context.newPage();
   for(const route of routes){
@@ -221,7 +288,7 @@ async function inventory(page){
     if(engine==='webkit')assert(applied.capability&&applied.transform!=='none'&&applied.willChange.includes('scroll-position')&&applied.targets.length&&applied.targets.every(t=>t.includes('transform'))&&applied.closedPanel.every(n=>n.display==='none'&&n.rect===0),'scoped WebKit rules must be active and closed panel must not paint');
     else assert(!applied.capability&&applied.transform==='none'&&applied.willChange==='auto'&&applied.targets.every(t=>!t.includes('transform')),'Chromium must keep the original, unpromoted paint path');
    }
-   const liveSample=await sample(live,livePane);log('RENDER_DEEP_LIVE',{route,...liveSample,...evaluate(liveSample,calibration)});
+   const liveSample=await sample(live,livePane);const liveShort=phase==='viewport-isolation'?await sample(live,livePane,320,'short'):null;log('RENDER_DEEP_LIVE',{route,...liveSample,...evaluate(liveSample,calibration)});
    const html=await live.evaluate(()=>{
     const root=document.documentElement.cloneNode(true);
     for(const e of root.querySelectorAll('script,iframe,object,embed,link[rel=modulepreload],link[rel=preload][as=script]'))e.remove();
@@ -234,6 +301,8 @@ async function inventory(page){
    try{
     await frozen.goto(url);await frozen.bringToFront();const pane=frozen.locator(selector);await pane.waitFor();await settleVisibleAssets(frozen);
     const inv=await inventory(frozen),ref=await geometry(pane);
+    const boxes=phase==='viewport-isolation'?await viewportBoxes(frozen):null;
+    if(boxes)log('RENDER_VIEWPORT_TARGETS',{route,boxes:boxes.length,contentVisibility:await frozen.evaluate(()=>CSS.supports('content-visibility','auto'))});
     const comparable=sameGeometry(ref,liveSample.geometry);log('RENDER_DEEP_INVENTORY',{route,comparable,live:liveSample.geometry,frozen:ref,...inv});
     // Every run uses original scroll geometry, real wheel movement and the same
     // foreground host. Reversed second pass and three original samples reveal drift.
@@ -245,11 +314,17 @@ async function inventory(page){
      try{
       const raw=await sample(frozen,pane),row={route,variant,trial:++trial,comparable:comparable&&sameGeometry(ref,raw.geometry)&&Math.abs(raw.moved-liveSample.moved)<=2,...raw,...evaluate(raw,calibration)};
       result.push(row);log('RENDER_DEEP_SAMPLE',row);
+      if(phase==='viewport-isolation'){
+       const short=await sample(frozen,pane,320,'short');
+       const detail={route,variant,trial,comparable:comparable&&sameGeometry(ref,short.geometry)&&short.patternValid&&liveShort.patternValid&&Math.abs(short.moved-liveShort.moved)<=3,...short,...evaluate(short,shortCalibration)};
+       result.push(detail);log('RENDER_VIEWPORT_SHORT',detail);
+      }
      }finally{if(patch)await patch.evaluate(el=>el.remove())}
     }
     // Pixel-level comparison is kept outside timing windows. It establishes only
     // frozen-layout parity; real gesture/visual contracts still govern promotion.
     const base0=await screenshotAt(frozen,pane,0),base320=await screenshotAt(frozen,pane,320);
+    const baseLong=phase==='viewport-isolation'?await screenshotAt(frozen,pane,Math.min(ref.range,640)):null;
     if(phase==='idle-indicators')log('RENDER_IDLE_LAYER',{route,variant:'original',layers:await idleLayerSummary(frozen)});
     const exactCandidates=[];
     for(const [variant,css] of tested.filter(v=>intendedVisualParity.has(v[0]))){
@@ -257,12 +332,21 @@ async function inventory(page){
      try{
       const a=await screenshotAt(frozen,pane,0),b=await screenshotAt(frozen,pane,320);
       const visual={route,variant,matchedGeometry:sameGeometry(ref,await geometry(pane)),start:await pixelDiff(frozen,base0,a),scrolled:await pixelDiff(frozen,base320,b)};
+      if(phase==='viewport-isolation'){
+       const long=await screenshotAt(frozen,pane,Math.min(ref.range,640));
+       visual.long=await pixelDiff(frozen,baseLong,long);visual.exactTileBoxes=exactBoxes(boxes,await viewportBoxes(frozen));
+       visual.active=await frozen.evaluate(({variant,tile,art,selector})=>{
+        const s=variant==='tile-layout-style'?tile:variant==='sized-art-viewport'?art:selector;
+        const nodes=[...document.querySelectorAll(s)];return nodes.length&&nodes.every(n=>variant==='sized-art-viewport'?getComputedStyle(n).contentVisibility==='auto':getComputedStyle(n).contain.includes('layout'));
+       },{variant,tile:viewportTileSelector,art:viewportArtSelector,selector});
+      }
       log('RENDER_DEEP_VISUAL',visual);
       if(phase==='idle-indicators')log('RENDER_IDLE_LAYER',{route,variant,layers:await idleLayerSummary(frozen)});
       if((phase==='optimize'||phase==='verify'||phase==='runtime'||phase==='idle-indicators')&&visual.matchedGeometry&&visual.start.max===0&&visual.scrolled.max===0)exactCandidates.push([variant,css]);
+      if(phase==='viewport-isolation'&&visual.matchedGeometry&&visual.exactTileBoxes&&visual.active&&visual.start.max===0&&visual.scrolled.max===0&&visual.long.max===0)exactCandidates.push([variant,css]);
      }finally{await patch.evaluate(el=>el.remove())}
     }
-    const restored=await screenshotAt(frozen,pane,0);log('RENDER_DEEP_VISUAL_CONTROL',{route,restored:await pixelDiff(frozen,base0,restored)});
+    const restored=await screenshotAt(frozen,pane,0),restoredDiff=await pixelDiff(frozen,base0,restored);log('RENDER_DEEP_VISUAL_CONTROL',{route,restored:restoredDiff});
     if((phase==='verify'||phase==='runtime')&&route==='#/new'){
       // Test the real candidate, not an attribute-only frozen experiment.
       await live.bringToFront();
@@ -271,6 +355,24 @@ async function inventory(page){
         try{const raw=await sample(live,livePane);log('RENDER_RUNTIME_LIVE',{route,variant,comparable:sameGeometry(liveSample.geometry,raw.geometry),...raw,...evaluate(raw,calibration)});}finally{if(patch)await patch.evaluate(el=>el.remove());}
       }
       assert(exactCandidates.some(v=>v[0]==='runtime-disabled'),'runtime frozen pixel/geometry parity required');
+    }
+    if(phase==='viewport-isolation'){
+      // Both same-pattern native controls must be valid. Require both
+      // independently repeated candidate samples to improve p95 without
+      // regressing max gap. A frozen pass is only eligibility for live A/B.
+      const rank=eligibleViewportCandidates({candidates:exactCandidates,rows:result,restoredMax:restoredDiff.max,
+        longCalibration:calibration,shortCalibration,shortControls:shortNative});
+      log('RENDER_VIEWPORT_ELIGIBLE',{route,eligible:rank.map(x=>x[0]),acceptance:false});
+      for(const [variant,css] of rank.slice(0,1)){
+       await live.bringToFront();
+       for(const enabled of [false,true,true,false]){
+        const patch=enabled?await live.addStyleTag({content:css}):null;
+        try{for(const pattern of ['long','short']){
+         const raw=await sample(live,livePane,640,pattern);
+         log('RENDER_VIEWPORT_LIVE',{route,variant,enabled,comparable:sameGeometry(liveSample.geometry,raw.geometry)&&raw.patternValid&&Math.abs(raw.moved-(pattern==='short'?liveShort:liveSample).moved)<=3,...raw,...evaluate(raw,pattern==='short'?shortCalibration:calibration)});
+        }}finally{if(patch)await patch.evaluate(el=>el.remove())}
+       }
+      }
     }
     if(phase==='optimize'||phase==='idle-indicators'||phase==='verify'&&route==='#/home'){
       // Replay at most two eligible candidates in the unmodified live application,

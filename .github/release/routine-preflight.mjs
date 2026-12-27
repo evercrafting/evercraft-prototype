@@ -33,7 +33,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
     const paths=sensitivePaths(parseNameStatus(result.stdout));
     if(paths.length){
       console.log('SENSITIVE — native exact-run owner review required for:\n'+paths.join('\n'));
-      console.log('For routine work, use independent append-only mobile cases or the approved bounded layout target fixture. Never remove or weaken existing assertions to avoid review.');
+      console.log('For routine work, use independent append-only mobile cases or the approved bounded layout and cinematic target fixtures. Never remove or weaken existing assertions to avoid review.');
       process.exitCode=2;
     }else console.log('ROUTINE — automatic protected release lane; all mandatory checks still apply.');
   }catch(error){console.error(error);process.exitCode=1}

@@ -15,7 +15,7 @@ with gzip.open(sys.argv[1], "rt", encoding="utf-8") as source:
         if card.get("legalities", {}).get("commander") != "legal" or "paper" not in card.get("games", []):
             continue
         fields = ("name", "oracle_id", "type_line", "oracle_text", "cmc", "mana_cost",
-                  "color_identity", "layout", "edhrec_rank", "keywords")
+                  "color_identity", "layout", "edhrec_rank", "keywords", "power", "toughness")
         row = {key: card[key] for key in fields if key in card}
         row["legal_commander"] = "legal"
         if card.get("game_changer"):
@@ -26,7 +26,7 @@ with gzip.open(sys.argv[1], "rt", encoding="utf-8") as source:
                 row["price"] = float(value)
                 break
         if card.get("card_faces"):
-            row["faces"] = [{key: face[key] for key in ("name", "type_line", "oracle_text", "mana_cost")
+            row["faces"] = [{key: face[key] for key in ("name", "type_line", "oracle_text", "mana_cost", "power", "toughness")
                              if key in face} for face in card["card_faces"]]
         cards.append(row)
 if len(cards) < 20000:

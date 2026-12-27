@@ -42,7 +42,8 @@ const noExternalHints = (name, bytes) => name === "/index.html"
     assert.equal(await page.locator('header.bar [data-a="cover"], header.bar [aria-label="Commander artwork"]').count(), 0,
       "the manual background picture button is removed; deck art follows the commander printing");
     assert.deepEqual(await page.locator("header.bar .bar-row .ib").evaluateAll(nodes => nodes.map(node => node.getAttribute("aria-label"))),
-      ["Decks", "Open menu"]);
+      ["Decks"]);
+    assert.equal(await layout.locator(".overview-key-stats dd svg,.lay-card .ec-card-print-sparkle").count(),0);
     const title = layout.locator(".decklist-title-text");
     const rename = async name => {
       await title.tap();
@@ -56,39 +57,41 @@ const noExternalHints = (name, bytes) => name === "/index.html"
     await page.reload({ waitUntil: "domcontentloaded" });
     assert.equal(await title.innerText(), name);
     assert.equal(await layout.evaluate(node => node.scrollWidth <= node.clientWidth + 1), true);
-    const curve = layout.getByRole("button", { name: "Mana curve" });
-    assert.equal(await curve.getAttribute("aria-expanded"),"true");
-    await layout.getByText(/Spell-front MDFCs are included/).waitFor();
-    await curve.tap();
+    const curve = layout.locator("#overview-mana-curve");
+    await curve.locator("ol").waitFor();
+    assert.equal(await layout.locator(".overview-curve-toggle").count(),0);
+    assert.match(await curve.textContent(),/Spell-front MDFCs are included/);
     await layout.getByRole("button", { name: "Analyze deck", exact: true }).tap();
     await page.locator("#analysis-completion").getByText("Analysis ready").waitFor();
     await overview();
     await layout.getByRole("link", { name: "View analysis", exact: true }).waitFor();
     const roles = layout.locator(".overview-role-disclosure");
-    const rowsByRole = roles.locator(".overview-role-metric>summary");
-    const draw = roles.locator(".overview-role-metric").filter({ hasText: "Card flow" });
-    assert.equal(await roles.evaluate(node => node.open), true, "role counts must be available without opening a second disclosure");
+    const rowsByRole = roles.locator(".overview-role-metric");
     assert.equal(await rowsByRole.count(), 6);
     assert.equal(await rowsByRole.filter({ visible: true }).count(), 6);
-    const paints=await roles.locator(".overview-role-metric").evaluateAll(nodes=>nodes.map(el=>[getComputedStyle(el).borderTopColor,el.querySelector("summary").getBoundingClientRect().height]));
-    assert(paints.length===6&&paints.every(([edge,height])=>edge==="rgba(0, 0, 0, 0)"&&height>=44),JSON.stringify(paints));
-    assert.equal(await draw.evaluate(node => node.open), false, "only role counts are visible until the member wants card evidence");
+    assert.equal(await roles.locator("details,summary").count(),0,"dashboard roles never collapse");
     const saved = await page.evaluate(() => JSON.parse(localStorage.ec5).decks.gisa.runs.filter(run => run.manual).at(-1));
-    assert.equal(Number(await draw.locator("summary b").innerText()), saved.engine.roleCounts.draw);
-    await draw.locator("summary").tap();
+    assert.equal(Number(await rowsByRole.filter({hasText:"Card flow"}).locator("b").innerText()), saved.engine.roleCounts.draw);
+    assert.equal(await roles.locator("button,a,summary").count(),0,"role stats stay informational on Overview");
+    await layout.getByRole("link",{name:"View analysis",exact:true}).tap();
+    const allRoles=page.locator("#analysis-roles");
+    await allRoles.locator(":scope > summary").tap();
+    const resources=allRoles.locator(".analysis-role-group").filter({hasText:"Resources"});
+    await resources.locator(":scope > summary").tap();
+    const draw=resources.locator("details.analysis-role").filter({hasText:/Card draw/i});
+    await draw.locator(":scope > summary").tap();
     const rows=draw.locator("button[data-card]");
     await rows.first().waitFor();
     assert.equal(await rows.count(), saved.engine.roleCardNames.draw.length);
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.ec5).decks.gisa.runs.filter(run => run.manual).at(-1)), saved,
       "reading card roles must never change the saved analysis");
-    await roles.locator(":scope>summary").tap();
-    assert.equal(await roles.evaluate(node => node.open), false, "overview can still be condensed");
-    await roles.locator(":scope>summary").tap();
-    assert.equal(await draw.evaluate(node => node.open), true, "condensing the overview retains individually open evidence");
     const group=draw.locator(".analysis-artwork-group");
     assert.ok(await group.locator(".directory-grid").count());
     await group.getByRole("button",{name:"List view",exact:true}).tap();
     assert.ok(await group.locator(".directory-list").count());
+    await overview();
+    await layout.locator("#ovrating").waitFor();
+    assert.equal(await rowsByRole.filter({visible:true}).count(),6);
     assert.equal(await layout.locator(".lay-card").count(),1);
     await layout.getByRole("button",{name:"Open Ghoulcaller Gisa",exact:true}).tap();
     await page.locator(".viewer").waitFor();
@@ -110,7 +113,7 @@ const noExternalHints = (name, bytes) => name === "/index.html"
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.runs.filter(run=>run.manual).at(-1).score),saved.score);
     await page.goto(server.base+"#/deck/overviewNew");
     await layout.getByText("New synthetic draft",{exact:true}).waitFor();
-    assert.equal(await layout.getByRole("button",{name:"Mana curve",exact:true}).getAttribute("aria-expanded"),"true");
+    assert.equal(await layout.locator("#overview-mana-curve").isVisible(),true);
     assert.equal(await layout.locator(".overview-ratings").count(),0);
     assert.deepEqual(errors, []);
     console.log((useWebKit ? "webkit" : "chromium") + " " + width +

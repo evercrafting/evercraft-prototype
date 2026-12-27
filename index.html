@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://joinevercraft.com/invite/social-v2.jpg">
 <meta name="evercraft-release-date" content="2026-12-20">
-<meta name="evercraft-shell-version" content="ec5.0.release-93f9dedb-5c3b30ddbb08-decklistwork">
+<meta name="evercraft-shell-version" content="ec5.0.release-60fa43aec405-1da5e6fd91eacfd6-button-material-guard">
 <meta name="theme-color" content="#101010">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -110,7 +110,7 @@
   "vendor/lz-string-1.5.0.min.js?v=1",
   "commander-framing.js?v=9",
   "data/commander-artwork-entry.js?v=c8a986462c26e84515ecc300a2ea1363d983a5b034844f328e1775fbbfc1b1ed",
-  "app.js?v=5.0.release-5c3b30ddbb086250d010f76af436fe3857d4280e47a57d5adfd4b1ca72d3cb9e-diagnostics1-integrated1"
+  "app.js?v=5.0.release-3d9eb6da296c683f5b54c9250e0ce7b3a50629f1805d7453cbd07b04505e7829-diagnostics1-integrated1"
 ]
 </script>
 <script>
@@ -218,8 +218,11 @@ const ec5ClassicScripts = JSON.parse(document.getElementById("ec5-classic-script
 }());
 </script>
 <link rel="preload" href="fonts/InterVariable-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/InterVariable-Italic-latin.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low">
+<link rel="preload" href="fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low">
+<link rel="preload" href="fonts/InterVariable-Italic.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low">
 <link rel="stylesheet" href="fonts/inter.css">
-<link rel="stylesheet" href="styles.css?v=release-12ffb0b98380-cardchrome2">
+<link rel="stylesheet" href="styles.css?v=release-1da5e6fd91eacfd6-button-material-guard">
 <link rel="stylesheet" href="installed-dock-viewport.css?v=4">
 <link rel="stylesheet" href="status-sampler-v1.css">
 <link rel="stylesheet" href="deck-stat-chips.css">
@@ -263,7 +266,7 @@ html[data-evercraft-auth=unavailable] .signin .si-or { display:none; }
 .signin .gbtn[data-verified-auth]:focus-visible { outline:2px solid #f3efe7; outline-offset:4px; }
 .signin .gbtn[data-verified-auth]:not([data-oauth-provider]):active { background:#e9edf1; }
 .signin .gbtn[data-oauth-provider=discord]:active { background:#414dc7; }
-</style><link rel="stylesheet" href="./installed-social/installed-ui/chat.css">
+</style><link rel="stylesheet" href="./installed-social/installed-ui/group-dm-pane.css?v=groups6"><link rel="stylesheet" href="./installed-social/installed-ui/chat.css">
 <link rel="stylesheet" href="./installed-social/installed-ui/hold.css">
 <link rel="stylesheet" href="./installed-social/installed-ui/emoji.css">
 <link rel="stylesheet" href="./installed-social/installed-ui/conversation.css">
@@ -474,7 +477,7 @@ ec5ClassicScripts.forEach(function (source) {
 </script>
 <div id="success-announcement" role="status" aria-live="polite" aria-atomic="true"></div>
 <script type="module" src="./installed-social/auth/bootstrap.mjs?v=phone-signin2-profile-polish1-semantic-states1-success-notice1-feedback-success1-syncwriter1-synconboarding1-collections1-datamode1-device-continuity1-shared-session1-reject2-retainedsync1"></script>
-<link rel="stylesheet" href="./installed-social/installed-ui/hub.css?v=hub1-current-presence1-inbox-live1-block-privacy1"><script type="module" src="./installed-social/installed-ui/friends-hub.mjs?v=hub1-current-presence1-live-lookup1-inbox-live1-reader-anchor1-block-privacy3-accountsync1-syncwriter1-synconboarding1-shared-session1-reject2"></script>
+<link rel="stylesheet" href="./installed-social/installed-ui/hub.css?v=hub1-current-presence1-inbox-live1-block-privacy1"><link rel="stylesheet" href="./installed-social/installed-ui/group-premium.css?v=2"><script type="module" src="./installed-social/installed-ui/friends-hub.mjs?v=hub1-current-presence1-live-lookup1-inbox-live1-reader-anchor1-block-privacy3-accountsync1-syncwriter1-synconboarding1-shared-session1-reject2-group-premium2"></script>
 <script src="monitor/client-errors.js?v=1"></script>
 </body>
 </html>

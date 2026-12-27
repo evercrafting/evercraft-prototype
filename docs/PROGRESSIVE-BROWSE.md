@@ -7,3 +7,7 @@ Card Directory's release and printing sections share the continuation and append
 A price belongs to the printing and finish used for its artwork, or is labeled from the existing reference-price hierarchy. Unknown values render one muted em dash with accessible Price unavailable text. No unsupported conversion or provider additions.
 
 Verify mobile Chromium and WebKit, fallback focus or manual activation, one chunk per scroll, stable identity/order, query reset, reopen and layout/scroll retention; keep exact worker pins and same-profile rollout/rollback. Physical hardware acceptance is separate.
+
+## Discovery-quality standard for continuous feeds
+
+The deck-specific Synergy page uses the same continuation as Discovery: locally ranked rows append 12 at a time, mounted cards and images retain their exact identity, and there is no ordinary visible load-more button. The hidden keyboard control and manual compatibility/Save-Data fallback are retained, with focus transferred to the first new result. Query/scope changes reset the slice; switching grid/list preserves the visible card anchor and uses the same shared sliding selection controls. The existing protected policy remains fail-closed, with no ranking or saved-analysis changes.

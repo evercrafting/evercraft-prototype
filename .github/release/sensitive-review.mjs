@@ -26,6 +26,8 @@ const LIVE_REGRESSION_CONTRACTS=new Set([
   'tests/home-responsive.browser.cjs',
   'tests/support/responsive-layout-targets.cjs',
   'tests/responsive-layout-targets.test.cjs',
+  'tests/support/cinematic-visual-targets.cjs',
+  'tests/cinematic-visual-targets.test.cjs',
   'tests/native-touch-callout.test.cjs',
   'tests/non-card-sheet-pull.browser.cjs',
   'tests/non-card-sheet-pull.test.cjs',
@@ -84,7 +86,7 @@ export function sensitivePaths(files){
       (/^tests\//.test(n)&&(['removed','renamed','changed'].includes(f.status)||!!f.previous_filename))||
       (touchesMobileRegression(n)&&!(isMobileRegressionPath(n)&&f.filename===n&&f.status==='added'&&!f.previous_filename))||
       (f.status!=='added'&&(PROTECTED_REGRESSION.test(n)||LIVE_REGRESSION_CONTRACTS.has(n)))||
-      (n==='tests/fixtures/responsive-layout-targets.json'&&(f.status!=='modified'||!!f.previous_filename))))))].sort();
+      (['tests/fixtures/responsive-layout-targets.json','tests/fixtures/cinematic-visual-targets.json'].includes(n)&&(f.status!=='modified'||!!f.previous_filename))))))].sort();
 }
 export function ownerApproved({reviews,owner,environment,attempt,jobResult}){
   if(attempt!=='1'||jobResult!=='success'||!Array.isArray(reviews)||owner?.type!=='User'||
