@@ -17,6 +17,11 @@ test('project only verified bounded public previews, never totals or raw deck co
  assert(!JSON.stringify(v).includes('PRIVATE SENTINEL'));assert(!Object.hasOwn(v,'total'));
  assert(Object.isFrozen(v)&&Object.isFrozen(v.items)&&Object.isFrozen(v.items[0].commanders));
 });
+test('verified publication titles accept the existing transport whitespace contract, not control bytes',()=>{
+ const title='Public deck\tline\nTwo';
+ assert.equal(projectProfileDeckPreview(page({...deck(10),title}),creatorId).items[0].title,title);
+ assert.throws(()=>projectProfileDeckPreview(page({...deck(10),title:'Public deck\u0000'}),creatorId));
+});
 test('only confirmed empty is empty; a bounded page cursor is not a public-deck total',()=>{
  assert.deepEqual(projectProfileDeckPreview(page(),creatorId),{status:'empty',items:[],hasMore:false});
  assert.equal(projectProfileDeckPreview({items:[deck(10)],next:id(100)},creatorId).hasMore,true);

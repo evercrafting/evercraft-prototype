@@ -7,7 +7,7 @@
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const id=value=>typeof value==='string'&&uuid.test(value);
 const sameId=(a,b)=>id(a)&&id(b)&&a.toLowerCase()===b.toLowerCase();
-const title=value=>typeof value==='string'&&value.length<=160&&value.trim().length>0&&!/[\u0000-\u001f\u007f]/u.test(value);
+const title=value=>typeof value==='string'&&value.length<=160&&value.trim().length>0&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(value);
 const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const previewLimit=3;
 const activeMounts=new WeakMap();
