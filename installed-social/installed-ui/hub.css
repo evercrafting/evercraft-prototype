@@ -21,7 +21,7 @@
   scroll-padding-top:calc(50px + env(safe-area-inset-top));
   display:block; width:100%; max-width:none; height:var(--social-safe-height,100dvh); max-height:none;
   background:#101011; color:#fafafa; overflow:auto; overscroll-behavior:contain; border-radius:0;
-  box-sizing:border-box; font:400 16px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  box-sizing:border-box; font:400 16px/1.3 var(--font);
   & [hidden]{display:none!important}
   /* Paint the status area with the sticky header so scrolling rows never
      appear above the title. Keep the controls inside landscape cutouts. */
@@ -277,7 +277,7 @@
   }
 }
 
-/* Inbox priority: a compact unread filter, using EverCraft's warm accent. */
+/* Inbox priority: use the existing Social blue state without changing the target. */
 #staging-friends .social-inbox-heading{gap:8px;flex-wrap:wrap}
 #staging-friends .social-inbox-heading h3{flex:1;min-width:0}
 #staging-friends .social-inbox-heading .social-unread-filter{
@@ -286,9 +286,9 @@
   color:#d1d5d7;font-size:13px;font-weight:600;letter-spacing:normal;text-transform:none;
 }
 #staging-friends .social-inbox-heading .social-unread-filter[aria-pressed=true]{
-  background:#35302a;border-color:#b99a624d;color:#e9d4a9;
+  background:var(--social-tint);border-color:var(--social-accent);color:var(--social-accent);
 }
-#staging-friends .social-inbox-heading .social-unread-filter:focus-visible{outline:2px solid #dfc18b;outline-offset:2px}
+#staging-friends .social-inbox-heading .social-unread-filter:focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:2px}
 
 /* Social privacy controls: clear, compact and distinct from ordinary friend actions. */
 #staging-friends .social-danger{border-color:rgba(190,74,78,.62);color:#ffd7d2;background:linear-gradient(180deg,rgba(112,35,43,.42),rgba(59,21,28,.42))}
