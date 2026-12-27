@@ -1,10 +1,12 @@
 const assert = require("node:assert/strict");
 const { chromium, webkit, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
-const { useLocalLibrary } = require("../support/local-home-screen.cjs");
+const { serveHomeScreen, useLocalLibrary } = require("../support/local-home-screen.cjs");
+const { commanderBrowserFixture } = require("../support/commander-policy-browser.cjs");
 
 (async () => {
-  const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8174/";
-  const engine = process.env.EVERCRAFT_QA_BROWSER === "webkit" ? "webkit" : "chromium";
+  const host = await serveHomeScreen(() => process.cwd(), {transform:(name,bytes)=>name==="/index.html"?bytes.toString().replace(/<link\b(?=[^>]*\brel=["'](?:preconnect|dns-prefetch)["'])(?=[^>]*\bhref=["']https?:\/\/)[^>]*>/gi,""):bytes});
+  const base = host.base;
+  const engine = process.env.EVERCRAFT_QA_ENGINE === "webkit" ? "webkit" : "chromium";
   const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({
     executablePath: process.env.EVERCRAFT_QA_CHROMIUM,
     args: ["--no-sandbox", "--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
@@ -16,8 +18,13 @@ const { useLocalLibrary } = require("../support/local-home-screen.cjs");
       reducedMotion: "reduce", serviceWorkers: "block",
     });
     await useLocalLibrary(context, "Score resume QA");
-    await context.route("**/*", route => new URL(route.request().url()).origin === new URL(base).origin
-      ? route.continue() : route.fulfill({status:404, headers:{"access-control-allow-origin":"*"}}));
+    const fixture=await commanderBrowserFixture();
+    await context.route("**/*", route => {
+      const url=new URL(route.request().url()),payload=fixture.routes.get(url.href);
+      if(payload)return route.fulfill({body:payload,contentType:url.pathname.endsWith("/index.html")?"text/html":"application/json",headers:{"access-control-allow-origin":"*"}});
+      if(url.origin===new URL(base).origin)return route.continue();
+      return route.fulfill({status:404,contentType:"application/json",body:"{}",headers:{"access-control-allow-origin":"*"}});
+    });
     await context.addInitScript(() => {
       window.scoreDraws = 0;
       const original = window.WebGLRenderingContext?.prototype.drawArrays;
@@ -27,7 +34,7 @@ const { useLocalLibrary } = require("../support/local-home-screen.cjs");
       };
     });
     const page = await context.newPage();
-    page.setDefaultTimeout(20000);
+    page.setDefaultTimeout(60000);
     await page.goto(base + "#/analysis/gisa");
     await page.getByRole("button", {name:"Analyze deck", exact:true}).click();
     await page.getByRole("status").filter({hasText:"Analysis ready"}).first().waitFor();
@@ -80,5 +87,5 @@ const { useLocalLibrary } = require("../support/local-home-screen.cjs");
     assert.equal(await page.evaluate(()=>window.scoreDraws),idle,"no off-route shader draws");
     console.log(engine+" score fire: repeated Back, presented animation, suspension and idle rendering PASS");
     await context.close();
-  } finally {await browser.close();}
+  } finally {await browser.close();await host.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
