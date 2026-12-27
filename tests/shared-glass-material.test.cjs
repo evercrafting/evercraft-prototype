@@ -40,8 +40,8 @@ test("all formerly solid or dense material roles use the common tint and keep fo
     assert.match(source,/--ec-glass-opacity:var\(--ec-glass-dense\)/,selector);
     assert.doesNotMatch(source,/--shell-surface-filter:none/,selector+" must blur at rest");
   }
-  assert.match(block(".sheet.decklist-option-sheet"),/--ec-glass-opacity:var\(--ec-popup-density\)/,"compact options share the popup material");
-  assert.match(css,/--ec-popup-density:\.83;/);
+  assert.match(block(".sheet.decklist-option-sheet"),/--ec-glass-opacity:var\(--ec-popup-dense\)/,"scrollable deck options retain dense popup material");
+  assert.match(css,/--ec-popup-density:\.28;/);
   assert.match(css,/--ec-popup-rgb:43,44,47;/,"new compact popups retain their own palette");
   assert.match(block(":is(.sheet.deck-card-actions.deck-card-menu,.sheet.decklist-option-sheet)"),/--ec-glass-rgb:var\(--ec-popup-rgb\)/);
   assert.doesNotMatch(css,/\.sheet\[data-shell-overlay\]:not\(\.scratch-builder\),\.discovery-deck-selector\[data-shell-overlay\]\)\{[^}]*--ec-glass-rgb:var\(--ec-popup-rgb\)/);

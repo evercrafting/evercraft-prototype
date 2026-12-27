@@ -12,9 +12,9 @@ test("Decklist restores the compact menu with a shared fixed anchor and matching
   assert.match(css,/\.sheet\.deck-card-actions\.deck-card-menu\{[\s\S]*?border-radius:var\(--ec-popup-radius\);animation:none;transform-origin:0 0/);
   assert.match(css,/\.sheet-bg\.deck-card-menu-scrim\{background:rgb\(7 7 7 \/ 34%\)/);
   assert.match(app,/if\(sheet\.classList\.contains\("deck-card-menu"\)\)\{[\s\S]*?compactPopupTiming\(sheet,true\)[\s\S]*?decklistCardMenuTriggerTransform\(sheet\)/);
-  assert.match(css,/--ec-popup-radius:22px/);
-  assert.match(css,/--ec-popup-enter:180ms/);
-  assert.match(css,/--ec-popup-exit:140ms/);
+  assert.match(css,/--ec-popup-radius:28px/);
+  assert.match(css,/--ec-popup-enter:220ms/);
+  assert.match(css,/--ec-popup-exit:180ms/);
   assert.match(app,/if\(menu\.animate&&!matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\)/);
   assert.match(app,/function decklistCardMenuTriggerTransform\([\s\S]*?translate3d\("\+\(box\.left-left\)/);
   assert.match(app,/list\?\.animate\(\[\{opacity:0\},\{opacity:0,offset:\.55\},\{opacity:1\}\]/);
@@ -27,7 +27,7 @@ test("card menu expansion maps the settled dock menu onto the tapped three-dot b
     classList:{contains:()=>false}};
   const trigger={getClientRects:()=>[1],getBoundingClientRect:()=>({left:312,top:430,width:44,height:44})};
   const transform=runInNewContext(code+"\ndecklistCardMenuTriggerTransform(menu,trigger)",{menu,trigger,
-    getComputedStyle:()=>({getPropertyValue:n=>({"--ec-popup-enter":"180ms","--ec-popup-exit":"140ms","--ec-popup-curve":"ease-out","--ec-popup-scale":".92"}[n])})});
+    getComputedStyle:()=>({getPropertyValue:n=>({"--ec-popup-enter":"220ms","--ec-popup-exit":"180ms","--ec-popup-curve":"ease-out","--ec-popup-scale":".92"}[n])})});
   assert.equal(menu.style.transformOrigin,"0 0");
   assert.equal(transform,"translate3d(241px,-118px,0) scale("+44/248+","+44/120+")");
 });
