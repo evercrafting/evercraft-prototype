@@ -9777,6 +9777,10 @@ function syncProfileSaveControl(){
   const dirty=profileEditorChanges();
   if(dirty&&!dn?.saving&&dn?.savedUntil)clearProfileSaveSuccess(dn);
   const saving=Boolean(dn?.saving);
+  // The shared WAAPI tap effect outlives pointerup for local actions.
+  // Retire this control's effect synchronously before painting pending.
+  if(saving&&sharedTapPress?.face===button)cancelSharedTapPress();
+  editor?.toggleAttribute("data-profile-saving",saving);
   const bar=button.closest(".ec-context-save-bar");
   const open=saving||dirty;
   bar.toggleAttribute("data-open",open);
@@ -29054,7 +29058,10 @@ function motionSurfaceChanged(records,previous,current){
       if(!pill.isConnected){cancelMotion();return false;}
       const now=performance.now(),progress=Math.min(1,Math.max(0,(now-start)/250));
       if(progress>=1||reduce()){settle(pill,g);return false;}
-      // RAF already follows the display cadence. Never impose a 10ms floor:\n      // at 120Hz an 8.33ms frame would otherwise alternate with a stale pose.\n      // The watchdog below is only for absent RAFs, not a frame-rate cap.\n      if(now<=lastPaint)return true;
+      // RAF already follows the display cadence. Never impose a 10ms floor:
+      // at 120Hz an 8.33ms frame would otherwise alternate with a stale pose.
+      // The watchdog below is only for absent RAFs, not a frame-rate cap.
+      if(now<=lastPaint)return true;
       lastPaint=now;
       const t=ease(progress);
       current={...g,x:from.x+(g.x-from.x)*t,y:from.y+(g.y-from.y)*t,w:from.w+(g.w-from.w)*t,h:from.h+(g.h-from.h)*t};

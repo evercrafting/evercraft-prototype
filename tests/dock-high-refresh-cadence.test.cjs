@@ -30,7 +30,7 @@ function harness(){
   const pending=[...frames];frames.clear();
   for(const [,fn] of pending)fn(now);
  };
- let pill=null;
+ let pill=null,paintCount=0;
  const dock={contains:()=>true};
  const rail={children:[],parentElement:{classList:{contains:()=>true}},clientLeft:0,clientTop:0,scrollTop:0,scrollLeft:0,
   getClientRects:()=>[{}],getBoundingClientRect:()=>({left:0,top:0,width:300,height:50}),
@@ -43,7 +43,7 @@ function harness(){
  }
  const items=rail.children.slice();
  const document={readyState:"complete",documentElement:{},getElementById:()=>dock,querySelector:()=>rail,
-  createElement(){return {dataset:{},style:{},isConnected:true,offsetWidth:100,matches:()=>false,
+  createElement(){return {dataset:{},style:new Proxy({},{set(target,key,value){if(key==="transform")paintCount++;target[key]=value;return true}}),isConnected:true,offsetWidth:100,matches:()=>false,
     setAttribute(){},removeAttribute(name){if(name==="data-still")delete this.dataset.still}}}};
  runInNewContext(source,{document,performance:{now:()=>now},requestAnimationFrame:request,cancelAnimationFrame:cancel,
   setTimeout:(f,d)=>timer(f,d),clearTimeout:clear,setInterval:(f,d)=>timer(f,d,true),clearInterval:clear,
@@ -51,7 +51,7 @@ function harness(){
   MutationObserver:class{constructor(fn){observer=fn}observe(){}}});
  const x=()=>Number(pill.style.transform.match(/translate3d\(([^p]+)/)[1]);
  const activate=i=>{items.forEach((item,n)=>item.on=n===i);observer([{target:items[i],type:"attributes"}]);while(micro.length)micro.shift()()};
- return {x,activate,frame,advanceTimers,get now(){return now},get idle(){return frames.size+timers.size},reduce(){reduced=true}};
+ return {x,activate,frame,advanceTimers,get paints(){return paintCount},get now(){return now},get idle(){return frames.size+timers.size},reduce(){reduced=true}};
 }
 for(const hz of [60,90,120])test("shared dock advances each "+hz+"Hz RAF; reversal, watchdog and reduced motion settle",()=>{
  const h=harness(),step=1000/hz;
@@ -73,4 +73,18 @@ for(const hz of [60,90,120])test("shared dock advances each "+hz+"Hz RAF; revers
  assert.equal(h.x(),200);assert.equal(h.idle,0);
  h.reduce();h.activate(1);assert.equal(h.x(),100);assert.equal(h.idle,0);
  console.log(hz+"Hz: "+(count+1)+" advancing samples through the 250ms trajectory (simulated cadence, not device FPS)");
+});
+
+test("shared dock never repaints the same timestamp or duplicates a watchdog frame",()=>{
+ const h=harness();h.activate(1);
+ const initial=h.paints;
+ h.frame(0);assert.equal(h.paints,initial,"zero elapsed time cannot paint");
+ h.frame(8.3333333333);assert.equal(h.paints,initial+1,"120Hz must still advance");
+ const pose=h.x(),count=h.paints;
+ h.frame(8.3333333333);
+ assert.equal(h.paints,count,"duplicate timestamp cannot repaint");assert.equal(h.x(),pose);
+ // Stalled RAF lets the assist paint once at 34ms. The coincident RAF
+ // must not duplicate that exact transform/width/height write.
+ h.frame(34);assert.equal(h.paints,count+1,"watchdog + RAF must paint once");
+ h.frame(250);assert.equal(h.x(),100);assert.equal(h.idle,0);
 });
