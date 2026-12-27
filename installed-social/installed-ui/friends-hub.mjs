@@ -382,20 +382,27 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         control.setAttribute('aria-busy','true');
         if (!compact) control.textContent = action==='send' ? 'Sending…' : 'Working…';
         progress.textContent = compact ? 'Working…' : '';
-        function confirmed(label,message) {
+        function confirmed(label,message,relationship) {
           if (!compact) control.textContent = label;
           progress.textContent = message;
           control.removeAttribute('aria-busy');
+          if(relationship&&typeof options.onRelationshipChanged==='function'){
+            options.onRelationshipChanged({...person,relationship},message);
+            return true;
+          }
+          return false;
         }
         try {
           await api('/api/home-screen/social',{operation:'friend',action,peer:person.id,code:options.code},started?.signal);
           if (request!==started||started?.signal.aborted) return;
           window.dispatchEvent(new Event('evercraft:social-action-saved'));
           if(action==='send') {
-            confirmed('Pending','Friend request sent.');
+            confirmed('Pending','Friend request sent.','outgoing');
             return;
           }
-          confirmed({accept:'Accepted',decline:'Declined',cancel:'Canceled',remove:'Removed'}[action]||'Saved','Friend list updated.');
+          if(confirmed({accept:'Accepted',decline:'Declined',cancel:'Canceled',remove:'Removed'}[action]||'Saved',
+            {accept:'Friend request accepted.',decline:'Friend request declined.',cancel:'Friend request canceled.',remove:'Friend removed.'}[action]||'Friend list updated.',
+            action==='accept'?'friend':'none'))return;
           await open(currentView, currentView==='friends' && panelFor(currentDetail)==='requests' ? {...currentDetail, panel:'requests',peer:undefined} : undefined);
         } catch (error) {
           if (request!==started||started?.signal.aborted) return;
@@ -405,9 +412,9 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
             try {
               const verified = (await query('friends')).find(item=>item.id===person.id);
               if(request!==started||started?.signal.aborted)return;
-              if(verified?.relationship==='outgoing'){confirmed('Pending','Friend request is pending.');return;}
-              if(verified?.relationship==='friend'){confirmed('Friends','You’re already friends.');return;}
-              if(verified?.relationship==='incoming'){confirmed('Review requests','This person has sent you a request.');return;}
+              if(verified?.relationship==='outgoing'){confirmed('Pending','Friend request is pending.','outgoing');return;}
+              if(verified?.relationship==='friend'){confirmed('Friends','You’re already friends.','friend');return;}
+              if(verified?.relationship==='incoming'){confirmed('Review requests','This person has sent you a request.','incoming');return;}
             } catch { if (request!==started||started?.signal.aborted) return; }
           }
           if (!compact) control.textContent = labels[action];
@@ -493,14 +500,14 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       void open('friends',{panel:'requests',focus:true});
     });
     requests.setAttribute('aria-label','Friend requests');
-    void readOverview('friends').then(people=>{
+    const refreshRequestCount=()=>void readOverview('friends').then(people=>{
       if(!current()||!Array.isArray(people))return;
       const incoming=people.filter(person=>person.relationship==='incoming').length;
-      if(incoming) {
-        requests.setAttribute('aria-label','Friend requests, '+incoming+' received');
-        node('span',String(incoming),requests,{class:'social-count','aria-hidden':'true'});
-      }
+      requests.querySelector('.social-count')?.remove();
+      requests.setAttribute('aria-label',incoming?'Friend requests, '+incoming+' received':'Friend requests');
+      if(incoming)node('span',String(incoming),requests,{class:'social-count','aria-hidden':'true'});
     }).catch(()=>{});
+    refreshRequestCount();
     const friendState = node('p', '', add, { class:'social-copy social-connect-status', role:'status' });
     if (coverage.friendLookup) {
       const find=node('section',null,add,{class:'social-connect-card','aria-labelledby':'social-connect-find-heading'});
@@ -540,7 +547,8 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       const form = node('form', null, find,{class:'social-connect-lookup'});
       const lookup = field(form, 'Friend code, link, or @username', { maxlength:350,required:'',autocapitalize:'none',autocomplete:'off',spellcheck:'false',placeholder:'@username, friend code, or link',enterkeyhint:'search' });
       const lookupSubmit=node('button','Find',form,{type:'submit',class:'btn',hidden:''});
-      lookup.addEventListener('input',()=>{lookupSubmit.hidden=!lookup.value.trim();});
+      const syncLookupSubmit=()=>{lookupSubmit.hidden=!lookup.value.trim();};
+      lookup.addEventListener('input',syncLookupSubmit);
       const match = node('div', null, find, { class:'social-friend-match','aria-live':'polite' });
       // Direct search is the first action; preserve matching keyboard and visual order.
       find.insertBefore(form,scanToggle);
@@ -562,6 +570,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         clearTimeout(lookupTimer);
         lookupTimer=undefined;
         const value=lookup.value.trim();
+        syncLookupSubmit();
         const exactCode=parseFriendInvite(value);
         const handle=usernameHandle(value);
         const term=exactCode||(handle&&'@'+handle);
@@ -584,13 +593,36 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
           if(!valid())return;
           match.replaceChildren();
           if(person?.id&&person.display_name){
-            const card=node('div',null,match,{class:'social-connect-preview'});
-            node('span',initials(person.display_name),card,{class:'social-avatar social-avatar-small','aria-hidden':'true'});
-            const identity=node('div',null,card);
-            node('strong',person.display_name,identity);
-            if(person.handle)node('span','@'+person.handle,identity,{class:'social-copy'});
-            const actions=node('div',null,match,{class:'social-contact-actions'});
-            renderActions(person,actions,{code:exactCode||undefined});
+            // The result stays in this search: exact-server relationship state,
+            // no fabricated recommendations or broader account enumeration.
+            const renderPlayer=(player,message='')=>{
+              if(!valid())return;
+              const restoreFocus=match.contains(document.activeElement);
+              match.replaceChildren();
+              const result=node('section',null,match,{class:'social-player-result','data-relationship':player.relationship||'unknown','aria-labelledby':'social-player-result-name'});
+              const card=node('div',null,result,{class:'social-connect-preview'});
+              if(player.relationship==='friend')friendAvatar(card,player.id,player.display_name,'social-avatar social-avatar-small');
+              else node('span',initials(player.display_name),card,{class:'social-avatar social-avatar-small','aria-hidden':'true'});
+              const identity=node('div',null,card,{class:'social-player-identity'});
+              node('h4',player.display_name,identity,{id:'social-player-result-name',tabindex:'-1'});
+              if(player.handle)node('span','@'+player.handle,identity,{class:'social-copy'});
+              const relationship={friend:'Friends',outgoing:'Request pending',incoming:'Sent you a request',self:'Your profile'}[player.relationship];
+              if(relationship)node('span',relationship,identity,{class:'social-player-relationship'});
+              if(typeof player.bio==='string'&&player.bio.trim()&&(player.discoverable===true||player.relationship==='friend'||player.relationship==='self'))
+                node('p',player.bio,result,{class:'social-player-bio'});
+              const actions=node('div',null,result,{class:'social-contact-actions social-player-actions'});
+              const feedback=node('div',null,result,{class:'social-player-feedback'});
+              if(message)node('p',message,feedback,{class:'social-player-confirmation',role:'status'});
+              if(player.relationship==='none'&&player.accepts_requests===false&&!exactCode)
+                node('p','This player isn’t accepting friend requests.',feedback,{class:'social-copy'});
+              else renderActions(player,actions,{code:exactCode||undefined,statusHost:feedback,onRelationshipChanged(next,confirmation){
+                if(!valid())return;
+                if(player.relationship==='incoming')refreshRequestCount();
+                renderPlayer(next,confirmation);
+              }});
+              if(restoreFocus)(actions.querySelector('.btn:not(:disabled)')||identity.querySelector('h4'))?.focus({preventScroll:true});
+            };
+            renderPlayer(person);
           }else node('p','No match. Check the username, code, or link and try again.',match);
           if(exactCode&&exactCode===pendingInvite())forgetInvite();
         }catch(error){

@@ -383,3 +383,23 @@ body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-
   #staging-friends .social-header nav .btn[aria-current=true],
   #staging-friends .social-shell .social-request-tabs .btn[aria-selected=true]{color:HighlightText;forced-color-adjust:none}
 }
+
+/* Exact player lookup: one complete relationship result, with confirmed
+   actions in place. No new theme, profile metadata source or scroll owner. */
+#staging-friends .social-shell .social-player-result{
+  display:grid;gap:12px;min-width:0;padding:12px;border-radius:var(--ec-control-radius);
+  background:var(--ec-tonal-control,#292929);border:1px solid transparent;
+}
+#staging-friends .social-shell .social-player-result .social-connect-preview{align-items:center;min-height:48px}
+#staging-friends .social-shell .social-player-identity{display:grid;gap:3px;min-width:0;flex:1}
+#staging-friends .social-shell .social-player-identity h4{margin:0;font-size:1rem;font-weight:650;line-height:1.25;color:var(--text);overflow-wrap:anywhere}
+#staging-friends .social-shell .social-player-identity .social-copy{font-size:.8rem;line-height:1.25;color:var(--muted);overflow-wrap:anywhere}
+#staging-friends .social-shell .social-player-relationship{font-size:.75rem;font-weight:600;line-height:1.25;color:var(--social-accent-text);overflow-wrap:anywhere}
+#staging-friends .social-shell .social-player-bio{margin:0;color:var(--text);font-size:.875rem;line-height:1.45;overflow-wrap:anywhere}
+#staging-friends .social-shell .social-player-actions:not(:empty){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(112px,100%),1fr));gap:8px}
+#staging-friends .social-shell .social-player-actions:empty,#staging-friends .social-shell .social-player-feedback:not(:has(>:not(:empty))){display:none}
+#staging-friends .social-shell .social-player-actions .btn{width:100%;min-width:0;min-height:44px;line-height:1.25;overflow-wrap:anywhere}
+#staging-friends .social-shell .social-player-actions [data-social-action=message]:enabled{background:var(--social-accent);color:var(--social-accent-ink);border-color:transparent;font-weight:600}
+#staging-friends .social-shell .social-player-feedback{display:grid;gap:4px;min-width:0}
+#staging-friends .social-shell .social-player-feedback p{margin:0;overflow-wrap:anywhere}
+#staging-friends .social-shell .social-player-confirmation{font-size:.8rem;line-height:1.3;color:var(--muted)}
