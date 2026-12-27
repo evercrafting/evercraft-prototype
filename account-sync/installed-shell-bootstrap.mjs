@@ -8,7 +8,9 @@ import {createDeviceStateStore} from './device-state.mjs';
 import {createDeviceProfileMedia} from './profile-media.mjs';
 import {createVerifiedInventoryReader} from './inventory-reader.mjs';
 import {createInstalledCollectionsSurface} from '../collections/collection-installed-surface.mjs';
-import {createInstalledSocialProfileWriter,createVerifiedProfileReader} from './profile-sync.mjs';
+import {createInstalledSocialProfileWriter,createVerifiedProfileReader,createAccountProfileSync,openAccountProfileStore} from './profile-sync.mjs';
+import {createAccountFeatureRuntime} from './feature-runtime.mjs';
+import {bindAccountSyncLifecycle} from './lifecycle.mjs';
 
 // The ordinary installed bootstrap does not enable this integration until
 // every route's durable writer has passed protected candidate acceptance.
@@ -151,7 +153,7 @@ export function connectRetainedDeviceBackup({account,client,window,isCurrent,ope
   const ports=window.EvercraftAccountSyncPorts;
   if(!ports||!isCurrent())throw Error('Account library unavailable');
   const scope=account.syncScope();
-  let closed=false,binding=null,opening=null,epoch=0,reviewedRaw=null;
+  let closed=false,binding=null,opening=null,epoch=0,reviewedRaw=null,profileOpening=null,profileClose=null;
   const current=()=>{
     const latest=account.syncScope();
     return !closed&&isCurrent()&&latest?.subject===scope?.subject&&latest?.generation===scope?.generation?latest:null;
@@ -162,12 +164,39 @@ export function connectRetainedDeviceBackup({account,client,window,isCurrent,ope
     if(!current())throw Error('Account changed');
     if(!opening){
       opening=Promise.resolve().then(()=>openLibrary({enabled:true,account:scopedAccount,client,window,
-        document:window.document,indexedDB:window.indexedDB,...createNativeCatalog(ports)})).then(value=>{
+        document:window.document,indexedDB:window.indexedDB,profileEnabled:false,...createNativeCatalog(ports)})).then(value=>{
         if(!current()){value.close();throw Error('Account changed');}
         binding=value;return value.lifecycle;
       }).catch(error=>{opening=null;throw error;});
     }
     return opening;
+  }
+  // A retained device deck library does not own the verified account profile.
+  // Open the existing typed profile store only on explicit use, independent
+  // of the deck-copy consent. The copy-only lifecycle above has no profile
+  // writer, so both routes cannot create competing profile outboxes.
+  async function profileWriter(){
+    if(!current())throw Error('Account changed');
+    if(!profileOpening){
+      profileOpening=(async()=>{
+        const storage=await openAccountProfileStore(window.indexedDB);
+        const features=createAccountFeatureRuntime({currentScope:current});
+        let unbind=null;
+        try{
+          if(!current())throw Error('Account changed');
+          const sender=client.accountDeckSender({enabled:true,currentScope:current});
+          if(typeof sender?.profile!=='function')throw Error('Verified account profile unavailable');
+          const readVerified=createVerifiedProfileReader({enabled:true,client,currentScope:current});
+          const profile=features.register({id:'profile',mode:'account',enabled:true,
+            create:()=>createAccountProfileSync({enabled:true,currentScope:current,storage,readProfile:readVerified,send:sender.profile})});
+          const write=createInstalledSocialProfileWriter({currentScope:current,profile,readVerified});
+          unbind=bindAccountSyncLifecycle({window,document:window.document,lifecycle:{wakeAll:features.wakeAll,dispose:features.close}});
+          profileClose=()=>{unbind();storage.close();};
+          return write;
+        }catch(error){unbind?.();features.close();storage.close();throw error;}
+      })().catch(error=>{profileOpening=null;throw error;});
+    }
+    return profileOpening;
   }
   const backup=createInstalledBackupPort({
     lifecycle:{guestAdoption(options){
@@ -203,8 +232,13 @@ export function connectRetainedDeviceBackup({account,client,window,isCurrent,ope
     }
   });
   backup.mount({window,account:scopedAccount});
-  return {close(){
+  return {async writeSocialProfile(request){
+    if(!current()||request?.subject!==scope.subject||request.live?.()===false)return false;
+    const write=await profileWriter();
+    if(!current()||request.live?.()===false)return false;
+    return write(request);
+  },close(){
     if(closed)return;
-    closed=true;backup.close();binding?.close();
+    closed=true;profileClose?.();backup.close();binding?.close();
   }};
 }
