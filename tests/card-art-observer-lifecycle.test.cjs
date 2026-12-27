@@ -1,6 +1,6 @@
 const {test}=require("node:test"),assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("node:fs");
 const src=fs.readFileSync(process.env.EC_CARD_ART_SOURCE||"app.js","utf8");
-function setup({saveData=false,mutation=true,io=true}={}){
+function setup({saveData=false,mutation=true,io=true,queued=false}={}){
  const start=src.indexOf("var cardArtObserver=typeof IntersectionObserver");
  const ownership=src.lastIndexOf("/* Nearby artwork belongs only",start);
  const end=src.indexOf("function enlargedArtwork",start);
@@ -13,9 +13,9 @@ function setup({saveData=false,mutation=true,io=true}={}){
    unobserve(image){observed.delete(image);calls.push(["unobserve",image])}
  }
  class MO{
-   constructor(cb){this.cb=cb;mObservers.push(this)}
+   constructor(cb){this.cb=cb;this.records=[];mObservers.push(this);if(queued)this.takeRecords=()=>this.records.splice(0)}
    observe(){this.active=true}
-   disconnect(){this.active=false}
+   disconnect(){this.active=false;this.records=[]}
  }
  const sandbox={IntersectionObserver:io?IO:undefined,MutationObserver:mutation?MO:undefined,document:{},navigator:{connection:{saveData}},Zn:(...args)=>warm.push(args)};
  vm.runInNewContext(src.slice(ownership>=0?ownership:start,end),sandbox);
@@ -24,7 +24,8 @@ function setup({saveData=false,mutation=true,io=true}={}){
  const notify=(...entries)=>observer.cb(entries.map(([target,isIntersecting])=>({target,isIntersecting})));
  const removal=(...nodes)=>mObservers.filter(o=>o.active).forEach(o=>o.cb(nodes.map(node=>({removedNodes:[node]}))));
  const subtree=(...children)=>({nodeType:1,isConnected:false,querySelectorAll:selector=>{assert.equal(selector,"img");return children}});
- return {image,bind,notify,removal,subtree,observed,calls,warm,mObservers,sandbox};
+ const pend=(...nodes)=>mObservers.filter(o=>o.active).forEach(o=>o.records.push(...nodes.map(node=>({removedNodes:[node]}))));
+ return {image,bind,notify,removal,pend,subtree,observed,calls,warm,mObservers,sandbox};
 }
 test("repeated navigation and filtering retire every unseen target without warming detached artwork",()=>{
  const h=setup();
@@ -86,4 +87,21 @@ test("unrelated removals and a single failed tile do not revisit the pending art
  assert.equal(counts.reads,3);assert(!h.observed.has(descendant));assert(!h.observed.has(transient));assert(h.observed.has(moved));
  assert.equal(h.observed.size,509);
  h.notify([removed,true],[descendant,true],[transient,true]);assert.equal(h.warm.length,0);
+});
+
+test("native synchronous rebind drains only queued removals, preserving exact lifecycle and legacy fallback",()=>{
+ const h=setup({queued:true}),nodes=Array.from({length:512},()=>h.image());
+ let reads=0;
+ for(const node of nodes){let connected=true;Object.defineProperty(node,"isConnected",{get(){reads++;return connected},set(v){connected=v}})}
+ h.bind(...nodes);reads=0;const append=h.image();h.bind(append);assert.equal(reads,0,"incremental append must not rescan 512 pending images");
+ nodes[0].isConnected=false;nodes[1].isConnected=false;
+ h.pend(h.subtree(nodes[0],nodes[2]),nodes[1],{nodeType:3});
+ reads=0;const next=h.image();h.bind(next);assert.equal(reads,3);
+ assert(!h.observed.has(nodes[0])&&!h.observed.has(nodes[1]));assert(h.observed.has(nodes[2])&&h.observed.has(next));
+ assert.equal(h.observed.size,512);assert.equal(nodes[0].dataset.warmArtwork,undefined);
+ reads=0;h.bind(h.image());assert.equal(reads,0,"drained records must not be processed again");
+ h.notify([nodes[0],true],[nodes[1],true]);assert.equal(h.warm.length,0);
+ // Old DOM engines with no record access continue to prune at rebind.
+ const legacy=setup(),old=legacy.image(),fresh=legacy.image();legacy.bind(old);old.isConnected=false;legacy.bind(fresh);
+ assert.deepEqual([...legacy.observed],[fresh]);
 });

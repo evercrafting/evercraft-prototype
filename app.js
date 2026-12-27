@@ -16504,8 +16504,13 @@ var cardArtObserver=typeof IntersectionObserver==="function"?new IntersectionObs
 },{rootMargin:"150% 0px"}):null;
 function warmVisibleCardArt(root){
   if(!cardArtObserver||navigator.connection?.saveData)return;
-  // Also prune synchronously on a rebind, including the legacy no-MO case.
-  pruneDetachedCardArt();
+  // A same-task rebind must retire the just-removed tiles before observing
+  // their replacements. Drain the native records rather than rescanning the
+  // entire mounted catalogue on every incremental append. Older observers
+  // without queue access retain the original synchronous safety check.
+  if(typeof cardArtDetachObserver?.takeRecords==="function")
+    retireRemovedCardArt(cardArtDetachObserver.takeRecords());
+  else if(pendingCardArtTargets.size)pruneDetachedCardArt();
   root.querySelectorAll("img.cardimg, img[data-lb], [data-lb] img, .fr-th img, #cdimg img, #pkprev img, .directory-grid img[data-exact-feed-art]").forEach(function(image){
     if(image.dataset.warmArtwork||!image.isConnected)return;
     image.dataset.warmArtwork="1";

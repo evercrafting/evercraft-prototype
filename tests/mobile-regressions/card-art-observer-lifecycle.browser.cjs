@@ -63,9 +63,20 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    const nestedReads=reads,nestedRetired=!active.has(catalogue[1])&&!active.has(catalogue[2]),
      nestedMoved=active.has(catalogue[3]),pendingAfterSmallRemoval=active.size;
    io.send(catalogue.slice(0,3).map(n=>[n,true]));
+   // An append rebinds a small new subtree while hundreds of offscreen targets
+   // remain pending. Native takeRecords must not read the whole catalogue.
+   const appended=document.createElement("div");appended.append(tile());root.append(appended);
+   reads=0;run.warmVisibleCardArt(appended);const appendReads=reads;
+   const replace=document.createElement("div");replace.append(tile());root.append(replace);
+   catalogue[4].remove(); // same task: no mutation callback has run yet
+   reads=0;run.warmVisibleCardArt(replace);const rebindReads=reads;
+   const rebindRetired=!active.has(catalogue[4])&&catalogue[4].dataset.warmArtwork===undefined,
+     rebindObserved=active.has(replace.firstElementChild);
+   await settle();const afterDrainReads=reads;
    root.replaceChildren();await settle();
    return {max,retired,stale,moved,removed,rebound,once,remaining:active.size,margin:io.margin,warm,
-     unrelatedReads,singleReads,singleRetired,nestedReads,nestedRetired,nestedMoved,pendingAfterSmallRemoval};
+     unrelatedReads,singleReads,singleRetired,nestedReads,nestedRetired,nestedMoved,pendingAfterSmallRemoval,
+     appendReads,rebindReads,rebindRetired,rebindObserved,afterDrainReads};
   },app.slice(start,end));
   assert.equal(result.max,24);assert.equal(result.retired,600);assert.equal(result.stale,0);
   for(const key of ["moved","removed","rebound","once"])assert.equal(result[key],true,key);
@@ -76,6 +87,10 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
   assert.equal(result.singleRetired,true);assert.equal(result.nestedRetired,true);assert.equal(result.nestedMoved,true);
   assert.ok(result.nestedReads<=4,"nested/transient removals must be scoped, not a catalogue scan");
   assert.equal(result.pendingAfterSmallRemoval,509);
+  assert.equal(result.appendReads,0,"small append must not rescan the existing catalogue");
+  assert.equal(result.rebindReads,1,"same-task rebind retires only the removed tile");
+  assert.equal(result.rebindRetired,true);assert.equal(result.rebindObserved,true);
+  assert.equal(result.afterDrainReads,result.rebindReads,"drained native records must not run twice");
   console.log("CARD_ART_OBSERVER_LIFECYCLE",JSON.stringify({engine:wk?"webkit":"chromium",...result}));
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
