@@ -65,6 +65,36 @@ export function groupCommunityDecks(items){
   // not a popularity sample, rank, activity metric or total.
   return [...groups.values()];
 }
+export function completePublicDeck(deck){
+    if(!commanderConfiguration(deck)||!Array.isArray(deck.cards)||deck.cards.length>99)return false;
+    if(!deck.commanders.every(c=>c.quantity===1))return false;
+    return [...deck.commanders,...deck.cards].every(c=>c&&validId(c.oracleId)&&validId(c.printingId)&&Number.isSafeInteger(c.quantity)&&c.quantity>0&&c.quantity<=100&&["nonfoil","foil","etched"].includes(c.finish))&&
+      [...deck.commanders,...deck.cards].reduce((n,c)=>n+c.quantity,0)===100;
+}
+// One complete selected public revision, using only current, exact paper USD
+// quotes from the existing host pricing cache. No partial total or estimate.
+export function publicDeckBudget(deck,readQuote,{refresh=false}={}){
+  if(!completePublicDeck(deck)||typeof readQuote!=="function")return {status:"unavailable",cents:null,priced:0};
+  let cents=0,priced=0,pending=false;
+  const cache=new Map();
+  for(const row of [...deck.commanders,...deck.cards]){
+    const ref={printingId:idKey(row.printingId),oracleId:idKey(row.oracleId),finish:row.finish};
+    const key=JSON.stringify(ref);
+    if(!cache.has(key)){
+      let quote=null;
+      try{quote=readQuote(ref,{refresh});}catch{}
+      cache.set(key,quote);
+    }
+    const quote=cache.get(key);
+    if(quote?.printingId!==ref.printingId||quote?.oracleId!==ref.oracleId||quote?.finish!==ref.finish)continue;
+    if(quote.status==="pending"){pending=true;continue;}
+    if(quote.status!=="current"||quote.currency!=="USD"||!Number.isSafeInteger(quote.cents)||quote.cents<=0)continue;
+    const cost=quote.cents*row.quantity;
+    if(!Number.isSafeInteger(cost)||!Number.isSafeInteger(cents+cost))return {status:"unavailable",cents:null,priced:0};
+    cents+=cost;priced+=row.quantity;
+  }
+  return priced===100?{status:"current",cents,priced}:{status:pending?"pending":"unavailable",cents:null,priced};
+}
 export function createCommunityDiscoveryReader({client,admission}={}){
   const current=()=>{try{const receipt=admission?.();return receipt?.status==="admitted"&&typeof receipt.generation==="string"&&receipt.generation.length>0?receipt.generation:null;}catch{return null;}};
   const available=(generation,signal)=>generation!==null&&!signal?.aborted&&generation===current();
@@ -81,18 +111,12 @@ export function createCommunityDiscoveryReader({client,admission}={}){
       return {status:"current",items:filterCommunityPage(result.items,filters),next:result.next};
     }catch{return {status:"unavailable",items:null,next:null};}
   }
-  const fullDeck=deck=>{
-    if(!commanderConfiguration(deck)||!Array.isArray(deck.cards)||deck.cards.length>99)return false;
-    if(!deck.commanders.every(c=>c.quantity===1))return false;
-    return [...deck.commanders,...deck.cards].every(c=>validId(c.oracleId)&&validId(c.printingId)&&Number.isSafeInteger(c.quantity)&&c.quantity>0&&c.quantity<=100&&["nonfoil","foil","etched"].includes(c.finish))&&
-      [...deck.commanders,...deck.cards].reduce((n,c)=>n+c.quantity,0)===100;
-  };
   async function detail(publicationId,{signal,configuration,expectedRevision,filters={}}={}){
     const generation=current();
     if(!client||!available(generation,signal)||!validId(publicationId))return {status:"unavailable",deck:null};
     try{
       const deck=await client.detail(publicationId,{signal});
-      if(!available(generation,signal)||idKey(deck?.id)!==idKey(publicationId)||!fullDeck(deck)||
+      if(!available(generation,signal)||idKey(deck?.id)!==idKey(publicationId)||!completePublicDeck(deck)||
          configuration&&commanderConfiguration(deck)!==configuration||
          expectedRevision!=null&&deck.revision!==expectedRevision||
          !filterCommunityPage([deck],filters).length)return {status:"unavailable",deck:null};

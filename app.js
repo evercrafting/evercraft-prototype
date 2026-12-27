@@ -15600,6 +15600,22 @@ function resolvePrice(subject,{refresh=true,estimate=true,onRefresh}={}){
   if(estimate&&legacy!=null&&key)return {amount:legacy,currency:"USD",kind:"saved",label:"Saved estimate"};
   return null;
 }
+// Commander Discovery uses the existing public quote queue, with stricter
+// identity and freshness requirements than ordinary estimated deck value.
+function readCommanderPublicQuote(ref,{refresh=false}={}){
+  const {printingId,oracleId,finish}=ref||{},base={printingId,oracleId,finish};
+  const unavailable=()=>({...base,status:"unavailable"});
+  if(!priceUUID.test(printingId||"")||!priceUUID.test(oracleId||"")||!Object.hasOwn(Ne,finish))return unavailable();
+  const record=priceQuotes.get(printingId);
+  if(record&&(record.id!==printingId||record.oracle!==oracleId||record.paper!==true||!Object.hasOwn(record.markets||{},finish)))return unavailable();
+  const online=navigator.onLine!==false;
+  const quote=resolvePrice({id:printingId,oracle:oracleId,finish},{refresh:refresh&&online,estimate:false});
+  if(record&&quote?.currency==="USD"&&quote.kind==="market"&&priceAge(record.checkedAt)<priceFreshFor){
+    const cents=Math.round(quote.amount*100);
+    if(Number.isSafeInteger(cents)&&cents>0)return {...base,status:"current",currency:"USD",cents};
+  }
+  return online&&pricePending.has(printingId)?{...base,status:"pending"}:unavailable();
+}
 function priceStillChecking(subject){
   const key=exactPriceKey(subject),record=key&&priceQuotes.get(key);
   if(!key)return false;
@@ -15870,6 +15886,10 @@ async function fetchPrices(){
       try{localStorage.setItem(priceStoreKey,JSON.stringify([...priceQuotes].slice(-900).concat([...priceRelated].slice(-100).map(([id,row])=>["oracle:"+id,row]))))}catch(error){}
     }
     quoteUI();
+    // Only an admitted, mounted Commander shelf receives completion events;
+    // nothing is dispatched during idle quote UI refreshes.
+    const communitySlot=document.querySelector("[data-commander-community-slot]");
+    if(communitySlot?.communityMounted)communitySlot.dispatchEvent(new Event("evercraft:commander-public-price-changed"));
     planPriceRequests(Math.max(180,In.lock-Date.now()));
   }
 }
@@ -18953,6 +18973,7 @@ function bindCommanderBrowse(input,results){
     return {query,status:more?"partial":"current",oracleIds:[...ids].slice(0,5000)};
   }
   if(communitySlot)communitySlot.resolvePublicSearch=resolveCommunityPublicSearch;
+  if(communitySlot)communitySlot.readPublicPrintingQuote=readCommanderPublicQuote;
   let communitySignature="";
   function syncCommunitySelection(query,filters,isDiscovery){
     if(!communitySlot)return;

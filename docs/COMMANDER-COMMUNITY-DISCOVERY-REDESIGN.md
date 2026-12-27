@@ -163,3 +163,26 @@ private owner-fixture acceptance. Mirror #197 and #279 remain draft,
 #282 unmerged (native build/CI passed; its existing production switch admission
 is closed per owner evidence). No production data, publish/withdraw, settings,
 credentials, workflow, or other agent's branch has been touched.
+
+## Exact selected public deck market value
+
+The admitted Commander shelf now provides an explicit, on-demand market-value
+check on a complete selected public revision or same-commander comparison.
+The existing installed paper price cache/queue is the sole pricing source:
+verified printing ID, matching Oracle ID, paper finish and current USD quote.
+One hundred copies, including commanders, must all have valid exact-current
+quotes. Missing, stale, foreign, saved or comparable prices never result in a
+partial/misleading total or comparison delta. A detail or compare click does
+not preload the entire community feed; only an express value check queues
+public printing IDs through the existing bounded service. Price completion
+updates the small value panel in place; scope invalidation clears it, and late
+events cannot restore a previously withdrawn detail. Offline requests fail
+honestly rather than perpetually queueing.
+
+This is a selected-build budget comparison, not a population-wide range
+filter: the existing publication feed still lacks a server-authoritative
+complete-deck price projection, so an exhaustive budget filter remains
+unavailable rather than downloading every public deck or using incomplete
+prices. No new pricing transport, persistent deck valuation, publication
+permission, analytics, or live activation is introduced. Continue to hold
+until the shared backend and protected mobile/production QA are admitted.

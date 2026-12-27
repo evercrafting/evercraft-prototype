@@ -1,13 +1,14 @@
 // The Commander landing owns search and filters. This read-only shelf consumes
 // their verified selection, then delegates explicit publication/discussion to
 // the existing community client/UI. It is never itself a capability admission.
+import {publicDeckBudget} from "./community-discovery.mjs";
 import {createCommanderCommunityRoute} from "./community-route.mjs";
 
-export function mountCommanderCommunityView({enabled=false,root,client,admission,currentContext,accountEvents,cardName,renderArtwork,openPublishedDeck,strategyLabel}={}){
+export function mountCommanderCommunityView({enabled=false,root,client,admission,currentContext,accountEvents,cardName,renderArtwork,openPublishedDeck,strategyLabel,readQuote,priceEvents}={}){
   if(enabled!==true)return null;
   if(!root?.ownerDocument||!client||typeof admission!=="function"||typeof currentContext!=="function")throw TypeError("Missing community host ports");
   const doc=root.ownerDocument;
-  let disposed=false,route,selected=[],visible=4,lastFilter=null,shownConfiguration=null;
+  let disposed=false,route,selected=[],visible=4,lastFilter=null,shownConfiguration=null,budgetUpdate=null;
   const el=(tag,cls,text)=>{
     const node=doc.createElement(tag);
     if(cls)node.className=cls;
@@ -87,8 +88,53 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
     if(snapshot.hasMore)return action("Load more",()=>void route.more(),"load-more");
     return null;
   }
+  const usd=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
+  function budgetPanel(decks){
+    if(typeof readQuote!=="function")return null;
+    const section=el("section","journey-community-build");
+    section.append(el("h3","","Deck market value"));
+    const labels=decks.map(deck=>{
+      const row=text(decks.length===2?deck.title+": not checked":"Not checked","journey-community-meta");
+      row.setAttribute("role","status");section.append(row);return row;
+    });
+    const difference=decks.length===2?text("","journey-community-meta"):null;
+    if(difference)section.append(difference);
+    const hint=text("Current USD quotes for all 100 exact printings and finishes. Excludes shipping and fees.","journey-community-meta");
+    let requested=false;
+    const refresh=action("Check deck value",()=>update(true),"budget-check");
+    section.append(refresh,hint);
+    function update(request=false){
+      if(disposed||!root.contains(section)||!requested&&!request)return;
+      const snapshot=route.snapshot();
+      const current=snapshot.detail?[snapshot.detail]:snapshot.comparison?.decks;
+      if(snapshot.status!=="current"||!current||current.length!==decks.length||!current.every((deck,i)=>deck===decks[i])){
+        render(snapshot);return;
+      }
+      requested=true;
+      const values=decks.map(deck=>publicDeckBudget(deck,readQuote,{refresh:request}));
+      values.forEach((value,i)=>{
+        const amount=value.status==="current"?usd.format(value.cents/100):
+          value.status==="pending"?"Checking exact prices…":"Value unavailable — "+value.priced+" of 100 cards priced";
+        const label=(decks.length===2?decks[i].title+": ":"")+amount;
+        if(labels[i].textContent!==label)labels[i].textContent=label;
+      });
+      if(difference){
+        const label=values.every(v=>v.status==="current")?
+          (values[0].cents===values[1].cents?"Same market value":usd.format(Math.abs(values[0].cents-values[1].cents)/100)+" difference in market value"):"";
+        if(difference.textContent!==label)difference.textContent=label;
+      }
+      const waiting=values.some(v=>v.status==="pending");
+      refresh.disabled=waiting;refresh.textContent=waiting?"Checking prices…":"Refresh deck value";
+    }
+    budgetUpdate=()=>update(false);
+    return section;
+  }
+  const onPriceChange=()=>budgetUpdate?.();
+  priceEvents?.addEventListener?.("evercraft:commander-public-price-changed",onPriceChange);
+  doc.defaultView?.addEventListener?.("offline",onPriceChange);
   function render(snapshot){
     if(disposed)return;
+    budgetUpdate=null;
     if(shownConfiguration!==snapshot.configuration){shownConfiguration=snapshot.configuration;visible=4;selected=[];}
     const valid=new Set(snapshot.groups.flatMap(group=>group.publications.map(row=>row.id)));
     selected=selected.filter(id=>valid.has(id));
@@ -115,12 +161,14 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
       if(snapshot.detail){
         const deck=snapshot.detail;
         body.append(art(deck.commanders),deckCard(deck,{list:true}));
+        const budget=budgetPanel([deck]);if(budget)body.append(budget);
         if(typeof openPublishedDeck==="function")body.append(action("Open deck discussion",()=>openPublishedDeck(deck.id),"discussion:"+deck.id));
       }else if(snapshot.comparison){
         const {decks,mainboard}=snapshot.comparison;
         const pane=el("div","journey-mini-grid");
         for(const deck of decks)pane.append(deckCard(deck,{list:true}));
         body.append(el("h3","","Compare builds"),pane,text(mainboard.shared+" shared mainboard cards · "+mainboard.left+" additional in first · "+mainboard.right+" additional in second"));
+        const budget=budgetPanel(decks);if(budget)body.append(budget);
       }
     }else if(snapshot.configuration){
       body.append(action("Back to commanders",()=>void route.back(),"back-commanders"));
@@ -161,6 +209,6 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
       return route.apply(filters);
     },
     invalidate(){selected=[];lastFilter=null;route.invalidate();},
-    dispose(){disposed=true;route.dispose();root.replaceChildren();}
+    dispose(){disposed=true;budgetUpdate=null;priceEvents?.removeEventListener?.("evercraft:commander-public-price-changed",onPriceChange);doc.defaultView?.removeEventListener?.("offline",onPriceChange);route.dispose();root.replaceChildren();}
   });
 }

@@ -49,7 +49,7 @@ export function connectInstalledCommanderCommunity({enabled=false,window,client,
     if(!view){
       // Stable native slot; catalog grid replacement does not dispose the
       // selected public deck/comparison or duplicate the parent filters.
-      view=mountCommanderCommunityView({enabled:true,root,client,admission,currentContext,accountEvents:window,cardName,renderArtwork,openPublishedDeck,strategyLabel});
+      view=mountCommanderCommunityView({enabled:true,root,client,admission,currentContext,accountEvents:window,cardName,renderArtwork,openPublishedDeck,strategyLabel,readQuote:owner.readPublicPrintingQuote,priceEvents:owner});
       slot=owner;bound=scope;slot.communityMounted=true;slot.hidden=false;
     }
     let strategy;
