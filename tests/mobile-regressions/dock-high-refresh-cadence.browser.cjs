@@ -11,6 +11,10 @@ const end=app.indexOf("/* Decklist section tabs:",start);
 assert(start>=0&&end>start,"test must use the actual shared controller");
 const source=app.slice(start,end);
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
+// WebKit may serialize the exact CSS target through float32 geometry
+// (e.g. 199.99998474121094). Accept only a thousandth of a CSS pixel at
+// endpoints; every moving RAF must still strictly advance, and idle is exact.
+const endpoint=(actual,expected,label)=>assert(Math.abs(actual-expected)<0.001,label+": "+actual+" vs "+expected);
 (async()=>{
  const browser=await (wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
  try{
@@ -85,8 +89,8 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     reduced=true;await active(1);
     return {hz,initial,samples,settled,idle,interrupted,reboundStart,reboundFirst,reversalEnd,reversalIdle,stalledEnd,stalledIdle,reduced:x(),reducedIdle:frames.size+timers.size};
    },{source,hz});
-   assert.equal(result.initial,0);
-   assert.equal(result.settled,100);
+   endpoint(result.initial,0,"initial target");
+   endpoint(result.settled,100,"settled target");
    assert(result.samples.length>=Math.floor(hz/4)-1);
    let previous=result.initial;
    for(const x of result.samples){
@@ -97,9 +101,9 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    assert(result.interrupted>100&&result.interrupted<200);
    assert.equal(result.reboundStart,result.interrupted);
    assert(result.reboundFirst<result.reboundStart&&result.reboundFirst>0);
-   assert.equal(result.reversalEnd,0);assert.equal(result.reversalIdle,0);
-   assert.equal(result.stalledEnd,200);assert.equal(result.stalledIdle,0);
-   assert.equal(result.reduced,100);assert.equal(result.reducedIdle,0);
+   endpoint(result.reversalEnd,0,"reversal target");assert.equal(result.reversalIdle,0);
+   endpoint(result.stalledEnd,200,"stalled RAF target");assert.equal(result.stalledIdle,0);
+   endpoint(result.reduced,100,"reduced-motion target");assert.equal(result.reducedIdle,0);
    results.push({hz,advancingFrames:result.samples.length+1});
    // New document prevents previous controller observers surviving a sample.
    await page.goto("about:blank");
