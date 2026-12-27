@@ -29,7 +29,7 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   const tiles=page.locator('.synergy-results [data-synergy-name]');
   await tiles.first().waitFor({timeout:60000});
   assert.equal(await page.getByRole('button',{name:'Refresh synergies'}).count(),0);
-  assert.equal(await page.getByRole('button',{name:'Whole deck',exact:true}).getAttribute('aria-pressed'),'true');
+  assert.equal(await page.getByRole('button',{name:'Discover',exact:true}).getAttribute('aria-pressed'),'true');
   assert.match(await page.locator('.synergy-heading').innerText(),/commander and deck strategy/i);
   const tile=await tiles.first().elementHandle();
   const grid=page.getByRole('button',{name:'Switch to grid view'});
@@ -41,8 +41,8 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
     assert.equal(await tile.evaluate(el=>el.isConnected),true,'density changes preserve mounted artwork/tiles');
     assert.equal(await screen.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
   }
-  await page.getByRole('button',{name:'Commander',exact:true}).tap();
-  assert.match(await page.locator('.synergy-result-count').innerText(),/Direct commander interactions/);
+  await page.getByRole('button',{name:'In Deck',exact:true}).tap();
+  assert.match(await page.locator('.synergy-result-count').innerText(),/Interactions in your deck/);
   assert.deepEqual(errors,[]);
   await context.close();
  }finally{await browser.close();await host.close()}
