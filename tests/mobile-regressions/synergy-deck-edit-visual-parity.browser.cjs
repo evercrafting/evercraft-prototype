@@ -14,7 +14,7 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
    const url=new URL(route.request().url()),payload=fixture.routes.get(url.href);
    if(payload)return route.fulfill({body:payload,contentType:url.pathname.endsWith('/index.html')?'text/html':'application/json',headers:{'access-control-allow-origin':'*'}});
    if(url.origin===new URL(host.base).origin)return route.continue();
-   if(route.request().resourceType()==='image')return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680"><rect width="488" height="680" fill="#334455"/></svg>'});
+   if(route.request().resourceType()==='image')return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="745" height="1040"><rect width="745" height="1040" fill="#334455"/></svg>'});
    return route.fulfill({status:404,contentType:'application/json',body:'{}',headers:{'access-control-allow-origin':'*'}});
   });
   const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -79,7 +79,7 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   }
   await p.goto(host.base+'#/list/gisa',{waitUntil:'domcontentloaded'});
   const edit=p.locator('#g-sol-ring > .open');await edit.waitFor();await edit.scrollIntoViewIfNeeded();
-  await edit.locator('img').evaluate(img=>img.decode());await edit.tap();
+  await edit.locator('img').waitFor({state:'visible'});await edit.locator('img').evaluate(img=>img.decode());await edit.tap();
   await waitSettled();
   const expected=await material();assert(expected.marked&&expected.shared);crisp(expected.frame[0]);assert(expected.art.every(s=>s==='none'));
   await cycle(expected);
@@ -91,6 +91,7 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   const screen=p.locator('main.synergy-screen'),tiles=p.locator('.synergy-results [data-synergy-name]');
   await tiles.nth(1).waitFor({timeout:60000});
   const tile=tiles.nth(1);await tile.scrollIntoViewIfNeeded();
+  await tile.locator('.directory-card-art img').waitFor({state:'visible',timeout:30000});
   await tile.locator('.directory-card-art img').evaluate(img=>img.decode());const start=await screen.evaluate(el=>el.scrollTop);
   // Observe the first mounted shared flight, before it could retire.
   await p.evaluate(()=>{
