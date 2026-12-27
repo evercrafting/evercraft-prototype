@@ -48,3 +48,18 @@ export function stalePendingProgress({status,repo,main}){
      !/^[1-9][0-9]*$/.test(status.target_url.slice(prefix.length)))return false;
   return /^(?:checking policy, tests and other checks|main moved; re-evaluating|candidate moved; re-evaluating|main changed after owner review; fresh evaluation required|tested OK merged with main; updating the branch with main|reconciled generated shell; new exact-head checks required) \[base:[a-f0-9]{40}\]$/.test(status.description);
 }
+
+// A duplicate queued before a trusted same-head/base test failure cannot
+// represent a deliberate retry of that failure. Suppress only when the
+// verified current gate and receipt timestamps prove this; never suppress
+// a later dispatch, a rerun attempt or an inconclusive chronology.
+export function queuedBeforeFailure({status,repo,main,runId,run}){
+  if(!unchangedAutomaticFailure({status,repo,main})||!run||
+     !/^[1-9][0-9]*$/.test(String(runId||''))||String(run.id)!==String(runId)||
+     run.workflow_id!==454769454||run.path!=='.github/workflows/release-gate.yml'||
+     run.head_branch!=='main'||run.head_sha!==main||run.event!=='workflow_dispatch'||
+     run.run_attempt!==1||run.repository?.full_name!==repo||run.head_repository?.full_name!==repo||
+     status.target_url.endsWith('/'+runId))return false;
+  const queued=Date.parse(run.created_at||''),failed=Date.parse(status.created_at||'');
+  return Number.isFinite(queued)&&Number.isFinite(failed)&&queued<failed;
+}

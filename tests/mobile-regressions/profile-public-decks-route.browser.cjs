@@ -1,0 +1,122 @@
+// Actual installed Social profile route + admitted *synthetic* community ports.
+// Neither the production account nor the publication service is contacted.
+// The shared service must independently pass authenticated staging acceptance.
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const fs=require('node:fs/promises');
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const engine=process.env.EVERCRAFT_QA_ENGINE;
+assert(['chromium','webkit'].includes(engine));
+const home='https://evercrafting.github.io/evercraft-prototype/';
+const broker='https://evercraft-owner-social.evercraft-app.workers.dev';
+const root=process.cwd();
+const id=n=>'41000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const types={'.html':'text/html','.css':'text/css','.mjs':'text/javascript','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
+const fixtureModule=({who,publicPeer})=>`
+import {connectInstalledProfileCommunity} from './installed-social/installed-ui/profile-community-host.mjs';
+const who=${JSON.stringify(who)},peer=${JSON.stringify(publicPeer)},id=n=>'41000000-0000-4000-8000-'+String(n).padStart(12,'0');
+let active=true, detailValid=true, revision=0;
+const market={reads:[],opens:[],admissions:0,withdraw(){active=false},restore(){active=true},denyDetail(){detailValid=false},nextGeneration(){revision++}};
+window.fixtureCommunity=market;
+const deck=n=>({id:id(n),creator:{id:peer.id,name:peer.display_name},format:'commander',revision:1,title:'Public deck '+n,commanders:[{printingId:id(8),oracleId:id(9),quantity:1,finish:'nonfoil'}]});
+window.fixtureProfileConnection=connectInstalledProfileCommunity({enabled:true,currentContext:()=>({state:'member',subject:who.id,generation:revision}),
+  client:{async admission(){market.admissions++;return {status:'admitted',generation:id(99),policyVersion:'fixture'};},
+    async feed(filters){market.reads.push(filters);return {items:active?[deck(11),deck(12),deck(13),deck(14)]:[],next:null};},
+    async detail(publicationId){if(!detailValid||!active)throw Error('not found');return deck(Number(publicationId.slice(-12)));}},
+  openPublication:(p,scope)=>market.opens.push(['deck',p,scope.creatorId]),
+  openCreator:creator=>market.opens.push(['creator',creator]),
+  cardName:()=> 'Fixture commander'
+});
+`;
+(async()=>{
+ const browser=await (engine==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking']}));
+ try{
+ for(const [width,motion] of [[320,'no-preference'],[390,'reduce']]){
+  const ctx=await browser.newContext({...devices[engine==='webkit'?'iPhone 13':'Pixel 7'],viewport:{width,height:844},serviceWorkers:'block',reducedMotion:motion});
+  try{
+   const who={id:id(1),display_name:'Fixture owner',relationship:'self',handle:'fixture_owner',accepts_requests:true,discoverable:false};
+   const publicPeer={id:id(2),display_name:'Public player',relationship:'friend',handle:'public_player',accepts_requests:true,discoverable:true};
+   const privatePeer={id:id(3),display_name:'Private player',relationship:'friend',handle:'private_player',accepts_requests:true,discoverable:false};
+   let peerVisible=true,profileReads=0;
+   await ctx.addInitScript(()=>{
+    localStorage.setItem('evercraft:installed-pilot:v1:session',JSON.stringify({access:'a'.repeat(43),expires:Date.now()+3600000}));
+    localStorage.setItem('ec5',JSON.stringify({session:{name:'Fixture owner'},profile:{name:'Fixture owner'},decks:{fixture:{id:'fixture',name:'Private fixture deck',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:10},pr:{},runs:[],status:'complete',newAt:{},created:1,edited:1,opened:1,visibility:'private',audiences:{friends:false,pods:[],discover:false}}}}));
+   });
+   await ctx.route('**/*',async route=>{
+    const req=route.request(),u=new URL(req.url());
+    if(u.origin===new URL(home).origin&&u.pathname.startsWith('/evercraft-prototype/')){
+     const file=u.pathname.slice('/evercraft-prototype/'.length)||'index.html';
+     if(file==='profile-decks-fixture.mjs')return route.fulfill({body:fixtureModule({who,publicPeer}),contentType:'text/javascript'});
+     const target=path.resolve(root,file);if(!target.startsWith(root+path.sep))return route.abort();
+     try{
+      let body=await fs.readFile(target);
+      if(file==='index.html')body=body.toString().replace('</body>','<script type="module" src="./profile-decks-fixture.mjs"></script></body>');
+      return route.fulfill({body,contentType:types[path.extname(target)]||'application/octet-stream'});
+     }catch{return route.fulfill({status:404});}
+    }
+    if(u.origin===broker&&u.pathname==='/account/social/events')return route.fulfill({status:req.method()==='OPTIONS'?204:200,headers:{'Access-Control-Allow-Origin':new URL(home).origin,'Access-Control-Allow-Headers':'Authorization','Access-Control-Allow-Methods':'GET,OPTIONS'},...(req.method()!=='OPTIONS'?{json:{cursor:'1',changed:false}}:{})});
+    if(u.origin===broker&&u.pathname==='/account/social/action'){
+     const headers={'Access-Control-Allow-Origin':new URL(home).origin,'Access-Control-Allow-Headers':'Authorization,Content-Type','Access-Control-Allow-Methods':'POST,OPTIONS','Cache-Control':'private,no-store'};
+     if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+     const p=req.postDataJSON();let data;
+     switch(p.action){
+      case 'profile.read':
+       if(p.peer===publicPeer.id)profileReads++;
+       data=p.peer?[{...publicPeer,discoverable:peerVisible},privatePeer].filter(v=>v.id===p.peer):[who];break;
+      case 'friends.read':data=[publicPeer,privatePeer];break;
+      case 'friends.ownCode':data='AB12CD34EF56';break;
+      case 'inbox.read':case 'messages.list':case 'group.list':case 'group.pending':data=[];break;
+      default:return route.fulfill({status:400,headers,json:{}});
+     }
+     try{return route.fulfill({status:200,headers,json:{data}});}catch{return;}
+    }
+    return route.abort();
+   });
+   const page=await ctx.newPage();page.setDefaultTimeout(15000);
+   await page.goto(home+'#/home');
+   await page.waitForFunction(()=>!!window.fixtureProfileConnection);
+   await page.getByRole('button',{name:'Open menu'}).first().click();
+   await page.getByRole('link',{name:'Social',exact:true}).click();
+   const screen=page.locator('#staging-friends[open]'),profile=screen.locator('.social-player-profile');
+   await screen.getByRole('button',{name:'Private player',exact:true}).tap();
+   await profile.getByRole('heading',{name:'Private player',exact:true}).waitFor();
+   assert.equal(await profile.getByText('Public decks',{exact:true}).count(),0);
+   assert.equal(await page.evaluate(()=>window.fixtureCommunity.reads.length),0);
+   await screen.getByRole('button',{name:'Back to Friends',exact:true}).tap();
+   await screen.getByRole('button',{name:'Public player',exact:true}).tap();
+   await profile.getByRole('heading',{name:'Public player',exact:true}).waitFor();
+   const deck=profile.getByRole('button',{name:/Public deck 11/});
+   await deck.waitFor();assert(profileReads>=2,'fresh exact peer authorization before feed');
+   assert.equal(await profile.locator('.ec-profile-public-deck').count(),3);
+   assert.equal(await profile.getByText('Private fixture deck').count(),0);
+   assert.equal(await profile.getByText('Public deck 14').count(),0);
+   const boxes=await profile.locator('.ec-profile-public-decks button').evaluateAll(rows=>rows.map(r=>r.getBoundingClientRect().toJSON()));
+   assert(boxes.every(b=>b.width>=44&&b.height>=44&&b.left>=0&&b.right<=width+1));
+   await deck.tap();await page.waitForFunction(()=>window.fixtureCommunity.opens.length===1);
+   assert.deepEqual(await page.evaluate(()=>window.fixtureCommunity.opens[0]),['deck',id(11),publicPeer.id]);
+   await profile.getByRole('button',{name:'View all'}).tap();
+   await page.waitForFunction(()=>window.fixtureCommunity.opens.length===2);
+   assert.deepEqual(await page.evaluate(()=>window.fixtureCommunity.opens[1]),['creator',publicPeer.id]);
+   // Withdrawal between the rendered row and a tap: detail denial hides it.
+   await page.evaluate(()=>window.fixtureCommunity.withdraw());
+   await deck.tap();
+   await profile.getByText('No public decks yet.').waitFor();
+   assert.equal(await page.evaluate(()=>window.fixtureCommunity.opens.length),2);
+   await page.evaluate(()=>{window.fixtureCommunity.restore();window.fixtureProfileConnection.invalidate();});
+   await deck.waitFor();
+   // A foreground reauthorization must not leave prior published rows.
+   peerVisible=false;
+   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+   await profile.getByText('Public decks',{exact:true}).waitFor({state:'hidden'});
+   assert.equal(await profile.getByText('Public deck 11').count(),0);
+   peerVisible=true;await page.evaluate(()=>window.fixtureProfileConnection.invalidate());await deck.waitFor();
+   const reads=await page.evaluate(()=>window.fixtureCommunity.reads.length);
+   await page.evaluate(()=>{window.fixtureCommunity.nextGeneration();window.dispatchEvent(new Event('evercraft:account-changed'));});
+   await profile.getByText('Public decks',{exact:true}).waitFor({state:'hidden'});
+   assert.equal(await page.evaluate(()=>window.fixtureCommunity.reads.length),reads,'old scope must not read again');
+   assert((await page.evaluate(()=>window.fixtureCommunity.reads)).every(r=>r.creatorId===publicPeer.id&&r.sort==='newest'));
+   console.log(engine+' '+width+'px: exact profile, privacy, bounded shelf, detail/creator routing, withdrawal and scope invalidation PASS');
+  }finally{await ctx.close();}
+ }
+ }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1});

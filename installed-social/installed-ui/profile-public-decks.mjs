@@ -82,7 +82,7 @@ export function createProfileDeckPreviewReader({enabled=false,client,creatorId,s
 // the approved artwork renderer and published-deck/creator navigation ports.
 // Never expose a private or stale cached deck on a peer profile.
 export function mountProfilePublicDecks({host,enabled=false,client,creatorId,signal,isCurrent,
-  openPublication,openCreator,renderArtwork,cardName}={}){
+  openPublication,openCreator,renderArtwork,cardName,onRetry}={}){
   if(!host?.ownerDocument)return null;
   // A dedicated host may be reused before the previous route's abort event.
   // Dispose the prior owner now, and fence all late renders by mount identity.
@@ -153,7 +153,7 @@ export function mountProfilePublicDecks({host,enabled=false,client,creatorId,sig
       const message=el('p','ec-profile-public-decks-status',view.status==='loading'?'Checking public decks…':
         view.status==='empty'?'No public decks yet.':'Public decks are unavailable.');
       message.setAttribute('role','status');section.append(message);
-      if(view.status==='unavailable')section.append(button('btn ec-profile-public-decks-retry','Retry',()=>void reader.refresh()));
+      if(view.status==='unavailable')section.append(button('btn ec-profile-public-decks-retry','Retry',()=>void (typeof onRetry==='function'?onRetry():reader.refresh())));
     }
   }
   reader=createProfileDeckPreviewReader({enabled,client,creatorId,signal,isCurrent,onState:render});

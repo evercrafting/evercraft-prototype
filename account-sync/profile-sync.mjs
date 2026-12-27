@@ -79,7 +79,14 @@ export function createInstalledSocialProfileWriter({currentScope,profile,readVer
       if(rejectedCloud){
         if(edit.state!=='rejected'||edit.revision!==rejectedCloud.revision||!rejectedCloud.isCurrent()||!onlyOnboarding(edit.profile)||!onlyOnboarding(desired)||!desired.handle)throw changed();
         if(edit.rejectedValue===desired.handle)throw usernameTaken();
-      }else if(edit.state!=='cached'||!equal(edit.profile,previous))throw changed();
+      }else{
+        if(edit.state!=='cached')throw changed();
+        // A previous attempt may have been applied while its response was
+        // lost. The fresh canonical read is sufficient to avoid a duplicate
+        // mutation when the entire desired profile is already confirmed.
+        if(equal(edit.profile,desired))return true;
+        if(!equal(edit.profile,previous))throw changed();
+      }
       if(equal(previous,desired))return true;
       const result=await profile.save(edit.handle,desired);check();
       if(!same(scope,result))throw unavailable();

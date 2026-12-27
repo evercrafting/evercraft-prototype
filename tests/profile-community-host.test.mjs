@@ -1,0 +1,111 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {connectInstalledProfileCommunity,attachInstalledProfileDecks} from '../installed-social/installed-ui/profile-community-host.mjs';
+const id=n=>'41000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const peer=id(2),subject=id(1);
+const person={id:peer,relationship:'friend',discoverable:true};
+const card={printingId:id(8),oracleId:id(9),quantity:1,finish:'nonfoil'};
+const deck=(n,creator=peer)=>({id:id(n),format:'commander',revision:1,title:'Published '+n,creator:{id:creator},commanders:[card]});
+const page=(...items)=>({items,next:null});
+const tick=()=>new Promise(r=>setImmediate(r));
+const deferred=()=>{let resolve;const promise=new Promise(r=>{resolve=r;});return {promise,resolve};};
+function fixture(){
+  const doc=new EventTarget();doc.hidden=false;const win=new EventTarget();win.document=doc;
+  class El {
+    constructor(tag){this.tagName=tag;this.ownerDocument=doc;this.children=[];this.parent=null;this.hidden=false;this.className='';this.textContent='';this.handlers={};this.classList={add:v=>this.className=v};}
+    insertBefore(child,ref){assert(!child.parent);child.parent=this;const i=this.children.indexOf(ref);this.children.splice(i<0?this.children.length:i,0,child);}
+    append(...items){for(const item of items)this.insertBefore(item,null);}
+    replaceChildren(...items){for(const item of this.children)item.parent=null;this.children=[];this.append(...items);}
+    remove(){if(this.parent){this.parent.children.splice(this.parent.children.indexOf(this),1);this.parent=null;}}
+    querySelector(){return null;}
+    setAttribute(){}
+    addEventListener(k,fn){this.handlers[k]=fn;}
+    click(){this.handlers.click?.();}
+    get isConnected(){return this===container||!!this.parent?.isConnected;}
+  }
+  doc.createElement=tag=>new El(tag);
+  const container=new El('article');
+  const find=(test,el=container)=>[...(test(el)?[el]:[]),...el.children.flatMap(c=>find(test,c))];
+  const parent=new AbortController();let profile=person,current=true,generation=0,admitted=true,rows=page(deck(10),deck(11),deck(12),deck(13));
+  let fetchDetail=async value=>deck(Number(value.slice(-12)));
+  const calls=[],opens=[];
+  const options={container,profile:person,window:win,signal:parent.signal,isCurrent:()=>current,
+    async readProfile(id,{signal}){calls.push(['profile',id,signal]);return profile;}};
+  const client={
+    async admission({signal}){calls.push(['admission',signal]);return admitted?{status:'admitted',generation:id(99),policyVersion:'fixture'}:{status:'unavailable'};},
+    async feed(filters,{signal}){calls.push(['feed',filters,signal]);return rows;},
+    async detail(id,opts){calls.push(['detail',id,opts.signal]);return fetchDetail(id,opts);}
+  };
+  const ports={enabled:true,client,currentContext:()=>({state:'member',subject,generation}),openPublication:(id,scope)=>opens.push(['deck',id,scope.creatorId]),openCreator:id=>opens.push(['creator',id]),cardName:()=> 'Fixture commander'};
+  return {parent,win,doc,container,options,ports,calls,opens,buttons:()=>find(e=>e.tagName==='button'),text:()=>find(e=>e.textContent).map(e=>e.textContent).join(' '),
+    private(){profile={...person,discoverable:false}},public(){profile=person},switchAccount(){generation++},revoke(){admitted=false},restore(){admitted=true},
+    withdraw(){rows=page()},detail(fn){fetchDetail=fn},retire(){current=false}};
+}
+test('default-off and private profile do not mount, request admission, or touch any deck data',()=>{
+ const f=fixture();
+ assert.equal(attachInstalledProfileDecks(f.options),null);
+ assert.equal(connectInstalledProfileCommunity({...f.ports,enabled:false}),null);
+ const c=connectInstalledProfileCommunity(f.ports);
+ try{assert.equal(attachInstalledProfileDecks({...f.options,profile:{...person,discoverable:false}}),null);
+  assert.equal(f.container.children.length,0);assert.equal(f.calls.length,0);}
+ finally{c.dispose();}
+});
+test('fresh authenticated profile and exact creator admission precede feed and detail/creator destinations',async()=>{
+ const f=fixture(),c=connectInstalledProfileCommunity(f.ports);
+ try{
+  attachInstalledProfileDecks(f.options);await tick();
+  assert.deepEqual(f.calls.map(x=>x[0]),['profile','admission','feed']);
+  assert.deepEqual(f.calls[2][1],{creatorId:peer,sort:'newest'});
+  assert.match(f.text(),/Published 10/);assert.doesNotMatch(f.text(),/Published 13/);
+  f.buttons()[1].click();await tick();
+  assert.deepEqual(f.calls.slice(3).map(x=>x[0]),['profile','admission','detail']);
+  assert.deepEqual(f.opens,[['deck',id(10),peer]]);
+  f.buttons()[0].click();await tick();
+  assert.deepEqual(f.opens,[['deck',id(10),peer],['creator',peer]]);
+ }finally{c.dispose();}
+});
+test('revoked or private profile synchronously removes old preview and prevents stale navigation',async()=>{
+ const f=fixture(),c=connectInstalledProfileCommunity(f.ports);
+ try{
+  attachInstalledProfileDecks(f.options);await tick();const stale=f.buttons()[1];
+  f.private();f.win.dispatchEvent(new Event('focus'));
+  assert.doesNotMatch(f.text(),/Published 10/);stale.click();await tick();
+  assert.equal(f.opens.length,0);assert.equal(f.calls.filter(c=>c[0]==='feed').length,1);
+  f.public();c.invalidate();await tick();assert.match(f.text(),/Published 10/);
+  f.revoke();c.invalidate();await tick();assert.doesNotMatch(f.text(),/Published 10/);
+ }finally{c.dispose();}
+});
+test('withdrawn or mismatched detail never opens; refresh retires stale rows',async()=>{
+ const f=fixture(),c=connectInstalledProfileCommunity(f.ports);
+ try{
+  attachInstalledProfileDecks(f.options);await tick();
+  f.withdraw();f.detail(async()=>{throw Error('not found')});
+  f.buttons()[1].click();await tick();assert.match(f.text(),/No public decks yet/);
+  assert.equal(f.opens.length,0);
+ }finally{c.dispose();}
+ const b=fixture(),d=connectInstalledProfileCommunity(b.ports);
+ try{attachInstalledProfileDecks(b.options);await tick();b.detail(async()=>deck(10,id(3)));b.buttons()[1].click();await tick();assert.equal(b.opens.length,0);}
+ finally{d.dispose();}
+});
+test('account generation change, aborted route and late detail cannot transfer content or navigate',async()=>{
+ const f=fixture(),c=connectInstalledProfileCommunity(f.ports);
+ try{
+  attachInstalledProfileDecks(f.options);await tick();
+  const result=deferred();f.detail(()=>result.promise);
+  f.buttons()[1].click();await tick();
+  f.switchAccount();f.win.dispatchEvent(new Event('evercraft:account-changed'));
+  assert.equal(f.container.children.length,0);result.resolve(deck(10));await tick();assert.equal(f.opens.length,0);
+  const reads=f.calls.length;c.invalidate();assert.equal(f.calls.length,reads);
+ }finally{c.dispose();}
+ const b=fixture(),d=connectInstalledProfileCommunity(b.ports);
+ try{attachInstalledProfileDecks(b.options);await tick();b.parent.abort();assert.equal(b.container.children.length,0);}
+ finally{d.dispose();}
+});
+test('document hidden immediately retires rows; resumed route rechecks the exact profile',async()=>{
+ const f=fixture(),c=connectInstalledProfileCommunity(f.ports);
+ try{attachInstalledProfileDecks(f.options);await tick();assert.match(f.text(),/Published 10/);
+  f.doc.hidden=true;f.doc.dispatchEvent(new Event('visibilitychange'));assert.doesNotMatch(f.text(),/Published 10/);
+  f.private();f.doc.hidden=false;f.doc.dispatchEvent(new Event('visibilitychange'));await tick();
+  assert.equal(f.calls.filter(c=>c[0]==='feed').length,1);assert.doesNotMatch(f.text(),/Published 10/);}
+ finally{c.dispose();}
+});

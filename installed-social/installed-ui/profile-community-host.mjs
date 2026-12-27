@@ -1,0 +1,119 @@
+// Installed Social profile integration for the existing Community Decks client.
+// This module has no broker URL, local library reads, publishing writes, or
+// alternate account flow. The shared community bootstrap supplies the ports
+// only after its protected capability is admitted. Server policy is decisive.
+import {mountProfilePublicDecks,projectProfileDeckPreview} from './profile-public-decks.mjs';
+
+const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const uid=value=>typeof value==='string'&&UUID.test(value)?value.toLowerCase():null;
+const memberKey=context=>context?.state==='member'&&uid(context.subject)&&
+  Number.isSafeInteger(context.generation)&&context.generation>=0
+  ? JSON.stringify([uid(context.subject),context.generation]):null;
+const admissionKey=receipt=>receipt?.status==='admitted'&&uid(receipt.generation)&&
+  typeof receipt.policyVersion==='string'&&receipt.policyVersion.trim()?uid(receipt.generation):null;
+// social_profile.id and the publication projection creator.id both originate
+// from public.profiles.id. Only use a fresh authenticated profile.read result;
+// never map from a roster cache, name, handle, avatar or unverified creator.
+const verifiedPublicProfile=(profile,peer)=>uid(profile?.id)===peer&&profile?.discoverable===true&&
+  ['self','friend','none','incoming','outgoing'].includes(profile.relationship);
+
+let installed=null;
+const active=new Set();
+// This registration is an internal composition port, not an authorization
+// switch. The same existing verified transport still performs every read.
+export function connectInstalledProfileCommunity({enabled=false,client,currentContext,openPublication,openCreator,renderArtwork,cardName}={}){
+  if(enabled!==true||typeof currentContext!=='function'||typeof client?.admission!=='function'||
+    typeof client.feed!=='function'||typeof client.detail!=='function'||
+    typeof openPublication!=='function'||typeof openCreator!=='function')return null;
+  installed?.dispose();
+  const owner={client,currentContext,openPublication,openCreator,renderArtwork,cardName,
+    dispose(){if(installed!==owner)return;installed=null;for(const item of [...active])item.dispose();}};
+  installed=owner;
+  return Object.freeze({invalidate(){if(installed===owner)for(const item of [...active])item.refresh();},dispose:owner.dispose});
+}
+
+// Called only by the actual confirmed Social profile route, with its own
+// request and account-generation fence. No host is inserted when disabled.
+export function attachInstalledProfileDecks({container,profile,readProfile,signal,isCurrent,window}={}){
+  const owner=installed,peer=uid(profile?.id);
+  if(!owner||!peer||!verifiedPublicProfile(profile,peer)||!container?.ownerDocument||
+    !window||!signal||signal.aborted||typeof readProfile!=='function'||typeof isCurrent!=='function')return null;
+  let initialMember;
+  try{
+    const context=owner.currentContext();initialMember=memberKey(context);
+    if(!initialMember||isCurrent()!==true||(profile.relationship==='self')!==(peer===uid(context.subject)))return null;
+  }catch{return null;}
+  const host=container.ownerDocument.createElement('div');
+  host.hidden=true;container.insertBefore(host,container.querySelector('.social-profile-safety'));
+  let disposed=false,epoch=0,controller=null,mounted=null,navigating=false;
+  const current=()=>{try{return !disposed&&installed===owner&&!signal.aborted&&container.isConnected&&
+    isCurrent()===true&&memberKey(owner.currentContext())===initialMember;}catch{return false;}};
+  const retire=()=>{epoch++;controller?.abort();controller=null;mounted?.dispose();mounted=null;
+    navigating=false;host.hidden=true;host.replaceChildren();};
+  const visible=()=>current()&&!window.document.hidden;
+  function dispose(){
+    if(disposed)return;disposed=true;retire();host.remove();active.delete(binding);
+    signal.removeEventListener('abort',dispose);
+    for(const event of events)window.removeEventListener(event,refresh);
+    window.document.removeEventListener('visibilitychange',refresh);
+  }
+  const checked=(ticket,run)=>visible()&&controller===ticket&&!ticket.signal.aborted&&epoch===run;
+  async function authorize(ticket,run,expectedAdmission){
+    const check=()=>checked(ticket,run);
+    const person=await readProfile(peer,{signal:ticket.signal});
+    if(!check()||!verifiedPublicProfile(person,peer)||
+      (person.relationship==='self')!==(peer===uid(owner.currentContext()?.subject)))return null;
+    const receipt=await owner.client.admission({signal:ticket.signal});
+    const key=admissionKey(receipt);
+    return check()&&key&&(!expectedAdmission||key===expectedAdmission)?key:null;
+  }
+  async function navigate(kind,value,ticket,run,admitted){
+    if(navigating||!checked(ticket,run))return;
+    navigating=true;
+    try{
+      if(!await authorize(ticket,run,admitted)){if(checked(ticket,run))void refresh();return;}
+      if(kind==='deck'){
+        const publicationId=uid(value);
+        if(!publicationId)return;
+        const detail=await owner.client.detail(value,{signal:ticket.signal});
+        if(!checked(ticket,run))return;
+        if(uid(detail?.id)!==publicationId||uid(detail?.creator?.id)!==peer){void refresh();return;}
+        // The common detail destination reauthorizes again on entry.
+        await owner.openPublication(value,{creatorId:peer});
+      }else{
+        if(uid(value)!==peer)return;
+        const page=await owner.client.feed({creatorId:peer,sort:'newest'},{signal:ticket.signal});
+        if(!checked(ticket,run))return;
+        const preview=projectProfileDeckPreview(page,peer);
+        if(!preview.hasMore){void refresh();return;}
+        await owner.openCreator(peer);
+      }
+    }catch{if(checked(ticket,run))void refresh();}
+    finally{if(checked(ticket,run))navigating=false;}
+  }
+  async function refresh(){
+    // Clear synchronously, including when focus returns, on visibility or
+    // account changes. No cached rows survive a failed reauthorization.
+    retire();
+    if(!current()){dispose();return;}
+    if(!visible())return;
+    const ticket=new AbortController(),run=epoch;controller=ticket;
+    try{
+      const admitted=await authorize(ticket,run);
+      if(!admitted||!checked(ticket,run))return;
+      mounted=mountProfilePublicDecks({host,enabled:true,client:owner.client,creatorId:peer,
+        signal:ticket.signal,isCurrent:()=>checked(ticket,run),
+        openPublication:value=>void navigate('deck',value,ticket,run,admitted),
+        openCreator:value=>void navigate('creator',value,ticket,run,admitted),
+        renderArtwork:owner.renderArtwork,cardName:owner.cardName,onRetry:refresh});
+    }catch{/* closed/unavailable stays hidden; no fallback or private reads */}
+  }
+  const binding=Object.freeze({refresh,dispose});
+  const events=['evercraft:account-changed','evercraft:social-action-saved','focus','pageshow','online'];
+  active.add(binding);
+  signal.addEventListener('abort',dispose,{once:true});
+  for(const event of events)window.addEventListener(event,refresh);
+  window.document.addEventListener('visibilitychange',refresh);
+  void refresh();
+  return binding;
+}
