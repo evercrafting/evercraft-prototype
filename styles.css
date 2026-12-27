@@ -2466,11 +2466,12 @@ body .ec-notice[inert] { pointer-events:none }
   --ec-popup-sheen:linear-gradient(153deg,rgba(255,255,255,.11),rgba(255,255,255,.035) 42%,transparent 78%);
   --ec-popup-edge:rgba(255,255,255,.12);
   --ec-popup-depth:0 8px 26px rgba(0,0,0,.28);
-  --ec-popup-density:.83;
-  --ec-popup-radius:22px;
+  --ec-popup-density:.28;
+  --ec-popup-dense:.83; /* scrollable workspaces, not compact menus */
+  --ec-popup-radius:28px;
   --ec-popup-blur:16px;
-  --ec-popup-enter:180ms;
-  --ec-popup-exit:140ms;
+  --ec-popup-enter:220ms;
+  --ec-popup-exit:180ms;
   --ec-popup-scale:.92;
   --ec-popup-curve:cubic-bezier(.22,.8,.25,1);
 }
@@ -3396,7 +3397,7 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 .decklist-option-rows{display:grid;align-content:start}
 .decklist-option-rows button{justify-content:space-between;border-bottom:1px solid transparent}
 .decklist-option-footer .btn{min-height:44px;flex:1 1 auto;font-size:.81rem;padding-inline:7px;white-space:nowrap}
-.sheet.decklist-option-sheet{--ec-glass-opacity:var(--ec-popup-density)}
+.sheet.decklist-option-sheet{--ec-glass-opacity:var(--ec-popup-dense)}
 .sheet-bg:has(+.decklist-option-sheet){background:rgba(var(--bg-rgb),var(--ec-glass-scrim))}
 .decklist-option-sheet .sheet-chrome .pk-head{align-items:center;justify-content:space-between;gap:4px}
 .decklist-option-sheet .pk-head h3{margin:0;font-size:1.2rem}
@@ -8227,12 +8228,12 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   background:var(--ec-popup-matte);
 }
 /* Social's actual native dialogs keep their native top-layer lifecycle.
-   Larger/scrolling sheets use the dense graphite version; compact message
-   actions use the same frosted paint as Decklist. The emoji grip is untouched. */
+   Larger/scrolling sheets and search suggestions retain their denser paint.
+   Compact message actions share the Library palette and motion. */
 :root #staging-friends .chat-sheet[open]:not(.chat-actions,.conversation-info),
 :root #staging-friends .emoji-sheet[open],
 :root #staging-friends .social-connect-qr-card,
-:root #staging-friends .social-wallpaper-menu{
+:root #staging-friends .social-wallpaper-menu:not(.social-wallpaper-settings > .social-wallpaper-menu){
   background:var(--ec-popup-sheen),var(--ec-popup-matte);
 }
 :root #staging-friends .chat-sheet[open]:not(.conversation-info) > header{
@@ -8248,7 +8249,11 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   background:var(--ec-popup-matte);
 }
 @supports ((backdrop-filter:blur(16px)) or (-webkit-backdrop-filter:blur(16px))){
-  #listmain .ec-stable-search-panel:not([hidden])::before,
+  #listmain .ec-stable-search-panel:not([hidden])::before{
+    background:var(--ec-popup-sheen),rgba(var(--ec-popup-rgb),var(--ec-popup-dense));
+    -webkit-backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05);
+    backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05);
+  }
   :root #staging-friends .chat-sheet.chat-actions::before{
     background:var(--ec-popup-sheen),rgba(var(--ec-popup-rgb),var(--ec-popup-density));
     -webkit-backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05);
@@ -8262,26 +8267,80 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
 }
+/* Compact in-place disclosures use the same glass as the Library picker.
+   Explicitly opt these two surfaces out of the legacy mobile universal
+   filter reset, just like the picker; leave all other filter budgets intact.
+   Inline Group background settings remain ordinary expanded sheet content. */
+:is(.notification-sheet .notify-options,:root #staging-friends .social-wallpaper-settings > .social-wallpaper-menu){
+  background:var(--ec-popup-matte);
+  color:var(--text);border:0;border-radius:var(--ec-popup-radius);
+  box-shadow:var(--ec-popup-depth),inset 0 0 0 1px var(--ec-popup-edge);
+  transform-origin:top right;
+}
+@supports ((backdrop-filter:blur(16px)) or (-webkit-backdrop-filter:blur(16px))){
+  :is(.notification-sheet .notify-options,:root #staging-friends .social-wallpaper-settings > .social-wallpaper-menu){
+    background:var(--ec-popup-sheen),rgba(var(--ec-popup-rgb),var(--ec-popup-density));
+    -webkit-backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05)!important;
+    backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05)!important;
+  }
+}
+@media(prefers-reduced-transparency:reduce){
+  :is(.notification-sheet .notify-options,:root #staging-friends .social-wallpaper-settings > .social-wallpaper-menu){
+    background:var(--ec-popup-matte);-webkit-backdrop-filter:none!important;backdrop-filter:none!important
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  :is(.notification-sheet .notify-options:not([hidden]),:root #staging-friends .social-wallpaper-settings[open] > .social-wallpaper-menu){
+    animation:ec-anchored-popup-enter var(--ec-popup-enter) var(--ec-popup-curve) both
+  }
+  @keyframes ec-anchored-popup-enter{
+    from{opacity:0;transform:var(--ec-popup-anchor-transform,scale(.12));border-radius:50%}
+    to{opacity:1;transform:none;border-radius:var(--ec-popup-radius)}
+  }
+  @supports (transition-behavior:allow-discrete){
+    :is(.notification-sheet .notify-options,:root #staging-friends .social-wallpaper-settings > .social-wallpaper-menu){
+      animation:none!important;opacity:0;transform:var(--ec-popup-anchor-transform,scale(.12));
+      transition:opacity var(--ec-popup-exit) var(--ec-popup-curve),transform var(--ec-popup-exit) var(--ec-popup-curve),
+        border-radius var(--ec-popup-exit) var(--ec-popup-curve),display var(--ec-popup-exit) allow-discrete;
+    }
+    :is(.notification-sheet .notify-options:not([hidden]),:root #staging-friends .social-wallpaper-settings[open] > .social-wallpaper-menu){
+      opacity:1;transform:none;transition-duration:var(--ec-popup-enter);
+    }
+    @starting-style{
+      :is(.notification-sheet .notify-options:not([hidden]),:root #staging-friends .social-wallpaper-settings[open] > .social-wallpaper-menu){
+        opacity:0;transform:var(--ec-popup-anchor-transform,scale(.12));border-radius:50%;
+      }
+    }
+    :is(.notification-sheet .notify-options[hidden],:root #staging-friends .social-wallpaper-settings:not([open]) > .social-wallpaper-menu){
+      pointer-events:none;border-radius:50%;
+    }
+    @supports selector(details::details-content){
+      :root #staging-friends .social-wallpaper-settings::details-content{
+        transition:content-visibility var(--ec-popup-exit) allow-discrete;
+      }
+    }
+  }
+}
 /* Reuse the native dialog's existing discrete close/open support; no JS
    portal, new focus owner, or animated backdrop-filter. */
 @media(prefers-reduced-motion:no-preference){
   @supports not (transition-behavior:allow-discrete){
     :root #staging-friends .chat-sheet.chat-actions[open]{animation:ec-popup-menu-in var(--ec-popup-enter) var(--ec-popup-curve)}
-    @keyframes ec-popup-menu-in{from{opacity:0;transform:scale(var(--ec-popup-scale))}25%{opacity:1}to{opacity:1;transform:scale(1)}}
+    @keyframes ec-popup-menu-in{from{opacity:0;transform:var(--ec-popup-anchor-transform,scale(var(--ec-popup-scale)));border-radius:50%}to{opacity:1;transform:scale(1);border-radius:var(--ec-popup-radius)}}
   }
   @supports (transition-behavior:allow-discrete){
     :root #staging-friends .chat-sheet.chat-actions{
-      transition:opacity var(--ec-popup-exit) var(--ec-popup-curve),scale var(--ec-popup-exit) var(--ec-popup-curve),display var(--ec-popup-exit) allow-discrete,overlay var(--ec-popup-exit) allow-discrete;
-      scale:var(--ec-popup-scale);opacity:0;
+      transition:opacity var(--ec-popup-exit) var(--ec-popup-curve),transform var(--ec-popup-exit) var(--ec-popup-curve),border-radius var(--ec-popup-exit) var(--ec-popup-curve),display var(--ec-popup-exit) allow-discrete,overlay var(--ec-popup-exit) allow-discrete;
+      scale:1;transform:var(--ec-popup-anchor-transform,scale(var(--ec-popup-scale)));opacity:0;border-radius:50%;
     }
     :root #staging-friends .chat-sheet.chat-actions[open]{
-      scale:1;opacity:1;animation:none;transition-duration:var(--ec-popup-enter);
+      scale:1;transform:none;opacity:1;border-radius:var(--ec-popup-radius);animation:none;transition-duration:var(--ec-popup-enter);
     }
-    @starting-style{:root #staging-friends .chat-sheet.chat-actions[open]{scale:var(--ec-popup-scale);opacity:0}}
+    @starting-style{:root #staging-friends .chat-sheet.chat-actions[open]{scale:1;transform:var(--ec-popup-anchor-transform,scale(var(--ec-popup-scale)));opacity:0;border-radius:50%}}
   }
 }
 @media(prefers-reduced-motion:reduce){
-  :root #staging-friends .chat-sheet.chat-actions{animation:none;transition:none;scale:1}
+  :root #staging-friends .chat-sheet.chat-actions{animation:none;transition:none;scale:1;transform:none}
 }
 
 
@@ -8565,8 +8624,8 @@ main.magic-screen.primary-five .magic-lair-series>h3{
    the pressed control. Keep backdrop diffusion on its animated root, not a
    descendant which would lose its backdrop when the parent fades. */
 .ec-instant-picker-menu{
-  --ec-picker-width:248px;--ec-picker-radius:28px;--ec-picker-density:.28;
-  --ec-picker-enter:220ms;--ec-picker-exit:180ms;
+  --ec-picker-width:248px;--ec-picker-radius:var(--ec-popup-radius);--ec-picker-density:var(--ec-popup-density);
+  --ec-picker-enter:var(--ec-popup-enter);--ec-picker-exit:var(--ec-popup-exit);
   position:fixed;z-index:calc(var(--shell-layer-card-viewer) + 1);isolation:isolate;
   display:grid;gap:0;padding:8px 12px;box-sizing:border-box;overflow:auto;
   background:var(--ec-popup-matte);border-radius:var(--ec-picker-radius);
@@ -9104,7 +9163,7 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 
 /* Commander journey: a separate editorial surface, not another card grid.
    No changes to shared card images, page scroll, motion or selection chrome. */
-.directory-archive[data-archive-mode="commanders"].commander-journey-root>.directory-hero{display:none}
+/* Retain the shared illustrated page header, its stationary artwork and entry cue. */
 .directory-archive[data-archive-mode="commanders"].commander-journey-root>.directory-surface{display:flex;flex-direction:column;gap:0;padding-top:10px}
 .directory-archive[data-archive-mode="commanders"].commander-journey-root .archive-masthead{order:2;margin-top:20px}
 .directory-archive[data-archive-mode="commanders"].commander-journey-root .archive-content{order:1;padding-top:0}.directory-archive[data-archive-mode="commanders"] .commander-journey{display:grid;gap:14px;min-width:0;color:var(--text);padding-bottom:22px}.directory-archive[data-archive-mode="commanders"] .commander-journey h1,.directory-archive[data-archive-mode="commanders"] .commander-journey h2,.directory-archive[data-archive-mode="commanders"] .commander-journey h3,.directory-archive[data-archive-mode="commanders"] .commander-journey p{margin:0}.directory-archive[data-archive-mode="commanders"] .commander-journey h1{font-size:clamp(28px,7.8vw,40px);line-height:1.07;letter-spacing:-.045em;font-weight:720}.directory-archive[data-archive-mode="commanders"] .commander-journey h2{font-size:clamp(20px,5.8vw,26px);line-height:1.15;letter-spacing:-.027em;font-weight:660}.directory-archive[data-archive-mode="commanders"] .commander-journey h3{font-size:17px;line-height:1.25;font-weight:650}.directory-archive[data-archive-mode="commanders"] .commander-journey p{font-size:14px;line-height:1.46;color:var(--muted);overflow-wrap:anywhere}.directory-archive[data-archive-mode="commanders"] .journey-top,.directory-archive[data-archive-mode="commanders"] .journey-context,.directory-archive[data-archive-mode="commanders"] .journey-section-heading{display:flex;justify-content:space-between;align-items:center;gap:9px;min-width:0}.directory-archive[data-archive-mode="commanders"] .journey-top{align-items:flex-start}.directory-archive[data-archive-mode="commanders"] .journey-top-actions{display:flex;align-items:center;gap:1px;flex-shrink:0}.directory-archive[data-archive-mode="commanders"] .commander-journey button{color:inherit;min-height:44px;font:inherit;cursor:pointer;touch-action:manipulation}.directory-archive[data-archive-mode="commanders"] .journey-top-actions button,.directory-archive[data-archive-mode="commanders"] .journey-save{display:grid;place-items:center;width:44px;height:44px;border:0;background:transparent;border-radius:50%}.directory-archive[data-archive-mode="commanders"] .journey-top-actions svg,.directory-archive[data-archive-mode="commanders"] .journey-save svg{width:22px;height:22px}.directory-archive[data-archive-mode="commanders"] .journey-context{color:var(--ec-cinematic-champagne);font-size:15px;letter-spacing:-.015em}.directory-archive[data-archive-mode="commanders"] .journey-context button,.directory-archive[data-archive-mode="commanders"] .journey-section-heading button,.directory-archive[data-archive-mode="commanders"] .journey-top>button{font-size:13px;font-weight:600;background:transparent;border:0;color:var(--ec-cinematic-champagne);padding:0 5px;flex-shrink:0}.directory-archive[data-archive-mode="commanders"] .journey-role-rail{display:flex;min-width:0;overflow:auto;scrollbar-width:none;gap:6px;padding-bottom:13px;border-bottom:1px solid var(--ec-tonal-divider,#343434);overscroll-behavior-inline:contain}.directory-archive[data-archive-mode="commanders"] .journey-role-rail button{flex-shrink:0;white-space:nowrap;font-size:13px;font-weight:600;border:1px solid var(--ec-tonal-divider,#343434);border-radius:999px;padding:0 13px;background:#222}.directory-archive[data-archive-mode="commanders"] .journey-role-rail button[aria-pressed="true"]{background:var(--ec-cinematic-champagne);color:#151515;border-color:transparent}.directory-archive[data-archive-mode="commanders"] .journey-role-section{display:grid;gap:12px;min-width:0;padding:4px 0 16px;border-bottom:1px solid var(--ec-tonal-divider,#343434)}.directory-archive[data-archive-mode="commanders"] .journey-section-heading button{display:flex;align-items:center;gap:3px;text-align:right;max-width:44%;white-space:normal}.directory-archive[data-archive-mode="commanders"] .journey-section-heading button svg,.directory-archive[data-archive-mode="commanders"] .journey-detail svg,.directory-archive[data-archive-mode="commanders"] .journey-wide svg{width:14px;height:14px;flex-shrink:0}.directory-archive[data-archive-mode="commanders"] .journey-feature,.directory-archive[data-archive-mode="commanders"] .journey-mini-grid>article,.directory-archive[data-archive-mode="commanders"] .journey-pair,.directory-archive[data-archive-mode="commanders"] .journey-mini-grid>div{display:grid;gap:10px;min-width:0;align-content:start}.directory-archive[data-archive-mode="commanders"] .journey-art{position:relative;isolation:isolate;overflow:hidden;border-radius:13px;background:#161616;aspect-ratio:1.2;min-width:0}.directory-archive[data-archive-mode="commanders"] .journey-art-hero{aspect-ratio:1.52}.directory-archive[data-archive-mode="commanders"] .journey-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;position:absolute;inset:0;border:0;border-radius:inherit;outline:0;box-shadow:none}.directory-archive[data-archive-mode="commanders"] .journey-art:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.08) 4%,transparent 36%,rgba(0,0,0,.76) 76%,#121212 100%);pointer-events:none}.directory-archive[data-archive-mode="commanders"] .journey-art-caption{position:absolute;z-index:1;inset:auto 12px 12px;display:grid;gap:5px;color:#fff;text-shadow:0 1px 4px #000}.directory-archive[data-archive-mode="commanders"] .journey-art-caption strong{font-size:15px;line-height:1.12;overflow-wrap:anywhere}.directory-archive[data-archive-mode="commanders"] .journey-art-hero .journey-art-caption strong{font-size:clamp(22px,6vw,32px)}.directory-archive[data-archive-mode="commanders"] .journey-role{justify-self:start;padding:4px 8px;background:#26231f;color:#e5cfaa;border-radius:6px;font-size:12px;font-weight:650;text-shadow:none}.directory-archive[data-archive-mode="commanders"] .journey-save{position:absolute;z-index:2;top:7px;right:7px;background:rgba(20,20,20,.85);color:white}.directory-archive[data-archive-mode="commanders"] .journey-save[aria-pressed="true"] svg{fill:var(--ec-cinematic-champagne);stroke:var(--ec-cinematic-champagne)}.directory-archive[data-archive-mode="commanders"] .journey-meta,.directory-archive[data-archive-mode="commanders"] .journey-cost{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:12px}.directory-archive[data-archive-mode="commanders"] .journey-meta{justify-content:space-between;gap:8px}.directory-archive[data-archive-mode="commanders"] .journey-mana{height:15px;width:15px;display:inline-block}.directory-archive[data-archive-mode="commanders"] .journey-mana-value{background:#aaa;color:#151515;font-size:10px;border-radius:50%;min-width:15px;height:15px;text-align:center;font-weight:700;text-shadow:none}.directory-archive[data-archive-mode="commanders"] .journey-detail,.directory-archive[data-archive-mode="commanders"] .journey-wide{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;border:1px solid var(--ec-tonal-divider,#353535);background:#262626;border-radius:11px;font-weight:650!important;text-align:center}.directory-archive[data-archive-mode="commanders"] .journey-mini-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.directory-archive[data-archive-mode="commanders"] .journey-mini-grid small{color:var(--ec-cinematic-champagne);font-weight:600;font-size:12px}.directory-archive[data-archive-mode="commanders"] .journey-mini-grid p{font-size:12px;line-height:1.4}.directory-archive[data-archive-mode="commanders"] .journey-mini-grid .journey-detail{font-size:12px}.directory-archive[data-archive-mode="commanders"] .journey-edit{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;background:#222;border-radius:12px}.directory-archive[data-archive-mode="commanders"] .journey-edit label{display:grid;gap:6px;font-size:12px;color:var(--muted);min-width:0}.directory-archive[data-archive-mode="commanders"] .journey-edit select{width:100%;min-height:44px;border:1px solid #444;border-radius:8px;color:var(--text);background:#171717;padding:0 8px;font:inherit}.directory-archive[data-archive-mode="commanders"] .journey-edit .journey-wide{grid-column:1/-1}.directory-archive[data-archive-mode="commanders"] .journey-status{min-height:72px;display:grid;place-items:center;text-align:center}.directory-archive[data-archive-mode="commanders"] .journey-comparison{background:#202020;border-radius:11px;padding:12px}.directory-archive[data-archive-mode="commanders"] .journey-archive{border-top:1px solid var(--ec-tonal-divider,#343434);padding-top:18px}

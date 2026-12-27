@@ -3070,7 +3070,8 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
   const cornerPose=contour?getComputedStyle(contour).transform:null;
   const fromCorners=cornerPose&&cornerPose!=="none"?cornerPose:"translate3d(0,-24px,0)";
   const topTrim=contour?Math.max(0,parseFloat(getComputedStyle(sheet.querySelector(".sheet-chrome")||sheet).paddingTop)||0):0;
-  const menuOpacity=sheet.classList.contains("deck-card-menu")?getComputedStyle(sheet).opacity:null;
+  const menuStyle=sheet.classList.contains("deck-card-menu")?getComputedStyle(sheet):null;
+  const menuOpacity=menuStyle?.opacity??null,menuRadius=menuStyle?.borderRadius??null;
   sheet.dataset.dismissing="true";
   xn();
   sheet.inert=true;
@@ -3081,7 +3082,7 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
     const list=sheet.querySelector?.(".deck-card-actions-list");
     const listOpacity=list?getComputedStyle(list).opacity:null;
     sheet.style.transformOrigin="0 0";
-    const exit=sheet.animate([{opacity:menuOpacity,transform:from==="none"?"translate3d(0px,0px,0) scale(1,1)":from},{opacity:menuOpacity,offset:.42},{opacity:0,transform:collapsed}],timing);
+    const exit=sheet.animate([{opacity:menuOpacity,transform:from==="none"?"translate3d(0px,0px,0) scale(1,1)":from,borderRadius:menuRadius},{opacity:0,transform:collapsed,borderRadius:"50%"}],timing);
     if(list)list.animate([{opacity:listOpacity},{opacity:0,offset:.32},{opacity:0}],timing);
     fadeSheetBackdrop(backdrop,timing);
     settleSheetExit(sheet,exit,timing,close,preference);
@@ -4350,14 +4351,14 @@ function setupInboxOptions(sheet){
   const menu=sheet.querySelector("#inbox-options");
   const close=focus=>{
     if(menu.hidden)return false;
-    menu.hidden=true;trigger.setAttribute("aria-expanded","false");
+    menu.inert=true;menu.setAttribute("aria-hidden","true");menu.hidden=true;trigger.setAttribute("aria-expanded","false");
     if(focus)trigger.focus({preventScroll:true});
     return true;
   };
   trigger.onclick=()=>{
     if(close(false))return;
     revealInboxRow(sheet,null);
-    menu.hidden=false;trigger.setAttribute("aria-expanded","true");
+    menu.hidden=false;menu.inert=false;menu.removeAttribute("aria-hidden");trigger.setAttribute("aria-expanded","true");
     menu.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
   };
   menu.querySelector('[data-a="read-all-inbox"]').addEventListener("click",()=>close(true));
@@ -4407,7 +4408,7 @@ function setLocalInbox(sheet,items){
 function openInbox(){
   const sheet=le('<header class="pk-head notify-header"><h3 id="inbox-title">Notifications</h3><div class="notify-header-actions">'+
     '<button type="button" class="ib" data-inbox-options aria-label="Notification options" aria-expanded="false" aria-controls="inbox-options">'+m.more+'</button>'+
-    '<div class="notify-options" id="inbox-options" role="group" aria-label="Notification actions" hidden>'+
+    '<div class="notify-options" id="inbox-options" role="group" aria-label="Notification actions" hidden inert aria-hidden="true">'+
     '<button type="button" data-a="read-all-inbox" disabled>'+m.check+'Mark all as read</button>'+
     '<button type="button" data-inbox-clear-all disabled>'+m.trash+'Clear all from this view</button></div>'+
     '<button class="ec-floating-control ib" data-a="closesheet" aria-label="Close notifications">'+m.x+'</button></div></header>'+
@@ -10563,7 +10564,7 @@ function cardQuickActionMenu(context,actions,riskyAction){
     menu.style.opacity="0";
     if(list)list.style.opacity="0";
     backdrop.animate([{opacity:0},{opacity:1}],{...timing,fill:"none"});
-    const entrance=menu.animate([{opacity:0,transform:collapsed},{opacity:1,offset:.28},{opacity:1,transform:"translate3d(0px,0px,0) scale(1,1)"}],
+    const entrance=menu.animate([{opacity:0,transform:collapsed,borderRadius:"50%"},{opacity:1,transform:"translate3d(0px,0px,0) scale(1,1)",borderRadius:getComputedStyle(menu).getPropertyValue("--ec-popup-radius").trim()}],
       timing);
     list?.animate([{opacity:0},{opacity:0,offset:.55},{opacity:1}],timing);
     entrance.finished.then(()=>settleDecklistCardMenuMotion(menu),()=>settleDecklistCardMenuMotion(menu));
