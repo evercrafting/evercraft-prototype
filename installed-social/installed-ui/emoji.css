@@ -4,7 +4,7 @@
   grid-template-columns:minmax(0,1fr) auto auto;gap:.1rem;background:#212121;border-color:#ffffff24
 }
 #staging-friends[data-thread=true] .chat-dock .social-composer:has(.social-dm-attachment){grid-template-columns:auto minmax(0,1fr) auto auto}
-#staging-friends[data-thread=true] .chat-dock .social-composer:focus-within{border-color:#8196c9}
+#staging-friends[data-thread=true] .chat-dock .social-composer:focus-within{border-color:var(--social-accent-text)}
 #staging-friends .emoji-open{
   display:grid;place-items:center;align-self:end;border:0;background:none;color:#e6e6ea;cursor:pointer;
   width:44px;height:44px;padding:0;border-radius:50%

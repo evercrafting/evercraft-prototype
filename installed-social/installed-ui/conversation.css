@@ -8,7 +8,7 @@ body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-
   backdrop-filter:none!important
 }
 /* One rhythm for both timelines. Keep touch targets larger than their glyphs. */
-#staging-friends.evercraft-social-screen[open]{--chat-accent:var(--social-accent);--chat-panel:#212123;--chat-ink:#fafafa}
+#staging-friends.evercraft-social-screen[open]{--chat-accent:var(--social-accent-text);--chat-panel:#212123;--chat-ink:#fafafa}
 #staging-friends .social-header,#staging-friends[data-thread=true] .social-header,#staging-friends .chat-dock{background:#101011;border-color:transparent}
 #staging-friends .social-shell{background:#101011}
 #staging-friends .social-inbox-avatar,#staging-friends .social-header-avatar,#staging-friends .social-group-log li .social-bubble-avatar,#staging-friends .social-message-line>.social-bubble-avatar{background:#383838;color:#fafafa}
@@ -72,7 +72,7 @@ body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-
 }
 /* Scope interaction styling to the installed Social surface. Keep keyboard
    navigation visible, including after switching input methods in a dialog. */
-#staging-friends{--social-accent:var(--ec-state-info,#80b3e4);--social-accent-ink:var(--bg,#101010);--social-stroke:#ffffff15;--surface:#202022;--muted:#b6b6bb}
+#staging-friends{--social-accent:var(--ec-brand-blue,#3e6ae1);--social-accent-ink:var(--ec-brand-blue-ink,#fff);--social-accent-text:var(--ec-brand-blue-text,#8fa9f3);--social-stroke:#ffffff15;--surface:#202022;--muted:#b6b6bb}
 #staging-friends :is(button,summary,[data-actions],.chat-quote,textarea,input,select,dialog){-webkit-tap-highlight-color:transparent}
 #staging-friends[data-pointing=true] :is(button,summary,[tabindex],dialog,input,textarea,select):focus{outline:none!important}
 #staging-friends:not([data-pointing]) :is(button,summary,[tabindex],input,select):not(:is(input[type=search],.social-connect-lookup input)):focus-visible{outline:2px solid var(--ec-input-focus)!important;outline-offset:-2px}
@@ -248,7 +248,7 @@ body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-
 
 #staging-friends .chat-sheet.chat-actions[open]{display:grid}
 
-/* Owner-approved Social identity: reuse Profile's exact blue state token,
+/* Owner-approved Social identity: reuse EverCraft's permanent blue brand token,
    shared graphite/control geometry and Inter. Never rebind a root token. */
 #staging-friends.evercraft-social-screen {
   font-family:var(--font);
@@ -298,7 +298,7 @@ body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-
   background:rgba(16,16,16,.14);color:var(--social-accent-ink);
 }
 #staging-friends .social-shell .social-request-tabs .btn:not([aria-selected=true]) .social-count{
-  color:var(--social-accent);background:var(--ec-tonal-control-active);
+  color:var(--social-accent-text);background:var(--ec-tonal-control-active);
 }
 
 /* Friends' actions stay separate from the roster and have a single primary
@@ -329,7 +329,7 @@ body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-
   background:var(--social-accent);color:var(--social-accent-ink);
 }
 #staging-friends .social-shell .social-friend-group:not([role]) [data-social-action=message]{
-  color:var(--social-accent);background:transparent;border-color:transparent;
+  color:var(--social-accent-text);background:transparent;border-color:transparent;
   font-size:.875rem;font-weight:600;min-height:44px;
 }
 #staging-friends .social-shell .social-add-page .btn,

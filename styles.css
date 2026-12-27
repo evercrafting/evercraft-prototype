@@ -1076,7 +1076,7 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .overview-curve-content ol{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:0;padding:0;list-style:none}
 .overview-curve-content li{display:grid;grid-template-rows:auto 44px auto;justify-items:center;align-items:end;gap:5px;color:var(--muted);font-size:11px}
 .overview-curve-content li b{color:var(--text);font-variant-numeric:tabular-nums}
-.overview-curve-bar{width:70%;height:var(--bar-height);border-radius:4px 4px 1px 1px;background:var(--ec-state-info)}
+.overview-curve-bar{width:70%;height:var(--bar-height);border-radius:4px 4px 1px 1px;background:var(--ec-data-series-blue)}
 .overview-curve-content p{margin:8px 0 0;color:var(--muted);font-size:11px}
 .overview-curve-content p:first-child{margin-top:0}
 @media(prefers-reduced-motion:reduce){.overview-curve-toggle svg,.overview-curve-panel{transition:none}}
@@ -1632,7 +1632,7 @@ html:has(.adder){overscroll-behavior-x:none}
 .notify-bell:focus-visible{outline:2px solid var(--ec-state-info);outline-offset:2px}
 html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
 
-.notify-dot{position:absolute;right:7px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--ec-state-info,#80b3e4);box-shadow:0 0 0 2px var(--bg)}
+.notify-dot{position:absolute;right:7px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--ec-state-info,#3e6ae1);box-shadow:0 0 0 2px var(--bg)}
 .sheet[data-sheet-motion="notifications"]{
   inset:0;
   max-width:none;
@@ -2651,7 +2651,8 @@ body.chrome .list-chrome .decklist-commander-art:has(> img[data-commander-cinema
 .directory-search input{font-size:16px}
 .directory-filter-button,.directory-layout button,.directory-deck-button{border:0;background:none;color:var(--soft);min-height:44px}
 .directory-filter-button{position:relative;display:grid;place-items:center;width:52px}
-.directory-filter-count{position:absolute;inset:4px 4px auto auto;background:#8ec2e6;color:#161616;min-width:14px;padding:0 3px;border-radius:9px;font-size:10px}
+.directory-filter-count{position:absolute;inset:4px 4px auto auto;background:var(--ec-state-info);color:var(--ec-state-info-ink);min-width:14px;padding:0 3px;border-radius:9px;font-size:10px}
+body:has(#listmain) .directory-filter-count{background:#8ec2e6;color:#161616}
 /* Directory controls belong to the scroll content, not the viewport. Only the
    shared app header/dock may cover content as it enters their reserved zones. */
 .directory-toolbar{margin:9px 0 5px;padding:0}
@@ -3158,7 +3159,7 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 .analysis-screen .analysis-curve-bars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin-block:5px 10px}
 .analysis-screen .analysis-curve-bars div{height:76px;display:grid;justify-items:center;align-items:end;grid-template-rows:15px 1fr 15px;font-size:.68rem;color:var(--muted)}
 .analysis-screen .analysis-curve-bars b{color:var(--text)}
-.analysis-screen .analysis-curve-bars i{height:var(--an-curve-value);width:9px;border-radius:3px;background:var(--ec-state-info)}
+.analysis-screen .analysis-curve-bars i{height:var(--an-curve-value);width:9px;border-radius:3px;background:var(--ec-data-series-blue)}
 .analysis-screen .analysis-history-change{display:block;margin-top:4px;font-size:.72rem;color:var(--muted)}
 .analysis-feedback-sheet .analysis-feedback-privacy{line-height:1.5}
 @media(max-width:350px){
@@ -3436,15 +3437,35 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 
 /* Shared native text entry: one visible field border; navigation focus is a separate affordance. */
 :root{
-  /* State tokens only: don't use these for branding, mana, ranking or presence. */
-  --ec-state-info:#80b3e4;
+  /* Owner-approved EverCraft interaction identity. Use white ink for solid
+     blue and the accessible tonal companion for small text on graphite. Data,
+     mana, presence and success/warning/error colors are separate. */
+  --ec-brand-blue:#3e6ae1;
+  --ec-brand-blue-ink:#ffffff;
+  --ec-brand-blue-text:#8fa9f3;
+  --ec-brand-blue-highlight:rgba(62,106,225,.28);
+  --ec-state-info:var(--ec-brand-blue);
+  --ec-state-info-ink:var(--ec-brand-blue-ink);
+  --ec-state-info-text:var(--ec-brand-blue-text);
+  --ec-data-series-blue:#80b3e4;
   --ec-state-success:var(--pos);
-  --ec-state-neutral:#3d3d3d;
+  /* Maintain the existing 3:1 enabled/off-track contrast with the deeper blue. */
+  --ec-state-neutral:#25272a;
   --ec-state-thumb:var(--chrome-accent-h);
   --ec-control-border:rgba(255,255,255,.13);--ec-control-stroke:1px;
   --ec-control-radius:12px;--ec-control-radius-wide:16px;
   --ec-control-surface:rgba(var(--panel-rgb),.69);--ec-control-selected:rgba(255,255,255,.12);
   --ec-input-focus:#8ec2e6;--ec-search-icon-size:18px;--ec-search-text-size:16px;
+}
+/* Permanent Deck Edit exception: the real mounted decklist drives this
+   scope, including header, dock and body-mounted edit sheets/portals.
+   Do not change this palette as part of a brand update. Independent Social
+   uses the brand token explicitly, even over a mounted decklist. */
+body:has(#listmain){
+  --ec-state-info:#80b3e4;
+  --ec-state-info-ink:var(--bg);
+  --ec-state-info-text:#80b3e4;
+  --ec-state-neutral:#3d3d3d;
 }
 /* The original New Releases field sets the one search skin; rows own their dimensions. */
 :root{
@@ -5626,7 +5647,7 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
   max-inline-size:60%;white-space:normal;
   font-size:.875rem;line-height:1.2;padding:6px 10px;
   border-color:transparent;border-radius:var(--ec-control-radius);
-  background:var(--ec-state-info);color:var(--bg);text-align:center;
+  background:var(--ec-state-info);color:var(--ec-state-info-ink);text-align:center;
 }
 #app .ec-context-save-button[data-save-state=saving]{box-shadow:inset 0 -2px var(--bg);opacity:.76}
 .ec-context-save-status{
@@ -5763,6 +5784,7 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
 }
 .settings-hub .settings-account-status{padding-inline:0}
 .settings-hub .settings-save-alerts,.settings-hub .settings-signout{min-block-size:44px}
+.settings-hub .settings-save-alerts:not(:disabled){background:var(--ec-state-info);color:var(--ec-state-info-ink);border-color:transparent}
 .settings-hub .settings-danger-action b{color:#ff9b9d}
 .settings-budget{
   display:block;
@@ -7328,6 +7350,11 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 :is(.settings-budget-options,.ec-segmented-control) input[type=radio]:checked+span,
 .magic-screen .magic-feed-controls>.directory-layout>button[aria-pressed=true],.notification-sheet .notify-actions>button[aria-pressed=true]{
   color:var(--text);background:var(--ec-tonal-control-active);
+}
+/* Settings uses the functional brand color; ordinary decklist/Library
+   view selectors retain their approved neutral paint. */
+.settings-hub .settings-budget-options input[type=radio]:checked+span{
+  background:var(--ec-state-info);color:var(--ec-state-info-ink);
 }
 /* Native invisible radios require a visible focus ring on their painted
    label. WebKit drops :focus-visible during keyboard arrow transfer even

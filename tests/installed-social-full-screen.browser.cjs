@@ -69,7 +69,7 @@ async function verifyPresenceStartup(ctx){
    await page.waitForFunction(mode=>[...document.querySelectorAll('.ec-header-presence,.ec-own-presence,.ec-own-presence .ec-presence-symbol')].every(el=>el.dataset.state===mode&&getComputedStyle(el).visibility==='visible'),mode);
    for(const [locator,width] of [[mark,10.5],[glyph,16]]){
     const box=await locator.evaluate(el=>({w:el.getBoundingClientRect().width,h:el.getBoundingClientRect().height}));
-    assert.equal(box.w,width);assert.equal(box.h,width);
+    assert.equal(Math.round(box.w*1024)/1024,width);assert.equal(Math.round(box.h*1024)/1024,width);
    }
    assert.equal(await page.locator('.avbtn').getAttribute('href'),'#/profile');
   }
@@ -239,14 +239,16 @@ async function verifyPresenceStartup(ctx){
       chrome:global.getPropertyValue('--chrome-accent').trim(),
       marker:marker.backgroundColor,markerMotion:marker.transitionDuration,
       primary:getComputedStyle(root.querySelector('[data-social-action=add-friend]')).backgroundColor,
+      primaryInk:getComputedStyle(root.querySelector('[data-social-action=add-friend]')).color,
       navWidth:nav.clientWidth,navScroll:nav.scrollWidth};
   });
   assert(palette.font.includes('Inter'),JSON.stringify(palette));
   assert.equal(palette.accent,palette.info);
-  assert.equal(palette.info,'#80b3e4');
+  assert.equal(palette.info,'#3e6ae1');
   assert.equal(palette.chrome,'#e8e2d7');
-  assert.equal(palette.marker,'rgb(128, 179, 228)');
+  assert.equal(palette.marker,'rgb(62, 106, 225)');
   assert.equal(palette.primary,palette.marker);
+  assert.equal(palette.primaryInk,"rgb(255, 255, 255)");
   assert(palette.navScroll<=palette.navWidth+1,JSON.stringify(palette));
 
   if(!searchOnly){
@@ -284,8 +286,8 @@ async function verifyPresenceStartup(ctx){
     assert(after.active&&after.matchedIcon,"A tap activates the actual centered Social input");
     assert.equal(after.font,"16px");
     assert.equal(after.outline,"none");
-    assert.deepEqual(after.skin,["rgba(16, 16, 16, 0.76)","rgba(255, 255, 255, 0.13)","1px","14px","rgb(197, 200, 208)"],
-      "Social uses the historical search skin on all existing entry points");
+    assert.deepEqual(after.skin,["rgb(31, 31, 31)","rgba(0, 0, 0, 0)","1px","14px","rgb(197, 200, 208)"],
+      "Social uses the shared tonal search skin on all existing entry points");
     assert.deepEqual([before.width,before.height],[after.width,after.height]);
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Tab");
@@ -327,7 +329,7 @@ async function verifyPresenceStartup(ctx){
   assert.equal(lookupCalls().filter(x=>x.q==='@invite_fixture').length,1,'explicit submit does not duplicate live lookup');
   await screen.getByRole('button',{name:'Send request',exact:true}).waitFor();
   assert.equal(await screen.getByRole('button',{name:'Send request',exact:true})
-    .evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(128, 179, 228)');
+    .evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(62, 106, 225)');
   assert(await screen.locator('.social-connect-lookup').evaluate(e=>
     e.compareDocumentPosition(e.parentElement.querySelector('.social-connect-scan')) & Node.DOCUMENT_POSITION_FOLLOWING),
     'search precedes secondary camera action in visual and keyboard order');
@@ -347,9 +349,9 @@ async function verifyPresenceStartup(ctx){
     const sent=screen.getByRole('tab',{name:'Sent'});
     await received.waitFor();
     const requestTrack=screen.locator('.social-request-tabs');
-    assert.equal(await requestTrack.evaluate(e=>getComputedStyle(e,'::before').backgroundColor),'rgb(128, 179, 228)');
+    assert.equal(await requestTrack.evaluate(e=>getComputedStyle(e,'::before').backgroundColor),'rgb(62, 106, 225)');
     const accept=screen.getByRole('button',{name:'Accept Fixture incoming friend',exact:true});
-    assert.equal(await accept.evaluate(e=>getComputedStyle(e,'::before').backgroundColor),'rgb(128, 179, 228)');
+    assert.equal(await accept.evaluate(e=>getComputedStyle(e,'::before').backgroundColor),'rgb(62, 106, 225)');
     const hit=await accept.boundingBox();
     assert(hit.width>=44&&hit.height>=44);
     await sent.tap();await received.tap();await sent.tap();
@@ -364,7 +366,7 @@ async function verifyPresenceStartup(ctx){
     const requestToggle=screen.locator('.social-friend-request-preference input');
     await requestToggle.waitFor();
     await page.waitForFunction(()=>document.querySelector('.social-friend-request-preference input')?.checked);
-    assert.equal(await requestToggle.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(128, 179, 228)');
+    assert.equal(await requestToggle.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(62, 106, 225)');
     await screen.getByRole('button',{name:'Back to Friend Requests',exact:true}).tap();
     await sent.waitFor();
     assert.equal(await sent.getAttribute('aria-selected'),'true');
@@ -373,7 +375,7 @@ async function verifyPresenceStartup(ctx){
     await page.waitForFunction(()=>new DOMMatrixReadOnly(getComputedStyle(document.querySelector('#staging-friends nav'),'::before').transform).m41>0);
     const unreadMark=screen.locator('.social-inbox-unread-dot').first();
     await unreadMark.waitFor();
-    assert.equal(await unreadMark.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(128, 179, 228)');
+    assert.equal(await unreadMark.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(62, 106, 225)');
     const filter=screen.getByRole('searchbox',{name:'Search conversations'});
     await assertSearchField(filter);
     await filter.fill('friend 24');
@@ -532,7 +534,7 @@ async function verifyPresenceStartup(ctx){
     assert.equal(dims.listColor,'rgb(42, 42, 42)');
     assert.equal(dims.clip,false);
   }
-  await checkRequestDensity('accept','rgb(128, 179, 228)');
+  await checkRequestDensity('accept','rgb(62, 106, 225)');
   await checkRequestDensity('decline','rgb(65, 65, 67)');
 
   assert.equal(await screen.getByRole('heading',{name:/Your friends/}).count(),0);

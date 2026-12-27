@@ -286,7 +286,7 @@
   color:#d1d5d7;font-size:13px;font-weight:600;letter-spacing:normal;text-transform:none;
 }
 #staging-friends .social-inbox-heading .social-unread-filter[aria-pressed=true]{
-  background:var(--social-tint);border-color:var(--social-accent);color:var(--social-accent);
+  background:var(--social-tint);border-color:var(--social-accent);color:var(--social-accent-text);
 }
 #staging-friends .social-inbox-heading .social-unread-filter:focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:2px}
 
