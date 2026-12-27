@@ -10,8 +10,8 @@ import {mountVoiceConversation} from '../installed-social/installed-ui/voice-con
 const group='40000000-0000-4000-8000-000000000001';
 const client='40000000-0000-4000-8000-000000000002';
 const clip='40000000-0000-4000-8000-000000000003';
-test('voice gate is independent and inactive without admission',()=>{
-  assert.equal(installedVoiceReleased,false);
+test('voice release is admitted independently; default mount remains inactive without admission',()=>{
+  assert.equal(installedVoiceReleased,true);
   assert.equal(mountVoiceConversation(),null);
 });
 test('group UUID is the upload destination while only message sequences identify group metadata',async()=>{
