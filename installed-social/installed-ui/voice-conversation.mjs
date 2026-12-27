@@ -17,7 +17,7 @@ export function mountVoiceConversation({enabled=false,kind,thread,transport,sign
     if(!scroll.isConnected){fn();return;}
     const bottom=scroll.scrollHeight-scroll.clientHeight-scroll.scrollTop<28;
     const top=scroll.getBoundingClientRect().top;
-    const anchor=!bottom&&[...scroll.querySelectorAll('[data-message-id],[data-seq]')].find(row=>row.getBoundingClientRect().bottom>top);
+    const anchor=bottom?null:[...scroll.querySelectorAll('[data-message-id],[data-seq]')].find(row=>row.getBoundingClientRect().bottom>top);
     const old=anchor?.getBoundingClientRect().top;
     fn();
     if(bottom)scroll.scrollTop=scroll.scrollHeight;

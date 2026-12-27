@@ -440,7 +440,7 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/voice-note.mjs": "sha256-E1rp/a+EPLxpIj7X8o2mhYYfYI2T6sjGVytiuUCDzrI=",
   "installed-social/installed-ui/voice-thread.mjs": "sha256-lZHiieXDX/d/a0KXdZjjoQ/gbod3+PtY3urKI+Y0OQA=",
   "installed-social/installed-ui/voice-transport.mjs": "sha256-RbuSgf1hmTMJ8DT7kSBnRyINHQge8NVLQzGPmXOjPH8=",
-  "installed-social/installed-ui/voice-conversation.mjs": "sha256-TYnCOYfsA8I1sdWuHAYxrww4BdI8gEWBhK6dICtmWYE=",
+  "installed-social/installed-ui/voice-conversation.mjs": "sha256-fHhnG5EpSv/3VMBQmsu56dANx7SfP7KdtmY7rOKkgfk=",
   "installed-social/installed-ui/voice-conversation.css?v=1": "sha256-JNSvETumVOvXE2gHb5rGtpAHfoaegnYhat6By2QX2PQ=",
   "installed-social/installed-ui/group-dm-release.mjs?v=messaging2-media-voice1": "sha256-+aRKkth519dl3Ld9dumOL6tqF7uHI30p+PeTmYiQv3M=",
   "installed-social/pages-client-avatar.mjs?v=presence-checked1-shared-session1-reject2-group-media-voice1": "sha256-+WdulcqkK5TD8ClC/idZy4N7j9uIbR5sClXPRZ8JcQM=",
