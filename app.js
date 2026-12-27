@@ -837,14 +837,48 @@ function preloadImportedDeckArt(deck){
     Promise.allSettled(visible).then(()=>{clearTimeout(deadline);resolve()});
   });
 }
-function Ps(url){return readyArtwork.has(url)}
-function bn(url,urgent){
+// The preload cache owns detached, decoded, immutable image elements only.
+// A viewer may move a bitmap into a live carousel, where its src, classes
+// and lifetime are mutable. Transfer ownership before mounting it, never
+// let a recycled slot or a retired animation alias a cached rendition.
+const mountedArtworkBitmaps=new WeakSet();
+function cachedArtworkBitmap(url){
+  const image=readyArtwork.get(url);
+  if(!image)return null;
+  if(image.isConnected||mountedArtworkBitmaps.has(image)||!image.complete||
+     !image.naturalWidth||!image.naturalHeight||image.getAttribute("src")!==url){
+    readyArtwork.delete(url);
+    return null;
+  }
+  return image;
+}
+function claimArtworkBitmap(image){
+  if(!image||image.isConnected||mountedArtworkBitmaps.has(image))return false;
+  mountedArtworkBitmaps.add(image);
+  for(const [url,bitmap] of readyArtwork)if(bitmap===image)readyArtwork.delete(url);
+  return true;
+}
+function Ps(url){return !!cachedArtworkBitmap(url)}
+function bn(url,urgent,forMount=false){
   if(!url)return Promise.reject(new Error("Missing artwork URL"));
-  var ready=readyArtwork.get(url);
+  // A single pending preload can resolve to several consumers in the same
+  // turn. The first display owner takes it; subsequent owners decode a
+  // separate exact-source element, never the first owner's mutable node.
+  const admit=promise=>forMount?promise.then(async image=>{
+    if(claimArtworkBitmap(image))return image;
+    const own=new Image();
+    own.decoding="async";
+    own.src=url;
+    await own.decode();
+    if(!own.naturalWidth||!own.naturalHeight)throw new Error("Artwork failed to decode");
+    claimArtworkBitmap(own);
+    return own;
+  }):promise;
+  var ready=cachedArtworkBitmap(url);
   if(ready){
     readyArtwork.delete(url);
     readyArtwork.set(url,ready);
-    return Promise.resolve(ready);
+    return admit(Promise.resolve(ready));
   }
   var job=Ye[url];
   if(job){
@@ -853,7 +887,7 @@ function bn(url,urgent){
       if(job.image)job.image.fetchPriority="high";
       Rs();
     }
-    return job.promise;
+    return admit(job.promise);
   }
   job={urgent:!!urgent,image:null};
   job.promise=new Promise(function(resolve,reject){
@@ -892,7 +926,7 @@ function bn(url,urgent){
   Ye[url]=job;
   Xa.push(job);
   Rs();
-  return job.promise;
+  return admit(job.promise);
 }
 function Rs(){
   while(Xa.length&&vn<js+2){
@@ -14692,7 +14726,7 @@ function prepareViewerSidePreview(slot,card,key,sources){
   const ready=image=>image?.complete&&image.naturalWidth>0&&image.naturalHeight>0;
   const urls=[...new Set(sources.filter(Boolean))];
   let artwork=slot.key===key&&urls.includes(slot.hi.dataset.viewerArt)&&ready(slot.hi)?slot.hi:
-    urls.map(url=>readyArtwork.get(url)).find(ready);
+    urls.map(cachedArtworkBitmap).find(ready);
   if(!artwork&&M.base==="list"){
     // The currently mounted grid can already own a decoded responsive or
     // recovered exact printing even when the preload cache is cold.
@@ -16536,7 +16570,8 @@ window.addEventListener("online",()=>{
   queueEnlargedResolution(view,view.preferredFront);
 });
 function clearEnlargedDragPreview(view){
-  if(view.dragPreview)view.dragPreview.image.remove();
+  if(view.dragPreview&&view.dragPreview.image!==view.img&&
+     view.dragPreview.image.parentNode===view.d.querySelector(".lb-stage"))view.dragPreview.image.remove();
   view.dragPreview=null;
 }
 function paintEnlargedDrag(view){
@@ -16549,7 +16584,7 @@ function paintEnlargedDrag(view){
   }
   if(view.dragPreview!==next){
     clearEnlargedDragPreview(view);
-    view.exiting?.remove();
+    retireEnlargedExit(view);
     var image=next.image;
     var frame=Vr(image.naturalWidth/image.naturalHeight||view.ar);
     image.style.cssText="left:"+frame.x+"px;top:"+frame.y+"px;width:"+frame.w+"px;height:"+frame.h+"px;pointer-events:none";
@@ -16560,13 +16595,24 @@ function paintEnlargedDrag(view){
   var distance=Math.max(view.f.w+18,window.innerWidth);
   next.image.style.transform="translate3d("+(direction*distance+view.tx)+"px,0,0)";
 }
+function retireEnlargedExit(view){
+  const outgoing=view.exiting,exit=view.slideExit;
+  view.exiting=null;view.slideExit=null;
+  exit?.cancel();
+  if(outgoing&&outgoing!==view.img&&outgoing.parentNode===view.d.querySelector(".lb-stage"))outgoing.remove();
+}
+function replaceEnlargedBitmap(view,old,next){
+  const stage=view.d.querySelector(".lb-stage");
+  if(old.parentNode===stage)old.replaceWith(next);
+  else stage.append(next);
+}
 function showEnlargedNeighbor(view,index,next,direction,animate=true){
   if(W!==view||view.phase!=="open")return;
   enlargedStatus(view,"");
   view.requestedIndex=null;
   view.retryStep=null;
   view.resolutionRequest=null;
-  view.exiting?.remove();
+  retireEnlargedExit(view);
   var outgoing=view.img, image=next.image;
   var distance=Math.max(view.f.w+18,window.innerWidth);
   if(view.dragPreview!==next)clearEnlargedDragPreview(view);
@@ -16600,8 +16646,8 @@ function showEnlargedNeighbor(view,index,next,direction,animate=true){
   updateFaceControl(flip,reverse,false);
   Zn([reverse],true);
   image.style.cssText="left:"+frame.x+"px;top:"+frame.y+"px;width:"+frame.w+"px;height:"+frame.h+"px";
-  if(view.red||lightboxReducedMotion.matches||!animate||!image.animate){
-    outgoing.replaceWith(image);
+  if(view.red||lightboxReducedMotion.matches||!animate||!image.animate||outgoing.parentNode!==view.d.querySelector(".lb-stage")){
+    replaceEnlargedBitmap(view,outgoing,image);
   }else{
     view.exiting=outgoing;
     if(outgoing.nextElementSibling!==image)outgoing.after(image);
@@ -16613,18 +16659,24 @@ function showEnlargedNeighbor(view,index,next,direction,animate=true){
       [{transform:current},{transform:"translate3d("+(-direction*distance)+"px,0,0)"}],timing
     );
     view.slideExit=exit;
-    const discard=()=>{if(view.exiting===outgoing){view.exiting=null;view.slideExit=null;}outgoing.remove();};
+    const discard=()=>{
+      if(view.exiting===outgoing){view.exiting=null;view.slideExit=null;}
+      // The animation may resolve after a reverse swipe or return. It owns
+      // only its retired stage child, never the current or promoted bitmap.
+      if(outgoing!==view.img&&outgoing.parentNode===view.d.querySelector(".lb-stage"))outgoing.remove();
+    };
     exit.finished.then(discard,discard);
     view.slide=image.animate(
       [{transform:"translate3d("+start+"px,0,0)"},{transform:"translate3d(0,0,0)"}],
       {duration:timing.duration,easing:timing.easing}
     );
     var slide=view.slide;
-    slide.finished.then(()=>{
+    const settled=()=>{
       if(W!==view||view.slide!==slide)return;
       view.slide=null;
       drainEnlargedSteps(view);settleEnlargedNativePreview(view);
-    },()=>{});
+    };
+    slide.finished.then(settled,settled);
   }
   warmEnlargedNeighbors(view);
   if(!view.slide&&view.queuedSteps?.length)queueMicrotask(()=>drainEnlargedSteps(view));
@@ -16908,9 +16960,8 @@ function stopLightboxWork(view){
   view.faceTurn=null;stopCardTurn(view.img);
   view.artSettle?.cancel();view.artSettle=null;
   view.slide?.cancel();view.slide=null;
-  view.slideExit?.cancel();view.slideExit=null;
+  retireEnlargedExit(view);
   clearEnlargedDragPreview(view);
-  view.exiting?.remove();view.exiting=null;
   for(const image of view.d.querySelectorAll(".lb-stage .lb-img"))if(image!==view.img)image.remove();
 }
 let retargetDiscoveryDetail=()=>{};
@@ -17090,7 +17141,8 @@ function settleEnlargedNativePreview(view){
   next.className="lb-img";next.alt=old.alt;next.draggable=false;
   next.removeAttribute("aria-hidden");
   next.style.cssText=old.style.cssText;
-  old.replaceWith(next);view.img=next;view.lo=request.source;
+  if(old.isConnected===false)view.d.querySelector(".lb-stage").append(next);else old.replaceWith(next);
+  view.img=next;view.lo=request.source;
   if(!view.back)view.front=request.source;
   setViewerAtmosphere(view.d.querySelector(".lb-bg"),request.source,next);
 }
@@ -17103,7 +17155,7 @@ function prepareEnlargedNativePreview(view,{retry=false}={}){
   if(view.nativePreviewRequest?.source===source&&!retry)return;
   const request={source,card:view.c,index:view.i,back:view.back};
   view.nativePreviewRequest=request;
-  bn(source,false).then(async image=>{
+  bn(source,false,true).then(async image=>{
     if(W!==view||view.nativePreviewRequest!==request)return;
     if(image.isConnected){
       image=image.cloneNode(false);
@@ -17124,7 +17176,8 @@ function settleEnlargedResolution(view){
   // transform and focus remain untouched; no crossfade or second animation.
   next.className="lb-img";next.alt=old.alt;next.draggable=false;
   next.removeAttribute("aria-hidden");next.style.cssText=old.style.cssText;
-  old.replaceWith(next);view.img=next;view.lo=request.source;
+  if(old.isConnected===false)view.d.querySelector(".lb-stage").append(next);else old.replaceWith(next);
+  view.img=next;view.lo=request.source;
   if(!view.back)view.front=request.source;
   prepareEnlargedNativePreview(view);
   settleEnlargedNativePreview(view);
@@ -17133,7 +17186,7 @@ function queueEnlargedResolution(view,source){
   if(!source||sameEnlargedSource(source,view.lo))return;
   const request={source,image:view.img,card:view.c,index:view.i,back:view.back};
   view.resolutionRequest=request;
-  bn(source,true).then(async image=>{
+  bn(source,true,true).then(async image=>{
     if(W!==view||view.resolutionRequest!==request||view.img!==request.image)return;
     if(image.isConnected){
       image=image.cloneNode(false);image.removeAttribute("srcset");image.removeAttribute("sizes");
@@ -17187,19 +17240,19 @@ function Sa(e,showBack=false,stabilizing=false){
     if(showBack)Gd();
   }
   const nativeSource=typeof exactNativePreviewPNG==="function"&&typeof touchRouteMedia!=="undefined"&&touchRouteMedia.matches?exactNativePreviewPNG(url,selection.card,selection.printing,selection.back):"";
-  const nativeReady=nativeSource&&readyArtwork.get(nativeSource);
+  const nativeReady=nativeSource&&cachedArtworkBitmap(nativeSource);
   if(nativeReady?.naturalWidth>=Math.max(745,e.naturalWidth||0)&&nativeReady.naturalHeight>=Math.max(1000,e.naturalHeight||0)){open(nativeReady,nativeSource);return}
-  const cached=readyArtwork.get(url);
+  const cached=cachedArtworkBitmap(url);
   if(cached?.naturalWidth){open(cached);return}
   // Never await a remote large/PNG request before honoring a tap when the
   // exact face is already decoded on screen (or in the existing cache).
   const shown=visibleEnlargedSource(e,selection,url);
   if(shown){
-    const bitmap=readyArtwork.get(shown);
+    const bitmap=cachedArtworkBitmap(shown);
     open(bitmap?.naturalWidth?bitmap:e,shown);return;
   }
   for(const source of selection.printingPreview||[]){
-    const bitmap=readyArtwork.get(source);
+    const bitmap=cachedArtworkBitmap(source);
     if(bitmap?.naturalWidth){open(bitmap,source);return}
   }
   async function load(){
@@ -17227,7 +17280,7 @@ function openDecodedCard(e,r,image,selection){
   k.className="lb",k.setAttribute("role","dialog"),k.setAttribute("aria-modal","true"),k.setAttribute("aria-label","Enlarged card: "+c),k.innerHTML='<div class="lb-bg" aria-hidden="true"><canvas class="lb-atmosphere" width="36" height="48" hidden></canvas></div>'+cardViewerGrip()+'<div class="lb-stage"><p class="lb-status" role="status" hidden></p><img class="lb-img" alt="'+o(c)+'" draggable="false"></div><button class="ec-floating-control lb-x ib" aria-label="Close enlarged card">'+m.x+"</button>"+faceControl('lb-flip');var placeholder=k.querySelector(".lb-img");
   // Reuse the detached decoded preload, otherwise read the already-decoded
   // resource into the one new authoritative layer without moving another viewer’s element.
-  const C=image.isConnected?image.cloneNode(false):image;
+  const C=claimArtworkBitmap(image)?image:image.cloneNode(false);
   C.className="lb-img";C.alt=c;C.draggable=false;
   C.removeAttribute("aria-hidden");C.removeAttribute("srcset");C.removeAttribute("sizes");C.removeAttribute("loading");
   C.decoding="sync";
@@ -17534,7 +17587,7 @@ async function Gd(){
       view.img.src=url;
       view.nativePreviewRequest=null;
       prepareEnlargedNativePreview(view);
-      const decoded=readyArtwork.get(url);
+      const decoded=cachedArtworkBitmap(url);
       setViewerAtmosphere(view.d.querySelector(".lb-bg"),url,decoded);
       if(decoded?.naturalWidth&&decoded.naturalHeight){
         view.ar=decoded.naturalWidth/decoded.naturalHeight;
