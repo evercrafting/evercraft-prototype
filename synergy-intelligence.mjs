@@ -1,6 +1,6 @@
 // EverCraft's independent mechanical fit model. Public Oracle facts only.
 // No popularity, price, historical rankings, LLM calls or external deck data.
-export const SYNERGY_MODEL = 2;
+export const SYNERGY_MODEL = 3;
 const cache = new WeakMap();
 const event = {
   token: "token production", creatureToken: "creature tokens", treasure: "Treasure tokens",
@@ -216,6 +216,15 @@ function combine(candidate,index) {
     match.weight*= (match.explicit?1:generic.has(match.key)?.56:.82) *
       (match.conditional?.88:1) *
       (isSpecific(match.key)&&active?1+Math.min(.3,Math.log2(active+1)*.10):1);
+    // A costly, tap-limited sacrifice outlet is not equivalent to a freely
+    // repeatable engine. Use the candidate's own evidenced ability (not its
+    // partner's costs) so direct death payoffs are not penalized for Gisa's cost.
+    const clause=match.direction==="benefits"?match.payoff:match.source;
+    if(/(?:^|,\s*|\}: )sacrifice (?:a|another) creature\s*:/i.test(clause)){
+      if(/\{T\}/i.test(clause))match.weight*=.72;
+      if(/\{(?:[0-9]+|[WUBRG])\}[^:]*sacrifice/i.test(clause))match.weight*=.85;
+      if(/activate only|only once/i.test(clause))match.weight*=.8;
+    }
   }
   unique.sort((a,b)=>b.weight-a.weight||a.partner.localeCompare(b.partner)||a.key.localeCompare(b.key));
   const best=unique[0];
@@ -263,7 +272,13 @@ export async function rankDeckSynergies({catalog, roster, colors, eligible=()=>t
     }
   }
   if(signal?.aborted)return null;
-  return {checked,results:results.sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name)||String(a.id).localeCompare(String(b.id)))};
+  const ranked=results.sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name)||String(a.id).localeCompare(String(b.id)));
+  // A generic type match (e.g. any creature to sacrifice) is not enough to
+  // enter discovery. Admit only actual mechanical interactions, then discard
+  // the low-evidence tail relative to this roster, not a fixed card quota.
+  const evidenced=ranked.filter(row=>row.evidence.some(match=>match.explicit));
+  const floor=Math.max(6.5,(evidenced[0]?.score||0)*.40);
+  return {checked,results:evidenced.filter(row=>row.score>=floor)};
 }
 
 // Mechanical interactions among cards already in the saved roster. Unlike
