@@ -205,3 +205,20 @@ Pinned local WPE 1.56.1 software host (no GPU render node), instrumented native 
 | New Releases | 89/123 | 110/111 | 144/211 | 119/168 |
 
 Original and direct native style-recalculation inclusive totals are small (Home 0.36–0.59ms, Decks 0.70–0.91ms, New 0.73–0.82ms). The direct selector does not consistently improve both repeats and New Releases worsens. Reject this candidate; there is no runtime/style/worker change, no acceptance claim, no repeated software-only A/B or softened timing budget. The prior hosted strict evidence remains authoritative: Chromium 7/7, headless WebKit 1/7 and virtual display 4/7; 5/6 mobile shards green with both permanent registries and native behaviors passing. Next distinct step is a GPU-qualified native renderer/presentation comparison on an available real test host (existing preflight above), then a narrowly measured correction that preserves exact visuals and meets both strict ports; physical iOS/Android scanout remains independent. No request to waive release criteria, no user data or credentials involved.
+
+### Hardware handoff — 2026-12-27
+
+Reconciled #971 with `59d548c546c2031f8942f2578294c594c0c15500`, production verification [52170895711](https://github.com/evercrafting/evercraft-prototype/actions/runs/52170895711) succeeded. The two generated shell conflicts were resolved from the newer voice-messaging release, then only the app/version pins were regenerated from exact bytes. No runtime app code or approved material changed from the previous performance candidate; all new voice code, tests and pins retained. The previous virtual Apple Metal qualification is useful but not direct Linux WebKit GPU evidence. Standard GitHub Linux and this scratch host remain software-only; new preflight failed correctly before any browser tests (no render nodes, llvmpipe in both arms). Do not purchase a new runner, relax thresholds, repeat CPU-only ablations, or certify physical refresh from a virtual machine.
+
+Use the bounded read-only `scripts/run-linux-webkit-gpu-qa.sh` on a trusted native Linux GPU desktop, in a disposable clean checkout of this exact draft. Install Node 22, Python 3, Git and the existing Playwright 1.56.1 WebKit browser plus its Linux dependencies first; dependency installation must be a deliberate host-owner action, never an automatic driver/system change. With a real desktop display (not Xvfb), use the existing pinned browser setup (from the disposable work directory, not in a personal checkout):
+
+```sh
+npm install --prefix /tmp/evercraft-qa-browser --no-audit --no-fund playwright@1.56.1
+/tmp/evercraft-qa-browser/node_modules/.bin/playwright install webkit
+export EVERCRAFT_PLAYWRIGHT=/tmp/evercraft-qa-browser/node_modules/playwright
+# Use your distribution's supported WebKit system dependencies if missing.
+# Verify the exact LIVE revision via the protected production verification before substituting it.
+bash scripts/run-linux-webkit-gpu-qa.sh 59d548c546c2031f8942f2578294c594c0c15500 "$(git rev-parse HEAD)"
+```
+
+The wrapper checks immutable source revisions/ancestry and clean tracked source, stops at the native probe on unqualified hosts, preserves original native evidence for both the verified live baseline and candidate across both ports, and executes the unchanged strict seven-route suite on the candidate per port. Each exit status and raw evidence is retained in the printed temporary evidence directory; the detached baseline checkout is removed at exit. A successful local wrapper alone is not a protected release receipt or a physical phone scanout measurement. Upload only the generated diagnostic logs after checking them for incidental host details; no credentials, account data, saved decks, persistent agent, or production permissions are necessary. If qualification or timing fails, retain all data and fix the actual measured cause before rerunning exact-head protected checks.

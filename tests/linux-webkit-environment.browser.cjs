@@ -93,7 +93,7 @@ async function run(){
  const expected=process.env.EC_LIVE_BASELINE_SHA;
  assert(/^[0-9a-f]{40}$/.test(expected||''),'exact verified baseline required');
  assert.equal(execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),expected,'wrong app source baseline');
- const mode=process.env.EC_QA_HEADED==='1'?'GTK-virtual-display':'WPE-headless',headed=process.env.EC_QA_HEADED==='1';
+ const headed=process.env.EC_QA_HEADED==='1',mode=headed?(requireGpu?'GTK-headed-display':'GTK-virtual-display'):'WPE-headless';
  const log=(name,data)=>console.log(name,JSON.stringify({mode,baseline:expected,diagnosticOnly:true,...(compareSoftwareWorkers?{experiment:'software-worker-abba'}:{}),...data}));
  const host=await serveHomeScreen(()=>process.cwd());
  const origin=new URL(host.base).origin, width=390,height=650, selector='#app > main.screen';
