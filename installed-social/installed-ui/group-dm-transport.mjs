@@ -1,3 +1,4 @@
+import {verifiedGroupMediaMetadata} from './group-media-transport.mjs';
 // Candidate only. Mount after the installed Worker exposes and verifies this
 // exact private capability with current account and membership checks.
 const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
@@ -22,7 +23,11 @@ const rows=(v,max,parse)=>{
   return v.map(row=>{if(!row||Array.isArray(row)||typeof row!=='object')throw responseError();return parse(row);});
 };
 
-export function groupDmTransport({enabled=false,action}={}){
+function groupMedia(row,group){
+  try{const m=verifiedGroupMediaMetadata(group,row.media);return m.seq===seq(row.seq,true)?m:null;}
+  catch{return null;}
+}
+export function groupDmTransport({enabled=false,enableMedia=false,action}={}){
   if(enabled!==true)return null;
   if(typeof action!=='function')throw TypeError('A verified group chat client is required.');
   const get=async(name,params,signal)=>{
@@ -54,7 +59,8 @@ export function groupDmTransport({enabled=false,action}={}){
     read:async(group,{before,from,signal}={})=>{
       const params={group_id:id(group),...(before===undefined?{}:{before:seq(before)}),...(from===undefined?{}:{from:seq(from)})};
       const messages=rows(await get('read',params,signal),41,r=>({
-        seq:seq(r.seq,true),author:r.author===null?null:id(r.author,true),body:text(r.body,2000,true),sentAt:date(r.sent_at)
+        seq:seq(r.seq,true),author:r.author===null?null:id(r.author,true),body:text(r.body,2000,true),sentAt:date(r.sent_at),
+        ...(enableMedia===true&&r.media!==undefined&&{media:groupMedia(r,group)})
       }));
       let prior=before===undefined?Infinity:seq(before);
       for(const row of messages){if(row.seq>=prior)throw responseError();prior=row.seq;}
