@@ -90,6 +90,7 @@ const deck={id:"popup",kind:"sample",name:"Popup QA",cmd:["gandalf-the-white"],c
     // and reduced motion without ever animating the live glass contour.
     await opener.tap();await options.getByRole("button",{name:"Grid",exact:true}).tap();
     await options.getByRole("button",{name:"Close",exact:true}).tap();await options.waitFor({state:"detached"});
+    assert(await opener.evaluate(el=>el===document.activeElement),"real touch dismissal restores the options trigger");
     const dot=p.getByRole("button",{name:"Card actions for Sol Ring",exact:true}).first();
     const menu=p.locator(".deck-card-menu");
     await dot.scrollIntoViewIfNeeded();

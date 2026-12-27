@@ -11476,8 +11476,10 @@ function decklistOrganizeOptions(values,selected,action){
       '" aria-pressed="'+(key===selected)+'"'+(unavailable?' disabled aria-label="Strategic role — analyze deck first"':"")+'>'+o(unavailable?"Strategic role (analyze first)":label)+(key===selected?'<span aria-hidden="true">✓</span>':'')+'</button>';
   }).join("");
 }
-I["decklist-organize"]=function(){
+I["decklist-organize"]=function(_data,trigger){
   if(M.base!=="list")return;
+  // Touch or synthetic activation need not focus the button first (notably iOS).
+  // The modal must remember the actual opener, not incidental document focus.
   const artworkInformation=E?.cmd?.[0]?decklistArtworkInformation():"";
   le('<div class="pk-head"><h3>Decklist options</h3><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
     '<div class="decklist-option-content"><div class="decklist-option-view" role="group" aria-label="Card view">'+decklistOrganizeOptions({grid:"Grid",list:"List"},decklistLayout(),"decklist-layout")+'</div>'+
@@ -11487,7 +11489,7 @@ I["decklist-organize"]=function(){
     decklistOrganizeOptions(decklistSorts,decklistSort(),"decklist-set-sort")+'</div></div></div>'+
     '<div class="decklist-option-footer"><button type="button" class="btn sm" data-a="decklist-expand-all">Expand all</button><button type="button" class="btn sm" data-a="decklist-collapse-all">Collapse all</button>'+
     (decklistSelected()?'':'<button type="button" class="btn sm" data-a="decklist-select">Select cards</button>')+'</div>'+
-    (E?.cmd?.[0]?'<details class="decklist-credit-panel"><summary>Artwork &amp; credits</summary>'+(artworkInformation?'<p>'+artworkInformation+'</p>':"")+decklistArtworkAttribution()+'</details>':"")+'</div>',"picker decklist-option-sheet",{motion:"notifications-compact"});
+    (E?.cmd?.[0]?'<details class="decklist-credit-panel"><summary>Artwork &amp; credits</summary>'+(artworkInformation?'<p>'+artworkInformation+'</p>':"")+decklistArtworkAttribution()+'</details>':"")+'</div>',"picker decklist-option-sheet",{motion:"notifications-compact",returnFocus:trigger});
 };
 function changeDecklistOrganization(key,value,options){
   if(M.base!=="list"||!Object.hasOwn(options,value))return;
