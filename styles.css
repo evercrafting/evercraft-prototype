@@ -8676,6 +8676,7 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 }
 .ec-instant-picker-library{border-radius:var(--ec-control-radius)}
 .ec-instant-picker-deck{border-radius:8px}
+.ec-instant-picker-synergy{flex:1;width:100%;min-width:0;border-radius:13px}
 .directory-search-heading>.ec-instant-picker-directory{margin-inline-start:auto;border-radius:9px}
 .ec-instant-picker-directory .directory-inline-sort{margin:0;pointer-events:none}
 .ec-instant-picker-directory .directory-sort-select{min-height:44px}
@@ -8731,7 +8732,8 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .ec-instant-picker-option[aria-checked=true] .ec-instant-picker-check{visibility:visible}
 .ec-instant-picker-option:focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:-2px}
 @media not all and (forced-colors:active){
-  :root[data-ec-input-pointer] :is(.ec-instant-picker-trigger,.ec-instant-picker-option):focus-visible{
+  :root[data-ec-input-pointer] :is(.ec-instant-picker-trigger,.ec-instant-picker-option):focus,
+  :root:root[data-ec-input-pointer] select[data-ec-glass-choice]:focus{
     outline:none;box-shadow:none
   }
 }
@@ -9194,7 +9196,7 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .synergy-controls svg{width:22px;height:22px}
 .synergy-screen :is(.synergy-controls button,.synergy-heading button,.directory-card,summary):focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:2px}
 @media not all and (forced-colors:active){
-  :root[data-ec-input-pointer] .synergy-screen :is(.synergy-controls button,.synergy-heading button,.directory-card,summary):focus{outline:none;box-shadow:none}
+  :root[data-ec-input-pointer] .synergy-screen :is(.synergy-controls button,.synergy-controls select,.synergy-heading button,.directory-card,summary):focus{outline:none;box-shadow:none}
 }
 .synergy-catalog-status,.synergy-result-count{font-size:12px;color:var(--soft);margin:0 0 10px}
 :is(.synergy-results,.synergy-owned-results,.synergy-provisional-results){list-style:none;padding:0;margin:0 0 14px}
