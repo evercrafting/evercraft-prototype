@@ -2594,7 +2594,13 @@ const primaryHeaderRoutes=new Set(["home","decks","cards","new"]);
 const deckHeaderRoutes=new Set(["deck","list","analysis","upgrades","synergy","play"]);
 const primaryOverlaySurfaces=":is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog))";
 const primaryHeaderCovering="body > "+primaryOverlaySurfaces+":not([hidden]),dialog[open]";
-const primaryHeaderPaintCovering="body > "+primaryOverlaySurfaces+":not([hidden],#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer,.synergy-picker-surface),dialog[open]";
+const primaryHeaderPaintCovering="body > "+primaryOverlaySurfaces+":not([hidden],#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer),dialog[open]";
+// Preserve the existing primary-route paint matching exactly. Only the mounted
+// Synergy deck workspace owns the additional compact-popup exceptions.
+const synergyHeaderPaintCovering="body > "+primaryOverlaySurfaces+":not([hidden],#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer,.synergy-picker-surface),dialog[open]";
+function mountedSynergyHeader(){
+  return M.base==="synergy"&&!!Bt.querySelector(":scope > .bar[data-shell-material=shared]:not(.over) + main.synergy-screen");
+}
 // Deliberately local and ephemeral: the phone owner opts in on Home. Never
 // persist a mode, alter the installed cache, or collect account/deck contents.
 const foregroundProbeBuild="foreground-probe1";
@@ -2812,7 +2818,8 @@ function retirePrimaryHeaderFrost(){
 }
 function syncPrimaryHeaderFrost(){
   const allowed=document.body.classList.contains("chrome")&&
-    !!Bt.querySelector(":scope > .bar:is([data-shell-chrome=primary],[data-shell-material=shared]):not(.over) + main.screen")&&!document.querySelector(primaryHeaderPaintCovering);
+    (!!Bt.querySelector(":scope > .bar[data-shell-chrome=primary]:not(.over) + main.screen")&&!document.querySelector(primaryHeaderPaintCovering)||
+     mountedSynergyHeader()&&!document.querySelector(synergyHeaderPaintCovering));
   if(!allowed){retirePrimaryHeaderFrost();foregroundProbeAfterShell();return;}
   if(primaryHeaderBackdrop?.isConnected){foregroundProbeAfterShell();return;}
   primaryHeaderBackdrop=document.createElement("div");
@@ -2828,7 +2835,9 @@ function mountShellOverlay(...surfaces){
   // Explore fades over the whole page, including the nav. Retiring its
   // paint before the scrim becomes visible makes that strip flash solid.
   // Other surface mounts keep the standard header-paint suppression.
-  if(surfaces.some(surface=>!surface.matches("#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer,.synergy-picker-surface")))retirePrimaryHeaderFrost();
+  const synergy=mountedSynergyHeader();
+  if(surfaces.some(surface=>!surface.matches("#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer")&&
+    !(synergy&&surface.matches(".synergy-card-viewer,.synergy-picker-surface"))))retirePrimaryHeaderFrost();
   for(const surface of surfaces)surface.setAttribute("data-shell-overlay","");
   document.body.append(...surfaces);
 }

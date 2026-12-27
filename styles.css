@@ -534,14 +534,14 @@ body.chrome #app .bar[data-shell-chrome=deck]>.bar-row{height:var(--shell-nav-ro
   pointer-events:none;
   background:var(--bg);
 }
-#app:has(>.bar:is([data-shell-chrome=primary],[data-shell-material=shared]).scrolled)>.primary-header-frost{display:block}
+#app:has(>.bar[data-shell-chrome=primary].scrolled)>.primary-header-frost{display:block}
 @supports ((backdrop-filter:blur(16px)) or (-webkit-backdrop-filter:blur(16px))){
   #app > .primary-header-frost{
     background:var(--ec-glass-sheen),rgba(var(--shell-crystal-rgb),var(--ec-glass-dense));
     -webkit-backdrop-filter:var(--shell-crystal-filter)!important;
     backdrop-filter:var(--shell-crystal-filter)!important;
   }
-  body.chrome #app:has(>.primary-header-frost)>.bar:is([data-shell-chrome=primary],[data-shell-material=shared]).scrolled{
+  body.chrome #app:has(>.primary-header-frost)>.bar[data-shell-chrome=primary].scrolled{
     background:transparent!important;
   }
 }
@@ -554,10 +554,20 @@ body.chrome #app .bar[data-shell-chrome=deck]>.bar-row{height:var(--shell-nav-ro
 }
 /* CSS guard covers even the first paint of legacy installed/native overlays.
    The sanctioned body mount path additionally retires the real node in JS. */
+body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer),dialog[open])
+  #app:has(>.bar[data-shell-chrome=primary])>.primary-header-frost{display:none;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer),dialog[open]).chrome
+  #app>.bar[data-shell-chrome=primary].scrolled{background:var(--bg)!important}
+/* Synergy shares the material node, but not the primary-route paint
+   selectors. Keep the established Card Directory compositor rules unchanged. */
+#app:has(>.bar[data-shell-material=shared].scrolled+main.synergy-screen)>.primary-header-frost{display:block}
+@supports ((backdrop-filter:blur(16px)) or (-webkit-backdrop-filter:blur(16px))){
+  body.chrome #app:has(>.primary-header-frost)>.bar[data-shell-material=shared].scrolled:has(+main.synergy-screen){background:transparent!important}
+}
 body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer,.synergy-picker-surface),dialog[open])
-  #app:has(>.bar:is([data-shell-chrome=primary],[data-shell-material=shared]))>.primary-header-frost{display:none;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  #app:has(>.bar[data-shell-material=shared]+main.synergy-screen)>.primary-header-frost{display:none;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer,.synergy-picker-surface),dialog[open]).chrome
-  #app>.bar:is([data-shell-chrome=primary],[data-shell-material=shared]).scrolled{background:var(--bg)!important}
+  #app>.bar[data-shell-material=shared].scrolled:has(+main.synergy-screen){background:var(--bg)!important}
 .bar .bar-row{position:relative;z-index:var(--shell-local-foreground)}
 .bar .brand .w{width:88px;height:auto;aspect-ratio:1203 / 231}
 .bar .avbtn .nav-avatar{width:36px;height:36px;overflow:hidden}
@@ -4777,7 +4787,7 @@ html[data-ec-fg-mode="B"] #app>.primary-header-frost{
   position:absolute;inset:0 0 auto;height:var(--glass-bar-height);
   z-index:var(--shell-layer-nav-material);isolation:isolate;pointer-events:none;display:none;
 }
-#app:has(>.bar:is([data-shell-chrome=primary],[data-shell-material=shared]).scrolled)>.ec-fg-paint-plane{display:block}
+#app:has(>.bar[data-shell-chrome=primary].scrolled)>.ec-fg-paint-plane{display:block}
 #app>.ec-fg-paint-plane>.primary-header-frost{
   position:absolute;inset:0 0 auto;height:var(--glass-bar-height);
   z-index:var(--shell-layer-nav-material);pointer-events:none;background:var(--bg);
@@ -4788,15 +4798,21 @@ html[data-ec-fg-mode="B"] #app>.primary-header-frost{
     -webkit-backdrop-filter:var(--shell-crystal-filter)!important;
     backdrop-filter:var(--shell-crystal-filter)!important;
   }
-  body.chrome #app:has(>.ec-fg-paint-plane)>.bar:is([data-shell-chrome=primary],[data-shell-material=shared]).scrolled{background:transparent!important}
+  body.chrome #app:has(>.ec-fg-paint-plane)>.bar[data-shell-chrome=primary].scrolled{background:transparent!important}
 }
 @media(prefers-reduced-transparency:reduce){
   #app>.ec-fg-paint-plane>.primary-header-frost{
     background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   }
 }
-body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer,.synergy-picker-surface),dialog[open])
+body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer),dialog[open])
   #app>.ec-fg-paint-plane{display:none}
+/* The opt-in comparison plane observes the same scoped Synergy ownership. */
+body:not(:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer,.synergy-picker-surface),dialog[open]))
+  #app:has(>.bar[data-shell-material=shared].scrolled+main.synergy-screen)>.ec-fg-paint-plane{display:block}
+@supports ((backdrop-filter:blur(16px)) or (-webkit-backdrop-filter:blur(16px))){
+  body.chrome #app:has(>.ec-fg-paint-plane)>.bar[data-shell-material=shared].scrolled:has(+main.synergy-screen){background:transparent!important}
+}
 html[data-ec-fg-mode="D"] [data-ec-fg-transform]{transform:none!important}
 html[data-ec-fg-mode="D"] [data-ec-fg-will-change]{will-change:auto!important}
 html[data-ec-fg-mode="D"] [data-ec-fg-backface]{backface-visibility:visible!important;-webkit-backface-visibility:visible!important}
