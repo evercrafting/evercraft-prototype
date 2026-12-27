@@ -213,3 +213,5 @@ jobs:
           test "$SIGNOUT_RESULT" = success
           test "$REGISTRY_RESULT" = success
 
+
+# One-shot read-only standalone mobile validation of the held #971 runtime; restore this comment after the run is queued.
