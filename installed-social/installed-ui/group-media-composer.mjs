@@ -2,7 +2,7 @@
 // owns every object URL; leaving it retains only the prepared Blob/client ID.
 import {dmMediaAccept,dmMediaDraft} from './dm-media-picker.mjs';
 
-export function mountGroupMediaComposer(form,{signal,getDraft,saveDraft,onChange=()=>{}}){
+export function mountGroupMediaComposer(form,{signal,getDraft,saveDraft,onChange=()=>{},canChoose=()=>true}){
   if(signal.aborted)return null;
   const doc=form.ownerDocument,env=doc.defaultView;
   const preparation=dmMediaDraft({env,objectUrls:{createObjectURL:()=>null,revokeObjectURL:()=>{}}});
@@ -26,9 +26,10 @@ export function mountGroupMediaComposer(form,{signal,getDraft,saveDraft,onChange
     }
     add.disabled=preparing;onChange();
   }
-  add.addEventListener('click',()=>{if(!env.EvercraftAttachmentSource?.(add,input))input.click();},{signal});
+  add.addEventListener('click',()=>{if(!canChoose()){status.textContent='Finish or cancel the voice message first.';return;}if(!env.EvercraftAttachmentSource?.(add,input))input.click();},{signal});
   input.addEventListener('change',async()=>{
     const file=input.files?.[0];input.value='';if(!file)return;
+    if(!canChoose()){status.textContent='Finish or cancel the voice message first.';return;}
     const own=++version;preparing=true;add.disabled=true;status.textContent='Preparing attachment…';onChange();
     try{
       const data=await preparation.choose(file,{animate:false});
