@@ -130,20 +130,20 @@ test("only exact picker values are enhanced and account controls inherit their o
   assert.match(app,/select\.value=option\.value;select\.dispatchEvent\(new Event\("change",\{bubbles:true\}\)\)/);
 });
 
-test("the two pickers retain translucent glass and the connected expand/return without altering shared popup tokens",()=>{
+test("the two pickers retain translucent glass and the connected expand/return using the canonical popup tokens",()=>{
   const start=css.indexOf(".ec-instant-picker-menu{"),end=css.indexOf(".ec-instant-picker-option:focus-visible",start);
   assert(start>=0&&end>start);
   const material=css.slice(start,end);
-  assert.match(material,/--ec-picker-width:248px;--ec-picker-radius:28px;--ec-picker-density:\.28;/);
-  assert.match(material,/--ec-picker-enter:220ms;--ec-picker-exit:180ms;/);
+  assert.match(material,/--ec-picker-width:248px;--ec-picker-radius:var\(--ec-popup-radius\);--ec-picker-density:var\(--ec-popup-density\);/);
+  assert.match(material,/--ec-picker-enter:var\(--ec-popup-enter\);--ec-picker-exit:var\(--ec-popup-exit\);/);
   assert.match(material,/background:var\(--ec-popup-sheen\),rgba\(var\(--ec-popup-rgb\),var\(--ec-picker-density\)\)/);
   assert.match(material,/backdrop-filter:blur\(var\(--ec-popup-blur\)\) saturate\(1\.05\)!important/);
   assert.match(material,/@media\(prefers-reduced-transparency:reduce\)\{\s*\.ec-instant-picker-menu\{\s*background:var\(--ec-popup-matte\);-webkit-backdrop-filter:none!important;backdrop-filter:none!important/);
   assert.match(material,/\.ec-instant-picker-check\{order:-1;/);
   assert.doesNotMatch(material,/\.ec-instant-picker-option\[aria-checked=true\]\{background:/);
   assert.doesNotMatch(material.slice(0,material.indexOf(".ec-instant-picker-option{")),/::before|background:transparent/);
-  for(const [token,value] of [["rgb","43,44,47"],["density",".83"],["blur","16px"],["enter","180ms"],["exit","140ms"],["scale",".92"],["curve","cubic-bezier(.22,.8,.25,1)"]]){
-    assert(css.includes("--ec-popup-"+token+":"+value+";"),"unchanged shared popup token: "+token);
+  for(const [token,value] of [["rgb","43,44,47"],["density",".28"],["blur","16px"],["enter","220ms"],["exit","180ms"],["scale",".92"],["curve","cubic-bezier(.22,.8,.25,1)"]]){
+    assert(css.includes("--ec-popup-"+token+":"+value+";"),"canonical shared popup token: "+token);
   }
   assert.match(app,/panel\.addEventListener\("click",event=>\{[\s\S]*?state\.anchorRect[\s\S]*?stopImmediatePropagation\(\);closeInstantPicker\(state\)/);
 });
