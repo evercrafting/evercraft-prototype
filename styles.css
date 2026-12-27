@@ -7574,7 +7574,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
    Card Directory categories and Commander Discovery browsing. Layout toggles, filter
    chips and the bottom dock are intentionally untouched. */
 :root :is(.magic-screen .cards-surface .cxbar .seg.magic-tabs,.directory-archive .seg.directory-tabs.directory-category-rail,.directory-archive .seg.commander-tabs.directory-category-rail){
-  position:relative;display:grid;grid-auto-flow:column;gap:2px;width:100%;max-width:100%;min-width:0;
+  position:relative;isolation:isolate;display:grid;grid-auto-flow:column;gap:2px;width:100%;max-width:100%;min-width:0;
   box-sizing:border-box;margin:0;padding:4px;border:1px solid rgba(255,255,255,.08);border-radius:14px;
   background:#151515;background-image:none;box-shadow:none;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
   -webkit-tap-highlight-color:transparent;
@@ -7593,7 +7593,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   background:transparent;background-image:none;box-shadow:none;color:#fff;font-weight:600;
 }
 :root :is(.magic-screen .cards-surface .seg.magic-tabs,.directory-archive .directory-category-rail)>.ec-seg-indicator{
-  position:absolute;left:0;top:0;z-index:0;display:block;box-sizing:border-box;width:0;height:0;margin:0;padding:0;
+  position:absolute;left:0;top:0;z-index:-1;display:block;box-sizing:border-box;width:0;height:0;margin:0;padding:0;
   border-radius:10px;background:#2a2a2a;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.55);
   pointer-events:none;opacity:0;
   transition:transform 220ms cubic-bezier(.22,1,.36,1),width 220ms cubic-bezier(.22,1,.36,1),height 220ms cubic-bezier(.22,1,.36,1);
@@ -7942,7 +7942,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 /* List/grid view switchers (Library, Card Directory and other card layouts, Decklist options):
    the premium sliding segmented-control track and raised pill from the unified tabs. */
 :root:root :is(.library-layout-switch,.directory-layout,.decklist-option-view){
-  position:relative;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:#151515;background-image:none;box-shadow:none;
+  position:relative;isolation:isolate;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:#151515;background-image:none;box-shadow:none;
 }
 :root:root :is(.library-layout-switch,.directory-layout,.decklist-option-view)>button{
   position:relative;z-index:1;border-radius:10px;background:transparent;background-image:none;box-shadow:none;color:#8f94a0;transition:color 180ms ease;
@@ -7951,13 +7951,16 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   background:transparent;background-image:none;box-shadow:none;color:#fff;
 }
 :root:root :is(.library-layout-switch,.directory-layout,.decklist-option-view)>.ec-seg-indicator{
-  position:absolute;left:0;top:0;z-index:0;display:block;box-sizing:border-box;width:0;height:0;margin:0;padding:0;
+  position:absolute;left:0;top:0;z-index:-1;display:block;box-sizing:border-box;width:0;height:0;margin:0;padding:0;
   border-radius:10px;background:#2a2a2a;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.55);
   pointer-events:none;opacity:0;
   transition:transform 220ms cubic-bezier(.22,1,.36,1),width 220ms cubic-bezier(.22,1,.36,1),height 220ms cubic-bezier(.22,1,.36,1);
 }
 :root:root :is(.library-layout-switch,.directory-layout,.decklist-option-view)>.ec-seg-indicator[data-ready="1"]{opacity:1}
 :root:root :is(.library-layout-switch,.directory-layout,.decklist-option-view)>.ec-seg-indicator[data-still="1"]{transition:none}
+/* Keep sheet labels above their moving indicator from the first frame.
+   A transformed glass ancestor must not promote the pill over its foreground. */
+:root:root .decklist-option-view>button{backface-visibility:hidden;transform:translateZ(0)}
 @media(prefers-reduced-motion:reduce){
   :root:root :is(.library-layout-switch,.directory-layout,.decklist-option-view)>button{transition:none}
   :root:root :is(.library-layout-switch,.directory-layout,.decklist-option-view)>.ec-seg-indicator{transition:none}
@@ -7996,6 +7999,9 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 /* Compact menus animate a single small material plane over a stationary
    inert page. Retain the same blur during the short reverse to avoid a flash. */
 .sheet.deck-card-menu[data-dismissing]{--shell-surface-filter:var(--shell-surface-budget)}
+/* Keep the same dense paint through the sheet reverse; do not switch the
+   translucent backdrop out from under the moving text. */
+.sheet.decklist-option-sheet:is(.sheet-dragging,[data-dismissing]){--shell-surface-filter:var(--shell-surface-budget,blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation)))}
 
 .sheet.deck-card-menu .ec-card-quick-danger-zone{border-block-start:1px solid rgb(255 255 255 / 10%);margin-top:4px;padding-top:4px}
 
