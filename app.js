@@ -22512,11 +22512,22 @@ function loadScanOcr(){
 }
 async function createScanWorker(pageMode){
   await loadScanOcr();
-  let timer,worker,expired=false;
+  let timer,worker,expired=false,rejectStartup;
+  const startupFailure=new Promise((_,reject)=>{rejectStartup=reject});
   const loading=(async()=>{
     worker=await Tesseract.createWorker("eng",1,{
       workerPath:"vendor/tesseract/worker.min.js",workerBlobURL:false,
-      corePath:"vendor/tesseract/",langPath:"vendor/tesseract/",gzip:true
+      corePath:"vendor/tesseract/",langPath:"vendor/tesseract/",gzip:true,
+      // The bundled worker rejects individual jobs but also throws globally
+      // without an error handler. Initialization rejection may leave its
+      // creation promise pending, so route it through our bounded startup.
+      errorHandler:error=>{
+        if(!worker){
+          expired=true;
+          rejectStartup(error instanceof Error?error:new Error(String(error)));
+        }
+        // Once initialized, the individual job's rejection reaches its caller.
+      }
     });
     if(expired){await worker.terminate?.();return null}
     await worker.setParameters({tessedit_pageseg_mode:pageMode,preserve_interword_spaces:"1"});
@@ -22529,7 +22540,7 @@ async function createScanWorker(pageMode){
       reject(new Error("OCR worker didn’t start"));
     },9000);
   });
-  return Promise.race([loading,deadline]).finally(()=>clearTimeout(timer));
+  return Promise.race([loading,deadline,startupFailure]).finally(()=>clearTimeout(timer));
 }
 function cs(){
   return rn??=createScanWorker("7").then(worker=>Mt=worker).catch(error=>{rn=null;throw error});
