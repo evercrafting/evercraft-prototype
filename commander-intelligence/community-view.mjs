@@ -4,7 +4,7 @@
 import {publicDeckBudget} from "./community-discovery.mjs";
 import {createCommanderCommunityRoute} from "./community-route.mjs";
 
-export function mountCommanderCommunityView({enabled=false,root,client,admission,currentContext,accountEvents,cardName,renderArtwork,openPublishedDeck,strategyLabel,readQuote,priceEvents}={}){
+export function mountCommanderCommunityView({enabled=false,root,client,admission,currentContext,accountEvents,cardName,resolveCard,renderArtwork,openPublishedDeck,strategyLabel,readQuote,priceEvents}={}){
   if(enabled!==true)return null;
   if(!root?.ownerDocument||!client||typeof admission!=="function"||typeof currentContext!=="function")throw TypeError("Missing community host ports");
   const doc=root.ownerDocument;
@@ -33,7 +33,7 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
     return [...new Set(labels)];
   };
   const meta=deck=>{
-    const fields=[deck.creator?.name,deck.analysis?.bracket!=null?"Bracket "+deck.analysis.bracket:null,...strategies(deck)];
+    const fields=[deck.creator?.name,deck.budget?usd.format(deck.budget.cents/100)+" · "+deck.budget.asOf:null,deck.analysis?.bracket!=null?"Bracket floor "+deck.analysis.bracket:null,...strategies(deck)];
     return fields.filter(Boolean).join(" · ");
   };
   const art=commanders=>{
@@ -43,7 +43,8 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
       // resolution and attribution; no alternate printing or AI artwork.
       try{renderArtwork(frame,commanders.map(({printingId,oracleId,finish})=>({printingId,oracleId,finish})));}catch{}
     }
-    const caption=el("div","journey-art-caption");caption.append(el("strong","",names(commanders)));frame.append(caption);
+    const caption=el("div","journey-art-caption"),heading=el("strong","",names(commanders));caption.append(heading);frame.append(caption);
+    if(typeof resolveCard==="function")void Promise.all(commanders.map(async card=>{try{return name(card,"")||(await resolveCard(card.printingId,card.oracleId))?.name||"Commander unavailable";}catch{return "Commander unavailable";}})).then(labels=>{if(!disposed&&heading.isConnected)heading.textContent=labels.join(" + ");});
     return frame;
   };
   function roster(deck){
@@ -54,7 +55,9 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
       const label=el("li","",card.quantity+" × "+name(card,"Printing unavailable"));
       list.append(label);
     }
-    section.append(list);return section;
+    section.append(list);
+    section.addEventListener("toggle",()=>{if(!section.open||typeof resolveCard!=="function"||section.dataset.resolved)return;section.dataset.resolved="1";const rows=[...deck.commanders,...deck.cards];void(async()=>{for(let i=0;i<rows.length&&section.isConnected&&!disposed;i++){const card=rows[i];try{const label=name(card,"")||(await resolveCard(card.printingId,card.oracleId))?.name;if(label&&section.isConnected)list.children[i].textContent=card.quantity+" × "+label;}catch{}}})();});
+    return section;
   }
   function deckCard(deck,{compare=false,list=false}={}){
     const card=el("article","journey-community-build");

@@ -28,16 +28,17 @@ export function commanderConfiguration(deck){
 }
 // Feed endpoint #197 uses contains for WUBRG and exact empty array for
 // colorless. Exact nonempty filters are guarded again on the public response.
-export function communityFeedParams({identity="",commanderId,bracket,strategy,cursor}={}){
+export function communityFeedParams({identity="",commanderId,bracket,strategy,cursor,budgetMaxCents}={}){
   const params={sort:"newest"};
   if(identity){const colors=normalizeIdentity(identity);if(!colors)throw TypeError("Invalid identity");params.colors=colors;}
   if(commanderId!=null){if(!validId(commanderId))throw TypeError("Invalid commander");params.commanderId=commanderId;}
   if(bracket!=null){if(!Number.isInteger(bracket)||bracket<1||bracket>5)throw TypeError("Invalid bracket");params.bracket=bracket;}
   if(strategy!=null){if(typeof strategy!=="string"||!/^[a-z0-9][a-z0-9-]{0,63}$/.test(strategy))throw TypeError("Invalid strategy");params.strategy=strategy;}
+  if(budgetMaxCents!=null){if(!Number.isSafeInteger(budgetMaxCents)||budgetMaxCents<1||budgetMaxCents>100000000)throw TypeError("Invalid budget");params.budgetMaxCents=budgetMaxCents;}
   if(cursor!=null){if(!validId(cursor))throw TypeError("Invalid cursor");params.cursor=cursor;}
   return params;
 }
-export function filterCommunityPage(items,{identity="",mode="contains",configuration,commanderId,matchingOracleIds,bracket,strategy,setup}={}){
+export function filterCommunityPage(items,{identity="",mode="contains",configuration,commanderId,matchingOracleIds,bracket,strategy,setup,budgetMaxCents}={}){
   const ids=matchingOracleIds==null?null:new Set([...matchingOracleIds].map(idKey).filter(Boolean));
   const seen=new Set();
   return items.filter(deck=>{
@@ -47,6 +48,7 @@ export function filterCommunityPage(items,{identity="",mode="contains",configura
     if(setup==="solo"&&deck.commanders.length!==1||setup==="pair"&&deck.commanders.length!==2)return false;
     if(commanderId&&!deck.commanders.some(c=>idKey(c.oracleId)===idKey(commanderId)))return false;
     if(ids&&!deck.commanders.some(c=>ids.has(idKey(c.oracleId))))return false;
+    if(budgetMaxCents!=null&&(!Number.isSafeInteger(deck.budget?.cents)||deck.budget.cents<1||deck.budget.cents>budgetMaxCents))return false;
     if(bracket!=null&&deck.analysis?.bracket!==bracket)return false;
     if(strategy&&!deck.analysis?.strategyIds?.includes(strategy))return false;
     seen.add(idKey(deck.id));return true;
@@ -119,7 +121,7 @@ export function createCommunityDiscoveryReader({client,admission}={}){
       if(!available(generation,signal)||idKey(deck?.id)!==idKey(publicationId)||!completePublicDeck(deck)||
          configuration&&commanderConfiguration(deck)!==configuration||
          expectedRevision!=null&&deck.revision!==expectedRevision||
-         !filterCommunityPage([deck],filters).length)return {status:"unavailable",deck:null};
+         !filterCommunityPage([deck],{...filters,budgetMaxCents:null}).length)return {status:"unavailable",deck:null};
       return {status:"current",deck};
     }catch{return {status:"unavailable",deck:null};}
   }

@@ -224,3 +224,30 @@ files, with combined exact shell pins regenerated. No shared release gate
 settings were changed by this assignment. Community publication authority,
 population-wide validated budgets, private owner fixtures and actual protected
 mobile/production checks remain outstanding; no partial deployment.
+
+## Consolidated service connection (December 27)
+The preceding dark-candidate notes describe earlier checkpoints. The ordinary
+verified account bootstrap now requests the actual scoped admission receipt on
+Commander route entry and real account/foreground/network changes. Unknown
+account state, failed admission and late responses cannot mount the community
+shelf. No local or private decks are read by the guest discovery projection.
+The public response carries a verified complete-list exact USD budget and
+source date when the selected budget is active; incomplete quotes are excluded.
+Bracket labels are explicitly verified rules floors, not player-stated intent.
+Catalog names and art use exact public printing and Oracle IDs. Commander details
+can enter the existing search and the account deck options use the existing
+verified publication handle with a distinct explicit confirmation and withdrawal.
+The current policy receipt refreshes the mounted catalog rather than replacing
+its dial, artwork shelf or selected comparison. A private saved deck with absent
+exact printing identity must be rejected rather than auto-publicized or guessed.
+
+Local Playwright Chromium and WebKit phone-width checks passed at 320, 390 and
+430 for the radial dial, contains/exact color, literal ability search, shortlist
+and the stable public comparison route. The catalog category, art crop and
+neighboring directory tests also passed on both engines after correcting the
+policy-refresh redraw. These are isolated synthetic tests, not production or
+physical high-refresh-rate acceptance. Reconciled the exact published Synergy
+combos changes from main 6c06befad0066b99eab6761d8cb00c1c99f8879c, preserving
+its source and test bytes. Existing protected migration, worker rollout,
+integrated staging and exact-head release/production verification remain
+required. No real user deck is automatically published.

@@ -10,8 +10,9 @@ const MAX_ROWS=250;
 
 function parentSelection(input={}){
   const identity=input.identity??"",mode=input.mode==="commander-exact"||input.mode==="exact"?"exact":"contains";
-  const canonical=communityFeedParams({identity,bracket:input.bracket,strategy:input.strategy});
+  const canonical=communityFeedParams({identity,bracket:input.bracket,strategy:input.strategy,budgetMaxCents:input.budgetMaxCents});
   const filters={identity:identity==="C"?"C":canonical.colors?.join("")??"",mode};
+  if(canonical.budgetMaxCents!=null)filters.budgetMaxCents=canonical.budgetMaxCents;
   if(input.bracket!=null)filters.bracket=input.bracket;
   if(input.strategy!=null)filters.strategy=input.strategy;
   if(["solo","pair"].includes(input.setup))filters.setup=input.setup;
@@ -103,7 +104,7 @@ export function createCommanderCommunityRoute({client,admission,currentContext,a
       detail,comparison,error,
       // This contract carries no verified deck prices; do not filter or
       // display a guessed budget from a commander price or partial roster.
-      budgetStatus:"unavailable"
+      budgetStatus:selection.filters.budgetMaxCents?"catalog-priced":"unavailable"
     };
   };
   const notify=()=>{if(!disposed)onChange(snapshot());};

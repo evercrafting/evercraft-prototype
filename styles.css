@@ -9127,6 +9127,20 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .synergy-account-sheet .synergy-sheet-art{display:block;margin:10px auto;max-width:min(70%,260px);border-radius:var(--cr)}
 .synergy-account-sheet li p{overflow-wrap:anywhere}
 
+/* Reviewed deck combos: grouped real cards, requirements and a readable sequence. */
+.synergy-controls .directory-density-layout[hidden]{display:none}
+.synergy-combo-results{list-style:none;margin:0;padding:0;min-width:0}
+.synergy-combo-results .combo-result{background:var(--ec-tonal-control,#252525);border:1px solid #ffffff0b;margin:0 0 12px}
+.synergy-combo-results .combo-result h4{font-size:17px;line-height:1.35;margin:6px 0 14px;overflow-wrap:anywhere}
+.synergy-combo-meta{display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:var(--soft);font-size:12px}
+.synergy-combo-meta span:first-child{color:var(--text);font-weight:650}
+.synergy-combo-results .combo-cards{grid-template-columns:repeat(auto-fit,minmax(min(78px,100%),1fr));max-width:100%;gap:10px}
+.synergy-combo-results .combo-card{max-width:170px}
+.synergy-combo-results .combo-card-art{box-shadow:none}
+.synergy-combo-missing{cursor:default}
+.synergy-combo-missing .combo-card-art{display:grid;place-items:center;text-align:center;border:1px dashed #ffffff30;color:var(--soft);font-size:12px;padding:4px}
+.synergy-combo-coverage{font-size:12px;color:var(--soft);line-height:1.5;margin:12px 0}
+
 /* Commander category browser: shared native utility sheet, compact rows and existing tonal controls. */
 .commander-facet-sheet .commander-facet-content{padding:4px 16px 16px;display:grid;gap:12px}
 .commander-facet-sheet .commander-facet-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
@@ -9506,6 +9520,8 @@ body.chrome #app>.bar:not(.over)+main.directory-archive[data-archive-mode="comma
   .directory-archive[data-archive-mode="commanders"] .commander-path-copy>b{font-size:16px}
 }
 
+.directory-archive[data-archive-mode="commanders"] .journey-community-pair-art{display:grid;grid-template-columns:1fr 1fr;overflow:hidden}.directory-archive[data-archive-mode="commanders"] .journey-community-pair-art>img{position:relative;inset:auto;width:100%;height:100%;object-fit:cover;min-width:0}
+
 /* Complete card scans can have white JPEG/WebP pixels outside the physical
    rounded corners (e.g. Soul Warden MM3). Clip only the raster at the same
    proportional radius as the detail/flight/fullscreen card. The surrounding
@@ -9538,3 +9554,4 @@ img[data-commander-full-card]{
 img.ec-card-scan-extra-clip{
   border-radius:var(--ec-card-scan-radius-x) / var(--ec-card-scan-radius-y);
 }
+
