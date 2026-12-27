@@ -16462,16 +16462,29 @@ function pruneDetachedCardArt(){
   for(const image of pendingCardArtTargets)
     if(!image.isConnected)retireCardArtTarget(image,true);
 }
+function retireRemovedCardArt(records){
+  // A mutation may remove one label, image or whole route. Inspect only
+  // removed subtrees, not every offscreen image in the mounted catalogue.
+  for(const record of records)for(const node of record.removedNodes){
+    if(!pendingCardArtTargets.size)return;
+    if(node.nodeType!==1||node.isConnected)continue;
+    if(pendingCardArtTargets.has(node))retireCardArtTarget(node,true);
+    // A moved image is connected at delivery and must retain ownership.
+    // Native subtree records also retain removals inside a detached subtree
+    // until this delivery, so descendants moved out of it are covered too.
+    for(const image of node.querySelectorAll("img")){
+      if(pendingCardArtTargets.has(image)&&!image.isConnected)retireCardArtTarget(image,true);
+    }
+  }
+}
 function observeCardArt(image){
   if(!cardArtObserver||!image.isConnected||pendingCardArtTargets.has(image))return;
   pendingCardArtTargets.add(image);
   cardArtObserver.observe(image);
   if(!cardArtDetachObserver&&typeof MutationObserver==="function"){
-    cardArtDetachObserver=new MutationObserver(records=>{
-      // No geometry reads or scroll listeners. Only a removal can retire a
-      // target; a node moved within the same mutation batch stays registered.
-      if(records.some(record=>record.removedNodes.length))pruneDetachedCardArt();
-    });
+    // No geometry reads or scroll listeners; native child-list removals
+    // supply the exact retirement candidates in one delivery.
+    cardArtDetachObserver=new MutationObserver(retireRemovedCardArt);
     cardArtDetachObserver.observe(document,{childList:true,subtree:true});
   }
 }
