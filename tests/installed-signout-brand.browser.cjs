@@ -386,12 +386,16 @@ async function exerciseInstantPicker(page,selector,option,expected){
    assert.equal(result.error,undefined,suite+' execution failed');
    assert.equal(result.status,0,suite+' regression failed on '+engine);
  }
- // Append-only browser cases extend the already-required mobile journey.
- // The existing suites above keep their exact invocation and assertions.
- // New files need no edit to this protected executable or to a manifest.
- const additions=spawnSync(process.execPath,[path.join(root,'.github/release/run-mobile-regressions.mjs')],{
-   cwd:root,stdio:'inherit',timeout:360000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
- });
- assert.equal(additions.error,undefined,'append-only mobile regression execution failed');
- assert.equal(additions.status,0,'append-only mobile regression failed on '+engine);
+ // Default/legacy callers still run every registered case here. Only the
+ // protected reusable workflow passes this explicit mode, and its existing
+ // mobile aggregate then requires the separate exact-ref registry job.
+ // The workflow change's own PR is tested both ways: old trusted main runs
+ // the full legacy invocation, candidate-YAML validation runs the new join.
+ if(!(process.argv.length===3&&process.argv[2]==='--required-registry-shard')){
+   const additions=spawnSync(process.execPath,[path.join(root,'.github/release/run-mobile-regressions.mjs')],{
+     cwd:root,stdio:'inherit',timeout:360000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
+   });
+   assert.equal(additions.error,undefined,'append-only mobile regression execution failed');
+   assert.equal(additions.status,0,'append-only mobile regression failed on '+engine);
+ }else console.log('Registry runs in separate mandatory exact-ref mobile job; this result alone is not mobile acceptance.');
 })().catch(e=>{console.error(e);process.exitCode=1});
