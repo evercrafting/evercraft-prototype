@@ -5643,13 +5643,32 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
 .ec-context-save-copy{min-inline-size:0;padding-inline-start:3px;font-size:.875rem;overflow-wrap:anywhere}
 #app .ec-context-save-button{
   display:inline-flex;justify-content:center;align-items:center;
-  flex:0 0 auto;min-block-size:44px;min-inline-size:7em;
+  flex:0 0 auto;min-block-size:44px;inline-size:9em;min-inline-size:0;
   max-inline-size:60%;white-space:normal;
   font-size:.875rem;line-height:1.2;padding:6px 10px;
   border-color:transparent;border-radius:var(--ec-control-radius);
   background:var(--ec-state-info);color:var(--ec-state-info-ink);text-align:center;
 }
-#app .ec-context-save-button[data-save-state=saving]{box-shadow:inset 0 -2px var(--bg);opacity:.76}
+/* Pending keeps the exact ready geometry and color. Only the small
+   indicator rotates; the form is locked without fading its content. */
+#app .ec-context-save-button[data-save-state=saving]{
+  opacity:1;box-shadow:none;transform:none;scale:1;transition:none;animation:none;cursor:progress;
+}
+#app .ec-context-save-button[data-save-state=saving]::before{
+  content:"";flex:none;inline-size:12px;block-size:12px;
+  border:1.5px solid currentColor;border-inline-end-color:transparent;
+  border-radius:50%;animation:ec-context-save-spin .8s linear infinite;
+}
+@keyframes ec-context-save-spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){
+  #app .ec-context-save-button[data-save-state=saving]::before{animation:none}
+}
+#app .profile-editor .ec-switch-row > input[type=checkbox][role=switch]{
+  color:inherit;-webkit-text-fill-color:currentColor;
+}
+#app .profile-editor[data-profile-saving] :is(input,textarea,.profile-edit-mark):disabled{
+  opacity:1;-webkit-text-fill-color:currentColor;
+}
 .ec-context-save-status{
   position:absolute;inset:auto 0 0;margin-inline:auto;
   inline-size:max-content;max-inline-size:100%;box-sizing:border-box;

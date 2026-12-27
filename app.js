@@ -9777,6 +9777,10 @@ function syncProfileSaveControl(){
   const dirty=profileEditorChanges();
   if(dirty&&!dn?.saving&&dn?.savedUntil)clearProfileSaveSuccess(dn);
   const saving=Boolean(dn?.saving);
+  // The shared WAAPI tap effect outlives pointerup for local actions.
+  // Retire this control's effect synchronously before painting pending.
+  if(saving&&sharedTapPress?.face===button)cancelSharedTapPress();
+  editor?.toggleAttribute("data-profile-saving",saving);
   const bar=button.closest(".ec-context-save-bar");
   const open=saving||dirty;
   bar.toggleAttribute("data-open",open);
