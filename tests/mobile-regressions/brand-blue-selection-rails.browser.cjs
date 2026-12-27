@@ -22,14 +22,17 @@ const inactive=':scope > :is(a,button):not(.on,[aria-selected=true],[aria-presse
     const rail=async (selector,expected=blue)=>{
      const r=page.locator(selector).first();await r.waitFor();
      const pill=r.locator(':scope > .ec-seg-indicator[data-ready="1"]');await pill.waitFor();
-     await page.waitForFunction(({selector,active,inactive})=>{
-      const root=document.querySelector(selector),p=root?.querySelector(':scope > .ec-seg-indicator[data-ready="1"]'),a=root?.querySelector(active);
-      const i=root?.querySelector(inactive);if(!p||!a||!i||getComputedStyle(a).color!=='rgb(255, 255, 255)'||getComputedStyle(i).color!=='rgb(143, 148, 160)')return false;const x=p.getBoundingClientRect(),y=a.getBoundingClientRect();return ['left','top','width','height'].every(k=>Math.abs(x[k]-y[k])<=1);
+     // Sample geometry and paint within one attached render. A refresh may
+     // replace the rail between separate protocol calls (notably WebKit).
+     const handle=await page.waitForFunction(({selector,active,inactive})=>{
+      const el=document.querySelector(selector),p=el?.querySelector(':scope > .ec-seg-indicator[data-ready="1"]'),a=el?.querySelector(active),i=el?.querySelector(inactive);
+      if(!p?.isConnected||!a||!i)return false;
+      const x=p.getBoundingClientRect(),y=a.getBoundingClientRect(),s=getComputedStyle(p),ac=getComputedStyle(a),ic=getComputedStyle(i),track=getComputedStyle(el);
+      if(x.width<=0||x.height<=0||!s.backgroundColor||!track.backgroundColor||ac.color!=='rgb(255, 255, 255)'||ic.color!=='rgb(143, 148, 160)'||
+         !['left','top','width','height'].every(k=>Math.abs(x[k]-y[k])<=1))return false;
+      return {fill:s.backgroundColor,track:track.backgroundColor,ink:ac.color,activeBg:ac.backgroundColor,inactiveBg:ic.backgroundColor,inactiveInk:ic.color,opacity:s.opacity,transition:s.transitionDuration,pointer:s.pointerEvents};
      },{selector,active,inactive});
-     const paint=await r.evaluate((el,{active,inactive})=>{
-      const p=el.querySelector(':scope > .ec-seg-indicator'),a=el.querySelector(active),i=el.querySelector(inactive),s=getComputedStyle(p);
-      return {fill:s.backgroundColor,track:getComputedStyle(el).backgroundColor,ink:getComputedStyle(a).color,activeBg:getComputedStyle(a).backgroundColor,inactiveBg:getComputedStyle(i).backgroundColor,inactiveInk:getComputedStyle(i).color,opacity:s.opacity,transition:s.transitionDuration,pointer:s.pointerEvents};
-     },{active,inactive});
+     const paint=await handle.jsonValue();await handle.dispose();
      assert.equal(paint.fill,expected,selector+' selected pill');assert.equal(paint.track,'rgb(21, 21, 21)');
      assert.equal(paint.ink,white);assert.equal(paint.activeBg,'rgba(0, 0, 0, 0)');assert.equal(paint.inactiveBg,'rgba(0, 0, 0, 0)');
      assert.equal(paint.inactiveInk,'rgb(143, 148, 160)');assert.equal(paint.opacity,'1');assert.equal(paint.pointer,'none');
