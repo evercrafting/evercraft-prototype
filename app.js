@@ -9778,6 +9778,7 @@ function syncProfileSaveControl(){
   const dirty=profileEditorChanges();
   if(dirty&&!dn?.saving&&dn?.savedUntil)clearProfileSaveSuccess(dn);
   const saving=Boolean(dn?.saving);
+  editor?.toggleAttribute("data-profile-saving",saving);
   const bar=button.closest(".ec-context-save-bar");
   const open=saving||dirty;
   bar.toggleAttribute("data-open",open);
