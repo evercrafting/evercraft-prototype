@@ -100,6 +100,8 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
     const state=el("p","journey-community-state");state.setAttribute("role","status");state.setAttribute("aria-live","polite");
     if(snapshot.status==="unavailable"){
       state.textContent="Public deck discovery is unavailable. Unpublished decks stay private.";
+    }else if(snapshot.status==="unsupported-strategy"){
+      state.textContent="This strategy filter is not available for community decks yet.";
     }else if(snapshot.status==="waiting-catalog"){
       state.textContent="Waiting for verified commander search results.";
     }else if(snapshot.status==="loading"){

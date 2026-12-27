@@ -7446,7 +7446,7 @@ function directoryActiveFilterCount(){
   if(clean.colors&&M.id!=="commanders")count+=1;
   if(clean.effects)count+=clean.effects.split(",").length;
   for(const key of ["type","mv","rarity","price","sort","format","set"])if(clean[key])count+=1;
-  if(M.id==="commanders")count+=Object.keys(commanderFilters).filter(key=>commanderBrowse[key]).length;
+  if(M.id==="commanders"){count+=Object.keys(commanderFilters).filter(key=>commanderBrowse[key]).length;if(document.querySelector("[data-commander-community-slot]")?.communityMounted===true)count+=Number(!!commanderBrowse.communityBracket)+Number(!!commanderBrowse.communitySetup);}
   return count;
 }
 function directoryFilterButton(){
@@ -7540,6 +7540,7 @@ function directoryEffectFilters(selected){
 }
 I.cxfilter=function(){
   const filters=cleanDirectoryFilters(discoveryFilterPrefs()), commander=M.id==="commanders";
+  const community=commander&&document.querySelector("[data-commander-community-slot]")?.communityMounted===true;
   const select=(key,title,format=value=>value[0].toUpperCase()+value.slice(1))=>'<label>'+title+'<select name="'+key+
     '">'+directoryFilters[key].map(value=>'<option value="'+o(value)+'"'+(value===(filters[key]||"")?" selected":"")+'>'+o(value?format(value):"Any")+'</option>').join("")+'</select></label>';
   const sortSelect='<label>Sort by<select name="sort">'+directorySortOptions.map(option=>'<option value="'+o(option.id)+'"'+
@@ -7552,12 +7553,16 @@ I.cxfilter=function(){
   le('<div class="pk-head"><div><h3>Advanced filters</h3><small>'+(commander?"Narrow your commander search.":"Find the most popular cards by color, theme, and budget.")+'</small></div><button class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
     '<form class="directory-filter-form">'+(commander?"":directoryColorFilters(filters.colors||"",filters.colorMode||"exact",false))+
     (commander?commanderSelect("role"):directoryEffectFilters(filters.effects||""))+
+    (community?'<label>Community deck bracket<select name="communityBracket" aria-label="Community deck bracket"><option value="">Any</option>'+
+      Array.from({length:5},(_,i)=>'<option value="'+(i+1)+'"'+(commanderBrowse.communityBracket===String(i+1)?' selected':'')+'>Bracket '+(i+1)+'</option>').join("")+'</select></label>'+
+      '<label>Community commander setup<select name="communitySetup" aria-label="Community commander setup">'+[["","Any"],["solo","One commander"],["pair","Two commanders"]].map(([v,label])=>'<option value="'+v+'"'+(commanderBrowse.communitySetup===v?' selected':'')+'>'+label+'</option>').join("")+'</select></label>':"")+
     (commander?"":sortSelect)+
     select("type","Card type")+select("mv","Mana value",value=>value)+
-    select("price","USD budget",value=>"Under $"+value)+
+    select("price",commander?"Commander card price":"USD budget",value=>"Under $"+value)+
     select("rarity","Rarity")+
     (commander?"":'<label class="directory-format-toggle"><input type="checkbox" name="commanderOnly" value="1"'+(filters.format==="all"?"":' checked')+'><span><b>Commander Legal</b><small>Show only Commander-legal paper cards</small></span></label>')+
-    '<p class="directory-filter-budget-note">Budget uses Scryfall’s USD nonfoil prices.</p>'+
+    '<p class="directory-filter-budget-note">'+(commander?'Card price is for the commander printing, not the full deck.':'Budget uses Scryfall’s USD nonfoil prices.')+'</p>'+
+    (community?'<p class="directory-filter-budget-note">Full-deck budgets are unavailable until verified complete-deck valuations are available.</p>':"")+
     '<details class="directory-extra-filters"'+(filters.set||(commander&&(commanderBrowse.age||commanderBrowse.eligibility))?' open':'')+'>'+
     '<summary>More filters '+m.down+'</summary><div>'+
     '<label>Set code <input name="set" value="'+o(filters.set||"")+'" placeholder="e.g. MH1" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" pattern="[a-zA-Z0-9]{2,8}"></label>'+
@@ -7586,7 +7591,7 @@ I.cxfilter=function(){
       set:String(data.get("set")||"").trim().toLowerCase(),
       currency:String(data.get("currency")||"USD")
     };
-    if(commander)for(const key of Object.keys(commanderFilters))raw[key]=String(data.get(key)||"");
+    if(commander)for(const key of [...Object.keys(commanderFilters),"communityBracket","communitySetup"])raw[key]=String(data.get(key)||"");
     return raw;
   };
   const refresh=()=>{
@@ -7604,6 +7609,8 @@ I.cxfilter=function(){
     if(values.sort&&values.sort!=="popular")chips.push({key:"sort",val:values.sort,name:directoryFilterLabel("sort",values.sort)});
     if(values.format==="all")chips.push({key:"format",val:"all",name:directoryFilterLabel("format","all")});
     if(commander)for(const key of Object.keys(commanderFilters))if(values[key])chips.push({key,val:values[key],name:directoryFilterLabel(key,values[key])});
+    if(community&&values.communityBracket)chips.push({key:"communityBracket",val:values.communityBracket,name:"Bracket "+values.communityBracket});
+    if(community&&values.communitySetup)chips.push({key:"communitySetup",val:values.communitySetup,name:values.communitySetup==="solo"?"One commander":"Two commanders"});
     selected.hidden=!chips.length;
     selected.innerHTML=chips.map(chip=>'<button type="button" class="chip" data-directory-filter-clear="'+o(chip.key)+'" data-directory-filter-val="'+o(chip.val)+'" aria-label="'+o("Clear "+chip.name)+'">'+o(chip.name)+' '+m.x+'</button>').join("");
   };
@@ -7648,7 +7655,7 @@ I.cxfilter=function(){
   };
   form.querySelector("[data-directory-reset]").onclick=()=>{
     clear("colors");clear("effect");clear("sort");clear("format");
-    for(const key of ["type","mv","rarity","price","set",...(commander?Object.keys(commanderFilters):[])])clear(key);
+    for(const key of ["type","mv","rarity","price","set",...(commander?[...Object.keys(commanderFilters),"communityBracket","communitySetup"]:[])])clear(key);
     refresh();
   };
   selected.addEventListener("click",event=>{
@@ -7668,6 +7675,8 @@ I.cxfilter=function(){
       const previousRole=commanderBrowse.role;
       for(const [key,options] of Object.entries(commanderFilters))commanderBrowse[key]=options.slice(1).includes(values[key])?values[key]:"";
       if(previousRole!==commanderBrowse.role)commanderBrowse.pathRole="";
+      commanderBrowse.communityBracket=community&&/^[1-5]$/.test(values.communityBracket)?values.communityBracket:"";
+      commanderBrowse.communitySetup=community&&["solo","pair"].includes(values.communitySetup)?values.communitySetup:"";
     }
     h.prefs.cxCurrency=values.currency==="EUR"?"EUR":"USD";
     persistDeviceLocalState();
@@ -8545,6 +8554,7 @@ function qc(){
     '" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
     '<button type="button" class="directory-filter-button" data-a="cxfilter" aria-label="Advanced filters" aria-haspopup="dialog">'+directoryFilterButton()+'</button></div>'+
     (commanders?commanderManaDialMarkup():"")+commanderBrowseLinks()+'</section>'+
+    (commanders?'<section class="commander-community-slot commander-journey journey-discovery" data-commander-community-slot hidden><div class="journey-community"><h2>Community decks</h2><p>Public deck discovery is not available yet. Your unpublished decks stay private.</p></div></section>':"")+
     '<div id="cres" class="cres archive-content"></div></div>'+'</main>';
 }
 function directoryPreviewNotice(card,feed){
@@ -18262,7 +18272,7 @@ function updateHomeCardFeed(){
     Qa(region);
   }
 }
-const commanderBrowse={tab:"discover",query:"",scroll:0,role:"",age:"",eligibility:"",facet:null,pathRole:"",exact:new Map()};
+const commanderBrowse={tab:"discover",query:"",scroll:0,role:"",age:"",eligibility:"",communityBracket:"",communitySetup:"",facet:null,pathRole:"",exact:new Map()};
 const commanderSamples=[
   ["gandalf-the-white","Flash and legendary permanents"],["kaalia-of-the-vast","Angels, Demons and Dragons"],
   ["ghoulcaller-gisa","Zombies and sacrifice"],["adeline-resplendent-cathar","Attack and grow a Human army"],
@@ -18876,7 +18886,6 @@ function commanderJourneyMarkup(rows,state,busy,missing){
     const feature=featured[0],others=featured.slice(1);
     const recent=(state.recent||[]).filter(r=>!featured.some(f=>f.card.oid===r.card.oid)&&exactArtworkPrinting(r.card.sid)).slice(0,2);
     return '<section class="commander-journey journey-discovery" aria-label="Commander discovery">'+heading+
-      '<section class="journey-community"><h2>Community decks</h2><p>Public deck discovery is not available yet. Your unpublished decks stay private.</p></section>'+
       '<section class="journey-role-section"><div class="journey-section-heading"><h2>Featured commanders</h2>'+button("all-results","Browse all "+m.next)+'</div>'+
       (feature?'<article class="journey-feature">'+art(feature.card,feature.offlineReference?"Offline card reference":feature.potential?.evidence?.[0]?.label||feature.roles?.[0]||"Commander",true)+
       (feature.card.artist?'<small class="journey-credit">Art by '+o(feature.card.artist)+'</small>':"")+
@@ -18922,6 +18931,41 @@ function bindCommanderBrowse(input,results){
   const signature=()=>JSON.stringify([commanderBrowse.tab,input.value.trim(),commanderBrowse.role,commanderBrowse.age,
     commanderBrowse.eligibility,commanderBrowse.pathRole,cleanDirectoryFilters(discoveryFilterPrefs()),commanderBrowse.facet&&[commanderBrowse.facet.group,commanderBrowse.facet.key,commanderBrowse.facet.preview,commanderBrowse.facet.page]]);
   const screen=results.closest(".directory-page");
+  const communitySlot=screen.querySelector("[data-commander-community-slot]");
+  // A capability-specific host can mount the stable sibling of #cres.
+  // Normal catalog rerenders cannot replace it or reset an open comparison.
+  // Only public search parameters and verified public catalog IDs cross this
+  // read-only port. It cannot authorize the service or publish a deck.
+  async function resolveCommunityPublicSearch(query,{signal}={}){
+    const ids=new Set();
+    let more=false;
+    // Combined commander identities belong to the published pair, not the
+    // individual catalog card: resolve the query before applying the dial.
+    for(let n=1;n<=5;n++){
+      if(signal?.aborted||!results.isConnected)throw Error("Commander route changed");
+      const rows=await vi(commanderSearchTerm(query),"(is:commander or t:background) f:commander","name",{page:n,full:true,signal});
+      if(signal?.aborted||!results.isConnected)throw Error("Commander route changed");
+      for(const card of rows)if(exactArtworkPrinting(card.oid)&&commanderSearchMatches(card,query)&&
+        ["solo","optional-pair","pair"].includes(commanderEligibility({...card,legal:card.directoryLegality||"unverified"})))ids.add(card.oid.toLowerCase());
+      more=!!rows.catalogMore;
+      if(!more||ids.size>=5000)break;
+    }
+    return {query,status:more?"partial":"current",oracleIds:[...ids].slice(0,5000)};
+  }
+  if(communitySlot)communitySlot.resolvePublicSearch=resolveCommunityPublicSearch;
+  let communitySignature="";
+  function syncCommunitySelection(query,filters,isDiscovery){
+    if(!communitySlot)return;
+    const visible=journey.view==="discover"&&commanderBrowse.eligibility!=="Preview"&&commanderBrowse.age!=="Upcoming";
+    const selection={visible,showFallback:visible&&isDiscovery,query:query.trim(),
+      identity:filters.colors||"",mode:filters.colorMode||"contains",
+      strategyLabel:commanderBrowse.role||"",bracket:/^[1-5]$/.test(commanderBrowse.communityBracket)?Number(commanderBrowse.communityBracket):null,setup:commanderBrowse.communitySetup||"",catalogOnlyFilters:Object.keys(filters).filter(k=>!["colors","colorMode"].includes(k))};
+    const signature=JSON.stringify(selection);
+    communitySlot.hidden=!visible||(!communitySlot.communityMounted&&!selection.showFallback);
+    if(signature===communitySignature)return;
+    communitySignature=signature;communitySlot.communitySelection=Object.freeze(selection);
+    communitySlot.dispatchEvent(new CustomEvent("evercraft:commander-community-selection",{bubbles:true}));
+  }
   const journey=commanderBrowse.journey||(commanderBrowse.journey={strategy:"",colors:"",role:"",editing:false,view:"discover",saved:commanderJourneyShortlistRefs(h.prefs.commanderDiscoveryShortlist),shortlistBusy:false,pairs:[],pairBusy:false,cache:[],signature:""});
   let journeyRequest,shortlistRequest,journeyBusy=false,journeyMissing=false,shortlistOpened=false;
   // A previous mounted route can still be awaiting a catalogue response. Only
@@ -19069,6 +19113,7 @@ function bindCommanderBrowse(input,results){
       items.map((row,index)=>directoryCard(row.card,list,[],index,null,false,{commander:row})).join("")+'</ul>';
     const category=(items,label)=>items.length?'<section class="commander-release-group"><h3>'+label+'</h3>'+cardList(items)+'</section>':"";
     const isDiscovery=commanderBrowse.tab==="discover"&&!query&&!commanderBrowse.role&&!commanderBrowse.age&&!commanderBrowse.eligibility&&Object.keys(filters).every(k=>["colors","colorMode"].includes(k));
+    syncCommunitySelection(input.value,filters,isDiscovery);
     if(journey.view!=="discover"||isDiscovery){
       const neutral={used:new Set(),mainboard:new Set(),themes:new Set(),tribes:new Set(),colors:new Set()};
       journey.colors=filters.colors||"";journey.colorMode=filters.colorMode||"includes";
@@ -19136,6 +19181,7 @@ function bindCommanderBrowse(input,results){
     clearTimeout(timer);request?.abort();
     if(!append){limit=24;page=1;cache=[];more=false;capped=false;commanderBrowse.pageState=null}
     const query=input.value.trim(), filters=cleanDirectoryFilters(discoveryFilterPrefs());
+    syncCommunitySelection(query,filters,commanderBrowse.tab==="discover"&&!query&&!commanderBrowse.role&&!commanderBrowse.age&&!commanderBrowse.eligibility&&Object.keys(filters).every(k=>["colors","colorMode"].includes(k)));
     const facet=commanderBrowse.facet;
     if(facet){
       const selected=facet.explorer.select(facet),ids=new Set(selected.oracleIds);
@@ -19248,7 +19294,7 @@ function bindCommanderBrowse(input,results){
       commanderBrowse.facet=null;commanderBrowse.pathRole="";commanderBrowse.tab="all";commanderBrowse.role=role;commanderBrowse.scroll=0;screen.scrollTop=0;directorySyncFilterButton();update();
       results.querySelector('[data-commander-tab="all"]')?.focus({preventScroll:true});return}
     if(tab){const key=tab.dataset.commanderTab;if(!Object.hasOwn(tabs,key))return;
-      commanderBrowse.facet=null;commanderBrowse.pathRole="";commanderBrowse.tab=key;commanderBrowse.scroll=0;screen.scrollTop=0;if(key==="discover"){commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";input.value="";commanderBrowse.query="";setDiscoveryFilterPrefs({});persistDeviceLocalState();}
+      commanderBrowse.facet=null;commanderBrowse.pathRole="";commanderBrowse.tab=key;commanderBrowse.scroll=0;screen.scrollTop=0;if(key==="discover"){commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";commanderBrowse.communityBracket="";commanderBrowse.communitySetup="";input.value="";commanderBrowse.query="";setDiscoveryFilterPrefs({});persistDeviceLocalState();}
       directorySyncFilterButton();update();results.querySelector('[data-commander-tab="'+key+'"]')?.focus({preventScroll:true})}
     if(layout){
       const mode=layout.dataset.commanderLayout;

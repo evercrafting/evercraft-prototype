@@ -104,3 +104,62 @@ controls. Browser test is syntax-checked but cannot execute locally without
 the existing Chromium/WebKit binaries. The actual broker and normal signed-in
 journey remain unverified. No private or production writes. The release hold
 above remains in force.
+
+## Installed route and exact client integration checkpoint
+
+The actual `#/cards/commanders` route now owns one stable, narrowly scoped
+community slot outside `#cres`. This preserves its selected builds and
+comparison while existing catalog results update; shortlist/pair-only
+alternate views and illegal previews do not mount it. The current inactive
+catalog fallback is honest and no duplicate shelf or filters appear.
+
+`community-installed-host.mjs` connects that slot to the existing verified
+account lifecycle and exact #787 client. It accepts **only** the account
+service owner's actual current capability receipt, explicit verified
+guest/member scope, and approved presentation ports. It is not invoked by
+the ordinary production bootstrap yet: the service has not been admitted.
+No URL, storage, DOM value, user preference, device-mode or local flag grants
+capability. The parent event transports public selection, not authorization.
+The host observes top-level route mounts, not scrolling or catalog subtree
+mutations; scope/receipt change and route teardown abort the pending public
+search and clear the resolved deck content.
+
+The exact existing #787 client and its 16 tests were ported byte-for-byte
+from 938749f07523a666c0b80f0714284167ad897374, using the same existing source
+path (not a second service or protocol). The existing Pages client supplies
+its private renewable-session and current-device closures only to that
+default-off client factory. No bearer or device grant is exposed to the
+Commander app. Current bootstrap import and integrity pins use a new exact
+revision alias; historical aliases and existing account functionality remain.
+The protected activation caller must invoke
+`connectAdmittedInstalledCommanderCommunity` with the real scoped receipt,
+the actual account/pagesClient, and the approved card/artwork/discussion ports
+after verified broker acceptance. #787's complete publishing/discussion flow
+remains in its existing draft; no automatic publication, copy or alternate
+consent UI is enabled by this change.
+
+The public search resolver uses the existing official catalog query without
+individual identity constraints, then projects verified Oracle IDs. This
+allows a legal combined WB pair to match a monocolor commander's name or
+ability while the public deck itself obeys WB Exact. No local saved-card
+pool is queried, no invented results, and catalog requests are bounded,
+cancellable and partial when additional provider pages remain. The parent
+advanced sheet now supports exact assessed Community bracket and actual
+one/two-commander setup when mounted; unknown strategy mappings explicitly
+withhold results rather than silently dropping that filter. Catalog card
+price is labeled accurately, not misrepresented as full-deck budget.
+Complete-deck budget filtering is still blocked on a verified valuation
+port; the existing #787 projection lacks it.
+
+Added route/source, exact client, real Pages client factory, capability
+revocation and filter tests. Added the ordinary-route mobile regression with
+the exact #787 transport, synthetic public scope and official catalog fixtures;
+it exercises stable slot, paired identity+ability search, comparison across
+catalog updates, withdrawal and neighboring Card Directory. This is an
+isolated test, not the real protected authenticated service. Local browser
+binaries remain absent; do not claim real rendered mobile or live proof.
+Retain the no-partial-release hold, ordinary authenticated guest/member and
+private owner-fixture acceptance. Mirror #197 and #279 remain draft,
+#282 unmerged (native build/CI passed; its existing production switch admission
+is closed per owner evidence). No production data, publish/withdraw, settings,
+credentials, workflow, or other agent's branch has been touched.

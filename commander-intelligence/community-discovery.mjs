@@ -37,13 +37,14 @@ export function communityFeedParams({identity="",commanderId,bracket,strategy,cu
   if(cursor!=null){if(!validId(cursor))throw TypeError("Invalid cursor");params.cursor=cursor;}
   return params;
 }
-export function filterCommunityPage(items,{identity="",mode="contains",configuration,commanderId,matchingOracleIds,bracket,strategy}={}){
+export function filterCommunityPage(items,{identity="",mode="contains",configuration,commanderId,matchingOracleIds,bracket,strategy,setup}={}){
   const ids=matchingOracleIds==null?null:new Set([...matchingOracleIds].map(idKey).filter(Boolean));
   const seen=new Set();
   return items.filter(deck=>{
     const key=commanderConfiguration(deck);
     if(!validId(deck?.id)||seen.has(idKey(deck.id))||!key||!matchesCommunityIdentity(deck.colorIdentity,identity,mode))return false;
     if(configuration&&key!==configuration)return false;
+    if(setup==="solo"&&deck.commanders.length!==1||setup==="pair"&&deck.commanders.length!==2)return false;
     if(commanderId&&!deck.commanders.some(c=>idKey(c.oracleId)===idKey(commanderId)))return false;
     if(ids&&!deck.commanders.some(c=>ids.has(idKey(c.oracleId))))return false;
     if(bracket!=null&&deck.analysis?.bracket!==bracket)return false;

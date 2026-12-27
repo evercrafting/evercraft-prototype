@@ -96,3 +96,12 @@ test("bounded local shelf remains explicit even when the final page overflows th
  const s=h.route.snapshot();
  assert.equal(s.groups[0].publications.length,250);assert.equal(s.limited,true);assert.equal(s.hasMore,false);
 });
+test("the parent bracket and actual one/two-commander setup filter public builds, unsupported strategies do not silently broaden",async()=>{
+ const pair=deck(11),solo=deck(12,["W"],[card(1)]),other={...pair,id:id(13),analysis:{bracket:4,strategyIds:["tokens"]}};
+ const h=fixture({feed:()=>({items:[pair,solo,other],next:null})});
+ assert(await h.route.apply({bracket:3,setup:"pair"}));
+ assert.deepEqual(h.route.snapshot().groups.flatMap(g=>g.publications.map(d=>d.id)),[pair.id]);assert.equal(h.calls[0][1].bracket,3);
+ assert(await h.route.apply({bracket:3,setup:"solo"}));
+ assert.deepEqual(h.route.snapshot().groups.flatMap(g=>g.publications.map(d=>d.id)),[solo.id]);
+ assert.equal(await h.route.apply({unsupportedStrategy:true}),false);assert.equal(h.route.snapshot().status,"unsupported-strategy");assert.equal(h.calls.length,2);
+});

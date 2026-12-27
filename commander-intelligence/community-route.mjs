@@ -14,6 +14,8 @@ function parentSelection(input={}){
   const filters={identity:identity==="C"?"C":canonical.colors?.join("")??"",mode};
   if(input.bracket!=null)filters.bracket=input.bracket;
   if(input.strategy!=null)filters.strategy=input.strategy;
+  if(["solo","pair"].includes(input.setup))filters.setup=input.setup;
+  if(input.unsupportedStrategy===true)return {filters,query:String(input.query??"").trim().slice(0,160),searchStatus:"unsupported-strategy"};
   const query=String(input.query??"").trim().slice(0,160);
   if(!query)return {filters,query,searchStatus:"current"};
   // Only the verified public catalog's Oracle IDs are accepted by this port.
@@ -138,6 +140,7 @@ export function createCommanderCommunityRoute({client,admission,currentContext,a
     if(now&&nextSignature===signature&&["loading","current"].includes(status)&&view==="feed")return flight||Promise.resolve(true);
     clear();selection=selected;signature=nextSignature;configuration=null;view="feed";
     if(!now){status="unavailable";notify();return Promise.resolve(false);}
+    if(selected.searchStatus==="unsupported-strategy"){status="unsupported-strategy";notify();return Promise.resolve(false);}
     if(selected.searchStatus==="unavailable"){status="waiting-catalog";notify();return Promise.resolve(false);}
     if(selected.query&&!selected.filters.matchingOracleIds.length){status="current";notify();return Promise.resolve(true);}
     return load();
@@ -147,7 +150,7 @@ export function createCommanderCommunityRoute({client,admission,currentContext,a
     clear();configuration=selected;view="feed";return load();
   }
   function back(){
-    if(!reconcileAuthority()||disposed||selection.searchStatus==="unavailable")return Promise.resolve(false);
+    if(!reconcileAuthority()||disposed||!["current","partial"].includes(selection.searchStatus))return Promise.resolve(false);
     clear();configuration=null;view="feed";
     if(selection.query&&!selection.filters.matchingOracleIds.length){status="current";notify();return Promise.resolve(true);}
     return load();
