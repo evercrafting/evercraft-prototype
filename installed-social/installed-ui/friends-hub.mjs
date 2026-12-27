@@ -1,3 +1,5 @@
+import {mountGroupDmPane} from './group-hub.mjs?v=group-premium2';
+import {groupDmTransport} from './group-dm-transport.mjs?v=groups6';
 import {watchInbox} from './inbox-refresh.mjs';
 import {mountPresenceLifecycle} from './presence-lifecycle.mjs?v=presence-checked1';
 import {mountPeerPresence, mountOwnPresence} from './presence-controls.mjs?v=presence-checked1-status-polish1-header-presence1';
@@ -1037,24 +1039,18 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
   async function showGroups(create=false,initialPeer) {
     if(!installedGroupDmReleased||typeof broker.groupAction!=='function')return;
     const started=request;
-    const [self,people,pane,transport]=await Promise.all([
-      query('profile'),readOverview('friends'),import('./group-hub.mjs'),import('./group-dm-transport.mjs?v=groups6')
-    ]);
+    const [self,people]=await Promise.all([query('profile'),readOverview('friends')]);
     started.signal.throwIfAborted();
     if(self?.relationship!=='self'||typeof self.id!=='string'||!Array.isArray(people))throw Object.assign(Error('No verified account'),{status:401});
-    const styleId='installed-group-dm-styles';
-    if(!document.getElementById(styleId)){
-      const link=document.createElement('link');link.id=styleId;link.rel='stylesheet';
-      link.href=new URL('installed-social/installed-ui/group-dm-pane.css?v=groups6',appURL).href;
-      document.head.append(link);
-    }
-    const groupRoot=node('section',null,content,{class:'social-group-pane','aria-label':'Group chats'});
+    // The group base and current presentation are part of the initial shell.
+    // Never inject styles after the group has already painted.
+    const groupRoot=node('section',null,content,{class:'social-group-pane group-premium','aria-label':'Group chats'});
     const friendChoices=people.filter(p=>p.relationship==='friend').map(p=>({id:p.id,name:p.display_name}));
-    pane.mountGroupDmPane(groupRoot,{
+    mountGroupDmPane(groupRoot,{
       back:exitButton,forwarding,friendAvatar,reactionRequest:broker.action,
       enabled:true,create,initialPeer,heading:title,viewer:self.id,friendChoices,signal:started.signal,feed:accountFeed(),
       mountPresence:installedPresenceReleased?showStatus:null,
-      api:transport.groupDmTransport({enabled:true,action:broker.groupAction}),
+      api:groupDmTransport({enabled:true,action:broker.groupAction}),
       // Shared group wallpaper rides the same release flag as 1:1 shared wallpaper and only exists when the
       // verified broker exposes the bounded wallpaper request (which accepts group paths only with group DMs on).
       wallpaper:installedSharedWallpaperReleased&&typeof broker.wallpaperRequest==='function'
