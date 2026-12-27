@@ -558,6 +558,286 @@ const comboOracleGuards = {
     "name": "Isochron Scepter",
     "type": "Artifact",
     "text": "Imprint — When this artifact enters, you may exile an instant card with mana value 2 or less from your hand. {2}, {T}: You may copy the exiled card. If you do, you may cast the copy without paying its mana cost."
+  },
+  "7336a541-3ae9-4ab2-acb8-f574c0a5b3a9": {
+    "name": "Vito, Thorn of the Dusk Rose",
+    "type": "Legendary Creature — Vampire Cleric",
+    "text": "Whenever you gain life, target opponent loses that much life. {3}{B}{B}: Creatures you control gain lifelink until end of turn."
+  },
+  "98e698ae-1a69-469c-9cfb-0e3fedeb71d4": {
+    "name": "Enduring Tenacity",
+    "type": "Enchantment Creature — Snake Glimmer",
+    "text": "Whenever you gain life, target opponent loses that much life. When Enduring Tenacity dies, if it was a creature, return it to the battlefield under its owner's control. It's an enchantment."
+  },
+  "814b87fe-2a75-4ff2-8637-7e69e3fb285b": {
+    "name": "Marauding Blight-Priest",
+    "type": "Creature — Vampire Cleric",
+    "text": "Whenever you gain life, each opponent loses 1 life."
+  },
+  "1915a311-209b-4628-8122-af3055a78fed": {
+    "name": "Cliffhaven Vampire",
+    "type": "Creature — Vampire Warrior Ally",
+    "text": "Flying Whenever you gain life, each opponent loses 1 life."
+  },
+  "fd505c02-c59e-476d-8e88-35da862ddc23": {
+    "name": "Bloodthirsty Conqueror",
+    "type": "Creature — Vampire Knight",
+    "text": "Flying, deathtouch Whenever an opponent loses life, you gain that much life."
+  },
+  "33666a98-812f-4892-9f8d-33e0cbecc340": {
+    "name": "Niv-Mizzet, Parun",
+    "type": "Legendary Creature — Dragon Wizard",
+    "text": "This spell can't be countered. Flying Whenever you draw a card, Niv-Mizzet deals 1 damage to any target. Whenever a player casts an instant or sorcery spell, you draw a card."
+  },
+  "223fa044-d387-4884-bf4e-75f1b61c6a46": {
+    "name": "Curiosity",
+    "type": "Enchantment — Aura",
+    "text": "Enchant creature Whenever enchanted creature deals damage to an opponent, you may draw a card."
+  },
+  "e83b8830-fa97-4e60-b042-005e552a3ceb": {
+    "name": "Ophidian Eye",
+    "type": "Enchantment — Aura",
+    "text": "Flash Enchant creature Whenever enchanted creature deals damage to an opponent, you may draw a card."
+  },
+  "1576f031-57ca-4894-b461-8ea57b6cefdc": {
+    "name": "Tandem Lookout",
+    "type": "Creature — Human Scout",
+    "text": "Soulbond As long as Tandem Lookout is paired with another creature, each of those creatures has \"Whenever this creature deals damage to an opponent, draw a card.\""
+  },
+  "959acb66-84ca-4535-bca2-ad591895735e": {
+    "name": "Niv-Mizzet, the Firemind",
+    "type": "Legendary Creature — Dragon Wizard",
+    "text": "Flying Whenever you draw a card, Niv-Mizzet deals 1 damage to any target. {T}: Draw a card."
+  },
+  "8eb7c0a5-6190-40de-b473-2d1daa3bbe28": {
+    "name": "Dualcaster Mage",
+    "type": "Creature — Human Wizard",
+    "text": "Flash When this creature enters, copy target instant or sorcery spell. You may choose new targets for the copy."
+  },
+  "83cf1169-5853-4332-b897-7b17d72d76ab": {
+    "name": "Twinflame",
+    "type": "Sorcery",
+    "text": "Strive — This spell costs {2}{R} more to cast for each target beyond the first. Choose any number of target creatures you control. For each of them, create a token that's a copy of that creature, except it has haste. Exile those tokens at the beginning of the next end step."
+  },
+  "5c80d39e-f3af-4d24-bca0-19f0bd0f5082": {
+    "name": "Heat Shimmer",
+    "type": "Sorcery",
+    "text": "Create a token that's a copy of target creature, except it has haste and \"At the beginning of the end step, exile this token.\""
+  },
+  "a34b7416-cfe3-4a1e-a8c1-a3056b747519": {
+    "name": "Kiki-Jiki, Mirror Breaker",
+    "type": "Legendary Creature — Goblin Shaman",
+    "text": "Haste {T}: Create a token that's a copy of target nonlegendary creature you control, except it has haste. Sacrifice it at the beginning of the next end step."
+  },
+  "1dae6f39-2cbd-485c-b190-017a26401fd4": {
+    "name": "Zealous Conscripts",
+    "type": "Creature — Human Warrior",
+    "text": "Haste When this creature enters, gain control of target permanent until end of turn. Untap that permanent. It gains haste until end of turn."
+  },
+  "83cf4235-eb4e-4c55-839a-f2740d41ed5e": {
+    "name": "Pestermite",
+    "type": "Creature — Faerie Rogue",
+    "text": "Flash Flying When this creature enters, you may tap or untap target permanent."
+  },
+  "3c939ea6-68b7-4965-b1d3-af1d3dc79778": {
+    "name": "Deceiver Exarch",
+    "type": "Creature — Phyrexian Cleric",
+    "text": "Flash When this creature enters, choose one — • Untap target permanent you control. • Tap target permanent an opponent controls."
+  },
+  "d7b50175-b473-452a-bb30-19a71c42e649": {
+    "name": "Village Bell-Ringer",
+    "type": "Creature — Human Scout",
+    "text": "Flash When this creature enters, untap all creatures you control."
+  },
+  "dfbd3afc-9905-4cff-a4f4-df08a4d0a7fa": {
+    "name": "Restoration Angel",
+    "type": "Creature — Angel",
+    "text": "Flash Flying When this creature enters, you may exile target non-Angel creature you control, then return that card to the battlefield under your control."
+  },
+  "2df3187b-4b91-4de9-9b26-d48a30700cec": {
+    "name": "Splinter Twin",
+    "type": "Enchantment — Aura",
+    "text": "Enchant creature Enchanted creature has \"{T}: Create a token that's a copy of this creature, except it has haste. Exile that token at the beginning of the next end step.\""
+  },
+  "5f3fe679-aff1-41b3-8d75-c78c2c0636f0": {
+    "name": "Saheeli Rai",
+    "type": "Legendary Planeswalker — Saheeli",
+    "text": "+1: Scry 1. Saheeli Rai deals 1 damage to each opponent. −2: Create a token that's a copy of target artifact or creature you control, except it's an artifact in addition to its other types. That token gains haste. Exile it at the beginning of the next end step. −7: Search your library for up to three artifact cards with different names, put them onto the battlefield, then shuffle."
+  },
+  "33869ba6-13e5-4e48-8963-92f7965648fb": {
+    "name": "Felidar Guardian",
+    "type": "Creature — Cat Beast",
+    "text": "When this creature enters, you may exile another target permanent you control, then return that card to the battlefield under its owner's control."
+  },
+  "c3aafcdd-c890-4971-b8a9-5bfcad794c0b": {
+    "name": "Altar of the Brood",
+    "type": "Artifact",
+    "text": "Whenever another permanent you control enters, each opponent mills a card."
+  },
+  "0bd67481-6bd9-48d6-92bd-8933b5ea1eae": {
+    "name": "Peregrine Drake",
+    "type": "Creature — Drake",
+    "text": "Flying When this creature enters, untap up to five lands."
+  },
+  "ebef6d84-b724-4a84-bcde-8eb6dc06717d": {
+    "name": "Deadeye Navigator",
+    "type": "Creature — Spirit",
+    "text": "Soulbond As long as Deadeye Navigator is paired with another creature, each of those creatures has \"{1}{U}: Exile this creature, then return it to the battlefield under your control.\""
+  },
+  "ad0070db-6454-41cb-861f-8f5b8fc2a3b8": {
+    "name": "Ghostly Flicker",
+    "type": "Instant",
+    "text": "Exile two target artifacts, creatures, and/or lands you control, then return those cards to the battlefield under your control."
+  },
+  "a91a3266-cadd-47a0-9b20-160307f14c07": {
+    "name": "Archaeomancer",
+    "type": "Creature — Human Wizard",
+    "text": "When this creature enters, return target instant or sorcery card from your graveyard to your hand."
+  },
+  "1de1b591-a73f-4974-b507-8c63e07a0868": {
+    "name": "Thassa's Oracle",
+    "type": "Creature — Merfolk Wizard",
+    "text": "When this creature enters, look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a random order. If X is greater than or equal to the number of cards in your library, you win the game."
+  },
+  "1a85ba2b-ae10-4917-954a-7709b75a9740": {
+    "name": "Tainted Pact",
+    "type": "Instant",
+    "text": "Exile the top card of your library. You may put that card into your hand unless it has the same name as another card exiled this way. Repeat this process until you put a card into your hand or you exile two cards with the same name, whichever comes first."
+  },
+  "76b003e0-15af-4f22-bdf2-1ade5430964a": {
+    "name": "Zulaport Cutthroat",
+    "type": "Creature — Human Rogue Ally",
+    "text": "Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life."
+  },
+  "84ba3e2c-ea96-470b-92c6-b937dc87549b": {
+    "name": "Saffi Eriksdotter",
+    "type": "Legendary Creature — Human Scout",
+    "text": "Sacrifice Saffi Eriksdotter: When target creature is put into your graveyard this turn, return that card to the battlefield."
+  },
+  "b2e950fb-cb7e-40a0-a311-5bbdd0477b29": {
+    "name": "Sun Titan",
+    "type": "Creature — Giant",
+    "text": "Vigilance Whenever this creature enters or attacks, you may return target permanent card with mana value 3 or less from your graveyard to the battlefield."
+  },
+  "d64e9152-ef24-4394-aeb0-9c3befc56549": {
+    "name": "Altar of Dementia",
+    "type": "Artifact",
+    "text": "Sacrifice a creature: Target player mills cards equal to the sacrificed creature's power."
+  },
+  "1be13ede-98f8-497e-800c-03e5802932b3": {
+    "name": "Reveillark",
+    "type": "Creature — Elemental",
+    "text": "Flying When this creature leaves the battlefield, return up to two target creature cards with power 2 or less from your graveyard to the battlefield. Evoke {5}{W}"
+  },
+  "8c31fec9-e4b3-4761-990e-7be38eb05604": {
+    "name": "Karmic Guide",
+    "type": "Creature — Angel Spirit",
+    "text": "Flying, protection from black Echo {3}{W}{W} When this creature enters, return target creature card from your graveyard to the battlefield."
+  },
+  "c53ba31a-ba27-4e17-9a92-311acb1cab29": {
+    "name": "Myr Battlesphere",
+    "type": "Artifact Creature — Myr Construct",
+    "text": "When this creature enters, create four 1/1 colorless Myr artifact creature tokens. Whenever this creature attacks, you may tap X untapped Myr you control. If you do, this creature gets +X/+0 until end of turn and deals X damage to the player or planeswalker it's attacking."
+  },
+  "f15b3b76-d38a-48db-bb44-3296183c8641": {
+    "name": "Chatterfang, Squirrel General",
+    "type": "Legendary Creature — Squirrel Warrior",
+    "text": "Forestwalk If one or more tokens would be created under your control, those tokens plus that many 1/1 green Squirrel creature tokens are created instead. {B}, Sacrifice X Squirrels: Target creature gets +X/-X until end of turn."
+  },
+  "c73c1d91-0163-49c6-832a-b9327e7a2c9b": {
+    "name": "Mindcrank",
+    "type": "Artifact",
+    "text": "Whenever an opponent loses life, that player mills that many cards."
+  },
+  "d5ea905b-4bb6-48d0-9082-c472703db550": {
+    "name": "Bloodchief Ascension",
+    "type": "Enchantment",
+    "text": "At the beginning of each end step, if an opponent lost 2 or more life this turn, you may put a quest counter on this enchantment. Whenever a card is put into an opponent's graveyard from anywhere, if this enchantment has three or more quest counters on it, you may have that player lose 2 life. If you do, you gain 2 life."
+  },
+  "13575cf9-65c1-4861-b21e-eb2155e07766": {
+    "name": "Sensei's Divining Top",
+    "type": "Artifact",
+    "text": "{1}: Look at the top three cards of your library, then put them back in any order. {T}: Draw a card, then put this artifact on top of its owner's library."
+  },
+  "994bc16d-fdc6-475c-96df-beeb4d5aa03e": {
+    "name": "Mystic Forge",
+    "type": "Artifact",
+    "text": "You may look at the top card of your library any time. You may cast artifact spells and colorless spells from the top of your library. {T}, Pay 1 life: Exile the top card of your library."
+  },
+  "18f22960-87ec-43cd-82ea-ec5cabf49ad3": {
+    "name": "Foundry Inspector",
+    "type": "Artifact Creature — Construct",
+    "text": "Artifact spells you cast cost {1} less to cast."
+  },
+  "2bd111bb-ce02-414c-b5b7-e0e037d8d96b": {
+    "name": "Bolas's Citadel",
+    "type": "Legendary Artifact",
+    "text": "You may look at the top card of your library any time. You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost. {T}, Sacrifice ten nonland permanents: Each opponent loses 10 life."
+  },
+  "5f15125e-ae89-471e-b055-226a783bc7c1": {
+    "name": "Aetherflux Reservoir",
+    "type": "Artifact",
+    "text": "Whenever you cast a spell, you gain 1 life for each spell you've cast this turn. Pay 50 life: This artifact deals 50 damage to any target."
+  },
+  "ab26fbe2-e808-48b9-8d0d-3fbb6c3d554f": {
+    "name": "Narset, Parter of Veils",
+    "type": "Legendary Planeswalker — Narset",
+    "text": "Each opponent can't draw more than one card each turn. −2: Look at the top four cards of your library. You may reveal a noncreature, nonland card from among them and put it into your hand. Put the rest on the bottom of your library in a random order."
+  },
+  "37abcc92-9466-47ea-9e0b-5eda2eb62c8e": {
+    "name": "Teferi's Puzzle Box",
+    "type": "Artifact",
+    "text": "At the beginning of each player's draw step, that player puts the cards in their hand on the bottom of their library in any order, then draws that many cards."
+  },
+  "8586169f-cb8c-4424-ba64-a7c1cc00680e": {
+    "name": "Possibility Storm",
+    "type": "Enchantment",
+    "text": "Whenever a player casts a spell from their hand, that player exiles it, then exiles cards from the top of their library until they exile a card that shares a card type with it. That player may cast that card without paying its mana cost. Then they put all cards exiled with this enchantment on the bottom of their library in a random order."
+  },
+  "aadd10d0-6dd0-4bdc-8d93-ff08e29a5863": {
+    "name": "Drannith Magistrate",
+    "type": "Creature — Human Wizard",
+    "text": "Your opponents can't cast spells from anywhere other than their hands."
+  },
+  "cb53bd72-dee8-46fa-b0f9-1eee3a99379a": {
+    "name": "Knowledge Pool",
+    "type": "Artifact",
+    "text": "Imprint — When this artifact enters, each player exiles the top three cards of their library. Whenever a player casts a spell from their hand, that player exiles it. If the player does, they may cast a spell from among other cards exiled with this artifact without paying its mana cost."
+  },
+  "2b6cbd55-5adc-4a34-ac45-8531705a7ee1": {
+    "name": "Teferi, Mage of Zhalfir",
+    "type": "Legendary Creature — Human Wizard",
+    "text": "Flash Creature cards you own that aren't on the battlefield have flash. Each opponent can cast spells only any time they could cast a sorcery."
+  },
+  "ae7604bb-4818-45a3-960c-cf3d83f15964": {
+    "name": "Teferi, Time Raveler",
+    "type": "Legendary Planeswalker — Teferi",
+    "text": "Each opponent can cast spells only any time they could cast a sorcery. +1: Until your next turn, you may cast sorcery spells as though they had flash. −3: Return up to one target artifact, creature, or enchantment to its owner's hand. Draw a card."
+  },
+  "f4e0b557-4f80-4b7c-bfcc-6d4c468faf2e": {
+    "name": "Tivit, Seller of Secrets",
+    "type": "Legendary Creature — Sphinx Rogue",
+    "text": "Flying, ward {3} Council's dilemma — Whenever Tivit enters or deals combat damage to a player, starting with you, each player votes for evidence or bribery. For each evidence vote, investigate. For each bribery vote, create a Treasure token. While voting, you may vote an additional time."
+  },
+  "3da5977a-36d4-4f32-ab9b-8b93809d818d": {
+    "name": "Time Sieve",
+    "type": "Artifact",
+    "text": "{T}, Sacrifice five artifacts: Take an extra turn after this one."
+  },
+  "88bef744-550e-4f33-b1ff-a8ee990ec754": {
+    "name": "Thopter Foundry",
+    "type": "Artifact",
+    "text": "{1}, Sacrifice a nontoken artifact: Create a 1/1 blue Thopter artifact creature token with flying. You gain 1 life."
+  },
+  "215c287d-56a5-46da-b49e-8524b6d320a4": {
+    "name": "Sword of the Meek",
+    "type": "Artifact — Equipment",
+    "text": "Equipped creature gets +1/+2. Equip {2} Whenever a 1/1 creature you control enters, you may return this card from your graveyard to the battlefield, then attach it to that creature."
+  },
+  "68e1f7e0-a9b3-437f-8086-0c0cb85f2880": {
+    "name": "Krark-Clan Ironworks",
+    "type": "Artifact",
+    "text": "Sacrifice an artifact: Add {C}{C}."
   }
 };
 const ownDeckComboRecipes = [
@@ -1434,6 +1714,1413 @@ const ownDeckComboRecipes = [
         "commander": false
       }
     ]
+  },
+  {
+    "id": "exquisite-vito",
+    "kind": "win",
+    "outcome": "Mandatory looping life loss",
+    "setup": "Control both permanents. Start by gaining life or making an opponent lose life. Choose a legal opponent for each targeted trigger.",
+    "steps": [
+      "Life gain triggers Vito, Thorn of the Dusk Rose, making the targeted opponent lose that much life.",
+      "Each opponent’s life loss triggers Exquisite Blood, gaining you that much life.",
+      "New life gain triggers Vito, Thorn of the Dusk Rose again; the mandatory loop continues while the effects can resolve. The loop is not a guaranteed win through prevention, replacement effects or disruption."
+    ],
+    "impact": 100,
+    "parts": [
+      {
+        "oracleId": "8f933fae-6c0c-42d7-a817-14760d8285cd",
+        "name": "Exquisite Blood",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "7336a541-3ae9-4ab2-acb8-f574c0a5b3a9",
+        "name": "Vito, Thorn of the Dusk Rose",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "exquisite-tenacity",
+    "kind": "win",
+    "outcome": "Mandatory looping life loss",
+    "setup": "Control both permanents. Start by gaining life or making an opponent lose life. Choose a legal opponent for each targeted trigger.",
+    "steps": [
+      "Life gain triggers Enduring Tenacity, making the targeted opponent lose that much life.",
+      "Each opponent’s life loss triggers Exquisite Blood, gaining you that much life.",
+      "New life gain triggers Enduring Tenacity again; the mandatory loop continues while the effects can resolve. The loop is not a guaranteed win through prevention, replacement effects or disruption."
+    ],
+    "impact": 100,
+    "parts": [
+      {
+        "oracleId": "8f933fae-6c0c-42d7-a817-14760d8285cd",
+        "name": "Exquisite Blood",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "98e698ae-1a69-469c-9cfb-0e3fedeb71d4",
+        "name": "Enduring Tenacity",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "exquisite-priest",
+    "kind": "win",
+    "outcome": "Mandatory looping life loss for each opponent",
+    "setup": "Control both permanents. Start by gaining life or making an opponent lose life. Opponents must be able to lose life.",
+    "steps": [
+      "Life gain triggers Marauding Blight-Priest, making each opponent lose 1 life.",
+      "Each opponent’s life loss triggers Exquisite Blood, gaining you that much life.",
+      "New life gain triggers Marauding Blight-Priest again; the mandatory loop continues while the effects can resolve. The loop is not a guaranteed win through prevention, replacement effects or disruption."
+    ],
+    "impact": 100,
+    "parts": [
+      {
+        "oracleId": "8f933fae-6c0c-42d7-a817-14760d8285cd",
+        "name": "Exquisite Blood",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "814b87fe-2a75-4ff2-8637-7e69e3fb285b",
+        "name": "Marauding Blight-Priest",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "exquisite-cliffhaven",
+    "kind": "win",
+    "outcome": "Mandatory looping life loss for each opponent",
+    "setup": "Control both permanents. Start by gaining life or making an opponent lose life. Opponents must be able to lose life.",
+    "steps": [
+      "Life gain triggers Cliffhaven Vampire, making each opponent lose 1 life.",
+      "Each opponent’s life loss triggers Exquisite Blood, gaining you that much life.",
+      "New life gain triggers Cliffhaven Vampire again; the mandatory loop continues while the effects can resolve. The loop is not a guaranteed win through prevention, replacement effects or disruption."
+    ],
+    "impact": 100,
+    "parts": [
+      {
+        "oracleId": "8f933fae-6c0c-42d7-a817-14760d8285cd",
+        "name": "Exquisite Blood",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "1915a311-209b-4628-8122-af3055a78fed",
+        "name": "Cliffhaven Vampire",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "conqueror-vito",
+    "kind": "win",
+    "outcome": "Mandatory looping life loss",
+    "setup": "Control both permanents. Start by gaining life or making an opponent lose life. Choose a legal opponent for each targeted trigger.",
+    "steps": [
+      "Life gain triggers Vito, Thorn of the Dusk Rose, making the targeted opponent lose that much life.",
+      "Each opponent’s life loss triggers Bloodthirsty Conqueror, gaining you that much life.",
+      "New life gain triggers Vito, Thorn of the Dusk Rose again; the mandatory loop continues while the effects can resolve. The loop is not a guaranteed win through prevention, replacement effects or disruption."
+    ],
+    "impact": 100,
+    "parts": [
+      {
+        "oracleId": "fd505c02-c59e-476d-8e88-35da862ddc23",
+        "name": "Bloodthirsty Conqueror",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "7336a541-3ae9-4ab2-acb8-f574c0a5b3a9",
+        "name": "Vito, Thorn of the Dusk Rose",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "conqueror-tenacity",
+    "kind": "win",
+    "outcome": "Mandatory looping life loss",
+    "setup": "Control both permanents. Start by gaining life or making an opponent lose life. Choose a legal opponent for each targeted trigger.",
+    "steps": [
+      "Life gain triggers Enduring Tenacity, making the targeted opponent lose that much life.",
+      "Each opponent’s life loss triggers Bloodthirsty Conqueror, gaining you that much life.",
+      "New life gain triggers Enduring Tenacity again; the mandatory loop continues while the effects can resolve. The loop is not a guaranteed win through prevention, replacement effects or disruption."
+    ],
+    "impact": 100,
+    "parts": [
+      {
+        "oracleId": "fd505c02-c59e-476d-8e88-35da862ddc23",
+        "name": "Bloodthirsty Conqueror",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "98e698ae-1a69-469c-9cfb-0e3fedeb71d4",
+        "name": "Enduring Tenacity",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "conqueror-priest",
+    "kind": "win",
+    "outcome": "Mandatory looping life loss for each opponent",
+    "setup": "Control both permanents. Start by gaining life or making an opponent lose life. Opponents must be able to lose life.",
+    "steps": [
+      "Life gain triggers Marauding Blight-Priest, making each opponent lose 1 life.",
+      "Each opponent’s life loss triggers Bloodthirsty Conqueror, gaining you that much life.",
+      "New life gain triggers Marauding Blight-Priest again; the mandatory loop continues while the effects can resolve. The loop is not a guaranteed win through prevention, replacement effects or disruption."
+    ],
+    "impact": 100,
+    "parts": [
+      {
+        "oracleId": "fd505c02-c59e-476d-8e88-35da862ddc23",
+        "name": "Bloodthirsty Conqueror",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "814b87fe-2a75-4ff2-8637-7e69e3fb285b",
+        "name": "Marauding Blight-Priest",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "conqueror-cliffhaven",
+    "kind": "win",
+    "outcome": "Mandatory looping life loss for each opponent",
+    "setup": "Control both permanents. Start by gaining life or making an opponent lose life. Opponents must be able to lose life.",
+    "steps": [
+      "Life gain triggers Cliffhaven Vampire, making each opponent lose 1 life.",
+      "Each opponent’s life loss triggers Bloodthirsty Conqueror, gaining you that much life.",
+      "New life gain triggers Cliffhaven Vampire again; the mandatory loop continues while the effects can resolve. The loop is not a guaranteed win through prevention, replacement effects or disruption."
+    ],
+    "impact": 100,
+    "parts": [
+      {
+        "oracleId": "fd505c02-c59e-476d-8e88-35da862ddc23",
+        "name": "Bloodthirsty Conqueror",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "1915a311-209b-4628-8122-af3055a78fed",
+        "name": "Cliffhaven Vampire",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "conqueror-bond",
+    "kind": "win",
+    "outcome": "Mandatory looping life loss",
+    "setup": "Control both permanents. Start by gaining life or making an opponent lose life. Choose a legal opponent for each targeted trigger.",
+    "steps": [
+      "Life gain triggers Sanguine Bond, making the targeted opponent lose that much life.",
+      "Each opponent’s life loss triggers Bloodthirsty Conqueror, gaining you that much life.",
+      "New life gain triggers Sanguine Bond again; the mandatory loop continues while the effects can resolve. The loop is not a guaranteed win through prevention, replacement effects or disruption."
+    ],
+    "impact": 100,
+    "parts": [
+      {
+        "oracleId": "fd505c02-c59e-476d-8e88-35da862ddc23",
+        "name": "Bloodthirsty Conqueror",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "73089a39-a2f6-4aa2-a058-e6551475153d",
+        "name": "Sanguine Bond",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "parun-curiosity",
+    "kind": "engine",
+    "outcome": "Library-limited damage and card draw",
+    "setup": "Control Niv-Mizzet, Parun enchanted by Curiosity. Have cards remaining in your library and a legal opponent to damage. Start by drawing a card, for example when a player casts an instant or sorcery.",
+    "steps": [
+      "Draw a card.",
+      "Niv triggers and deals 1 damage to an opponent. Curiosity triggers an optional draw.",
+      "The additional draw triggers Niv again. To stop, decline the optional draw. This chain is limited by cards in your library, not infinite."
+    ],
+    "impact": 88,
+    "suggestMissing": false,
+    "parts": [
+      {
+        "oracleId": "33666a98-812f-4892-9f8d-33e0cbecc340",
+        "name": "Niv-Mizzet, Parun",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "223fa044-d387-4884-bf4e-75f1b61c6a46",
+        "name": "Curiosity",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "parun-eye",
+    "kind": "engine",
+    "outcome": "Library-limited damage and card draw",
+    "setup": "Control Niv-Mizzet, Parun enchanted by Ophidian Eye. Have cards remaining in your library and a legal opponent to damage. Start by drawing a card, for example when a player casts an instant or sorcery.",
+    "steps": [
+      "Draw a card.",
+      "Niv triggers and deals 1 damage to an opponent. Ophidian Eye triggers an optional draw.",
+      "The additional draw triggers Niv again. To stop, decline the optional draw. This chain is limited by cards in your library, not infinite."
+    ],
+    "impact": 88,
+    "suggestMissing": false,
+    "parts": [
+      {
+        "oracleId": "33666a98-812f-4892-9f8d-33e0cbecc340",
+        "name": "Niv-Mizzet, Parun",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "e83b8830-fa97-4e60-b042-005e552a3ceb",
+        "name": "Ophidian Eye",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "parun-lookout",
+    "kind": "engine",
+    "outcome": "Library-limited damage and card draw",
+    "setup": "Control Niv-Mizzet, Parun paired with Tandem Lookout. Have cards remaining in your library and a legal opponent to damage. Start by drawing a card, for example when a player casts an instant or sorcery.",
+    "steps": [
+      "Draw a card.",
+      "Niv triggers and deals 1 damage to an opponent. Tandem Lookout triggers a mandatory draw.",
+      "The additional draw triggers Niv again. To stop, aim the next Niv damage at yourself or a legal non-opponent target. This chain is limited by cards in your library, not infinite."
+    ],
+    "impact": 88,
+    "suggestMissing": false,
+    "parts": [
+      {
+        "oracleId": "33666a98-812f-4892-9f8d-33e0cbecc340",
+        "name": "Niv-Mizzet, Parun",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "1576f031-57ca-4894-b461-8ea57b6cefdc",
+        "name": "Tandem Lookout",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "firemind-curiosity",
+    "kind": "engine",
+    "outcome": "Library-limited damage and card draw",
+    "setup": "Control Niv-Mizzet, the Firemind enchanted by Curiosity. Have cards remaining in your library and a legal opponent to damage. Niv must be able to tap to start using its draw ability.",
+    "steps": [
+      "Draw a card using Niv’s tap ability or another draw source.",
+      "Niv triggers and deals 1 damage to an opponent. Curiosity triggers an optional draw.",
+      "The additional draw triggers Niv again. To stop, decline the optional draw. This chain is limited by cards in your library, not infinite."
+    ],
+    "impact": 88,
+    "suggestMissing": false,
+    "parts": [
+      {
+        "oracleId": "959acb66-84ca-4535-bca2-ad591895735e",
+        "name": "Niv-Mizzet, the Firemind",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "223fa044-d387-4884-bf4e-75f1b61c6a46",
+        "name": "Curiosity",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "firemind-eye",
+    "kind": "engine",
+    "outcome": "Library-limited damage and card draw",
+    "setup": "Control Niv-Mizzet, the Firemind enchanted by Ophidian Eye. Have cards remaining in your library and a legal opponent to damage. Niv must be able to tap to start using its draw ability.",
+    "steps": [
+      "Draw a card using Niv’s tap ability or another draw source.",
+      "Niv triggers and deals 1 damage to an opponent. Ophidian Eye triggers an optional draw.",
+      "The additional draw triggers Niv again. To stop, decline the optional draw. This chain is limited by cards in your library, not infinite."
+    ],
+    "impact": 88,
+    "suggestMissing": false,
+    "parts": [
+      {
+        "oracleId": "959acb66-84ca-4535-bca2-ad591895735e",
+        "name": "Niv-Mizzet, the Firemind",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "e83b8830-fa97-4e60-b042-005e552a3ceb",
+        "name": "Ophidian Eye",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "firemind-lookout",
+    "kind": "engine",
+    "outcome": "Library-limited damage and card draw",
+    "setup": "Control Niv-Mizzet, the Firemind paired with Tandem Lookout. Have cards remaining in your library and a legal opponent to damage. Niv must be able to tap to start using its draw ability.",
+    "steps": [
+      "Draw a card using Niv’s tap ability or another draw source.",
+      "Niv triggers and deals 1 damage to an opponent. Tandem Lookout triggers a mandatory draw.",
+      "The additional draw triggers Niv again. To stop, aim the next Niv damage at yourself or a legal non-opponent target. This chain is limited by cards in your library, not infinite."
+    ],
+    "impact": 88,
+    "suggestMissing": false,
+    "parts": [
+      {
+        "oracleId": "959acb66-84ca-4535-bca2-ad591895735e",
+        "name": "Niv-Mizzet, the Firemind",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "1576f031-57ca-4894-b461-8ea57b6cefdc",
+        "name": "Tandem Lookout",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "dualcaster-twinflame",
+    "kind": "infinite",
+    "outcome": "Unbounded hasty creature tokens",
+    "setup": "Have Twinflame and Dualcaster Mage available, a legal initial creature target other than Dualcaster Mage, enough mana to cast both, and a timing window to cast the sorcery.",
+    "steps": [
+      "Cast Twinflame targeting the other creature; retain priority while it is on the stack.",
+      "Cast Dualcaster Mage with flash. Its entry trigger copies the original sorcery; change the copy’s target to Dualcaster Mage.",
+      "The copy creates a hasty Dualcaster Mage token. Its entry trigger copies the original again; keep targeting Dualcaster Mage.",
+      "To stop, target the original legal non-Dualcaster creature instead. Tokens are temporary; combat damage requires an available combat step and legal attacks."
+    ],
+    "impact": 94,
+    "parts": [
+      {
+        "oracleId": "8eb7c0a5-6190-40de-b473-2d1daa3bbe28",
+        "name": "Dualcaster Mage",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "83cf1169-5853-4332-b897-7b17d72d76ab",
+        "name": "Twinflame",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "dualcaster-shimmer",
+    "kind": "infinite",
+    "outcome": "Unbounded hasty creature tokens",
+    "setup": "Have Heat Shimmer and Dualcaster Mage available, a legal initial creature target other than Dualcaster Mage, enough mana to cast both, and a timing window to cast the sorcery.",
+    "steps": [
+      "Cast Heat Shimmer targeting the other creature; retain priority while it is on the stack.",
+      "Cast Dualcaster Mage with flash. Its entry trigger copies the original sorcery; change the copy’s target to Dualcaster Mage.",
+      "The copy creates a hasty Dualcaster Mage token. Its entry trigger copies the original again; keep targeting Dualcaster Mage.",
+      "To stop, target the original legal non-Dualcaster creature instead. Tokens are temporary; combat damage requires an available combat step and legal attacks."
+    ],
+    "impact": 94,
+    "parts": [
+      {
+        "oracleId": "8eb7c0a5-6190-40de-b473-2d1daa3bbe28",
+        "name": "Dualcaster Mage",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "5c80d39e-f3af-4d24-bca0-19f0bd0f5082",
+        "name": "Heat Shimmer",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "kiki-conscripts",
+    "kind": "infinite",
+    "outcome": "Unbounded hasty creature tokens",
+    "setup": "Control Kiki-Jiki and Zealous Conscripts. Kiki-Jiki must be untapped and its ability usable; keep Zealous Conscripts as a legal nonlegendary target.",
+    "steps": [
+      "Tap Kiki-Jiki to create a hasty copy of Zealous Conscripts.",
+      "Target Kiki-Jiki with the token’s entry trigger to untap it.",
+      "Repeat Kiki-Jiki’s activation as many times as needed. Tokens are sacrificed at the next end step; they are not a guaranteed combat win."
+    ],
+    "impact": 95,
+    "parts": [
+      {
+        "oracleId": "a34b7416-cfe3-4a1e-a8c1-a3056b747519",
+        "name": "Kiki-Jiki, Mirror Breaker",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "1dae6f39-2cbd-485c-b190-017a26401fd4",
+        "name": "Zealous Conscripts",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "kiki-pestermite",
+    "kind": "infinite",
+    "outcome": "Unbounded hasty creature tokens",
+    "setup": "Control Kiki-Jiki and Pestermite. Kiki-Jiki must be untapped and its ability usable; keep Pestermite as a legal nonlegendary target.",
+    "steps": [
+      "Tap Kiki-Jiki to create a hasty copy of Pestermite.",
+      "Choose to untap Kiki-Jiki with the token’s entry trigger.",
+      "Repeat Kiki-Jiki’s activation as many times as needed. Tokens are sacrificed at the next end step; they are not a guaranteed combat win."
+    ],
+    "impact": 95,
+    "parts": [
+      {
+        "oracleId": "a34b7416-cfe3-4a1e-a8c1-a3056b747519",
+        "name": "Kiki-Jiki, Mirror Breaker",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "83cf4235-eb4e-4c55-839a-f2740d41ed5e",
+        "name": "Pestermite",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "kiki-exarch",
+    "kind": "infinite",
+    "outcome": "Unbounded hasty creature tokens",
+    "setup": "Control Kiki-Jiki and Deceiver Exarch. Kiki-Jiki must be untapped and its ability usable; keep Deceiver Exarch as a legal nonlegendary target.",
+    "steps": [
+      "Tap Kiki-Jiki to create a hasty copy of Deceiver Exarch.",
+      "Choose its untap mode and target Kiki-Jiki.",
+      "Repeat Kiki-Jiki’s activation as many times as needed. Tokens are sacrificed at the next end step; they are not a guaranteed combat win."
+    ],
+    "impact": 95,
+    "parts": [
+      {
+        "oracleId": "a34b7416-cfe3-4a1e-a8c1-a3056b747519",
+        "name": "Kiki-Jiki, Mirror Breaker",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "3c939ea6-68b7-4965-b1d3-af1d3dc79778",
+        "name": "Deceiver Exarch",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "kiki-bell",
+    "kind": "infinite",
+    "outcome": "Unbounded hasty creature tokens",
+    "setup": "Control Kiki-Jiki and Village Bell-Ringer. Kiki-Jiki must be untapped and its ability usable; keep Village Bell-Ringer as a legal nonlegendary target.",
+    "steps": [
+      "Tap Kiki-Jiki to create a hasty copy of Village Bell-Ringer.",
+      "The token’s entry trigger untaps all your creatures, including Kiki-Jiki.",
+      "Repeat Kiki-Jiki’s activation as many times as needed. Tokens are sacrificed at the next end step; they are not a guaranteed combat win."
+    ],
+    "impact": 95,
+    "parts": [
+      {
+        "oracleId": "a34b7416-cfe3-4a1e-a8c1-a3056b747519",
+        "name": "Kiki-Jiki, Mirror Breaker",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "d7b50175-b473-452a-bb30-19a71c42e649",
+        "name": "Village Bell-Ringer",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "kiki-angel",
+    "kind": "infinite",
+    "outcome": "Unbounded hasty creature tokens",
+    "setup": "Control Kiki-Jiki and Restoration Angel. Kiki-Jiki must be untapped and its ability usable; keep Restoration Angel as a legal nonlegendary target.",
+    "steps": [
+      "Tap Kiki-Jiki to create a hasty copy of Restoration Angel.",
+      "Use the Angel token’s entry trigger to blink Kiki-Jiki, a non-Angel creature. It returns untapped and has haste.",
+      "Repeat Kiki-Jiki’s activation as many times as needed. Tokens are sacrificed at the next end step; they are not a guaranteed combat win."
+    ],
+    "impact": 95,
+    "parts": [
+      {
+        "oracleId": "a34b7416-cfe3-4a1e-a8c1-a3056b747519",
+        "name": "Kiki-Jiki, Mirror Breaker",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "dfbd3afc-9905-4cff-a4f4-df08a4d0a7fa",
+        "name": "Restoration Angel",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "splinter-conscripts",
+    "kind": "infinite",
+    "outcome": "Unbounded hasty creature tokens",
+    "setup": "Enchant Zealous Conscripts with Splinter Twin. The original creature must be untapped and able to tap; its copy need not have the Aura.",
+    "steps": [
+      "Tap the enchanted original creature to create a hasty token copy.",
+      "Use the token’s entry trigger to untap the original enchanted creature.",
+      "Repeat using the original creature. Tokens are exiled at the next end step; attacking requires a combat step."
+    ],
+    "impact": 95,
+    "parts": [
+      {
+        "oracleId": "2df3187b-4b91-4de9-9b26-d48a30700cec",
+        "name": "Splinter Twin",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "1dae6f39-2cbd-485c-b190-017a26401fd4",
+        "name": "Zealous Conscripts",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "splinter-pestermite",
+    "kind": "infinite",
+    "outcome": "Unbounded hasty creature tokens",
+    "setup": "Enchant Pestermite with Splinter Twin. The original creature must be untapped and able to tap; its copy need not have the Aura.",
+    "steps": [
+      "Tap the enchanted original creature to create a hasty token copy.",
+      "Use the token’s entry trigger to untap the original enchanted creature.",
+      "Repeat using the original creature. Tokens are exiled at the next end step; attacking requires a combat step."
+    ],
+    "impact": 95,
+    "parts": [
+      {
+        "oracleId": "2df3187b-4b91-4de9-9b26-d48a30700cec",
+        "name": "Splinter Twin",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "83cf4235-eb4e-4c55-839a-f2740d41ed5e",
+        "name": "Pestermite",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "splinter-exarch",
+    "kind": "infinite",
+    "outcome": "Unbounded hasty creature tokens",
+    "setup": "Enchant Deceiver Exarch with Splinter Twin. The original creature must be untapped and able to tap; its copy need not have the Aura.",
+    "steps": [
+      "Tap the enchanted original creature to create a hasty token copy.",
+      "Choose its untap mode and target the original enchanted creature.",
+      "Repeat using the original creature. Tokens are exiled at the next end step; attacking requires a combat step."
+    ],
+    "impact": 95,
+    "parts": [
+      {
+        "oracleId": "2df3187b-4b91-4de9-9b26-d48a30700cec",
+        "name": "Splinter Twin",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "3c939ea6-68b7-4965-b1d3-af1d3dc79778",
+        "name": "Deceiver Exarch",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "splinter-bell",
+    "kind": "infinite",
+    "outcome": "Unbounded hasty creature tokens",
+    "setup": "Enchant Village Bell-Ringer with Splinter Twin. The original creature must be untapped and able to tap; its copy need not have the Aura.",
+    "steps": [
+      "Tap the enchanted original creature to create a hasty token copy.",
+      "The token’s trigger untaps all your creatures, including the original.",
+      "Repeat using the original creature. Tokens are exiled at the next end step; attacking requires a combat step."
+    ],
+    "impact": 95,
+    "parts": [
+      {
+        "oracleId": "2df3187b-4b91-4de9-9b26-d48a30700cec",
+        "name": "Splinter Twin",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "d7b50175-b473-452a-bb30-19a71c42e649",
+        "name": "Village Bell-Ringer",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "saheeli-felidar",
+    "kind": "infinite",
+    "outcome": "Unbounded hasty Felidar tokens",
+    "setup": "Control Saheeli Rai and Felidar Guardian during your main phase with an empty stack. Saheeli must have at least two loyalty and an available loyalty activation.",
+    "steps": [
+      "Use Saheeli’s −2 to create a hasty Felidar Guardian copy.",
+      "The token’s entry trigger blinks Saheeli. She returns as a new permanent with her starting loyalty.",
+      "Repeat the new Saheeli’s −2. Stop by declining the token’s blink trigger. Tokens expire at the next end step."
+    ],
+    "impact": 94,
+    "parts": [
+      {
+        "oracleId": "5f3fe679-aff1-41b3-8d75-c78c2c0636f0",
+        "name": "Saheeli Rai",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "33869ba6-13e5-4e48-8963-92f7965648fb",
+        "name": "Felidar Guardian",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "felidar-angel-brood",
+    "kind": "infinite",
+    "outcome": "Repeatable opponent library mill",
+    "setup": "Control Altar and either creature, with the other entering. The Angel must be able to target Felidar and Felidar must be able to target Angel.",
+    "steps": [
+      "Restoration Angel blinks Felidar Guardian, a non-Angel creature.",
+      "Felidar’s entry trigger blinks Restoration Angel. Each returning permanent triggers Altar, milling each opponent one card.",
+      "Repeat the optional blink triggers as needed. Empty libraries do not cause a loss until a player must draw from one."
+    ],
+    "impact": 88,
+    "parts": [
+      {
+        "oracleId": "33869ba6-13e5-4e48-8963-92f7965648fb",
+        "name": "Felidar Guardian",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "dfbd3afc-9905-4cff-a4f4-df08a4d0a7fa",
+        "name": "Restoration Angel",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "c3aafcdd-c890-4971-b8a9-5bfcad794c0b",
+        "name": "Altar of the Brood",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "drake-deadeye",
+    "kind": "infinite",
+    "outcome": "Unbounded mana from lands",
+    "setup": "Pair Deadeye Navigator with Peregrine Drake. Control enough lands to produce more than {1}{U} each cycle, including blue mana.",
+    "steps": [
+      "Tap the lands for mana; pay {1}{U} for Drake’s ability granted by Deadeye.",
+      "Drake returns and untaps up to five lands. Pair the two creatures again via soulbond.",
+      "Tap those lands and repeat, accumulating the surplus. The mana colors depend on the lands you control."
+    ],
+    "impact": 91,
+    "parts": [
+      {
+        "oracleId": "0bd67481-6bd9-48d6-92bd-8933b5ea1eae",
+        "name": "Peregrine Drake",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "ebef6d84-b724-4a84-bcde-8eb6dc06717d",
+        "name": "Deadeye Navigator",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "drake-flicker",
+    "kind": "infinite",
+    "outcome": "Unbounded mana and entry triggers",
+    "setup": "Control Drake and Archaeomancer, have Ghostly Flicker in hand, and control lands that yield more than {2}{U} when tapped and can be untapped by Drake.",
+    "steps": [
+      "Tap lands for mana and cast Ghostly Flicker targeting Drake and Archaeomancer.",
+      "Both return; Drake untaps up to five lands and Archaeomancer’s trigger returns the resolved Flicker from your graveyard to your hand.",
+      "Repeat, keeping the surplus mana. Both creatures must remain legal targets and Flicker must reach the graveyard."
+    ],
+    "impact": 93,
+    "parts": [
+      {
+        "oracleId": "0bd67481-6bd9-48d6-92bd-8933b5ea1eae",
+        "name": "Peregrine Drake",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "ad0070db-6454-41cb-861f-8f5b8fc2a3b8",
+        "name": "Ghostly Flicker",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "a91a3266-cadd-47a0-9b20-160307f14c07",
+        "name": "Archaeomancer",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "oracle-tainted-pact",
+    "kind": "win",
+    "outcome": "Empty-library win",
+    "setup": "Have both spells and mana for {U}{U}{1}{B}. No duplicate names may remain in your library if you intend to exile it completely. You must be able to cast Pact while Oracle’s entry trigger is on the stack.",
+    "steps": [
+      "Cast Thassa’s Oracle and let it enter. With its triggered ability on the stack, cast Tainted Pact.",
+      "Decline to put cards into your hand, exiling the library one card at a time. If a duplicate name appears, Pact stops early.",
+      "Resolve Oracle’s trigger. If the library has no more cards than your blue devotion (including an empty library), you win if the trigger resolves."
+    ],
+    "impact": 100,
+    "requiresSingletonLibrary": true,
+    "suggestMissing": false,
+    "parts": [
+      {
+        "oracleId": "1de1b591-a73f-4974-b507-8c63e07a0868",
+        "name": "Thassa's Oracle",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "1a85ba2b-ae10-4917-954a-7709b75a9740",
+        "name": "Tainted Pact",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "mikaeus-ballista-seer",
+    "kind": "win",
+    "outcome": "Repeatable targeted damage",
+    "setup": "Control all three. Mikaeus must grant Walking Ballista undying and +1/+1; Ballista must be able to die with no +1/+1 counters on it.",
+    "steps": [
+      "Remove every +1/+1 counter from Ballista to deal damage; Mikaeus’s +1/+1 keeps the zero-counter Ballista alive.",
+      "Sacrifice the zero-counter Ballista to Viscera Seer. Undying returns it with a +1/+1 counter.",
+      "Remove that counter to deal another 1 damage, then sacrifice Ballista again. Repeat while the death and return triggers can resolve."
+    ],
+    "impact": 100,
+    "parts": [
+      {
+        "oracleId": "5d27c63e-d1ef-48af-b51d-01ebc6daeac9",
+        "name": "Mikaeus, the Unhallowed",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "4b515bb0-f275-4400-8032-3173b799ab40",
+        "name": "Walking Ballista",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "f82a4e85-526d-4456-b700-7760043a31be",
+        "name": "Viscera Seer",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "mikaeus-ballista-feeder",
+    "kind": "win",
+    "outcome": "Repeatable targeted damage",
+    "setup": "Control all three. Mikaeus must grant Walking Ballista undying and +1/+1; Ballista must be able to die with no +1/+1 counters on it.",
+    "steps": [
+      "Remove every +1/+1 counter from Ballista to deal damage; Mikaeus’s +1/+1 keeps the zero-counter Ballista alive.",
+      "Sacrifice the zero-counter Ballista to Carrion Feeder. Undying returns it with a +1/+1 counter.",
+      "Remove that counter to deal another 1 damage, then sacrifice Ballista again. Repeat while the death and return triggers can resolve."
+    ],
+    "impact": 100,
+    "parts": [
+      {
+        "oracleId": "5d27c63e-d1ef-48af-b51d-01ebc6daeac9",
+        "name": "Mikaeus, the Unhallowed",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "4b515bb0-f275-4400-8032-3173b799ab40",
+        "name": "Walking Ballista",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "a1cc5e37-b09a-4b7f-afd5-77c1c35aa425",
+        "name": "Carrion Feeder",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "gravecrawler-soultrader-zulaport",
+    "kind": "win",
+    "outcome": "Repeatable all-opponent life loss",
+    "setup": "Control all three. Have at least 2 life, and start when you can cast a creature spell. Soultrader must remain a Zombie.",
+    "steps": [
+      "Pay 1 life and sacrifice Gravecrawler to Warren Soultrader. The death trigger of Zulaport Cutthroat makes each opponent lose 1 life and restores your paid life.",
+      "Soultrader creates a Treasure; sacrifice it for {B}.",
+      "Because Soultrader is another Zombie, spend that {B} to recast Gravecrawler from your graveyard. Repeat while the required effects resolve."
+    ],
+    "impact": 100,
+    "parts": [
+      {
+        "oracleId": "09ff28b1-b6c9-48e6-b12e-2f0e644f709f",
+        "name": "Gravecrawler",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "ace86e56-efde-4eb7-8815-71456a4c3abe",
+        "name": "Warren Soultrader",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "76b003e0-15af-4f22-bdf2-1ade5430964a",
+        "name": "Zulaport Cutthroat",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "gravecrawler-soultrader-bastion",
+    "kind": "win",
+    "outcome": "Repeatable all-opponent life loss",
+    "setup": "Control all three. Have at least 2 life, and start when you can cast a creature spell. Soultrader must remain a Zombie.",
+    "steps": [
+      "Pay 1 life and sacrifice Gravecrawler to Warren Soultrader. The death trigger of Bastion of Remembrance makes each opponent lose 1 life and restores your paid life.",
+      "Soultrader creates a Treasure; sacrifice it for {B}.",
+      "Because Soultrader is another Zombie, spend that {B} to recast Gravecrawler from your graveyard. Repeat while the required effects resolve."
+    ],
+    "impact": 100,
+    "parts": [
+      {
+        "oracleId": "09ff28b1-b6c9-48e6-b12e-2f0e644f709f",
+        "name": "Gravecrawler",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "ace86e56-efde-4eb7-8815-71456a4c3abe",
+        "name": "Warren Soultrader",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "c7f33cea-2ec8-4081-9208-a5b1d86721b3",
+        "name": "Bastion of Remembrance",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "saffi-titan-dementia",
+    "kind": "infinite",
+    "outcome": "Repeatable targeted library mill",
+    "setup": "Control all three. No effect may prevent creatures returning from the graveyard.",
+    "steps": [
+      "Sacrifice Saffi, targeting Sun Titan with her ability. Let the ability resolve.",
+      "Sacrifice Titan to Altar. Saffi’s delayed trigger returns Titan, which can return Saffi from your graveyard.",
+      "Repeat; Altar mills a chosen player based on Titan’s power each cycle. A player loses only when unable to draw a required card."
+    ],
+    "impact": 89,
+    "parts": [
+      {
+        "oracleId": "84ba3e2c-ea96-470b-92c6-b937dc87549b",
+        "name": "Saffi Eriksdotter",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "b2e950fb-cb7e-40a0-a311-5bbdd0477b29",
+        "name": "Sun Titan",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "d64e9152-ef24-4394-aeb0-9c3befc56549",
+        "name": "Altar of Dementia",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "lark-guide-dementia",
+    "kind": "infinite",
+    "outcome": "Repeatable targeted library mill",
+    "setup": "Control all three. Karmic Guide must have power 2 or less in the graveyard and both creatures must be able to return from it.",
+    "steps": [
+      "Sacrifice Karmic Guide to Altar, then sacrifice Reveillark to Altar.",
+      "Reveillark’s leave trigger returns Karmic Guide. Its entry trigger returns Reveillark.",
+      "Repeat for arbitrarily many mill cards and creature entry/death triggers. Choose the mill targets; empty libraries alone do not immediately cause a loss."
+    ],
+    "impact": 89,
+    "parts": [
+      {
+        "oracleId": "1be13ede-98f8-497e-800c-03e5802932b3",
+        "name": "Reveillark",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "8c31fec9-e4b3-4761-990e-7be38eb05604",
+        "name": "Karmic Guide",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "d64e9152-ef24-4394-aeb0-9c3befc56549",
+        "name": "Altar of Dementia",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "deathmantle-myr-ashnod",
+    "kind": "infinite",
+    "outcome": "Unbounded colorless mana and Myr tokens",
+    "setup": "Control all three, with Battlesphere and at least one expendable creature token or {2} available to complete the first return trigger.",
+    "steps": [
+      "Sacrifice Battlesphere to Altar for {C}{C}; Deathmantle triggers. Sacrifice one expendable creature for two more mana, or use available mana.",
+      "Pay {4} to return Battlesphere. It creates four Myr.",
+      "Repeat; one Myr per cycle covers the remaining return cost. Retain the extra Myr or sacrifice extras for surplus colorless mana."
+    ],
+    "impact": 93,
+    "parts": [
+      {
+        "oracleId": "66d41377-626d-4ae6-ba86-17bf0c8b3362",
+        "name": "Nim Deathmantle",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "c53ba31a-ba27-4e17-9a92-311acb1cab29",
+        "name": "Myr Battlesphere",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "4d18bcba-a346-445e-a182-6cc30b7e066d",
+        "name": "Ashnod's Altar",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "chatterfang-plunderer-ashnod",
+    "kind": "infinite",
+    "outcome": "Unbounded colorless mana and Treasure",
+    "setup": "Control all three and an expendable Squirrel token. Chatterfang and Pitiless Plunderer must remain on the battlefield.",
+    "steps": [
+      "Sacrifice the Squirrel to Ashnod's Altar for {C}{C}.",
+      "Pitiless Plunderer creates a Treasure; Chatterfang adds a new Squirrel to that token creation event.",
+      "Repeat using the replacement Squirrel, accumulating Treasures and {C}{C}."
+    ],
+    "impact": 94,
+    "parts": [
+      {
+        "oracleId": "f15b3b76-d38a-48db-bb44-3296183c8641",
+        "name": "Chatterfang, Squirrel General",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "a784481f-eccb-4112-bb38-04a659319660",
+        "name": "Pitiless Plunderer",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "4d18bcba-a346-445e-a182-6cc30b7e066d",
+        "name": "Ashnod's Altar",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "chatterfang-plunderer-feeder",
+    "kind": "infinite",
+    "outcome": "Unbounded Treasure and Carrion Feeder counters",
+    "setup": "Control all three and an expendable Squirrel token. Chatterfang and Pitiless Plunderer must remain on the battlefield.",
+    "steps": [
+      "Sacrifice the Squirrel to Carrion Feeder for a +1/+1 counter on Carrion Feeder.",
+      "Pitiless Plunderer creates a Treasure; Chatterfang adds a new Squirrel to that token creation event.",
+      "Repeat using the replacement Squirrel, accumulating Treasures and a +1/+1 counter on Carrion Feeder."
+    ],
+    "impact": 94,
+    "parts": [
+      {
+        "oracleId": "f15b3b76-d38a-48db-bb44-3296183c8641",
+        "name": "Chatterfang, Squirrel General",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "a784481f-eccb-4112-bb38-04a659319660",
+        "name": "Pitiless Plunderer",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "a1cc5e37-b09a-4b7f-afd5-77c1c35aa425",
+        "name": "Carrion Feeder",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "mindcrank-ascension",
+    "kind": "win",
+    "outcome": "Library-limited life loss and mill chain",
+    "setup": "Control both, with at least three quest counters on Bloodchief Ascension. Start when an opponent loses life or a card enters an opponent’s graveyard. That opponent must have cards remaining in their library.",
+    "steps": [
+      "Opponent life loss triggers Mindcrank, milling that player.",
+      "Each card entering that opponent’s graveyard triggers Ascension; choose to make that player lose 2 life and gain 2 life.",
+      "Each new life-loss event triggers Mindcrank again. The chain stops if the player runs out of cards or the effects stop; it is not inherently infinite or a guaranteed immediate win."
+    ],
+    "impact": 92,
+    "suggestMissing": false,
+    "parts": [
+      {
+        "oracleId": "c73c1d91-0163-49c6-832a-b9327e7a2c9b",
+        "name": "Mindcrank",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "d5ea905b-4bb6-48d0-9082-c472703db550",
+        "name": "Bloodchief Ascension",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "top-forge-inspector",
+    "kind": "engine",
+    "outcome": "Library-limited card draw",
+    "setup": "Control all three. Top must be untapped; Inspector must reduce Top’s {1} artifact spell cost to zero. Have cards available to draw.",
+    "steps": [
+      "Tap Top to draw a card and place Top on top of your library.",
+      "Mystic Forge lets you cast Top from there, and Foundry Inspector reduces its cost to zero.",
+      "The recast Top enters untapped. Repeat for each card you wish to draw, stopping before an unrecoverable empty-library draw."
+    ],
+    "impact": 90,
+    "parts": [
+      {
+        "oracleId": "13575cf9-65c1-4861-b21e-eb2155e07766",
+        "name": "Sensei's Divining Top",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "994bc16d-fdc6-475c-96df-beeb4d5aa03e",
+        "name": "Mystic Forge",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "18f22960-87ec-43cd-82ea-ec5cabf49ad3",
+        "name": "Foundry Inspector",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "citadel-top-reservoir",
+    "kind": "win",
+    "outcome": "Library-limited life gain and 50-damage payoff",
+    "setup": "Control all three, Top untapped, more than 1 life before casting Top via Citadel, and cards left in the library.",
+    "steps": [
+      "Tap Top to draw a card and place Top on top of the library.",
+      "Cast Top from the library via Citadel, paying 1 life. Aetherflux Reservoir gains life according to your spell count this turn.",
+      "Repeat while safe. At 51 or more life, pay 50 life for Reservoir’s damage ability. This depends on life, available draws, and legal targets, not an infinite loop."
+    ],
+    "impact": 96,
+    "suggestMissing": false,
+    "parts": [
+      {
+        "oracleId": "2bd111bb-ce02-414c-b5b7-e0e037d8d96b",
+        "name": "Bolas's Citadel",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "13575cf9-65c1-4861-b21e-eb2155e07766",
+        "name": "Sensei's Divining Top",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "5f15125e-ae89-471e-b055-226a783bc7c1",
+        "name": "Aetherflux Reservoir",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "narset-puzzle-box",
+    "kind": "lock",
+    "outcome": "Opponent hand suppression",
+    "setup": "Control Narset and Puzzle Box when an opponent’s draw step begins. Narset’s draw restriction must apply to that opponent.",
+    "steps": [
+      "The opponent takes their normal draw for the turn.",
+      "Puzzle Box’s draw-step trigger puts their hand on the bottom of their library.",
+      "Narset prevents further draws if that player has already drawn once this turn. Other card-to-hand effects, removal, and existing battlefield abilities remain available."
+    ],
+    "impact": 88,
+    "suggestMissing": false,
+    "parts": [
+      {
+        "oracleId": "ab26fbe2-e808-48b9-8d0d-3fbb6c3d554f",
+        "name": "Narset, Parter of Veils",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "37abcc92-9466-47ea-9e0b-5eda2eb62c8e",
+        "name": "Teferi's Puzzle Box",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "possibility-drannith",
+    "kind": "lock",
+    "outcome": "Opponent hand-spell casting lock",
+    "setup": "Control both. Drannith’s restriction must apply and Possibility Storm’s trigger must resolve.",
+    "steps": [
+      "When an opponent casts a spell from their hand, Possibility Storm exiles the spell and reveals cards until a matching card type is found.",
+      "Drannith prevents the opponent from casting the revealed spell from exile. It also prevents casting from other nonhand zones.",
+      "This disrupts hand spells and command-zone casts, not activated or triggered abilities; removal or other effects can break the lock."
+    ],
+    "impact": 96,
+    "suggestMissing": false,
+    "parts": [
+      {
+        "oracleId": "8586169f-cb8c-4424-ba64-a7c1cc00680e",
+        "name": "Possibility Storm",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "aadd10d0-6dd0-4bdc-8d93-ff08e29a5863",
+        "name": "Drannith Magistrate",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "knowledge-mage",
+    "kind": "lock",
+    "outcome": "Opponent hand-spell casting lock",
+    "setup": "Control Knowledge Pool and Teferi, Mage of Zhalfir. Its opponent casting restriction must apply.",
+    "steps": [
+      "An opponent casts a spell from their hand; Knowledge Pool’s trigger exiles that spell.",
+      "The trigger would allow casting another exiled spell during its resolution. Teferi prevents that casting because it is not a time the opponent could cast a sorcery.",
+      "Opponent hand spells are interrupted while the pieces remain; other zones, abilities and effects can still matter."
+    ],
+    "impact": 95,
+    "suggestMissing": false,
+    "parts": [
+      {
+        "oracleId": "cb53bd72-dee8-46fa-b0f9-1eee3a99379a",
+        "name": "Knowledge Pool",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "2b6cbd55-5adc-4a34-ac45-8531705a7ee1",
+        "name": "Teferi, Mage of Zhalfir",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "knowledge-raveler",
+    "kind": "lock",
+    "outcome": "Opponent hand-spell casting lock",
+    "setup": "Control Knowledge Pool and Teferi, Time Raveler. Its opponent casting restriction must apply.",
+    "steps": [
+      "An opponent casts a spell from their hand; Knowledge Pool’s trigger exiles that spell.",
+      "The trigger would allow casting another exiled spell during its resolution. Teferi prevents that casting because it is not a time the opponent could cast a sorcery.",
+      "Opponent hand spells are interrupted while the pieces remain; other zones, abilities and effects can still matter."
+    ],
+    "impact": 95,
+    "suggestMissing": false,
+    "parts": [
+      {
+        "oracleId": "cb53bd72-dee8-46fa-b0f9-1eee3a99379a",
+        "name": "Knowledge Pool",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "ae7604bb-4818-45a3-960c-cf3d83f15964",
+        "name": "Teferi, Time Raveler",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "tivit-time-sieve",
+    "kind": "engine",
+    "outcome": "Repeatable conditional extra turns",
+    "setup": "Control both. In a four-player game, all four players must vote and Tivit must take its extra vote; keep five expendable artifacts and Time Sieve untapped. Tivit must keep connecting with a player or entering.",
+    "steps": [
+      "Tivit enters or deals combat damage to a player. Four votes plus your extra vote produce five Clues/Treasures.",
+      "Tap Time Sieve and sacrifice five artifacts for an extra turn.",
+      "On that turn, untap Sieve and trigger Tivit again to replenish the five artifacts. Fewer players, blocked combat, or fewer artifact tokens can break the chain."
+    ],
+    "impact": 94,
+    "suggestMissing": false,
+    "parts": [
+      {
+        "oracleId": "f4e0b557-4f80-4b7c-bfcc-6d4c468faf2e",
+        "name": "Tivit, Seller of Secrets",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "3da5977a-36d4-4f32-ab9b-8b93809d818d",
+        "name": "Time Sieve",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "thopter-sword-kci",
+    "kind": "infinite",
+    "outcome": "Unbounded colorless mana and life gain",
+    "setup": "Control all three, with {1} available for the first activation. Sword must be a nontoken artifact and the new Thopter must enter as a 1/1 creature.",
+    "steps": [
+      "Pay {1} and sacrifice Sword to Thopter Foundry. Create a 1/1 Thopter and gain 1 life.",
+      "The Thopter’s entry triggers Sword’s return and attachment. Sacrifice the Thopter to Krark-Clan Ironworks for {C}{C}.",
+      "Repeat, using one colorless mana to pay Foundry and retaining the other. Sword must remain able to return from the graveyard."
+    ],
+    "impact": 93,
+    "parts": [
+      {
+        "oracleId": "88bef744-550e-4f33-b1ff-a8ee990ec754",
+        "name": "Thopter Foundry",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "215c287d-56a5-46da-b49e-8524b6d320a4",
+        "name": "Sword of the Meek",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "68e1f7e0-a9b3-437f-8086-0c0cb85f2880",
+        "name": "Krark-Clan Ironworks",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
+  },
+  {
+    "id": "thopter-sword-ashnod",
+    "kind": "infinite",
+    "outcome": "Unbounded colorless mana and life gain",
+    "setup": "Control all three, with {1} available for the first activation. Sword must be a nontoken artifact and the new Thopter must enter as a 1/1 creature.",
+    "steps": [
+      "Pay {1} and sacrifice Sword to Thopter Foundry. Create a 1/1 Thopter and gain 1 life.",
+      "The Thopter’s entry triggers Sword’s return and attachment. Sacrifice the Thopter to Ashnod's Altar for {C}{C}.",
+      "Repeat, using one colorless mana to pay Foundry and retaining the other. Sword must remain able to return from the graveyard."
+    ],
+    "impact": 93,
+    "parts": [
+      {
+        "oracleId": "88bef744-550e-4f33-b1ff-a8ee990ec754",
+        "name": "Thopter Foundry",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "215c287d-56a5-46da-b49e-8524b6d320a4",
+        "name": "Sword of the Meek",
+        "quantity": 1,
+        "commander": false
+      },
+      {
+        "oracleId": "4d18bcba-a346-445e-a182-6cc30b7e066d",
+        "name": "Ashnod's Altar",
+        "quantity": 1,
+        "commander": false
+      }
+    ]
   }
 ];
 
@@ -1496,7 +3183,15 @@ export function rankDeckCombos({entries=[],snapshot,guides,catalog=null,colors=[
     if(!comboOracleMatches(ruleCard,id)||!comboOracleMatches(entry.card,id))continue;
     const list=owned.get(id)||[];list.push(entry);owned.set(id,list);
   }
+  const libraryNames=new Set();let singletonLibrary=true;
+  for(const entry of entries){
+    if(entry.board!=="main"||entry.commander||!(entry.qty>0))continue;
+    const name=normalizeName(cardName(entry.card));
+    if(!name||entry.qty!==1||libraryNames.has(name)){singletonLibrary=false;break}
+    libraryNames.add(name);
+  }
   for(const recipe of [...snapshotRecipes(snapshot,guides),...ownDeckComboRecipes]){
+    if(recipe.requiresSingletonLibrary&&!singletonLibrary)continue;
     const parts=[];let rejected=false,hasCommander=false,verified=typeof legal==="function",ownedCount=0;
     for(const part of recipe.parts){
       const id=part.oracleId,guard=comboOracleGuards[id];
@@ -1517,7 +3212,7 @@ export function rankDeckCombos({entries=[],snapshot,guides,catalog=null,colors=[
     }
     if(rejected||!ownedCount||parts.length!==recipe.parts.length)continue;
     const missing=parts.filter(p=>!p.present);
-    if(missing.length&&(missing.length!==1||!verified||(!hasCommander&&ownedCount<2)||
+    if(missing.length&&(recipe.suggestMissing===false||missing.length!==1||!verified||(!hasCommander&&ownedCount<2)||
       (recipe.kind!=="engine"&&!allowMissingInfinite)))continue;
     const key=parts.map(p=>p.oracleId).sort().join("|");
     if(seen.has(key))continue;seen.add(key);

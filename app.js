@@ -13858,7 +13858,7 @@ function warmOwnedSynergyFallback(deck,run,state){
   const sameRun=()=>E?.id===deck.id&&ue(E)===run&&!hasReadinessDraft(E);
   const account=accountShellDocument;
   const roster=Ve(run.list,deck).map(({c})=>({card:c,commander:deck.cmd.includes(c.s)}));
-  state.ownedRequest=(synergyModuleRequest||(synergyModuleRequest=import("./synergy-intelligence.mjs?v=4").catch(error=>{synergyModuleRequest=null;throw error})))
+  state.ownedRequest=(synergyModuleRequest||(synergyModuleRequest=import("./synergy-intelligence.mjs?v=5").catch(error=>{synergyModuleRequest=null;throw error})))
     .then(model=>{
       if(!sameRun()||accountShellDocument!==account)return;
       state.comboModel=model;
@@ -13894,7 +13894,7 @@ function synergyComboTiles(rows,start,end){
       return '<button type="button" class="combo-card" data-combo-card="'+o(card.s)+'" '+(accountShellDocument?'data-a="synergy-account-card" data-source="combo" data-s="'+o(card.s)+'"':'data-a="combo-card" data-lbs="'+o(card.s)+'"')+' aria-label="Open '+o(card.n)+'">'+
         '<span class="combo-card-art">'+be(card,{saved:true,evidencePrinting:true,decorative:true,eager:start+index<2})+'</span><span class="combo-card-name">'+o(part.name)+'</span></button>';
     }).join("");
-    const kind=row.kind==="win"?"Win potential":row.kind==="infinite"?"Infinite loop":"Value engine";
+    const kind=row.kind==="win"?"Win potential":row.kind==="infinite"?"Infinite loop":row.kind==="lock"?"Control lock":"Value engine";
     return '<li class="combo-result" data-combo-id="'+o(row.id)+'" data-combo-missing="'+row.missing+'"><div class="synergy-combo-meta"><span>'+kind+'</span><span>'+ (row.missing?"One card away":"In your deck")+'</span></div>'+
       '<h4>'+o(row.outcome)+'</h4><div class="combo-cards" aria-label="Combo cards">'+parts+'</div>'+
       '<div class="combo-setup"><h5>Requirements</h5><p>'+o(row.setup)+'</p></div>'+
@@ -14066,7 +14066,7 @@ function prepareDeckSynergy(deck,{refreshCatalog=false}={}){
       // The catalog (including the existing bundled fallback) and rules
       // transport progress independently; a hung/unavailable policy cannot
       // prevent calculation of useful read-only mechanical matches.
-      const dependencies=Promise.allSettled([loadRecommendationCatalog({refresh:refreshCatalog||!cachedCatalog}),synergyModuleRequest||(synergyModuleRequest=import("./synergy-intelligence.mjs?v=4").catch(error=>{synergyModuleRequest=null;throw error}))]);
+      const dependencies=Promise.allSettled([loadRecommendationCatalog({refresh:refreshCatalog||!cachedCatalog}),synergyModuleRequest||(synergyModuleRequest=import("./synergy-intelligence.mjs?v=5").catch(error=>{synergyModuleRequest=null;throw error}))]);
       const work=dependencies.then(mechanics).catch(()=>null);
       await refreshCommanderRuntime();
       if(!sameRun())return;
