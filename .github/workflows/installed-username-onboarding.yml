@@ -213,3 +213,53 @@ jobs:
           test "$SIGNOUT_RESULT" = success
           test "$REGISTRY_RESULT" = success
 
+  # Temporary diagnostic-only job on draft PR #971. Standard runner, read-only,
+  # exact checkout, no release authority; remove after the one-shot run starts.
+  viewport-isolation-diagnostic:
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 971 && github.event.pull_request.draft == true }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: webkit
+            headed: '0'
+          - engine: webkit
+            headed: '1'
+          - engine: chromium
+            headed: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 89e0e57912937b939b622a42ef2233f583ca6bdd
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare existing pinned browser dependencies
+        env:
+          EC_RENDER_ATTRIBUTION_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '89e0e57912937b939b622a42ef2233f583ca6bdd'
+          npm install --prefix "$RUNNER_TEMP/username-browser" --no-audit --no-fund playwright@1.56.1
+          if [[ "$EC_RENDER_ATTRIBUTION_ENGINE" == 'webkit' ]]; then
+            node .github/release/prepare-webkit.mjs "$RUNNER_TEMP/username-browser/node_modules/.bin/playwright"
+          fi
+      - name: Native viewport isolation and short reversal experiment (diagnostic only)
+        env:
+          EC_RENDER_ATTRIBUTION_PHASE: viewport-isolation
+          EC_RENDER_ATTRIBUTION_ENGINE: ${{ matrix.engine }}
+          EC_QA_HEADED: ${{ matrix.headed }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/username-browser/node_modules/playwright"
+          export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
+          if [[ "$EC_QA_HEADED" == '1' ]]; then
+            xvfb-run -a node tests/webkit-render-attribution.browser.cjs
+          else
+            node tests/webkit-render-attribution.browser.cjs
+          fi
