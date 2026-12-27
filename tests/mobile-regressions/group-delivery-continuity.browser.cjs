@@ -11,11 +11,11 @@ assert(['chromium','webkit'].includes(engine));
    .map(m=>m[1]).filter(h=>h.startsWith('styles.css')||h.includes('installed-social/installed-ui/'));
  const html=`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
  ${links.map(h=>'<link rel="stylesheet" href="'+h+'">').join('')}
- </head><body><section id="staging-friends" style="position:fixed;inset:0;background:#101011;color:white">
- <div class="social-shell" style="display:flex;flex-direction:column;height:100%">
- <header><button id="back" aria-label="Back">Back</button><h2 id="heading"></h2></header>
- <div class="social-scrollbox" style="flex:1;min-height:0;overflow:auto"><div id="groups" class="social-group-pane group-premium"></div></div>
- </div></section></body></html>`;
+ </head><body><dialog id="staging-friends" class="evercraft-social-screen" open aria-labelledby="heading">
+ <div class="social-shell">
+ <header class="social-header"><div class="social-header-inner"><button type="button" id="back" class="social-exit btn" aria-label="Back">Back</button><div class="social-heading"><h2 id="heading" tabindex="-1">Social</h2></div></div></header>
+ <div class="social-scrollbox"><main class="social-reading-column"><div class="account-body"><section id="groups" class="social-group-pane group-premium"></section></div></main></div>
+ </div></dialog></body></html>`;
  const host=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>name==='/index.html'?html:bytes});
  let browser;
  try{
@@ -50,7 +50,17 @@ assert(['chromium','webkit'].includes(engine));
     await page.getByRole('button',{name:'Friday Pod',exact:true}).tap();
     const composer=page.getByRole('textbox',{name:'Message',exact:true});
     const send=page.getByRole('button',{name:'Send',exact:true});
-    await composer.fill('Bring tokens!');await send.tap();
+    try{await composer.fill('Bring tokens!');}catch(error){
+      const diagnostic=await page.evaluate(()=>({
+        title:document.querySelector('#heading')?.textContent,
+        thread:document.querySelector('#staging-friends')?.dataset.thread,
+        statuses:[...document.querySelectorAll('#groups [role=status]')].map(el=>el.textContent),
+        composers:[...document.querySelectorAll('.chat-group-compose textarea')].map(el=>({label:el.getAttribute('aria-label'),rect:el.getBoundingClientRect().toJSON(),visibility:getComputedStyle(el).visibility})),
+        rows:document.querySelectorAll('.social-group-log li').length,
+      }));
+      assert.fail('Verified group composer not reachable: '+JSON.stringify({diagnostic,errors,reason:error.message}));
+    }
+    await send.tap();
     const pending=page.locator('li[data-pending="pending"]');
     await pending.waitFor();
     await pending.evaluate(row=>{window.originalRow=row;window.originalBubble=row.querySelector('p')});
