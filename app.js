@@ -15083,7 +15083,7 @@ function paintCardPull(panel,backdrop,frame){
   paintDecklistViewerChrome(viewer,frame.chrome??frame.shade,true);
   for(const side of decklistPullSidePreviews(viewer)){
     side.el.style.transition="none";
-    side.el.style.transform=decklistPullSidePose(side,frame.shade);
+    side.el.style.transform=decklistPullSidePose(side,frame.chrome??frame.shade);
   }
 }
 function readCardPull(panel,backdrop){
@@ -15094,7 +15094,8 @@ function readCardPull(panel,backdrop){
   return {y:matrix?.m42||0,scale:matrix?.m11||1,shade:Number(getComputedStyle(backdrop).opacity),chrome,opacity:1};
 }
 function settleCardPull(panel,backdrop,from,to,dismiss,velocity,done,{sharedReveal=false,underlay=null,chrome=[],sides=[]}={}){
-  const duration=dismiss?Math.max(135,Math.min(200,185-24*velocity)):sharedReveal?160:245;
+  const nominalDuration=dismiss?Math.max(135,Math.min(200,185-24*velocity)):sharedReveal?160:245;
+  const duration=sharedReveal?cardFlightDuration(nominalDuration,dismiss?"close":"pullCancel"):nominalDuration;
   const keys=Array.from({length:15},(_,i)=>{
     const t=i/14,k=7.5;
     // Critically damped return, with no overshoot. Exit releases more quickly
@@ -15110,8 +15111,12 @@ function settleCardPull(panel,backdrop,from,to,dismiss,velocity,done,{sharedReve
   const background=backdrop.animate(sharedReveal?cardFlightOpacityFrames(from.shade,to.shade,"matte",!dismiss,handoff):keys.map(({offset,shade:opacity})=>({offset,opacity})),options);
   const fades=chrome.map(el=>el.animate(sharedReveal?cardFlightOpacityFrames(Number(getComputedStyle(el).opacity),to.shade,"content",!dismiss,handoff):keys.map(({offset,shade:opacity})=>({offset,opacity})),options));
   if(underlay)fades.push(underlay.animate(sharedReveal?cardFlightOpacityFrames(1-from.shade,1-to.shade,"matte",!dismiss,handoff):keys.map(({offset,shade})=>({offset,opacity:1-shade})),options));
-  for(const side of sides)
-    fades.push(side.el.animate(keys.map(({offset,shade})=>({offset,transform:decklistPullSidePose(side,shade)})),options));
+  for(const side of sides){
+    const start=decklistPullSidePose(side,from.chrome??from.shade),end=decklistPullSidePose(side,to.shade);
+    const frames=sharedReveal&&!dismiss?[...cardFlightForegroundStartFrames(start,handoff),{offset:1,transform:end}]:
+      keys.map(({offset,shade})=>({offset,transform:decklistPullSidePose(side,shade)}));
+    fades.push(side.el.animate(frames,options));
+  }
   const cancelEffects=()=>{motion.cancel();background.cancel();for(const fade of fades)fade.cancel();};
   let retired=false,watchdog;
   function clear(){
@@ -16931,12 +16936,12 @@ function stopSharedMotion(view){
 // reveal, using the captured matte for a rapid reversal.
 function cardFlightHandoff(opening,matte,content){
   const clamp=value=>Math.max(0,Math.min(1,value));
-  return opening?.50*(1-clamp(matte)):0;
+  return opening?CARD_ARTWORK_FLIGHT.handoff*(1-clamp(matte)):0;
 }
-function cardFlightOpacityFrames(from,to,layer,opening,handoff=opening?.50:0){
+function cardFlightOpacityFrames(from,to,layer,opening,handoff=opening?CARD_ARTWORK_FLIGHT.handoff:0){
   if(!opening&&layer==="content")return [{offset:0,opacity:0},{offset:1,opacity:0}];
   const early=layer!=="content";
-  const ease=early?"cubic-bezier(.30,.12,.38,1)":"cubic-bezier(.20,.68,.35,1)";
+  const ease=early?CARD_ARTWORK_PULL_RETURN_CURVE:CARD_ARTWORK_FLIGHT.foregroundCurve;
   if(handoff<=0)return [{offset:0,opacity:from,easing:ease},{offset:1,opacity:to}];
   return early
     ?[{offset:0,opacity:from,easing:ease},{offset:handoff,opacity:to},{offset:1,opacity:to}]
@@ -16944,8 +16949,27 @@ function cardFlightOpacityFrames(from,to,layer,opening,handoff=opening?.50:0){
 }
 function cardFlightOpacityTiming(duration){return {duration,easing:"linear",fill:"both"};}
 const CARD_ARTWORK_PULL_RETURN_CURVE="cubic-bezier(.30,.12,.38,1)";
+// Directory is the reference for the shared artwork choreography. The
+// reviewed route durations remain nominal baselines; tune entry, return,
+// pull cancellation and easing here so all shared adapters move together.
+const CARD_ARTWORK_FLIGHT=Object.freeze({
+  openScale:1,closeScale:1,pullCancelScale:1,
+  curve:"cubic-bezier(.22,.68,.28,1)",
+  foregroundCurve:"cubic-bezier(.20,.68,.35,1)",
+  handoff:.50,pullHandoff:.30
+});
+function cardFlightDuration(nominal,phase){
+  return nominal*CARD_ARTWORK_FLIGHT[phase+"Scale"];
+}
+function cardFlightForegroundStartFrames(from,handoff){
+  // The selected artwork owns the first stage; opaque neighboring cards
+  // start their travel at the same foreground boundary as Directory detail.
+  const start={offset:0,transform:from};
+  return handoff>0?[start,{offset:handoff,transform:from,easing:CARD_ARTWORK_FLIGHT.foregroundCurve}]:
+    [{...start,easing:CARD_ARTWORK_FLIGHT.foregroundCurve}];
+}
 function cardFlightPullLayers(y){
-  const p=Math.max(0,Math.min(1,y/76)),handoff=.30;
+  const p=Math.max(0,Math.min(1,y/76)),handoff=CARD_ARTWORK_FLIGHT.pullHandoff;
   return {shade:1-Math.max(0,(p-handoff)/(1-handoff)),chrome:1-Math.min(1,p/handoff)};
 }
 function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo,controlFrom,duration,returningSwipe=false,done}){
@@ -16956,7 +16980,7 @@ function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo
   // A captured swipe starts the return gently, independently of pull opacity.
   const sharedDecklist=view.d.hasAttribute("data-shared-decklist");
   const sharedReveal=sharedDecklist||view.d.hasAttribute("data-shared-detail");
-  const timing={duration,easing:sharedReveal?(returningSwipe?CARD_ARTWORK_PULL_RETURN_CURVE:"cubic-bezier(.22,.68,.28,1)"):returningSwipe?"cubic-bezier(.31,.04,.35,1)":"cubic-bezier(.24,.72,.26,1)",fill:"both"};
+  const timing={duration,easing:sharedReveal?(returningSwipe?CARD_ARTWORK_PULL_RETURN_CURVE:CARD_ARTWORK_FLIGHT.curve):returningSwipe?"cubic-bezier(.31,.04,.35,1)":"cubic-bezier(.24,.72,.26,1)",fill:"both"};
   view.d.classList.add("is-shared-moving");
   const start=sharedCardMatrix(from,view.f),end=sharedCardMatrix(to,view.f);
   image.style.transformOrigin="0 0";
@@ -17029,7 +17053,7 @@ function startSharedEntry(view,from){
   view.d.classList.add("in");
   if(!from||view.red||lightboxReducedMotion.matches||!view.img.animate){completeSharedEntry(view);return;}
   animateSharedCard(view,{from,to:view.f,shadeFrom:startShade,shadeTo:1,surfaceFrom:startSurface,surfaceTo:0,controlFrom,
-    duration:view.d.matches("[data-shared-decklist],[data-shared-detail]")?205:235,done:()=>completeSharedEntry(view)});
+    duration:view.d.matches("[data-shared-decklist],[data-shared-detail]")?cardFlightDuration(205,"open"):235,done:()=>completeSharedEntry(view)});
 }
 function syncSharedReturn(view){
   if(view.directoryDetailSource)return restoreDirectoryFullscreenDetail(view)||visibleCardRect(view.srcImg);
@@ -17738,11 +17762,11 @@ function en(fromHistory=false,instant=false,returningSwipe=false){
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.w-b.w,a.h-b.h);
   const whole=distance(view.f,target);
   const progress=whole?Math.min(1,distance(from,target)/whole):1;
+  const nominalDuration=(sharedDecklist||view.d.hasAttribute("data-shared-detail"))?(returningSwipe?175:Math.max(110,175*progress)):returningSwipe?Math.min(255,220+Math.max(0,from.y-view.f.y)*.16):
+    Math.max(110,225*progress);
+  const duration=sharedDecklist||view.d.hasAttribute("data-shared-detail")?cardFlightDuration(nominalDuration,"close"):nominalDuration;
   animateSharedCard(view,{from,to:target,shadeFrom,shadeTo:0,surfaceFrom,surfaceTo:1,controlFrom,
-    returningSwipe,
-    duration:(sharedDecklist||view.d.hasAttribute("data-shared-detail"))?(returningSwipe?175:Math.max(110,175*progress)):returningSwipe?Math.min(255,220+Math.max(0,from.y-view.f.y)*.16):
-      Math.max(110,225*progress),
-    done:()=>leaveSharedHistory(view,fromHistory)});
+    returningSwipe,duration,done:()=>leaveSharedHistory(view,fromHistory)});
 }
 addEventListener("popstate",event=>{
   const view=W;
@@ -28390,7 +28414,7 @@ document.addEventListener("visibilitychange",()=>{
    the real card and grid retain their geometry throughout the handoff. */
 (()=>{
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-  const OPEN_MS=205,CLOSE_MS=175,EASE="cubic-bezier(.22,.68,.28,1)";
+  const OPEN_MS=205,CLOSE_MS=175,EASE=CARD_ARTWORK_FLIGHT.curve;
   let origin=null,state=null;
   const decklistViewer=()=>{
     const v=document.querySelector("body > .viewer");
@@ -28506,10 +28530,11 @@ document.addEventListener("visibilitychange",()=>{
   }
   function flight(s,{art,card,from,to,frame,opening,shadeFrom,chromeFrom,neighborFrom,panelFrom,done,returningPull=false}){
     const viewer=s.viewer,scrim=viewer.querySelector(".scrim"),controls=chrome(viewer);
-    const duration=opening?OPEN_MS:CLOSE_MS;
+    const duration=cardFlightDuration(opening?OPEN_MS:CLOSE_MS,opening?"open":"close");
     const timing={duration,easing:returningPull?CARD_ARTWORK_PULL_RETURN_CURVE:EASE,fill:"both"};
-    // At commit only the selected decoded artwork travels; side previews
-    // and chrome are synchronously hidden. Entrance keeps the carousel motion.
+    // The selected artwork owns the first stage. Like Directory, readable
+    // foreground and opaque side previews join only after the matte reaches
+    // its reveal boundary. Committed returns synchronously retire the chrome.
     const contentTiming=cardFlightOpacityTiming(duration);
     const initialPanel=panelFrom??(opening?0:1);
     const handoff=cardFlightHandoff(opening,shadeFrom,Math.max(initialPanel,...(chromeFrom||[opening?0:1])));
@@ -28527,7 +28552,8 @@ document.addEventListener("visibilitychange",()=>{
       // A returning flight hid every neighbor. Reenter from its offscreen
       // pose rather than exposing a stationary side card at reversal.
       const rest=el.matches(".slide")?"scale(.9)":"none";
-      return el.animate([{transform:neighborFrom?.[i]??exitTransform(el,viewer)},
+      const timing=contentTiming;
+      return el.animate([...cardFlightForegroundStartFrames(neighborFrom?.[i]??exitTransform(el,viewer),handoff),
         {transform:rest}],timing);
     }):[];
     // The panel and scrim fade from the first frame, using the artwork
@@ -28707,7 +28733,7 @@ document.addEventListener("visibilitychange",()=>{
    source row (with its label and hit target intact), not a feedback lock. */
 (()=>{
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-  const OPEN_MS=205,CLOSE_MS=175,EASE="cubic-bezier(.22,.68,.28,1)";
+  const OPEN_MS=205,CLOSE_MS=175,EASE=CARD_ARTWORK_FLIGHT.curve;
   const TILE="[data-cxpick],[data-a='commander-discover-detail']";
   const exactKeys=["data-directory-exact","data-magic-preview-exact","data-magic-printing-exact","data-home-exact","data-key","data-cxpick"];
   let origin=null,state=null;
@@ -28833,7 +28859,7 @@ document.addEventListener("visibilitychange",()=>{
   }
   function flight(s,{art,from,to,frame,opening,shadeFrom,panelFrom,foregroundFrom,done,pullCancel=false,returningPull=false,fadeArt=false}){
     const sheet=s.sheet,bg=sheet.previousElementSibling,card=sheet.querySelector("#cdimg");
-    const duration=pullCancel?160:opening?OPEN_MS:CLOSE_MS;
+    const duration=cardFlightDuration(pullCancel?160:opening?OPEN_MS:CLOSE_MS,pullCancel?"pullCancel":opening?"open":"close");
     // A finger-tracked card may reverse direction at release. Start that
     // flight gently instead of a second abrupt ease-out from the open pose.
     const timing={duration,easing:returningPull?CARD_ARTWORK_PULL_RETURN_CURVE:EASE,fill:"both"};
