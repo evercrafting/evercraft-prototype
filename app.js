@@ -18784,6 +18784,9 @@ function bindCommanderBrowse(input,results){
   const screen=results.closest(".directory-page");
   const journey=commanderBrowse.journey||(commanderBrowse.journey={strategy:"Tokens",colors:"W",role:"",editing:false,view:"discover",saved:commanderJourneyShortlistRefs(h.prefs.commanderDiscoveryShortlist),shortlistBusy:false,pairs:[],pairBusy:false,cache:[],signature:""});
   let journeyRequest,shortlistRequest,journeyBusy=false,journeyMissing=false,shortlistOpened=false;
+  // A previous mounted route can still be awaiting a catalogue response. Only
+  // settled, nonempty data is reusable; a newly mounted route owns its request.
+  if(!journey.cache.length)journey.signature="";
   const journeyCurrent=()=>results.isConnected&&commanderBrowse.journey===journey;
   async function loadShortlist(){
     shortlistOpened=true;
@@ -18839,12 +18842,19 @@ function bindCommanderBrowse(input,results){
     const names=journey.strategy==="Tokens"&&journey.colors==="W"&&!journey.role?
       ' ('+commanderJourneyNames.map(name=>'!"'+name+'"').join(" or ")+')':"";
     const terms=["(is:commander or t:background)","f:commander",color,names||def?.[2]||discoveryStrategies.find(item=>item.role===journey.strategy)?.query|| (journey.strategy==="Tokens"?"o:token":"")].filter(Boolean).join(" ");
-    vi("",terms,"name",{full:true,signal}).then(items=>{
-      if(signal.aborted||!results.isConnected)return;
+    const requestRows=async()=>{
+      const primary=await vi("",terms,"name",{full:true,signal});
+      if(primary.length||!names||signal.aborted)return primary;
+      // The editorial names are preferences, not a dependency on one exact
+      // provider query. If that search is empty, use the public strategy query.
+      return vi("",["(is:commander or t:background)","f:commander",color,"o:token"].filter(Boolean).join(" "),"name",{full:true,signal});
+    };
+    requestRows().then(items=>{
+      if(signal.aborted||!journeyCurrent())return;
       journey.cache=items.map(card=>({...card,legal:card.directoryLegality||"unverified"}));
       journeyBusy=false;journeyMissing=!journey.cache.length;
       if(lastPool)render(lastPool,lastMissing);
-    }).catch(()=>{if(signal.aborted||!results.isConnected)return;journeyBusy=false;journeyMissing=true;if(lastPool)render(lastPool,lastMissing)});
+    }).catch(()=>{if(signal.aborted||!journeyCurrent())return;journeyBusy=false;journeyMissing=true;if(lastPool)render(lastPool,lastMissing)});
   }
   async function loadPairs(){
     journeyRequest?.abort();journeyRequest=new AbortController();
@@ -18932,7 +18942,7 @@ function bindCommanderBrowse(input,results){
       const unavailable=missing||(!busy&&!cache.length);
       const offlineReference=unavailable&&!lead.length?commanderOfflineReference(neutral):null;
       screen.classList.add("commander-journey-root");
-      const journeyRows=commanderBrowseRows(journey.cache.length?journey.cache:journeyMissing&&!journey.role?cache:[],{context:neutral,sort:"all",excludeUsed:false});
+      const journeyRows=commanderBrowseRows(journey.cache.length?journey.cache:!journeyBusy&&!journey.role?cache:[],{context:neutral,sort:"all",excludeUsed:false});
       directoryReplaceResults(results,commanderJourneyMarkup(journeyRows,journey,journeyBusy||busy,journeyMissing)+
         (journey.view==="discover"?'<div class="journey-archive">'+commanderLandingMarkup({lead,recent,layout:archiveLayout(),cardList,missing:unavailable,offlineReference})+'</div>':""));
       if(journey.view==="shortlist"&&!shortlistOpened)queueMicrotask(()=>{if(journeyCurrent()&&journey.view==="shortlist"&&!shortlistOpened)void loadShortlist()});

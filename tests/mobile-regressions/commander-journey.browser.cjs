@@ -25,20 +25,24 @@ const rows=[
    const fixture=await commanderBrowserFixture(),requested=[];
    await context.route("**/*",route=>{
     const URLValue=new URL(route.request().url()),payload=fixture.routes.get(URLValue.href);
-    if(payload)return route.fulfill({body:payload,contentType:URLValue.pathname.endsWith("/index.html")?"text/html":"application/json",headers:{"access-control-allow-origin":"*"}});
-    if(URLValue.origin===new URL(host.base).origin)return route.continue();
+    const origin=new URL(host.base).origin;
+    if(URLValue.origin===origin)return route.continue();
+    const headers={"access-control-allow-origin":origin,"access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":route.request().headers()["access-control-request-headers"]||"accept, content-type, cache-control, pragma"};
+    if(route.request().method()==="OPTIONS")return route.fulfill({status:204,headers});
+    if(payload)return route.fulfill({body:payload,contentType:URLValue.pathname.endsWith("/index.html")?"text/html":"application/json",headers});
     if(URLValue.hostname==="api.scryfall.com"&&URLValue.pathname==="/cards/search"){
      const q=URLValue.searchParams.get("q")||"";requested.push(q);
-     return route.fulfill({json:{data:rows,has_more:false},headers:{"access-control-allow-origin":"*"}});
+     return route.fulfill({json:{data:rows,has_more:false},headers});
     }
     if(URLValue.hostname==="api.scryfall.com"&&URLValue.pathname.startsWith("/cards/")){
      const raw=rows.find(card=>URLValue.pathname==="/cards/"+card.id);
-     if(raw)return route.fulfill({json:raw,headers:{"access-control-allow-origin":"*"}});
+     if(raw)return route.fulfill({json:raw,headers});
     }
     if(URLValue.hostname==="cards.scryfall.io")return route.fulfill({path:"img/sol-ring.webp",contentType:"image/webp"});
-    return route.fulfill({status:404,contentType:"application/json",body:"{}",headers:{"access-control-allow-origin":"*"}});
+    return route.fulfill({status:404,contentType:"application/json",body:"{}",headers});
    });
-   const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
+   const page=await context.newPage(),errors=[],failed=[];page.on("pageerror",e=>errors.push(e.message));
+   page.on("requestfailed",request=>{if(request.url().includes("api.scryfall.com"))failed.push([request.url(),request.failure()?.errorText])});
    page.setDefaultTimeout(30000);
    await page.goto(host.base+"#/cards/commanders",{waitUntil:"domcontentloaded"});
    const panel=page.locator(".commander-journey");
@@ -51,7 +55,8 @@ const rows=[
     chunks.forEach((data,i)=>console.log("COMMANDER_JOURNEY_VISUAL "+name+" "+(wk?"webkit":"chromium")+" "+i+"/"+chunks.length+" "+data));
    }
    await panel.getByRole("heading",{name:"Find your commander",exact:true}).waitFor();
-   await panel.getByRole("heading",{name:"Create your army",exact:true}).waitFor();
+   try{await panel.getByRole("heading",{name:"Create your army",exact:true}).waitFor();}
+   catch(error){console.error("Commander journey fixture evidence",JSON.stringify({requested,failed,errors,panel:await panel.innerText().catch(()=>"")}));throw error;}
    await panel.getByRole("heading",{name:"Multiply your tokens",exact:true}).waitFor();
    await panel.getByRole("heading",{name:"Get rewarded for tokens",exact:true}).waitFor();
    assert.equal(await panel.getByText("Path Fixture Ineligible",{exact:true}).count(),0);
