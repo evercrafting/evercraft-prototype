@@ -41,8 +41,10 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
     assert.equal(await tile.evaluate(el=>el.isConnected),true,'density changes preserve mounted artwork/tiles');
     assert.equal(await screen.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
   }
-  await page.getByRole('button',{name:'In Deck',exact:true}).tap();
-  assert.match(await page.locator('.synergy-result-count').innerText(),/Interactions in your deck/);
+  await page.getByRole('button',{name:'Combos',exact:true}).tap();
+  await page.locator('.synergy-combo-results [data-combo-id]').first().waitFor();
+   assert.match(await page.locator('.synergy-result-count').innerText(),/Combos in your deck/);
+   assert.equal(await page.getByRole('button',{name:'Switch to list view'}).count(),0);
   assert.deepEqual(errors,[]);
   await context.close();
  }finally{await browser.close();await host.close()}
