@@ -5,6 +5,7 @@ const assert=require('node:assert/strict');
 const os=require('node:os');
 const {webkit,chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs');
+const {navigateFixtureRoute}=require('./support/fixture-network-lifecycle.cjs');
 const {summarize,calibrate,evaluate}=require('./support/scroll-pacing-metrics.cjs');
 const {recentPrintingFeed}=require('./support/scroll-pacing-fixture.cjs');
 const {eligibleViewportCandidates}=require('./support/viewport-isolation-eligibility.cjs');
@@ -130,7 +131,13 @@ async function sample(page,pane,amount=phase==='viewport-isolation'?640:320,patt
  await settle(page,pane);
  const g=await geometry(pane);
  assert(g.range>=25,'native measurement requires actual scroll room');
- await page.mouse.move(Math.round(g.left+g.width/2),Math.round(g.top+g.height*.5));
+ const center={x:Math.round(g.left+g.width/2),y:Math.round(g.top+g.height*.5)};
+ const hit=await pane.evaluate((el,{x,y})=>{
+  const node=document.elementFromPoint(x,y);
+  return {x,y,inside:!!node&&el.contains(node),node:node?.tagName,classes:typeof node?.className==='string'?node.className.slice(0,120):'',overflow:getComputedStyle(el).overflowY,scrollTop:el.scrollTop};
+ },center);
+ if(phase==='viewport-isolation')assert(hit.inside,'native pointer must hit measured scrollport '+JSON.stringify(hit));
+ await page.mouse.move(center.x,center.y);
  await pane.evaluate((el,{ms,short})=>{
   const timestamps=[],offsets=[],first=performance.now();let hidden=document.hidden;
   window.__qaRenderFrames=null;
@@ -154,7 +161,7 @@ async function sample(page,pane,amount=phase==='viewport-isolation'?640:320,patt
  await page.waitForFunction(()=>Array.isArray(window.__qaRenderFrames?.timestamps),{},{timeout:10000,polling:100});
  const raw=await page.evaluate(()=>window.__qaRenderFrames);
  const moved=await pane.evaluate(el=>el.scrollTop);
- assert(moved>5,'native wheel did not move measured scrollport');
+ assert(moved>5,'native wheel did not move measured scrollport '+JSON.stringify({url:page.url(),pattern,g,hit,moved}));
  const directions=(raw.offsets||[]).slice(1).map((value,index)=>Math.sign(value-raw.offsets[index])).filter(Boolean);
  const reversals=directions.slice(1).filter((direction,index)=>direction!==directions[index]).length;
  return {...summarize(raw),moved,geometry:g,pattern,reversals,scrollEvents:raw.offsets?.length||0,patternValid:pattern!=='short'||reversals>=2&&inputComplete<=raw.finished};
@@ -283,8 +290,23 @@ async function inventory(page){
   }
   await control.close();
   const live=await context.newPage();
+  const failures=[];
+  // The protected fixture initializes the local library on Home before any
+  // other route. This also avoids measuring the foreground startup overlay.
+  if(phase==='viewport-isolation'){
+   await navigateFixtureRoute(live,host.base+'#/home');
+   await live.locator('#home-title').waitFor();
+   await live.bringToFront();await settleVisibleAssets(live);
+  }
   for(const route of routes){
-   await live.goto(host.base+route);await live.bringToFront();const livePane=live.locator(selector);await livePane.waitFor();await settleVisibleAssets(live);
+   try{
+   await navigateFixtureRoute(live,host.base+route);await live.bringToFront();const livePane=live.locator(selector);await livePane.waitFor();await settleVisibleAssets(live);
+   if(phase==='viewport-isolation'){
+    const routeTarget={'#/decks':'.deck-library-label','#/cards':'.directory-results','#/new':'.magic-screen','#/list/gisa':'#listmain'}[route];
+    await live.locator(routeTarget).first().waitFor();
+    await live.waitForTimeout(150);
+    log('RENDER_VIEWPORT_ROUTE',{route,geometry:await geometry(livePane)});
+   }
    if((phase==='verify'||phase==='runtime')&&route==='#/new'){
     const applied=await livePane.evaluate(el=>({capability:CSS.supports("(-webkit-nbsp-mode: space) and (not (-webkit-app-region: drag))"),transform:getComputedStyle(el).transform,willChange:getComputedStyle(el).willChange,targets:[...el.querySelectorAll('.magic-expansion-feature,.magic-preview-set-tab,.magic-preview-set-banner')].map(n=>getComputedStyle(n).willChange),closedPanel:[...el.querySelectorAll('.magic-reminder-manager:not([open])>.magic-reminder-panel')].map(n=>({display:getComputedStyle(n).display,rect:n.getBoundingClientRect().height}))}));
     log('RENDER_RUNTIME_APPLIED',{route,...applied});
@@ -397,7 +419,13 @@ async function inventory(page){
       }
     }
    }finally{await frozen.close();await context.unroute(url,handler);await live.bringToFront()}
+   }catch(error){
+    if(phase!=='viewport-isolation')throw error;
+    failures.push({route,error:error.message});
+    log('RENDER_VIEWPORT_ROUTE_ERROR',{route,error:error.message});
+   }
   }
-  await context.close();log('RENDER_DEEP_DONE',{routes,acceptance:false});
+  await context.close();log('RENDER_DEEP_DONE',{routes,failures,acceptance:false});
+  assert.equal(failures.length,0,'Each route must produce a valid diagnostic; inspect RENDER_VIEWPORT_ROUTE_ERROR');
  }finally{await browser.close();await host.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
