@@ -32,11 +32,24 @@ function bracketReceipts(rows){
     (v.playProfileKey===null||typeof v.playProfileKey==="string"&&v.playProfileKey.length<=16000))
     .map(({deckId,at,key,score,ordinal,artifactSha256,lastVerifiedAt,playProfileKey})=>({deckId,at,key,score,ordinal,artifactSha256,lastVerifiedAt,playProfileKey}));
 }
+function commanderShortlist(rows){
+  const unique=new Map();
+  if(!Array.isArray(rows))return [];
+  for(const row of rows){
+    if(!row||typeof row.sid!=="string"||!(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(row.sid))||typeof row.name!=="string"||!row.name.trim()||row.name.length>200)continue;
+    const sid=row.sid.toLowerCase();
+    if(!unique.has(sid))unique.set(sid,{sid,name:row.name});
+    if(unique.size===2)break;
+  }
+  return [...unique.values()];
+}
 export function deviceState({prefs={},feed={},priceChecks=[],bracketReceipts:receipts}={}){
   const prices=Array.isArray(priceChecks)?priceChecks.slice(0,12).filter(v=>typeof v?.slug==='string'&&typeof v.name==='string'&&typeof v.set==='string'&&v.cn!=null&&
     /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v.id)&&['nonfoil','foil','etched'].includes(v.finish)).map(v=>selected(v,['slug','name','id','set','cn','finish'])):[];
   const brackets=bracketReceipts(receipts);
-  return {prefs:selected(prefs,prefsKeys),feed:{alerts:{},...selected(feed,feedKeys)},priceChecks:prices,...(brackets.length?{bracketReceipts:brackets}:{})};
+  const preferences=selected(prefs,prefsKeys);
+  if(Object.hasOwn(prefs??{},"commanderDiscoveryShortlist"))preferences.commanderDiscoveryShortlist=commanderShortlist(prefs.commanderDiscoveryShortlist);
+  return {prefs:preferences,feed:{alerts:{},...selected(feed,feedKeys)},priceChecks:prices,...(brackets.length?{bracketReceipts:brackets}:{})};
 }
 export function createDeviceStateStore({storage,currentScope}){
   let scope,raw;
