@@ -8,6 +8,7 @@
 //    sweep (next queued PR) are triggered, because merges by GITHUB_TOKEN start no push workflows.
 import {changedPaths,sensitivePaths,ownerApproved,SENSITIVE_ENV} from './sensitive-review.mjs';
 import {gateReceipt} from './gate-receipt.mjs';
+import {wakeAfterFailure} from './gate-handoff.mjs';
 import {verifiedLiveBaseline,WAIT_LIVE} from './live-baseline.mjs';
 import {waitForOtherHeadChecks} from './head-checks.mjs';
 import {ownerRevertIntent,exactOwnerRevert} from './owner-revert.mjs';
@@ -36,7 +37,11 @@ const api=async(path,opt={})=>{
 };
 let head=null;
 const status=async(state,d)=>{if(head)await api('repos/'+repo+'/statuses/'+head,{method:'POST',body:JSON.stringify({state,context:CONTEXT,description:gateReceipt(process.env.TESTED_MAIN,d),target_url:process.env.RUN_URL})});};
-const hold=async(why,state='failure')=>{console.log('HOLD: '+why);await status(state,why);process.exit(state==='failure'?1:0);};
+const hold=async(why,state='failure')=>{
+  console.log('HOLD: '+why);await status(state,why);
+  if(head&&state==='failure')await wakeAfterFailure({api,repo,runId:process.env.RUN_ID});
+  process.exit(state==='failure'?1:0);
+};
 const redispatch=()=>api('repos/'+repo+'/actions/workflows/release-gate.yml/dispatches',{method:'POST',body:JSON.stringify({ref:'main',inputs:{pr:String(pr)}})});
 async function main(){
   if(!Number.isSafeInteger(pr)||pr<=0)throw Error('bad PR');
@@ -190,4 +195,11 @@ async function main(){
   console.log('production verification dispatched for '+merged.sha);
   try{await api('repos/'+repo+'/actions/workflows/release-gate-sweep.yml/dispatches',{method:'POST',body:JSON.stringify({ref:'main'})});console.log('sweep dispatched for queued PRs');}catch(e){console.log('sweep dispatch: '+e.message.slice(0,120));}
 }
-main().catch(async e=>{console.error(e.message);try{await status('error','gate error: '+e.message);}catch{}process.exit(1);});
+main().catch(async e=>{
+  console.error(e.message);
+  try{
+    await status('error','gate error: '+e.message);
+    if(head)await wakeAfterFailure({api,repo,runId:process.env.RUN_ID});
+  }catch{}
+  process.exit(1);
+});

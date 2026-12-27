@@ -1,6 +1,8 @@
 // Trusted code checked out from main. An advisory dispatcher, never a merge,
 // review, status writer, deployment or permission-changing operation.
 import {sweepAction,receiptBase,stalePendingProgress} from './gate-receipt.mjs';
+import {waitForGateCompletion} from './gate-handoff.mjs';
+import {observedDispatch} from './gate-dispatch-visibility.mjs';
 import {verifiedLiveBaseline,WAIT_LIVE} from './live-baseline.mjs';
 import {ownerRevertIntent} from './owner-revert.mjs';
 import {pathToFileURL} from 'node:url';
@@ -28,9 +30,13 @@ async function paged(api,path,field){
 // candidate can make progress; stale waiting reviews are cancelled only when
 // exact scope and the absence of running jobs are independently proven.
 const REVIEW_WINDOW_MS=15*60*1000;
-export async function sweep({api,repo,log=console.log,now=Date.now,verify=verifiedLiveBaseline}){
+export async function sweep({api,repo,log=console.log,now=Date.now,verify=verifiedLiveBaseline,afterRun='',wait=waitForGateCompletion,dispatchGate=async({api,repo,pr})=>{
+  await api('repos/'+repo+'/actions/workflows/release-gate.yml/dispatches',{method:'POST',body:JSON.stringify({ref:'main',inputs:{pr:String(pr)}})});
+  return true;
+}}){
 
   if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo||''))throw Error('Invalid repository');
+  if(afterRun&&!await wait({api,repo,runId:afterRun,log}))return;
   const ref=await api('repos/'+repo+'/git/ref/heads/main');
   const main=ref?.object?.sha;
   if(!SHA.test(main||''))throw Error('Invalid main revision');
@@ -47,6 +53,7 @@ export async function sweep({api,repo,log=console.log,now=Date.now,verify=verifi
   // other. A completed gate wakes this dispatcher immediately; the scheduled
   // backstop is only recovery. Never interrupt running or queued checks.
   const byId=new Map(runs.map(r=>[r.id??r.display_title,r]));
+  const agedWaitingRuns=[];
   for(const run of byId.values()){
     if(run.status!=='waiting'){
       log('Release lane occupied by '+run.display_title+'; no new candidate admitted');
@@ -73,6 +80,7 @@ export async function sweep({api,repo,log=console.log,now=Date.now,verify=verifi
       log('Native review #'+p.number+' has its bounded current-base promotion window');return;
     }
     log('Native review #'+p.number+' awaits owner beyond its promotion window; unrelated eligible work may continue');
+    agedWaitingRuns.push(run.id);
   }
   const dispatched=new Set();
   let baselineReady;
@@ -111,9 +119,7 @@ export async function sweep({api,repo,log=console.log,now=Date.now,verify=verifi
     }
     // No secrets, untrusted PR code, or dynamic commands; candidate
     // eligibility is checked again by the actual protected gate.
-    await api('repos/'+repo+'/actions/workflows/release-gate.yml/dispatches',{
-      method:'POST',body:JSON.stringify({ref:'main',inputs:{pr:String(n)}})
-    });
+    if(!await dispatchGate({api,repo,pr:n,waiting:agedWaitingRuns,log}))return;
     dispatched.add(n);
     log('Dispatched gate for #'+n+' at '+sha+' ('+reason+')');
     return;
@@ -131,7 +137,7 @@ async function main(){
     if(!r.ok)throw Error('GitHub sweep request failed: '+r.status+' '+path);
     const body=await r.text();return body?JSON.parse(body):null;
   };
-  await sweep({api,repo});
+  await sweep({api,repo,afterRun:process.env.AFTER_RUN||'',dispatchGate:observedDispatch});
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)
   main().catch(e=>{console.error(e.message);process.exitCode=1;});
