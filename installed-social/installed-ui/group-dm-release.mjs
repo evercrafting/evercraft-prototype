@@ -6,3 +6,6 @@ export {
   messagingBundleReleased as installedPeerAvatarReleased,
   messagingBundleReleased as installedSharedWallpaperReleased,
 };
+
+// Paired authenticated group-media acceptance must pass before activation.
+export const installedGroupMediaReleased=false;

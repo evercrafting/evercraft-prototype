@@ -88,3 +88,15 @@
     transition:opacity 120ms ease-out,scale 140ms ease-out;
   }
 }
+
+/* Group attachments share the existing composer/preview materials. Reserve
+   one fixed column for each touch control; only the text field shrinks. */
+#staging-friends[data-thread=true] .chat-dock .chat-group-compose:has(> .social-dm-attachment){
+  grid-template-columns:44px minmax(0,1fr) 44px auto;
+}
+#staging-friends .social-group-log li .group-media-preview{
+  border-radius:1.1rem;justify-self:start;margin:0;animation:none;
+}
+#staging-friends .social-group-log li[data-mine=true] .group-media-preview{justify-self:end}
+#staging-friends .social-group-log li .group-media-preview .social-dm-image{cursor:zoom-in}
+#staging-friends .social-group-log li .group-media-preview[data-state=failed] button{min-height:44px;position:static}
