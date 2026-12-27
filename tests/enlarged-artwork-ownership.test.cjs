@@ -42,6 +42,7 @@ test("cache readiness rejects wrong URLs, incomplete and live DOM nodes",()=>{
  const rt=runtime();
  for(const props of [{src:"card-b"},{complete:false},{naturalWidth:0},{naturalHeight:0},{isConnected:true}]){
   rt.readyArtwork.set("card-a",Object.assign(bitmap(),props));
+  assert.equal(rt.readyArtwork.get("card-a"),null);
   assert.equal(rt.Ps("card-a"),false);
   assert.equal(rt.readyArtwork.has("card-a"),false);
  }

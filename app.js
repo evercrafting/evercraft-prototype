@@ -843,7 +843,7 @@ function preloadImportedDeckArt(deck){
 // let a recycled slot or a retired animation alias a cached rendition.
 const mountedArtworkBitmaps=new WeakSet();
 function cachedArtworkBitmap(url){
-  const image=readyArtwork.get(url);
+  const image=Map.prototype.get.call(readyArtwork,url);
   if(!image)return null;
   if(image.isConnected||mountedArtworkBitmaps.has(image)||!image.complete||
      !image.naturalWidth||!image.naturalHeight||image.getAttribute("src")!==url){
@@ -852,6 +852,9 @@ function cachedArtworkBitmap(url){
   }
   return image;
 }
+// Validate every cache read, including consumers that use the existing Map API.
+readyArtwork.get=cachedArtworkBitmap;
+readyArtwork.has=url=>!!cachedArtworkBitmap(url);
 function claimArtworkBitmap(image){
   if(!image||image.isConnected||mountedArtworkBitmaps.has(image))return false;
   mountedArtworkBitmaps.add(image);
@@ -14784,7 +14787,7 @@ function prepareViewerSidePreview(slot,card,key,sources){
   const ready=image=>image?.complete&&image.naturalWidth>0&&image.naturalHeight>0;
   const urls=[...new Set(sources.filter(Boolean))];
   let artwork=slot.key===key&&urls.includes(slot.hi.dataset.viewerArt)&&ready(slot.hi)?slot.hi:
-    urls.map(cachedArtworkBitmap).find(ready);
+    urls.map(url=>readyArtwork.get(url)).find(ready);
   if(!artwork&&M.base==="list"){
     // The currently mounted grid can already own a decoded responsive or
     // recovered exact printing even when the preload cache is cold.
@@ -17331,19 +17334,19 @@ function Sa(e,showBack=false,stabilizing=false){
     if(showBack)Gd();
   }
   const nativeSource=typeof exactNativePreviewPNG==="function"&&typeof touchRouteMedia!=="undefined"&&touchRouteMedia.matches?exactNativePreviewPNG(url,selection.card,selection.printing,selection.back):"";
-  const nativeReady=nativeSource&&cachedArtworkBitmap(nativeSource);
+  const nativeReady=nativeSource&&readyArtwork.get(nativeSource);
   if(nativeReady?.naturalWidth>=Math.max(745,e.naturalWidth||0)&&nativeReady.naturalHeight>=Math.max(1000,e.naturalHeight||0)){open(nativeReady,nativeSource);return}
-  const cached=cachedArtworkBitmap(url);
+  const cached=readyArtwork.get(url);
   if(cached?.naturalWidth){open(cached);return}
   // Never await a remote large/PNG request before honoring a tap when the
   // exact face is already decoded on screen (or in the existing cache).
   const shown=visibleEnlargedSource(e,selection,url);
   if(shown){
-    const bitmap=cachedArtworkBitmap(shown);
+    const bitmap=readyArtwork.get(shown);
     open(bitmap?.naturalWidth?bitmap:e,shown);return;
   }
   for(const source of selection.printingPreview||[]){
-    const bitmap=cachedArtworkBitmap(source);
+    const bitmap=readyArtwork.get(source);
     if(bitmap?.naturalWidth){open(bitmap,source);return}
   }
   async function load(){
