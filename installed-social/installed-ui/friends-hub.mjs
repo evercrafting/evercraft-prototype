@@ -20,7 +20,7 @@ import { createActivityFeed } from './realtime-feed.mjs';
 import { bindConversationAvatar } from './conversation-avatar.mjs';
 import { bindListAvatars, threadAvatarRevalidator } from './list-avatars.mjs';
 import { mountPeerAvatarShare } from './peer-avatar-share.mjs?v=photo-editor2';
-import { installedGroupDmReleased, installedGroupMediaReleased, installedDmMediaReleased, installedPeerAvatarReleased, installedSharedWallpaperReleased } from './group-dm-release.mjs?v=messaging2-media1';
+import { installedGroupDmReleased, installedGroupMediaReleased, installedDmMediaReleased, installedPeerAvatarReleased, installedSharedWallpaperReleased } from './group-dm-release.mjs?v=messaging2-media1-enabled1';
 (() => {
   const appURL = location.origin === 'https://joinevercraft.com' ? 'https://joinevercraft.com/' : 'https://evercrafting.github.io/evercraft-prototype/';
   if (location.origin + location.pathname !== appURL) return;

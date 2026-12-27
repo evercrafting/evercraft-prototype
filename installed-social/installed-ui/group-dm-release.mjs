@@ -8,4 +8,4 @@ export {
 };
 
 // Paired authenticated group-media acceptance must pass before activation.
-export const installedGroupMediaReleased=false;
+export const installedGroupMediaReleased=true;

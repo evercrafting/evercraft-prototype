@@ -14,8 +14,8 @@ function client(enableGroupDm,enableGroupMedia,transport){
  const browser={location:{href:appURL},localStorage:{getItem:k=>values.get(k)||null,removeItem:k=>values.delete(k)}};
  return {values,api:pagesClient({browser,appURL,brokerURL,keys:{},transport,enableGroupDm,enableGroupMedia})};
 }
-test('the independent group attachment release is dark and requires both capabilities',()=>{
- assert.equal(installedGroupMediaReleased,false);
+test('the admitted independent group attachment release requires both capabilities',()=>{
+ assert.equal(installedGroupMediaReleased,true);
  for(const [groups,attachments] of [[false,false],[false,true],[true,false]]){
   assert.equal(client(groups,attachments,()=>assert.fail()).api.groupMediaRequest,undefined);
  }
