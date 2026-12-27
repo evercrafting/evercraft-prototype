@@ -1,6 +1,22 @@
 import {timeLabel} from './message-interaction-messaging.mjs';
 import {chatTools,plainBody,groupNickname,waitForRetry} from './hub-tools.mjs';
-// Inert candidate. Called only by a verified installed Social capability.
+// A server-confirmed echo of the exact local send can keep its painted bubble.
+// Do not associate a different author/body or a guessed sequence with a local row.
+export function promoteGroupPendingRow(pending,entry,viewer,author){
+  const row=pending?.node;
+  if(!row?.isConnected||pending.state!=='sent'||pending.seq!==entry.seq||
+    entry.author!==viewer||pending.body!==entry.body)return null;
+  const label=row.querySelector(':scope > strong'),bubble=row.querySelector(':scope > p');
+  if(!label||!bubble)return null;
+  pending.node=null; // The confirmed row now owns this node, not the outbox.
+  label.textContent=author;
+  row.querySelector(':scope > .hub-delivery')?.remove();
+  delete row.dataset.pending;
+  row.renderedBody=entry.body;
+  row.quoteContext=pending.quoteContext;
+  return row;
+}
+// Active group conversation; mounted only by the verified installed Social capability.
 // Uses the parent's account lifetime and never reads profiles or local media.
 export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friendAvatar,reactionRequest,create=false,initialPeer,friendChoices=[],signal,makeId=()=>crypto.randomUUID(),enabled=false,refreshMs=4000,feed=null,wallpaper=null,mountPresence=null}={}){
   if(enabled!==true||signal?.aborted)return null;
@@ -9,6 +25,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
   let view=new AbortController(), selected=null, activeOwner=null;
   const outboxes=new Map(); // group id -> unsent rows, kept while this pane lives so leaving and returning loses nothing
   const drafts=new Map(),positions=new Map();
+  let inboxFilter='';
   // Never replay a previous membership's outbox into a new membership.
   // Ordinary back navigation keeps both drafts and idempotency keys intact.
   function forgetMembership(id){
@@ -64,7 +81,13 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
     if(heading)heading.textContent='Group chats';else node('h2',root,'Group chats');
     panel=node('div',root);panel.className='group-inbox';msg=node('p',root);msg.setAttribute('role','status');
     try{
-      const newGroup=node('details',panel);
+      const searchBox=node('input',panel);
+      searchBox.type='search';searchBox.className='group-inbox-search';
+      searchBox.placeholder='Search group chats';searchBox.setAttribute('aria-label','Search group chats');
+      searchBox.value=inboxFilter;
+      let filterRows=()=>{};
+      searchBox.addEventListener('input',()=>{inboxFilter=searchBox.value;filterRows();},{signal:at});
+      const newGroup=node('details',panel);newGroup.className='group-create';
       const summary=node('summary',newGroup);
       node('span',summary,'+').setAttribute('aria-hidden','true');
       node('span',summary,'New group chat');
@@ -79,6 +102,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
           if(peers.length&&selected===key)status(peers.length===1?'1 invitation sent.':peers.length+' invitations sent.',true);
         }
       },at);
+      f.className='group-create-form';
       const title=labelInput(f,'Group name','input',80);
       title.placeholder='Friday night crew';
       const preselected=create&&initialPeer;
@@ -97,12 +121,15 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
         groupPicks.querySelector('legend').textContent='Friends to invite · '+n+' / 15';
         for(const cb of groupPicks.querySelectorAll('input'))cb.disabled=n>=15&&!cb.checked;
       };
+      groupPicks.onchange();
       filter.oninput=()=>{
         for(const label of groupPicks.querySelectorAll('label'))label.hidden=!label.textContent.toLowerCase().includes(filter.value.trim().toLowerCase());
       };
       f.append(submit);
+      panel.setAttribute('aria-busy','true');
       const [groups,invites]=await Promise.all([api.list({signal:at}),api.pending({signal:at})]);
       if(at.aborted||lost())return;
+      panel.removeAttribute('aria-busy');
       if(invites.length){
         const requests=node('section',panel);
         requests.className='group-invitations';
@@ -125,6 +152,18 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       }
       const list=node('div',panel);
       list.className='group-rows';list.setAttribute('role','list');
+      const empty=node('p',panel);empty.className='group-empty';empty.setAttribute('role','status');
+      const entries=[];
+      filterRows=()=>{
+        const needle=inboxFilter.trim().toLocaleLowerCase();
+        let visible=0;
+        for(const entry of entries){
+          entry.item.hidden=!!needle&&!entry.title.toLocaleLowerCase().includes(needle)&&!entry.label.toLocaleLowerCase().includes(needle);
+          if(!entry.item.hidden)visible++;
+        }
+        empty.hidden=visible>0;
+        empty.textContent=visible?'':entries.length?'No matching group chats.':'No group chats yet.';
+      };
       let returned;
       for(const g of groups){
         const item=node('div',list);item.setAttribute('role','listitem');
@@ -135,7 +174,9 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
           const count=node('strong',link,g.unread>99?'99+':String(g.unread));
           count.setAttribute('aria-hidden','true');
         }
+        const entry={item,title:g.title,label:g.title};entries.push(entry);
         const label=value=>{
+          entry.label=value;
           avatar.textContent=groupInitials(value);
           name.textContent=value;
           link.setAttribute('aria-label',value+(g.unread?' · '+g.unread+' unread':''));
@@ -143,21 +184,21 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
         label(g.title);
         if(position?.id===g.id)returned=link;
         void groupNickname(viewer,g.id).then(alias=>{
-          if(alias&&!at.aborted)label(alias);
+          if(alias&&!at.aborted){label(alias);filterRows();}
         });
       }
-      if(!groups.length)node('p',panel,'No group chats yet.');
+      filterRows();
       // Re-anchor by identity only after the new membership list arrives.
       // A renamed or reordered group can occupy a different row on return.
       const scroller=root.closest('.social-scrollbox');
       if(position&&scroller&&!newGroup.open&&!panel.contains(doc.activeElement)){
-        const target=returned??summary;
-        scroller.scrollTop=returned
+        const target=returned&&!returned.closest('[hidden]')?returned:summary;
+        scroller.scrollTop=target===returned
           ? scroller.scrollTop+returned.getBoundingClientRect().top-scroller.getBoundingClientRect().top-position.top
           : 0;
         target.focus({preventScroll:true});
       }
-    }catch(e){if(!at.aborted)report(e);}
+    }catch(e){if(!at.aborted){panel.removeAttribute('aria-busy');report(e);}}
   }
 
   async function showThread(g,row){
@@ -339,6 +380,9 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
         if(!row.node?.isConnected){
           const li=row.node=doc.createElement('li');
           li.dataset.mine='true';
+          // One entrance for a new send; no replay on retry or returning to
+          // an existing outbox, and no cancellation at acknowledgement.
+          if(!row.presented){li.dataset.arrival='true';row.presented=true;}
           node('strong',li,'You');
           const p=node('p',li,plainBody(row.body));tools.size(p,p.textContent);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere';
           row.quoteContext=undefined;
@@ -417,7 +461,13 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       }finally{sending=false;}
     }
     try{
-      const members=await api.members(g.id,{signal:at});
+      // Both endpoints independently enforce membership. Start them together,
+      // but attach no private history, roster or composer until both complete
+      // and the roster confirms the current viewer.
+      const [members,initialPage]=await Promise.all([
+        api.members(g.id,{signal:at}),
+        api.read(g.id,{from,signal:at})
+      ]);
       if(at.aborted)return;
       const names=new Map(members.map(m=>[m.id,m.name]));
       if(!names.has(viewer))throw Object.assign(new Error('Not a member'),{status:403});
@@ -528,14 +578,14 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
           let row=rowsBySeq.get(entry.seq);
           if(!row){
             const pending=outbox.find(item=>item.seq===entry.seq);
-            row=pending?.node||doc.createElement('li');
-            if(pending){
-              pending.node=null;
-              row.replaceChildren();delete row.dataset.pending;
+            const author=entry.author===null?'Deleted player':names.get(entry.author)||'Group member';
+            row=promoteGroupPendingRow(pending,entry,viewer,author);
+            if(!row){
+              row=doc.createElement('li');
+              node('strong',row,author);
+              const p=node('p',row,plainBody(entry.body));tools.size(p,p.textContent);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere';
             }
             row.dataset.mine=String(entry.author===viewer);row.dataset.seq=String(entry.seq);
-            node('strong',row,entry.author===null?'Deleted player':names.get(entry.author)||'Group member');
-            const p=node('p',row,plainBody(entry.body));tools.size(p,p.textContent);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere';
             if(entry.author!==viewer){
               const name=row.querySelector('strong').textContent;
               const time=timeLabel(entry.sentAt);
@@ -642,7 +692,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
         readInFlight=request;
         try{await request;}finally{if(readInFlight===request)readInFlight=null;}
       };
-      await refreshThread();if(at.aborted)return;
+      render(initialPage);tools.info.recheckHistory();if(at.aborted)return;
       timer=env.setInterval(()=>{
         if(at.aborted||doc.visibilityState==='hidden'||env.navigator.onLine===false)return;
         // With the realtime wake-up healthy this is only a safety net (every 5th tick); none while the feed dozes
