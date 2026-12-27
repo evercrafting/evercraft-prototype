@@ -55,6 +55,7 @@ assert(['chromium','webkit'].includes(engine),'choose the actual mobile engine')
      }
     }
     assert.deepEqual(await snapshot(),before,label+' no page pan/zoom');
+    console.log(engine+': '+label+' viewport scale and gesture guard PASS');
    };
    // Seed only the disposable local library so Home always has a genuinely
    // scrollable resume card and recent deck grid, even without providers.
@@ -117,7 +118,11 @@ assert(['chromium','webkit'].includes(engine),'choose the actual mobile engine')
    await check('Card Directory',page.getByRole('button',{name:/Advanced filters/}));
    await page.goto(host.base+'#/list/gisa',{waitUntil:'domcontentloaded'});
    await check('Deck Edit',page.locator('#listmain'));
-   await page.getByRole('button',{name:'Add Cards',exact:true}).tap();
+   // Use the current production entry, not the legacy direct Add Cards
+   // button removed when quick-add moved to the Decklist options sheet.
+   await page.getByRole('button',{name:'Decklist options',exact:true}).tap();
+   const options=page.getByRole('dialog',{name:'Decklist options'});
+   await options.getByRole('button',{name:'Advanced Search',exact:true}).tap();
    const dialog=page.getByRole('dialog',{name:'Add cards'});
    await check('Add Cards overlay',dialog);
    const search=dialog.getByRole('searchbox');
