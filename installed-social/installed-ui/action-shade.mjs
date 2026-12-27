@@ -29,9 +29,15 @@ export function placeActions(menu,scroll){
     Object.assign(opening.style,{left:box.left+'px',top:start+'px',width:box.width+'px',height:end-start+'px',
       borderRadius:getComputedStyle(source).borderRadius});
     const below=box.bottom+7+h<=bottom||box.top-7-h<top&&box.top-top<bottom-box.bottom;
-    menu.style.top=Math.max(top,Math.min(bottom-h,below?box.bottom+7:box.top-h-7))+'px';
-    menu.style.left=Math.max(left,Math.min(right-w,alignRight?box.right-w:box.left))+'px';
-    menu.style.transformOrigin=(alignRight?'right ':'left ')+(below?'top':'bottom');
+    const menuTop=Math.max(top,Math.min(bottom-h,below?box.bottom+7:box.top-h-7));
+    const menuLeft=Math.max(left,Math.min(right-w,alignRight?box.right-w:box.left));
+    menu.style.top=menuTop+'px';menu.style.left=menuLeft+'px';
+    menu.style.transformOrigin='0 0';
+    // Same source-to-panel expansion as the Library picker. Keep the actual
+    // dialog and its native focus/close ownership; only the visual pose moves.
+    menu.style.setProperty('--ec-popup-anchor-transform',
+      'translate3d('+(box.left-menuLeft)+'px,'+(start-menuTop)+'px,0) scale('+
+      Math.max(.01,box.width/Math.max(1,w))+','+Math.max(.01,(end-start)/Math.max(1,h))+')');
   }
   function schedule(){
     if(menu.open&&!frame)frame=requestAnimationFrame(()=>{frame=0;position();});

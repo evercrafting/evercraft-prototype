@@ -2465,11 +2465,12 @@ body .ec-notice[inert] { pointer-events:none }
   --ec-popup-sheen:linear-gradient(153deg,rgba(255,255,255,.11),rgba(255,255,255,.035) 42%,transparent 78%);
   --ec-popup-edge:rgba(255,255,255,.12);
   --ec-popup-depth:0 8px 26px rgba(0,0,0,.28);
-  --ec-popup-density:.83;
-  --ec-popup-radius:22px;
+  --ec-popup-density:.28;
+  --ec-popup-dense:.83; /* scrollable workspaces, not compact menus */
+  --ec-popup-radius:28px;
   --ec-popup-blur:16px;
-  --ec-popup-enter:180ms;
-  --ec-popup-exit:140ms;
+  --ec-popup-enter:220ms;
+  --ec-popup-exit:180ms;
   --ec-popup-scale:.92;
   --ec-popup-curve:cubic-bezier(.22,.8,.25,1);
 }
@@ -3395,7 +3396,7 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 .decklist-option-rows{display:grid;align-content:start}
 .decklist-option-rows button{justify-content:space-between;border-bottom:1px solid transparent}
 .decklist-option-footer .btn{min-height:44px;flex:1 1 auto;font-size:.81rem;padding-inline:7px;white-space:nowrap}
-.sheet.decklist-option-sheet{--ec-glass-opacity:var(--ec-popup-density)}
+.sheet.decklist-option-sheet{--ec-glass-opacity:var(--ec-popup-dense)}
 .sheet-bg:has(+.decklist-option-sheet){background:rgba(var(--bg-rgb),var(--ec-glass-scrim))}
 .decklist-option-sheet .sheet-chrome .pk-head{align-items:center;justify-content:space-between;gap:4px}
 .decklist-option-sheet .pk-head h3{margin:0;font-size:1.2rem}
@@ -8226,12 +8227,12 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   background:var(--ec-popup-matte);
 }
 /* Social's actual native dialogs keep their native top-layer lifecycle.
-   Larger/scrolling sheets use the dense graphite version; compact message
-   actions use the same frosted paint as Decklist. The emoji grip is untouched. */
+   Larger/scrolling sheets and search suggestions retain their denser paint.
+   Compact message actions share the Library palette and motion. */
 :root #staging-friends .chat-sheet[open]:not(.chat-actions,.conversation-info),
 :root #staging-friends .emoji-sheet[open],
 :root #staging-friends .social-connect-qr-card,
-:root #staging-friends .social-wallpaper-menu{
+:root #staging-friends .social-wallpaper-menu:not(.social-wallpaper-settings > .social-wallpaper-menu){
   background:var(--ec-popup-sheen),var(--ec-popup-matte);
 }
 :root #staging-friends .chat-sheet[open]:not(.conversation-info) > header{
@@ -8247,7 +8248,11 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   background:var(--ec-popup-matte);
 }
 @supports ((backdrop-filter:blur(16px)) or (-webkit-backdrop-filter:blur(16px))){
-  #listmain .ec-stable-search-panel:not([hidden])::before,
+  #listmain .ec-stable-search-panel:not([hidden])::before{
+    background:var(--ec-popup-sheen),rgba(var(--ec-popup-rgb),var(--ec-popup-dense));
+    -webkit-backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05);
+    backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05);
+  }
   :root #staging-friends .chat-sheet.chat-actions::before{
     background:var(--ec-popup-sheen),rgba(var(--ec-popup-rgb),var(--ec-popup-density));
     -webkit-backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05);
@@ -8261,26 +8266,78 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
 }
+/* Compact in-place disclosures use the same glass as the Library picker.
+   Inline Group background settings remain ordinary expanded sheet content. */
+:is(.notification-sheet .notify-options,:root #staging-friends .social-wallpaper-settings > .social-wallpaper-menu){
+  background:var(--ec-popup-matte);
+  color:var(--text);border:0;border-radius:var(--ec-popup-radius);
+  box-shadow:var(--ec-popup-depth),inset 0 0 0 1px var(--ec-popup-edge);
+  transform-origin:top right;
+}
+@supports ((backdrop-filter:blur(16px)) or (-webkit-backdrop-filter:blur(16px))){
+  :is(.notification-sheet .notify-options,:root #staging-friends .social-wallpaper-settings > .social-wallpaper-menu){
+    background:var(--ec-popup-sheen),rgba(var(--ec-popup-rgb),var(--ec-popup-density));
+    -webkit-backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05);
+    backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05);
+  }
+}
+@media(prefers-reduced-transparency:reduce){
+  :is(.notification-sheet .notify-options,:root #staging-friends .social-wallpaper-settings > .social-wallpaper-menu){
+    background:var(--ec-popup-matte);-webkit-backdrop-filter:none;backdrop-filter:none
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  :is(.notification-sheet .notify-options:not([hidden]),:root #staging-friends .social-wallpaper-settings[open] > .social-wallpaper-menu){
+    animation:ec-anchored-popup-enter var(--ec-popup-enter) var(--ec-popup-curve) both
+  }
+  @keyframes ec-anchored-popup-enter{
+    from{opacity:0;transform:var(--ec-popup-anchor-transform,scale(.12));border-radius:50%}
+    to{opacity:1;transform:none;border-radius:var(--ec-popup-radius)}
+  }
+  @supports (transition-behavior:allow-discrete){
+    :is(.notification-sheet .notify-options,:root #staging-friends .social-wallpaper-settings > .social-wallpaper-menu){
+      animation:none!important;opacity:0;transform:var(--ec-popup-anchor-transform,scale(.12));
+      transition:opacity var(--ec-popup-exit) var(--ec-popup-curve),transform var(--ec-popup-exit) var(--ec-popup-curve),
+        border-radius var(--ec-popup-exit) var(--ec-popup-curve),display var(--ec-popup-exit) allow-discrete;
+    }
+    :is(.notification-sheet .notify-options:not([hidden]),:root #staging-friends .social-wallpaper-settings[open] > .social-wallpaper-menu){
+      opacity:1;transform:none;transition-duration:var(--ec-popup-enter);
+    }
+    @starting-style{
+      :is(.notification-sheet .notify-options:not([hidden]),:root #staging-friends .social-wallpaper-settings[open] > .social-wallpaper-menu){
+        opacity:0;transform:var(--ec-popup-anchor-transform,scale(.12));border-radius:50%;
+      }
+    }
+    :is(.notification-sheet .notify-options[hidden],:root #staging-friends .social-wallpaper-settings:not([open]) > .social-wallpaper-menu){
+      pointer-events:none;border-radius:50%;
+    }
+    @supports selector(details::details-content){
+      :root #staging-friends .social-wallpaper-settings::details-content{
+        transition:content-visibility var(--ec-popup-exit) allow-discrete;
+      }
+    }
+  }
+}
 /* Reuse the native dialog's existing discrete close/open support; no JS
    portal, new focus owner, or animated backdrop-filter. */
 @media(prefers-reduced-motion:no-preference){
   @supports not (transition-behavior:allow-discrete){
     :root #staging-friends .chat-sheet.chat-actions[open]{animation:ec-popup-menu-in var(--ec-popup-enter) var(--ec-popup-curve)}
-    @keyframes ec-popup-menu-in{from{opacity:0;transform:scale(var(--ec-popup-scale))}25%{opacity:1}to{opacity:1;transform:scale(1)}}
+    @keyframes ec-popup-menu-in{from{opacity:0;transform:var(--ec-popup-anchor-transform,scale(var(--ec-popup-scale)));border-radius:50%}to{opacity:1;transform:scale(1);border-radius:var(--ec-popup-radius)}}
   }
   @supports (transition-behavior:allow-discrete){
     :root #staging-friends .chat-sheet.chat-actions{
-      transition:opacity var(--ec-popup-exit) var(--ec-popup-curve),scale var(--ec-popup-exit) var(--ec-popup-curve),display var(--ec-popup-exit) allow-discrete,overlay var(--ec-popup-exit) allow-discrete;
-      scale:var(--ec-popup-scale);opacity:0;
+      transition:opacity var(--ec-popup-exit) var(--ec-popup-curve),transform var(--ec-popup-exit) var(--ec-popup-curve),border-radius var(--ec-popup-exit) var(--ec-popup-curve),display var(--ec-popup-exit) allow-discrete,overlay var(--ec-popup-exit) allow-discrete;
+      scale:1;transform:var(--ec-popup-anchor-transform,scale(var(--ec-popup-scale)));opacity:0;border-radius:50%;
     }
     :root #staging-friends .chat-sheet.chat-actions[open]{
-      scale:1;opacity:1;animation:none;transition-duration:var(--ec-popup-enter);
+      scale:1;transform:none;opacity:1;border-radius:var(--ec-popup-radius);animation:none;transition-duration:var(--ec-popup-enter);
     }
-    @starting-style{:root #staging-friends .chat-sheet.chat-actions[open]{scale:var(--ec-popup-scale);opacity:0}}
+    @starting-style{:root #staging-friends .chat-sheet.chat-actions[open]{scale:1;transform:var(--ec-popup-anchor-transform,scale(var(--ec-popup-scale)));opacity:0;border-radius:50%}}
   }
 }
 @media(prefers-reduced-motion:reduce){
-  :root #staging-friends .chat-sheet.chat-actions{animation:none;transition:none;scale:1}
+  :root #staging-friends .chat-sheet.chat-actions{animation:none;transition:none;scale:1;transform:none}
 }
 
 
@@ -8564,8 +8621,8 @@ main.magic-screen.primary-five .magic-lair-series>h3{
    the pressed control. Keep backdrop diffusion on its animated root, not a
    descendant which would lose its backdrop when the parent fades. */
 .ec-instant-picker-menu{
-  --ec-picker-width:248px;--ec-picker-radius:28px;--ec-picker-density:.28;
-  --ec-picker-enter:220ms;--ec-picker-exit:180ms;
+  --ec-picker-width:248px;--ec-picker-radius:var(--ec-popup-radius);--ec-picker-density:var(--ec-popup-density);
+  --ec-picker-enter:var(--ec-popup-enter);--ec-picker-exit:var(--ec-popup-exit);
   position:fixed;z-index:calc(var(--shell-layer-card-viewer) + 1);isolation:isolate;
   display:grid;gap:0;padding:8px 12px;box-sizing:border-box;overflow:auto;
   background:var(--ec-popup-matte);border-radius:var(--ec-picker-radius);
