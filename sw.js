@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.release-822597b89f72-9af60ed67b63-62c4c1b39d8c44a5-integrated1';
+var V='ec5.0.release-0f5ad0372812-619414471c018bd5-commander-journey';
 var ART='ec5-tile-art-v1';
 // Match the classic script manifest and stylesheet in index.html.
 const SHELL=[
@@ -95,10 +95,10 @@ const SHELL=[
   'vendor/lz-string-1.5.0.min.js?v=1',
   'commander-framing.js?v=9',
   'data/commander-artwork-entry.js?v=c8a986462c26e84515ecc300a2ea1363d983a5b034844f328e1775fbbfc1b1ed',
-  'app.js?v=5.0.release-62c4c1b39d8c44a5fb53a5b2763272194479524e10e0fe5650543f03e9011708-diagnostics1-integrated1',
+  'app.js?v=5.0.release-619414471c018bd50089ded41c4c095022fddf9412b8f7f6592301643949a8e6-commander-journey',
   'data5.js?v=5.0.mobilepolish18i-headers62-synergy-art-sid1',
   'owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
-  'styles.css?v=release-9cbcefc711e4-commander-paths',
+  'styles.css?v=release-9feff9659aa1-commander-journey',
   'installed-dock-viewport.css?v=4',
   'deck-stat-chips.css',
   'fonts/inter.css',
@@ -303,10 +303,10 @@ const SHELL_INTEGRITY = {
   "vendor/lz-string-1.5.0.min.js?v=1": "sha256-lfTRy/CZ9XFhtmS8BIQm7D35JjeAGkx5EW6DMVqnh+c=",
   "commander-framing.js?v=9": "sha256-XOigi54qV3SBnLL1GQMd69Ni9zYb/i3tBj02gG4jhH8=",
   "data/commander-artwork-entry.js?v=c8a986462c26e84515ecc300a2ea1363d983a5b034844f328e1775fbbfc1b1ed": "sha256-yKmGRiwm6EUV7MMAouoTY9mDpbA0hE8yjhd1+7/Bse0=",
-  "app.js?v=5.0.release-62c4c1b39d8c44a5fb53a5b2763272194479524e10e0fe5650543f03e9011708-diagnostics1-integrated1": "sha256-YsTBs52MRKX7U6WydjJyGUR5Uk4Q4P5WUFQ/A+kBFwg=",
+  "app.js?v=5.0.release-619414471c018bd50089ded41c4c095022fddf9412b8f7f6592301643949a8e6-commander-journey": "sha256-YZQURxwBi9UAid7UHEwJUCL935QSuPf2WSMBZDlJqOY=",
   "data5.js?v=5.0.mobilepolish18i-headers62-synergy-art-sid1": "sha256-EAfrHgOqMXnQagFiIKJ3ODTQNlmD9WDYoQmcCczgKi4=",
   "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-MXbTgCh0L+6ugEnkcRK29/i2IaKcxWWUyVO+AoO/wJk=",
-  "styles.css?v=release-9cbcefc711e4-commander-paths": "sha256-JpDelX5SuJ5AWSDoE5eOTINgBx7M+qIS+3jFMLNVnN0=",
+  "styles.css?v=release-9feff9659aa1-commander-journey": "sha256-JpDelX5SuJ5AWSDoE5eOTINgBx7M+qIS+3jFMLNVnN0=",
   "installed-dock-viewport.css?v=4": "sha256-FmQYmGTN49xjRFg0EoV46iFiqZkMnH7Y+6HgK/r+zkE=",
   "deck-stat-chips.css": "sha256-v4nQfmPC1jdFjDi1lS1aTjYzuntBANdI6Dqzr13R010=",
   "fonts/inter.css": "sha256-KzdjziY6EwqncIyTDw8sfIKcQWa4XWAXfpfvObQOGps=",
