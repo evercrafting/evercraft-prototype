@@ -81,12 +81,35 @@ assert(['chromium','webkit'].includes(engine),'choose the actual mobile engine')
    await menu.getByRole('button',{name:'Close menu'}).tap();
    await menu.waitFor({state:'detached'});
    // Ordinary vertical panning should remain native and not change scale.
-   const scrollable=await page.evaluate(()=>document.scrollingElement.scrollHeight-innerHeight);
-   assert(scrollable>20,'Home fixture must have room to scroll');
+   // EverCraft's fixed shell owns a nested native route scrollport, not
+   // document.scrollingElement. Require actual overflow and actual input
+   // movement on that scroll owner, not a programmatically scrolled fixture.
+   const pane=page.locator('#app > main.screen.home-page');
+   await pane.waitFor();
+   await page.waitForFunction(()=>{
+    const el=document.querySelector('#app > main.screen.home-page');
+    return el&&el.scrollHeight-el.clientHeight>20;
+   });
+   const geometry=await pane.evaluate(el=>({
+    range:el.scrollHeight-el.clientHeight,top:el.scrollTop,
+    overflow:getComputedStyle(el).overflowY,rect:el.getBoundingClientRect().toJSON()
+   }));
+   assert(geometry.range-geometry.top>20&&['auto','scroll'].includes(geometry.overflow),
+    'Home native scrollport must have room to scroll: '+JSON.stringify(geometry));
+   const {rect}=geometry,x=Math.round(rect.left+rect.width/2);
    if(cdp){
-    await cdp.send('Input.synthesizeScrollGesture',{x:195,y:600,yDistance:-Math.min(240,scrollable),speed:600,gestureSourceType:'touch'});
-   }else await page.mouse.wheel(0,Math.min(240,scrollable));
-   await page.waitForFunction(()=>document.scrollingElement.scrollTop>10);
+    const y=Math.round(rect.top+rect.height*.75),dy=-Math.min(220,rect.height*.4);
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
+    for(let step=1;step<=6;step++){
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+dy*step/6,id:1}]});
+     await page.waitForTimeout(20);
+    }
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   }else{
+    await page.mouse.move(x,Math.round(rect.top+rect.height*.5));
+    await page.mouse.wheel(0,Math.min(240,geometry.range-geometry.top));
+   }
+   await page.waitForFunction(top=>document.querySelector('#app > main.screen.home-page').scrollTop>top+10,geometry.top);
    assert.equal((await snapshot()).scale,1);
    await page.goto(host.base+'#/decks',{waitUntil:'domcontentloaded'});
    await check('Decks',page.locator('#dsort-trigger'));
