@@ -1,0 +1,42 @@
+name: Approved EverCraft Home Library mobile reference captures
+on:
+  push:
+    branches: ['qa/release-raster-1054-20261227']
+permissions:
+  contents: read
+jobs:
+  responsive:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: baseline, ref: b22f1dcf96cab0fcaed25386b1676defd08da3db }
+          - { label: candidate, ref: 5ea39da2f47d3bc8678141de3199fd127d000af2 }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install same pinned browser as protected gate
+        run: npm install --prefix "$RUNNER_TEMP/username-browser" --no-audit --no-fund playwright@1.56.1
+      - name: Compare exact Pixel integrated journey without altering any assertion
+        env:
+          EVERCRAFT_SOCIAL_DEVICE: Pixel 7
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/username-browser/node_modules/playwright"
+          export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
+          export EVERCRAFT_ACCOUNT_QA_ENGINE=chromium
+          node tests/installed-social-full-screen.browser.cjs
+      - name: Compare original isolated raster test (diagnostic only, never a release receipt)
+        if: always()
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/username-browser/node_modules/playwright"
+          export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
+          node tests/card-browse-density.browser.cjs chromium
