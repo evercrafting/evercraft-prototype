@@ -35,7 +35,9 @@ function raster(width){
   page.on("pageerror",error=>errors.push(error.message));
   await page.goto(host.base+"?test=#/list/gisa",{waitUntil:"domcontentloaded"});
   const tile=page.getByRole("button",{name:/^Sol Ring.*open card detail/i});
-  await tile.waitFor();await tile.scrollIntoViewIfNeeded();await tile.tap({force:true});
+  // Locator.tap scrolls and re-resolves the exact role when the initial deck
+  // hydration replaces a tile. Do not retain a separate transient element.
+  await tile.tap({timeout:20000});
   const center=page.locator(".viewer .slot:not(.side) .slide");
   const full=page.locator(".lb .lb-img:not([aria-hidden])");
   await center.waitFor();
