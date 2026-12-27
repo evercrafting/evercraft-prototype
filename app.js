@@ -28959,7 +28959,9 @@ document.addEventListener("visibilitychange",()=>{
   // Own observations only for mounted rails and their direct controls. Resize
   // delivery must not resample unrelated rails or retired route elements.
   const watched=new Map();
-  const ro=typeof ResizeObserver==="function"?new ResizeObserver(entries=>{
+  // Partial observer implementations without a retirement method must use
+  // the existing mutation/viewport sync path rather than retain retired nodes.
+  const ro=typeof ResizeObserver==="function"&&typeof ResizeObserver.prototype?.unobserve==="function"?new ResizeObserver(entries=>{
     const changed=new Set();
     for(const {target} of entries){
       const rail=watched.get(target);
