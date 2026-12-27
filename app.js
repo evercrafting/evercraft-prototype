@@ -16321,7 +16321,7 @@ if(exactRequest){
 }function Gr(e,t){t=t||O.f;var n=St(e);return t==="All"?!0:t==="Alt art"?n.some(function(a){return/Borderless|Full art|Showcase|Extended|Alt frame/.test(a)}):t==="Promos"?n.indexOf("Promo")>-1:t==="Secret Lair"?n.indexOf("Secret Lair")>-1:t==="Foil"?e.finishes.indexOf("foil")>-1||e.finishes.indexOf("etched")>-1:!0}function eo(){var e=document.getElementById("pkf");e&&(e.innerHTML=["All","Alt art","Promos","Secret Lair","Foil"].map(function(t){var n=O.list.filter(function(a){return Gr(a,t)}).length;return n?'<button class="btn ec-action ec-action--secondary '+(O.f===t?"on":"")+'" data-pf="'+t+'" aria-pressed="'+(O.f===t)+'">'+t+' <span class="n">'+n+"</span></button>":""}).join(""))}function to(){var e=document.getElementById("pkgrid");if(e){var t=O.s+"|"+O.list.map(row=>row.id).join(",");if(e.dataset.k===t){[].forEach.call(e.querySelectorAll("button[data-pid]"),function(a){var r=O.byId[a.dataset.pid],s=!!(O.sel&&O.sel.id===r.id);a.hidden=!Gr(r),a.classList.contains("on")!==s&&(a.classList.toggle("on",s),a.setAttribute("aria-pressed",s))});warmPrintingGrid(e);return}e.dataset.k=t,O.byId={};var n=O.list;e.innerHTML=n.map(function(a,r){O.byId[a.id]=a;var i=O.sel&&O.sel.id===a.id,l=printingThumbnail(a),c=Yi(l);return'<button data-pid="'+a.id+'" class="'+(i?"on":"")+'" aria-pressed="'+i+'"'+(Gr(a)?"":" hidden")+'><span class="pim"><span class="pt"><b>'+o(a.set.toUpperCase())+"</b> #"+o(a.collector_number)+"<br>"+livePriceMarkup(null,a,a.finishes[0])+'</span><img class="'+(c?"on":"")+'"'+displayedCardAttrs(ya(a),printingGridCardWidth(),l)+' alt="'+o(a.set_name)+" #"+o(a.collector_number)+'" width="488" height="680" decoding="async"'+(r>8?' loading="lazy"':' loading="eager"')+"></span><b>"+o(a.set_name)+"</b><span>#"+o(a.collector_number)+" \xB7 "+livePriceMarkup(null,a,a.finishes[0])+"</span>"+(a.id===O.cur?"<em>"+(O.mine?"In your deck":"Default")+"</em>":St(a).length?"<em>"+o(St(a)[0])+"</em>":"<em>&nbsp;</em>")+"</button>"}).join("")+(O.list.more?'<p class="credit" style="grid-column:1/-1">Showing the newest '+O.list.length+" printings.</p>":"");
   e.querySelectorAll(".pim img").forEach(function(image){
     if(image.complete&&image.naturalWidth)image.classList.add("on");
-    if(cardArtObserver)cardArtObserver.observe(image);
+    observeCardArt(image);
   });
   warmPrintingGrid(e);
 }}function warmPrintingGrid(grid){
@@ -16390,27 +16390,60 @@ function wa(e,t){var n=document.getElementById("pkprev");if(n){var a,r=e.n,s;if(
   if(deckDraftCommanderIds()[0]===card.s)refreshDecklistCommanderArt();
   Tn();
 }
-function Fd(){var e=$(O.s),t=O.sel;if(t){if(O.adder){applyAdderPrinting();return}if(!O.mine){var n=te[e.s]||Wt(t);K(),mr(n,{pr:Wr(t,O.fin)});return}var a=ge(e);b.hist.push({t:"pr",s:e.s,prev:a});b.pr[e.s]=Wr(t,O.fin);var saved=autoSaveDeck();K();M.base==="list"?refreshDeckPrinting(e):On(e.s,!0);refreshOverviewCommanderArtwork();refreshLoadedCommanderDecorations(E?.id);Jt();L.back=false;zr();Xt();_d();if(saved)confirmSuccess("Printing updated")}}var Ca=null;function _d(){var e=Ca;if(Ca=null,!(!e||M.base!=="list"||document.querySelector(".viewer"))){var t=document.getElementById("g-"+e.s);if(!t){ve(e.y);return}var n=t.getBoundingClientRect().top-e.top;Math.abs(n)>.5&&Vn(n);var a=getComputedStyle(document.documentElement).getPropertyValue("--chrome-accent").trim();t.animate([{boxShadow:"0 0 0 3px "+a},{boxShadow:"0 0 0 0 transparent"}],{duration:1100,easing:"ease-out"})}}document.addEventListener("load",function(e){var t=e.target;t.tagName==="IMG"&&t.parentNode&&t.parentNode.classList&&t.parentNode.classList.contains("pim")&&t.classList.add("on")},!0);var W=null,Xe=null,Ea=0;function no(e){if(!e)return e;if(/^https:\/\/cards\.scryfall\.io\/(small|normal)\//.test(e))return e.replace(/\/(small|normal)\//,"/large/");if(/^https:\/\/api\.scryfall\.com\/cards\//.test(e)&&/format=image/.test(e))return/version=/.test(e)?e.replace(/version=(?!png\b)[a-z_]+/,"version=large"):e+"&version=large";var t=e.match(/^(.*\/)?img\/(?:t\/)?([a-z0-9-]+?)(-back)?(-lg)?\.webp(.*)$/);return t?(t[1]||"")+"img/"+t[2]+(t[3]||"")+"-lg.webp":e}var cardArtObserver=typeof IntersectionObserver==="function"?new IntersectionObserver(function(entries){
+function Fd(){var e=$(O.s),t=O.sel;if(t){if(O.adder){applyAdderPrinting();return}if(!O.mine){var n=te[e.s]||Wt(t);K(),mr(n,{pr:Wr(t,O.fin)});return}var a=ge(e);b.hist.push({t:"pr",s:e.s,prev:a});b.pr[e.s]=Wr(t,O.fin);var saved=autoSaveDeck();K();M.base==="list"?refreshDeckPrinting(e):On(e.s,!0);refreshOverviewCommanderArtwork();refreshLoadedCommanderDecorations(E?.id);Jt();L.back=false;zr();Xt();_d();if(saved)confirmSuccess("Printing updated")}}var Ca=null;function _d(){var e=Ca;if(Ca=null,!(!e||M.base!=="list"||document.querySelector(".viewer"))){var t=document.getElementById("g-"+e.s);if(!t){ve(e.y);return}var n=t.getBoundingClientRect().top-e.top;Math.abs(n)>.5&&Vn(n);var a=getComputedStyle(document.documentElement).getPropertyValue("--chrome-accent").trim();t.animate([{boxShadow:"0 0 0 3px "+a},{boxShadow:"0 0 0 0 transparent"}],{duration:1100,easing:"ease-out"})}}document.addEventListener("load",function(e){var t=e.target;t.tagName==="IMG"&&t.parentNode&&t.parentNode.classList&&t.parentNode.classList.contains("pim")&&t.classList.add("on")},!0);var W=null,Xe=null,Ea=0;function no(e){if(!e)return e;if(/^https:\/\/cards\.scryfall\.io\/(small|normal)\//.test(e))return e.replace(/\/(small|normal)\//,"/large/");if(/^https:\/\/api\.scryfall\.com\/cards\//.test(e)&&/format=image/.test(e))return/version=/.test(e)?e.replace(/version=(?!png\b)[a-z_]+/,"version=large"):e+"&version=large";var t=e.match(/^(.*\/)?img\/(?:t\/)?([a-z0-9-]+?)(-back)?(-lg)?\.webp(.*)$/);return t?(t[1]||"")+"img/"+t[2]+(t[3]||"")+"-lg.webp":e}/* Nearby artwork belongs only to mounted tiles. A detached offscreen image
+ * might never intersect; explicitly retire that observer target. Ignore stale
+ * deliveries and retain the existing 150% lookahead and exact-art warming. */
+const pendingCardArtTargets=new Set();
+let cardArtDetachObserver=null;
+function retireCardArtTarget(image,detached=false){
+  if(!pendingCardArtTargets.delete(image))return false;
+  cardArtObserver.unobserve(image);
+  if(detached)delete image.dataset.warmArtwork;
+  if(!pendingCardArtTargets.size){
+    cardArtDetachObserver?.disconnect();
+    cardArtDetachObserver=null;
+  }
+  return true;
+}
+function pruneDetachedCardArt(){
+  for(const image of pendingCardArtTargets)
+    if(!image.isConnected)retireCardArtTarget(image,true);
+}
+function observeCardArt(image){
+  if(!cardArtObserver||!image.isConnected||pendingCardArtTargets.has(image))return;
+  pendingCardArtTargets.add(image);
+  cardArtObserver.observe(image);
+  if(!cardArtDetachObserver&&typeof MutationObserver==="function"){
+    cardArtDetachObserver=new MutationObserver(records=>{
+      // No geometry reads or scroll listeners. Only a removal can retire a
+      // target; a node moved within the same mutation batch stays registered.
+      if(records.some(record=>record.removedNodes.length))pruneDetachedCardArt();
+    });
+    cardArtDetachObserver.observe(document,{childList:true,subtree:true});
+  }
+}
+var cardArtObserver=typeof IntersectionObserver==="function"?new IntersectionObserver(function(entries){
   entries.forEach(function(entry){
-    if(!entry.isIntersecting)return;
-    cardArtObserver.unobserve(entry.target);
-    if(entry.target.isConnected){
-      const image=entry.target;
-      image.loading="eager";
-      if(image.complete&&image.naturalWidth||!image.currentSrc&&image.getAttribute("srcset"))return;
-      const nearby=image.currentSrc||image.getAttribute("src");
-      // A nearby tile needs its displayed rendition; only Viewer intent
-      // should warm the distinct full-size print.
-      Zn([nearby],true);
-    }
+    const image=entry.target;
+    if(!pendingCardArtTargets.has(image))return;
+    if(!image.isConnected){retireCardArtTarget(image,true);return}
+    if(!entry.isIntersecting||!retireCardArtTarget(image))return;
+    image.loading="eager";
+    if(image.complete&&image.naturalWidth||!image.currentSrc&&image.getAttribute("srcset"))return;
+    const nearby=image.currentSrc||image.getAttribute("src");
+    // A nearby tile needs its displayed rendition; only Viewer intent
+    // should warm the distinct full-size print.
+    Zn([nearby],true);
   });
 },{rootMargin:"150% 0px"}):null;
 function warmVisibleCardArt(root){
   if(!cardArtObserver||navigator.connection?.saveData)return;
+  // Also prune synchronously on a rebind, including the legacy no-MO case.
+  pruneDetachedCardArt();
   root.querySelectorAll("img.cardimg, img[data-lb], [data-lb] img, .fr-th img, #cdimg img, #pkprev img, .directory-grid img[data-exact-feed-art]").forEach(function(image){
-    if(image.dataset.warmArtwork)return;
+    if(image.dataset.warmArtwork||!image.isConnected)return;
     image.dataset.warmArtwork="1";
-    cardArtObserver.observe(image);
+    observeCardArt(image);
   });
 }
 function enlargedArtwork(image){
@@ -29032,13 +29065,33 @@ document.addEventListener("visibilitychange",()=>{
   const syncAll=()=>document.querySelectorAll(RAIL).forEach(sync);
   let queued=false;
   const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;syncAll();});};
-  const ro=typeof ResizeObserver==="function"?new ResizeObserver(()=>syncAll()):null;
-  const watched=new WeakSet();
+  // Own observations only for mounted rails and their direct controls. Resize
+  // delivery must not resample unrelated rails or retired route elements.
+  const watched=new Map();
+  // Partial observer implementations without a retirement method must use
+  // the existing mutation/viewport sync path rather than retain retired nodes.
+  const ro=typeof ResizeObserver==="function"&&typeof ResizeObserver.prototype?.unobserve==="function"?new ResizeObserver(entries=>{
+    const changed=new Set();
+    for(const {target} of entries){
+      const rail=watched.get(target);
+      if(rail?.isConnected&&rail.matches(RAIL)&&(target===rail||target.parentElement===rail))changed.add(rail);
+    }
+    changed.forEach(sync);
+  }):null;
   function watch(){
     if(!ro)return;
+    const live=new Map();
     document.querySelectorAll(RAIL).forEach(rail=>{
-      for(const node of [rail,...items(rail)])if(!watched.has(node)){watched.add(node);ro.observe(node);}
+      for(const node of [rail,...items(rail)])live.set(node,rail);
     });
+    for(const node of watched.keys()){
+      if(!live.has(node)){ro.unobserve(node);watched.delete(node);}
+    }
+    for(const [node,rail] of live){
+      const existing=watched.has(node);
+      watched.set(node,rail);
+      if(!existing)ro.observe(node);
+    }
   }
   // The app mutates thousands of unrelated rows, counters, images and sheet
   // classes. Only a rail, its items, or an ancestor/inserted subtree that
@@ -29049,13 +29102,13 @@ document.addEventListener("visibilitychange",()=>{
     if(target.nodeType!==1)return false;
     if(record.type==="attributes"){
       if(target.matches(".ec-seg-indicator"))return false;
-      return target.matches(RAIL)||!!target.closest(RAIL)||!!target.querySelector(RAIL);
+      return watched.has(target)||target.matches(RAIL)||!!target.closest(RAIL)||!!target.querySelector(RAIL);
     }
     const changed=[...record.addedNodes,...record.removedNodes];
-    if(target.matches(RAIL)||target.closest(RAIL)){
+    if(watched.has(target)||target.matches(RAIL)||target.closest(RAIL)){
       return changed.some(node=>node.nodeType!==1||!node.matches(".ec-seg-indicator"));
     }
-    return changed.some(node=>node.nodeType===1&&(node.matches(RAIL)||node.querySelector(RAIL)));
+    return changed.some(node=>node.nodeType===1&&(watched.has(node)||node.matches(RAIL)||node.querySelector(RAIL)));
   }
   new MutationObserver(records=>{if(records.some(railMutation)){watch();schedule();}}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-selected","aria-pressed"]});
   addEventListener("resize",syncAll,{passive:true});
