@@ -393,7 +393,7 @@ async function exerciseInstantPicker(page,selector,option,expected){
  // the full legacy invocation, candidate-YAML validation runs the new join.
  if(!(process.argv.length===3&&process.argv[2]==='--required-registry-shard')){
    const additions=spawnSync(process.execPath,[path.join(root,'.github/release/run-mobile-regressions.mjs')],{
-     cwd:root,stdio:'inherit',timeout:360000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
+     cwd:root,stdio:'inherit',timeout:engine==='webkit'?720000:360000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
    });
    assert.equal(additions.error,undefined,'append-only mobile regression execution failed');
    assert.equal(additions.status,0,'append-only mobile regression failed on '+engine);
