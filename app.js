@@ -4737,11 +4737,12 @@ function exploreReveal(track=true){
       if(link.hash===location.hash){exploreDismiss();return;}
       if(exploreBackPending){exploreQueued=link.hash;return;}
       exploreReturnOrigin={hash:panel.hash,top:re()};
+      const destination=rememberedExploreDestination(link.hash);
       if(exploreHistoryOwned()){
         const state={...history.state};delete state[exploreModalKey];delete state[exploreAnchorKey];
         history.replaceState(state,"");
-        exploreRemove(panel,false);location.replace(link.hash);
-      }else{exploreRemove(panel,false);location.hash=link.hash;}
+        exploreRemove(panel,false);location.replace(destination);
+      }else{exploreRemove(panel,false);location.hash=destination;}
     }else if(event.target.closest(".explore-exit")&&panel.phase==="closing"){
       // Reverse the moving field immediately; the pending same-URL Back
       // reinstates exactly one history entry after this visual interruption.
@@ -4784,7 +4785,7 @@ window.addEventListener("popstate",event=>{
   if(!marked&&queued!=="open")exploreRetreat(!queued);
   requestAnimationFrame(()=>{
     if(location.hash!==hash||exploreIntent!==intent)return;
-    if(wasPending&&queued&&queued!=="open"){exploreReturnOrigin={hash,top:re()};if(explorePanel)exploreRemove(explorePanel,false);location.hash=queued;return;}
+    if(wasPending&&queued&&queued!=="open"){exploreReturnOrigin={hash,top:re()};if(explorePanel)exploreRemove(explorePanel,false);location.hash=rememberedExploreDestination(queued);return;}
     if(anchor?.hash===hash&&Number.isFinite(anchor.top)&&re()!==anchor.top)ve(anchor.top);
     if(marked||wasPending&&queued==="open")exploreReveal(!marked);
   });
@@ -25642,6 +25643,20 @@ function routeTab(route){
   return mainTabs.has(route.base)?route.base:null;
 }
 function visitHash(hash=location.hash){return hash||"#/home";}
+function rememberedExploreDestination(hash){
+  const tab=hash==="#/cards/commanders"?"commanders":hash==="#/new"?"new":hash==="#/collections"?"collections":null;
+  const saved=tab&&tabVisits.get(tab);
+  // The chooser is not a detail link: restore its last authorized visit
+  // while retaining a new Back edge to the screen that opened Explore.
+  if(saved&&saved!==routeVisit){
+    const target=saved.hash;
+    if(!accountShellDocument||mountedAccountPrimaryRoute(target)){
+      routeArrival={kind:"explore-tab",hash:target,restore:saved};
+      return target;
+    }
+  }
+  return hash;
+}
 function visitState(state=history.state){
   const pin=state?.[routeVisitKey];
   return pin?.epoch===routeVisitEpoch?pin:null;
@@ -25694,7 +25709,7 @@ function beginRouteVisit(route,hashEvent){
     setRouteVisit(newRouteVisit(hash,routeTab(route)),pin?.previous);
     return;
   }
-  const incoming=routeArrival;
+  const incoming=routeArrival?.hash&&routeArrival.hash!==hash?null:routeArrival;
   routeArrival=null;
   if(!hashEvent&&!incoming&&routeVisit.hash===hash)return;
   if(routeVisit.hash===hash&&!incoming&&(!pin||pin.id===routeVisit.key))return;
@@ -25724,14 +25739,21 @@ function beginRouteVisit(route,hashEvent){
   // saved offset. Real page/detail returns still use their own visit state.
   const releaseCategory=incoming?.kind==="release-category"&&M.base==="new"&&route.base==="new"&&Object.hasOwn(fo,route.id)&&!route.q.release&&!route.q.set&&!route.q.all;
   const isView=incoming?.kind==="view"||releaseCategory||priorWorkspace;
-  const saved=releaseCategory?top:(isView||primaryReturn?workspaceViews.get(workspaceKey(route,hash)):0);
+  const exploreSaved=incoming?.kind==="explore-tab"?incoming.restore:null;
+  const saved=exploreSaved?exploreSaved.top:releaseCategory?top:(isView||primaryReturn?workspaceViews.get(workspaceKey(route,hash)):0);
   const parent=isView?routeVisits.get(old.parent):old;
-  if(!incoming)routePosition++;
+  if(!incoming||exploreSaved)routePosition++;
   // Global account and reference pages retain their Back parent without
   // becoming the remembered page of whichever primary tab opened them.
   const workspaceTab=et[route.base]?old.tab:
     old.tab==="tools"&&["ask","stack","scan","import"].includes(route.base)?"tools":null;
   const entry=newRouteVisit(hash,tab||workspaceTab,parent,saved||0);
+  if(exploreSaved?.releaseView&&route.base==="new"){
+    magicSearch=exploreSaved.releaseView.query;
+    magicSearchTab=exploreSaved.releaseView.tab;
+    magicFeedWindow={...exploreSaved.releaseView.window};
+    lastMagicRoute=hash;
+  }
   setRouteVisit(entry,isView?incoming?.previous??pin?.previous:old.key);
   return {top:entry.top,outgoing:top};
 }
@@ -25763,7 +25785,13 @@ function openPrimaryTab(tab,hash){
   return updateRouteInPlace(entry.hash,{entry});
 }
 function openRouteView(hash,kind="view"){
-  if(visitHash()===hash)return true;
+  if(visitHash()===hash){
+    if(kind==="view"){
+      cancelPrimaryEntrance();
+      ve(0,{behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+    }
+    return true;
+  }
   return updateRouteInPlace(hash,{kind});
 }
 function dismissRouteOverlay(){
@@ -26980,6 +27008,8 @@ function mountedAccountSettingsRoute(hash=location.hash){
   return match?.[1]||null;
 }
 function clearMountedAccountState(){
+  tabVisits.clear();routeVisits.clear();workspaceViews.clear();
+  routeVisit=null;routeArrival=null;routeNativeDismiss=null;routeDismissReturn=null;routeBackPending=false;
   pendingPrimaryPaint=null;pendingExplorePaint=null;surfaceArtWarmKey=null;surfaceArt.delete("lead:home");surfaceArt.delete("lead:decks");cancelPrimaryEntrance();
   collectionRouteController?.abort();collectionRouteController=null;
   if(dn){clearTimeout(dn.saveTimer);dn=null;}
@@ -27582,6 +27612,7 @@ function renderMountedAccountEditor(mounted,editor,keep){
     }
     const main=Bt.querySelector("main");
     if(main)mountedAccountStatus(main,mounted.message||"Account deck");
+    if(editor.pendingVisit){restoreMountedRouteVisit(editor.pendingVisit,false);editor.pendingVisit=null;}
     const collections=mountedCollectionsSurface(),list=Bt.querySelector("#listmain"),browse=list?.querySelector(".decklist-browse");
     if(collections&&editor.route==="list"&&editor.phase==="editing"&&list&&browse&&!Dt()){
       const host=document.createElement("section");host.id="collections-deck-ownership";
@@ -27596,9 +27627,10 @@ function renderMountedAccountEditor(mounted,editor,keep){
   restrictMountedAccountControls();
 }
 function openMountedAccountEditor(mounted,id,route="list"){
-  const editor={id,route,phase:"opening",base:null,handle:null,autoSaveQueued:false};
-  mounted.editor=editor;mounted.primary=null;
   mountedAccountPath("#/"+route+"/"+id);
+  const visit=beginMountedRouteVisit({base:route,id,q:{}});
+  const editor={id,route,phase:"opening",base:null,handle:null,autoSaveQueued:false,pendingVisit:visit};
+  mounted.editor=editor;mounted.primary=null;
   mounted.message=mounted.savedMessage||"Opening account deck…";
   renderMountedAccountEditor(mounted,editor,false);
   // A publish commits its displayed entry immediately after view.publish
@@ -27763,6 +27795,16 @@ async function undoMountedAccountDeck(){
     restrictMountedAccountControls();Tn();return false;
   }
 }
+// Only call after the mounted account route has passed its existing admission
+// checks. The same visit owner is shared with guest navigation; no account
+// data or authorization is stored by the router.
+function beginMountedRouteVisit(route){
+  return beginRouteVisit({...route,q:route.q||{}},true);
+}
+function restoreMountedRouteVisit(visit,keep){
+  if(visit)restoreRouteOffset(visit.top);
+  return visit?.top??(keep?re():0);
+}
 function renderMountedAccountLibrary(keep=false,background=false){
   const mounted=accountShellDocument;
   if(!mounted)return;
@@ -27780,7 +27822,10 @@ function renderMountedAccountLibrary(keep=false,background=false){
   if(mounted.state==="ready"&&editor){
     if(id===editor.id||editor.phase==="saving"||editor.phase==="reloading"||editor.phase==="editing"&&Dt()){
       if(id!==editor.id||requested?.base!==editor.route){
-        if(editor.phase==="editing"&&!Dt()&&id===editor.id)editor.route=requested.base;
+        if(editor.phase==="editing"&&!Dt()&&id===editor.id){
+          editor.pendingVisit=beginMountedRouteVisit({...requested,q:{}});
+          editor.route=requested.base;
+        }
         else{
           mountedAccountPath("#/"+editor.route+"/"+editor.id);
           mounted.message=editor.phase==="editing"?"Save or undo your changes before leaving this deck.":"Wait for the device save to finish.";
@@ -27788,8 +27833,11 @@ function renderMountedAccountLibrary(keep=false,background=false){
       }
       renderMountedAccountEditor(mounted,editor,keep);return;
     }
-    // Clean route exit: discard the scoped handle, never a committed copy.
+    // The next admitted renderer records the outgoing workspace before the
+    // editor reset clears M. Keep its route identity until that transition.
+    const outgoing={...M};
     mounted.editor=null;mounted.undo=null;resetMountedAccountEditor();
+    Object.assign(M,outgoing);
     void mounted.actions.refresh();
   }
   const settingsRoute=mountedAccountSettingsRoute();
@@ -27798,8 +27846,10 @@ function renderMountedAccountLibrary(keep=false,background=false){
     // Preserve the review/confirmation DOM across asynchronous cloud refresh.
     const selector=settingsRoute==='account'||settingsRoute==='notifications'?'#installed-account-settings[data-settings-mode="'+settingsRoute+'"]':settingsRoute==='deck'?'[data-account-preference-panel]':settingsRoute==='home'?'.settings-hub:not(.settings-subpage)':'.settings-hub.settings-subpage';
     if(mounted.settings!==settingsRoute||!Bt.querySelector(selector)){
-      mounted.settings=settingsRoute;M.base="settings";M.id=settingsRoute==='home'?null:settingsRoute;M.q={};hideMountedAccountDock();
-      renderClassicScreen(false);
+      const route={base:"settings",id:settingsRoute==='home'?null:settingsRoute,q:{}};
+      const visit=beginMountedRouteVisit(route);
+      mounted.settings=settingsRoute;Object.assign(M,route);hideMountedAccountDock();
+      renderClassicScreen(false);restoreMountedRouteVisit(visit,false);
     }
     restrictMountedAccountControls();return;
   }
@@ -27831,10 +27881,20 @@ function renderMountedAccountLibrary(keep=false,background=false){
     const primaryEntry=!mounted.primaryPresented||illustratedDestination(primary)!==illustratedDestination(M);
     const illustratedReload=!mounted.primaryPresented&&!Qo()&&performance.getEntriesByType?.("navigation")[0]?.type==="reload";
     if(primaryEntry)cancelPrimaryEntrance();
+    const visit=beginMountedRouteVisit(primary);
+    // A background account publication is not navigation. Keep the current
+    // viewport on same-route refreshes and restore a return before entrance.
+    const retain=!visit&&(keep||background);
     mounted.primaryPresented=true;
     mounted.primary=primary.base;M.base=primary.base;M.id=primary.id;M.q=primary.q||{};
-    renderClassicScreen(keep);
-    if(primaryEntry&&!illustratedReload&&!primary.anchor&&!primary.q?.release)void revealPrimaryDestination(primary,keep?re():0);
+    if(visit&&primary.base==="new"&&!primary.q?.release)b.scroll[magicScrollKey(primary.id,primary.q||{})]=visit.top;
+    if(visit&&primary.base==="cards"){
+      if(primary.id==="commanders")commanderBrowse.scroll=visit.top;
+      else Et.scroll=visit.top;
+    }
+    renderClassicScreen(retain);
+    const offset=restoreMountedRouteVisit(visit,retain);
+    if(primaryEntry&&!illustratedReload&&!primary.anchor&&!primary.q?.release)void revealPrimaryDestination(primary,offset);
     restrictMountedAccountControls();return;
   }
   // Unsupported routes cannot fall through to guest state or mutation.
@@ -27846,12 +27906,13 @@ function renderMountedAccountLibrary(keep=false,background=false){
     if(libraryEntry)cancelPrimaryEntrance();
     mounted.primaryPresented=true;
   }
+  const visit=mounted.state==="ready"?beginMountedRouteVisit({base:"decks",id:null,q:{}}):null;
+  const retain=!visit&&(keep||background);
   mounted.primary=mounted.state==="ready"?"decks":null;
   M.base="decks";M.id=null;M.q={};hideMountedAccountDock();
   document.body.classList.remove("tint");document.body.style.cssText="";
   if(mounted.state==="ready"){
-    renderClassicScreen(keep);
-    if(libraryEntry&&!libraryReload)void revealPrimaryDestination({base:"decks"},keep?re():0);
+    renderClassicScreen(retain);
     const main=Bt.querySelector("main");
     mountedAccountStatus(main,mounted.message||"Account library");
     const settingsLink=document.createElement("a");settingsLink.href="#/settings/account";
@@ -27877,6 +27938,8 @@ function renderMountedAccountLibrary(keep=false,background=false){
       }
       main.append(row);
     }
+    const offset=restoreMountedRouteVisit(visit,retain);
+    if(libraryEntry&&!libraryReload)void revealPrimaryDestination({base:"decks"},offset);
     restrictMountedAccountControls();
   }else{
     Bt.innerHTML='<main class="screen decks-screen"><h1>Library</h1><p role="status" class="ec-empty-state ec-empty-state--message"></p></main>';
