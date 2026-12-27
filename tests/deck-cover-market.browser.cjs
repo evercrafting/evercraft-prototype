@@ -88,12 +88,12 @@ async function main(){
       await page.locator("#dt-unfinished .chip.draft").getByText(/99/).waitFor();
       assert.equal(await amount("unfinished").count(),0);
       await go("#/list/partial");
-      await value.getByText("Partial total",{exact:true}).waitFor();
-      await value.getByText("1 unpriced",{exact:true}).waitFor();
       await expectText(value.locator("dd").first(),"$1,373.70");
+      assert.equal(await value.locator("dd").count(),1,"only the estimated dollar value is shown");
+      assert.equal(await value.getByText(/Partial total|unpriced/).count(),0);
       await go("#/deck/partial");
       await expectText(page.locator("#deck-overview-price"),"$1,373.70");
-      await page.locator('#deck-overview-price[aria-label*="1 unpriced"]').waitFor();
+      await page.locator('#deck-overview-price[aria-label="Estimated USD deck value $1,373.70"]').waitFor();
       assert.equal(await page.locator("#deck-overview-price-note").count(),0);
       assert.equal(await page.locator(".deck-overview").getByText("Partial total",{exact:true}).count(),0);
 

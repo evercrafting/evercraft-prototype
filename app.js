@@ -11564,12 +11564,11 @@ var decklistUSD=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"})
 function Pi(){
   var count=ke();
   var lands=kn(Ve(b.qty));
-  const summary=deckMarketSummary(E),notes=deckMarketNotes(summary,{showEstimates:false});
+  const summary=deckMarketSummary(E);
   return '<div><dt>Cards</dt><dd><span id="subtotal" class="'+(count!==100?"neg":"")+'">'+count+'</span><small> / 100</small></dd></div>'+
     '<div><dt>Effective lands</dt><dd class="decklist-land-total"><span class="decklist-effective-count">'+lands.eff+'</span>'+
       (lands.mdfc?'<small class="decklist-mdfc-inline" aria-label="'+o(landCompositionText(lands))+'">'+lands.mdfc+' '+(lands.mdfc===1?"MDFC":"MDFCs")+'</small>':"")+'</dd></div>'+
-    '<div><dt>Est. deck value</dt><dd title="'+o(deckMarketAccessibleLabel(summary))+'">'+o(deckMarketAmount(summary))+'</dd>'+
-      (notes.length?'<dd class="decklist-stat-note decklist-price-notes">'+notes.map(line=>'<span>'+o(line)+'</span>').join("")+'</dd>':"")+'</div>';
+    '<div><dt>Est. deck value</dt><dd title="'+o(deckMarketAccessibleLabel(summary))+'">'+o(deckMarketAmount(summary))+'</dd></div>';
 }
 function syncDecklistLandHeading(results){
   const land=results.querySelector("#sec-Land");
@@ -15800,18 +15799,8 @@ function deckMarketSummary(deck,{refresh=true,cover=false}={}){
 function deckMarketAmount(summary){
   return summary.priced?decklistUSD.format(summary.usd):"—";
 }
-function deckMarketNotes(summary,{showEstimates=true}={}){
-  const notes=[];
-  if(summary.priced<summary.count)notes.push(summary.priced?"Partial total":"No USD prices verified yet");
-  if(summary.checking)notes.push(summary.checking+" checking price");
-  if(summary.missing)notes.push(summary.missing+" unpriced");
-  if(summary.foreign)notes.push(summary.foreign+" EUR only · excluded from USD total");
-  if(showEstimates&&summary.estimated)notes.push(summary.estimated+" estimated or last known");
-  return notes;
-}
 function deckMarketAccessibleLabel(summary){
-  const amount=summary.priced?"USD deck value "+deckMarketAmount(summary):"USD deck value unavailable";
-  return [amount,...deckMarketNotes(summary)].join("; ");
+  return summary.priced?"Estimated USD deck value "+deckMarketAmount(summary):"USD deck value unavailable";
 }
 function deckCoverState(deck){
   if(deck.kind==="showcase")return {count:br(deck),complete:false};
