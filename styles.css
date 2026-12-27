@@ -5631,7 +5631,7 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
 /* Pending keeps the exact ready geometry and color. Only the small
    indicator rotates; the form is locked without fading its content. */
 #app .ec-context-save-button[data-save-state=saving]{
-  opacity:1;box-shadow:none;transform:none;cursor:progress;
+  opacity:1;box-shadow:none;transform:none;scale:1;transition:none;animation:none;cursor:progress;
 }
 #app .ec-context-save-button[data-save-state=saving]::before{
   content:"";flex:none;inline-size:12px;block-size:12px;
@@ -5641,6 +5641,9 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
 @keyframes ec-context-save-spin{to{transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce){
   #app .ec-context-save-button[data-save-state=saving]::before{animation:none}
+}
+#app .profile-editor .ec-switch-row > input[type=checkbox][role=switch]{
+  color:inherit;-webkit-text-fill-color:currentColor;
 }
 #app .profile-editor[data-profile-saving] :is(input,textarea,.profile-edit-mark):disabled{
   opacity:1;-webkit-text-fill-color:currentColor;
