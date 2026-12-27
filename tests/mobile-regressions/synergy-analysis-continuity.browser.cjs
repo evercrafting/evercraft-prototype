@@ -31,9 +31,10 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   await page.goto(host.base+'#/analysis/gisa',{waitUntil:'domcontentloaded'});
   await page.getByRole('button',{name:'Analyze deck',exact:true}).tap();
   await page.getByText('Analysis ready',{exact:false}).first().waitFor({timeout:60000});
-  await page.getByRole('link',{name:'Explore Synergy'}).tap();
-  const discover=page.getByRole('button',{name:'Discover',exact:true}),inDeck=page.getByRole('button',{name:'Combos',exact:true});
-  await inDeck.tap();
+  const openCombos=async()=>{await page.locator('[data-a=analysis-deck-combos]').tap();await page.locator('.analysis-deck-combo-sheet').waitFor()};
+  const closeCombos=async()=>{await page.locator('.analysis-deck-combo-sheet').getByRole('button',{name:'Close',exact:true}).tap();await page.locator('.analysis-deck-combo-sheet').waitFor({state:'detached'})};
+  const discover=page.locator('#capin').getByRole('link',{name:'Synergy',exact:true});
+  await openCombos();
   const fallback=page.locator('.synergy-combo-results [data-combo-id]');
   await fallback.first().waitFor({timeout:30000});
   assert.equal(await page.getByText('How matches are found',{exact:true}).count(),0);
@@ -45,10 +46,10 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   assert(total>6,'reviewed combos are not capped to the first batch');
   assert.equal(await page.locator('[data-combo-missing="1"]').count(),0);
   const original=await fallback.first().elementHandle();
-  await page.locator('main.synergy-screen').evaluate(el=>{el.scrollTop=el.scrollHeight});
+  await page.locator('.analysis-deck-combo-sheet .sheet-scroll').evaluate(el=>{el.scrollTop=el.scrollHeight});
   await page.waitForFunction(()=>document.querySelectorAll('.synergy-combo-results [data-combo-id]').length>6);
   assert(await original.evaluate(el=>el.isConnected),'owned browse appends without rebuilding the initial cards');
-  assert.equal(await page.getByRole('button',{name:'Switch to list view'}).count(),0);
+  assert.equal(await page.locator('.analysis-deck-combo-sheet').getByRole('button',{name:'Switch to list view'}).count(),0);
   await fallback.first().locator('summary').tap();
   assert(await fallback.first().locator('.combo-steps[open] li').count()>1);
   assert.match(await fallback.first().innerText(),/Requirements/);
@@ -57,6 +58,7 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   assert.equal(await fallback.count(),0);
   await search.fill('');
   await fallback.first().waitFor();
+  await closeCombos();
   await discover.tap();
   const provisional=page.locator('.synergy-provisional-results [data-synergy-name]');
   await provisional.first().waitFor({timeout:60000});
@@ -72,9 +74,11 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   await page.evaluate(()=>window.dispatchEvent(new Event('online')));
   await page.locator('.synergy-results [data-synergy-name]').first().waitFor({timeout:60000});
   assert.equal(await fallback.count(),0,'verified discovery is independent of owned interactions');
-  await inDeck.tap();
+  await page.locator('#capin').getByRole('link',{name:'Analysis',exact:true}).tap();
+  await openCombos();
   await fallback.first().waitFor();
   assert.equal(Number((await page.locator('.synergy-result-count strong').innerText()).replace(/,/g,'')),total,'owned matches remain available after verification');
+  await closeCombos();
   await discover.tap();
   await page.locator('.synergy-results [data-synergy-name]').first().waitFor();
   const after=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa);

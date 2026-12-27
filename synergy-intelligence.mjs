@@ -1,6 +1,6 @@
 // EverCraft's independent mechanical fit model. Public Oracle facts only.
 // No popularity, price, historical rankings, LLM calls or external deck data.
-export const SYNERGY_MODEL = 3;
+export const SYNERGY_MODEL = 4;
 const cache = new WeakMap();
 const event = {
   token: "token production", creatureToken: "creature tokens", treasure: "Treasure tokens",
@@ -16,7 +16,7 @@ const event = {
   life: "life gain", drain: "opponents losing life", discard: "cards discarded",
   mill: "cards put into your graveyard", spellGraveyard: "instant or sorcery cards in your graveyard",
   draw: "cards drawn", exileCast: "spells cast from exile", tapAbility: "tap abilities",
-  blink: "enter-the-battlefield abilities", creatureRecursion: "creature cards in your graveyard",
+  tapCreatureAbility: "creature tap abilities", tapArtifactAbility: "artifact tap abilities", blink: "enter-the-battlefield abilities", creatureRecursion: "creature cards in your graveyard",
   zombie: "Zombies", angelDemonDragon: "Angels, Demons or Dragons",
 };
 const clean = value => String(value || "").replace(/\([^)]*\)/g, "").trim();
@@ -76,7 +76,8 @@ const payoffRules = [
   ["creatureRecursion", /(?:return|put)[^.\n]{0,100}(?:target|a) creature card[^.\n]{0,45}from your graveyard/i, 4],
   ["draw", /whenever you draw (?:a card|your second card)|whenever you draw one or more cards/i, 4],
   ["exileCast", /whenever you cast a spell from exile|whenever you cast a spell from anywhere other than your hand/i, 4],
-  ["tapAbility", /untap (?:target|all|another) (?:creature|permanent|artifact)|untap each (?:creature|permanent|artifact)/i, 4],
+  ["tapCreatureAbility", /untap (?:target|all|another|each|equipped|up to [^,]+target) creatures?\b|untap (?:target|all|another|each) (?:nonland )?permanents?\b/i, 5],
+  ["tapArtifactAbility", /untap (?:target|all|another|each|up to [^,]+target) artifacts?\b|untap (?:target|all|another|each) (?:nonland )?permanents?\b/i, 5],
   ["blink", /exile (?:another |target |up to [^,]+target )?(?:creature|permanent|artifact)[^.\n]{0,100}(?:you control)?[^.\n]{0,100}(?:then return|return (?:it|that card))|exile[^.\n]{0,110}you control[^.\n]{0,110}\. Return (?:it|that card)/i, 5],
   ["artifactCreatureETB", /(?:artifact|creature) entering (?:the battlefield )?causes a triggered ability[^.\n]{0,80}additional time/i, 6],
   ["legendaryArtifactETB", /(?:legendary|artifact)[^.\n]{0,70}(?:entering|leaving)[^.\n]{0,90}causes a triggered ability[^.\n]{0,90}additional time/i, 7],
@@ -119,7 +120,7 @@ function classify(card) {
       const conditional = /\b(?:if|unless|may|only|once|first|during|while|as long as|for each|pay|target|another)\b/i.test(line);
       const trigger = /^(?:when(?:ever)?|at the beginning of|if)\b/i.test(line);
       const action = trigger && line.includes(",") ? line.slice(line.indexOf(",")+1).trim() : trigger ? "" : line;
-      const scopeRisk = /\b(?:opponent controls|opponents control|under (?:an |your )?opponent.s control|opponent.s graveyard|your opponents? (?:casts?|creates?|gains?|draws?))\b/i.test(line);
+      const scopeRisk = /\b(?:opponent controls|opponents control|defending player controls|attacking player controls|target player controls|under (?:an |your )?opponent.s control|opponent.s graveyard|your opponents? (?:casts?|creates?|gains?|draws?))\b/i.test(line);
       if (!scopeRisk) for (const [key,pattern,weight] of payoffRules) {
         if (!pattern.test(line)) continue;
         // A Zombie-only death payoff must not imply that all sacrificed
@@ -158,7 +159,11 @@ function classify(card) {
       if (/\b(?:you mill|mill (?:one|two|three|[0-9X]+) cards?)\b|put (?:the top|cards?)[^.\n]{0,80}from your library into your graveyard/i.test(line)&&!scopeRisk&&!/target player mills|opponent mills/i.test(line)) emit("mill",line,4,conditional);
       if (/\b(?:you (?:may )?draw|draw (?:a|one|two|three|[0-9X]+) cards?)\b/i.test(line)&&!scopeRisk&&!/(?:opponent|each player|target player) draws/i.test(line)) emit("draw",line,3,conditional);
       if (/\b(?:play|cast)[^.\n]{0,80}(?:cards? exiled|that card|those cards)[^.\n]{0,60}\b/i.test(line)&&/exile/i.test(rule)) emit("exileCast",line,4,true);
-      if (/\{T\}[^:\n]{0,60}:\s*[^\n]+/i.test(line)&&!/^\{T\}: Add /i.test(line)) emit("tapAbility",line,4,true);
+      if (/\{T\}[^:\n]{0,60}:\s*[^\n]+/i.test(line)&&!/^\{T\}: Add /i.test(line)) {
+         emit("tapAbility",line,4,true);
+         if(creature)emit("tapCreatureAbility",line,5,true);
+         if(artifact)emit("tapArtifactAbility",line,5,true);
+       }
       if (/\b(?:play an additional land|put [^.\n]{0,70}land cards?[^.\n]{0,70}onto the battlefield|search your library for [^.\n]{0,70}land card[^.\n]{0,70}battlefield)/i.test(line)&&!scopeRisk) emit("landEntry",line,4,true);
       const tribal = /(?:other |another |for each |whenever you cast a |whenever an? )([A-Z][a-zA-Z'-]{1,24}) (?:creatures? you control|creatures? enters?|spell|you control|dies)/g;
       for(const match of line.matchAll(tribal)) if(!["Creature","Artifact","Legendary","Enchantment","Land","Permanent","Token","Other"].includes(match[1]))
@@ -179,6 +184,33 @@ function deckIndex(roster) {
     }
   }
   return {gives,uses};
+}
+// Estimate the resource that a *matched ability* actually delivers. Never
+// credit unrelated text on the candidate or a trigger's input as its output.
+function ownEffect(match) {
+  const clause=match.direction==="provides"?match.source:match.payoff;
+  const action=clause.includes(":")?clause.slice(clause.indexOf(":")+1):
+    /^(?:when(?:ever)?|at the beginning of|if)\b/i.test(clause)&&clause.includes(",")?clause.slice(clause.indexOf(",")+1):clause;
+  const actual=action.trim();
+  const token=/\b(?:create|creates|created)\b[^.]{0,100}\btokens?\b|\btokens?\b[^.]{0,100}\b(?:twice|additional|three times)\b/i.test(actual);
+  if(/\b(?:opponents?|each player|target player) draws?\b/i.test(actual))return null;
+  if(/\b(?:draw|draws) (?:a|an|one|two|three|four|X|[0-9]+) cards?\b/i.test(actual))return {label:"Card draw",weight:1.28};
+  if(token)return {label:/Zombie/i.test(actual)?"Zombie production":"Token production",weight:1.22};
+  if(/\b(?:each opponent|target opponent|an opponent) loses?\b|\bdeals? [^.;]{0,45} damage (?:to each|to target|to that) (?:opponent|player)/i.test(actual))return {label:"Life loss & damage",weight:1.16};
+  if(/\badd (?:\{|one mana|two mana|X mana|[0-9]+ mana)/i.test(actual))return {label:"Mana generation",weight:1.2};
+  if(/\b(?:return|put)\b[^.]{0,100}\bfrom (?:your|a) graveyard\b/i.test(actual))return {label:"Graveyard recovery",weight:1.20};
+  if(["tapCreatureAbility","tapArtifactAbility"].includes(match.key)&&match.direction==="benefits")return {label:"Untap engines",weight:1.25};
+  if(match.key==="legendaryArtifactETB"||match.key==="artifactCreatureETB"||match.key==="attackTrigger")return {label:"Triggered abilities",weight:1.12};
+  if(match.key==="sacrifice"&&match.direction==="benefits"){
+    // Repeatedly sacrificing creatures for a temporary stat boost is a real
+    // interaction, but not comparable to a resource engine or repeatable draw.
+    return {label:"Sacrifice outlets",weight:/\bgets? [+-]\d|\bput [^.;]*\+1\/\+1 counters? on (?:it|this|[A-Z])/i.test(actual)?.62:.83};
+  }
+  if(["death","tokenDeath","nontokenDeath"].includes(match.key))return {label:"Death payoffs",weight:1};
+  if(match.key.startsWith("tribal:"))return {label:topic(match.key),weight:1};
+  if(match.key==="sacrifice")return {label:"Sacrifice support",weight:1};
+  if(match.key==="creatureToken"||match.key==="token")return {label:"Token support",weight:1};
+  return {label:topic(match.key),weight:1};
 }
 function combine(candidate,index) {
   const facts=classify(candidate),matches=[];
@@ -202,7 +234,7 @@ function combine(candidate,index) {
   }
   const unique=[...distinct.values()];
   if(!unique.length)return null;
-  const specialized=new Set(["counter","creatureToken","artifactToken","treasure","tokenDeath","nontokenDeath","equipment","aura","instSorcery","spellGraveyard","life","drain","discard","mill","exileCast","blink","artifactCreatureETB","legendaryArtifactETB","angelDemonDragon","attackTrigger"]);
+  const specialized=new Set(["counter","creatureToken","artifactToken","treasure","tokenDeath","nontokenDeath","equipment","aura","instSorcery","spellGraveyard","life","drain","discard","mill","exileCast","blink","artifactCreatureETB","legendaryArtifactETB","angelDemonDragon","attackTrigger","tapCreatureAbility","tapArtifactAbility"]);
   const isSpecific=key=>specialized.has(key)||key.startsWith("tribal:");
   const generic=new Set(["creatureEntry","creatureCast","creatureAttack","sacrifice","creatureRecursion","landEntry","noncreatureSpell","artifactCast","artifactEntry","enchantmentCast","enchantmentEntry","legendaryEntry"]);
   const countSources=key=>(index.gives.get(key)||[]).filter(row=>row.fact.weight>=2).length;
@@ -220,6 +252,27 @@ function combine(candidate,index) {
     // repeatable engine. Use the candidate's own evidenced ability (not its
     // partner's costs) so direct death payoffs are not penalized for Gisa's cost.
     const clause=match.direction==="benefits"?match.payoff:match.source;
+    const output=ownEffect(match);
+    const label=output?.label||topic(match.key);
+    match.role=label.charAt(0).toUpperCase()+label.slice(1);
+    const categories=[match.role];
+    if(match.direction==="benefits"){
+      if(["death","tokenDeath","nontokenDeath"].includes(match.key))categories.push("Death payoffs");
+      if(["token","creatureToken","artifactToken","treasure"].includes(match.key))categories.push("Token payoffs");
+      if(match.key==="sacrifice")categories.push("Sacrifice outlets");
+    }else if(match.key==="sacrifice")categories.push("Sacrifice support");
+    match.roles=[...new Set(categories)];
+    if(match.explicit)match.weight*=output?.weight??.75;
+    if(match.role==="Untap engines"){
+      if(/\b(?:attack|attacks|combat damage)\b/i.test(clause))match.weight*=.82;
+      if(/\buntap (?:all|each) creatures?\b/i.test(clause)&&!/you control/i.test(clause))match.weight*=.72;
+      if(/\bwhenever (?:a player|an opponent|you) casts?\b/i.test(clause))match.weight*=.67;
+      if(/\bpay \{[3-9]\}/i.test(clause))match.weight*=.69;
+      const activationCost=clause.match(/^\s*\{(\d+)\}[^:]{0,50}:/);
+      if(activationCost)match.weight*=1/(1+Math.max(0,Number(activationCost[1])-1)*.16);
+      if(/\{TK\}/i.test(clause))match.weight*=.45;
+      if(/\buntap target permanent\b/i.test(clause))match.weight*=.9;
+    }
     if(/(?:^|,\s*|\}: )sacrifice (?:a|another) creature\s*:/i.test(clause)){
       if(/\{T\}/i.test(clause))match.weight*=.72;
       if(/\{(?:[0-9]+|[WUBRG])\}[^:]*sacrifice/i.test(clause))match.weight*=.85;
@@ -238,15 +291,19 @@ function combine(candidate,index) {
   const cost=Number.isFinite(mana)?Math.max(0,mana-3):0;
   const land=/\bLand\b/.test(typeLine(castableFaces(candidate)[0]));
   const strongLand=unique.some(m=>m.explicit&&m.key==="landEntry");
-  const score=(best.weight + [...strongestByPartner.values()].slice(1,7).reduce((sum,w,i)=>sum+w/(4+i),0)
+  const outletOnly=unique.some(m=>m.explicit&&m.key==="sacrifice"&&m.direction==="benefits")&&
+     !unique.some(m=>m.explicit&&["Card draw","Mana generation","Zombie production","Token production","Life loss & damage","Graveyard recovery","Untap engines"].includes(m.role));
+   const score=(best.weight + [...strongestByPartner.values()].slice(1,7).reduce((sum,w,i)=>sum+w/(4+i),0)
     + [...strongestByTopic.values()].slice(1,4).reduce((sum,w)=>sum+w*.18,0)) *
     (land&&!strongLand?.55:1) * (unsupported?Math.max(.5,1-.16*unsupported):1) *
-    (best.key==="angelDemonDragon"?1:1/(1+cost*.045));
-  const top=unique.slice(0,3), direct=unique.find(item=>item.commander);
+    (best.key==="angelDemonDragon"?1:1/(1+cost*.045)) *(outletOnly?.76:1);
+  const explicit=unique.filter(item=>item.explicit), top=explicit.slice(0,3), direct=explicit.find(item=>item.commander);
+  if(!top.length)top.push(...unique.slice(0,3));
   if(direct&&!top.some(item=>item.commander))top[top.length-1]=direct;
   const evidence=top.map(item=>({...item,topic:topic(item.key)}));
   const first=evidence[0];
-  return {score, evidence, commanderFit:unique.some(item=>item.commander), partners:strongestByPartner.size,
+  const roles=[...new Set(evidence.filter(match=>match.explicit).flatMap(match=>match.roles))];
+  return {score, evidence, roles, role:first.role, commanderFit:unique.some(item=>item.commander), partners:strongestByPartner.size,
     reason:first.direction==="provides" ? "Provides "+first.topic+" for "+first.partner+"." :
       "Benefits from "+first.topic+" supplied by "+first.partner+".",
     conditional:evidence.some(item=>item.conditional)||!first.explicit};
@@ -278,7 +335,21 @@ export async function rankDeckSynergies({catalog, roster, colors, eligible=()=>t
   // the low-evidence tail relative to this roster, not a fixed card quota.
   const evidenced=ranked.filter(row=>row.evidence.some(match=>match.explicit));
   const floor=Math.max(6.5,(evidenced[0]?.score||0)*.40);
-  return {checked,results:evidenced.filter(row=>row.score>=floor)};
+  const candidates=evidenced.filter(row=>row.score>=floor);
+   // Diversity only breaks near-ties in the first viewport/browse chunk.
+   // A materially stronger match stays ahead; the complete evidence-ranked
+   // tail is retained and there is no artificial quota of matching cards.
+   const front=[],remaining=candidates.slice(),counts=new Map();
+   while(front.length<12&&remaining.length){
+     const ceiling=remaining[0].score;
+     let best=0,bestValue=-Infinity;
+     for(let i=0;i<remaining.length&&remaining[i].score>=ceiling*.85;i++){
+       const row=remaining[i],value=row.score/(1+Math.min(3,counts.get(row.role)||0)*.09);
+       if(value>bestValue){best=i;bestValue=value}
+     }
+     const [row]=remaining.splice(best,1);front.push(row);counts.set(row.role,(counts.get(row.role)||0)+1);
+   }
+   return {checked,results:front.concat(remaining)};
 }
 
 // Mechanical interactions among cards already in the saved roster. Unlike
