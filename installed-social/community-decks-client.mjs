@@ -11,7 +11,7 @@ const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const text=(x,n,min=0)=>typeof x==='string'&&x.length<=n&&x.trim().length>=min&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(x);
 const time=x=>typeof x==='string'&&Number.isFinite(Date.parse(x));
 const exact=(v,required,optional=[])=>object(v)&&required.every(k=>Object.hasOwn(v,k))&&Object.keys(v).every(k=>required.includes(k)||optional.includes(k));
-const GUEST=new Set(['feed','detail','comments']);
+const GUEST=new Set(['admission','feed','detail','comments']);
 const safeErrors=new Set(['invalid_request','not_found','not_allowed','profile_not_public','confirmation_required','invalid_text','invalid_parent','incomplete_deck','stale_or_unsupported','stale_publication','invalid_card','sign_in_required','try_again_later','unavailable']);
 const error=(status,code='unavailable')=>Object.assign(Error('Community deck request unavailable'),{status,code});
 const need=ok=>{if(!ok)throw error(502);};
@@ -24,6 +24,7 @@ function deck(x,member,detail){
     const a=x.analysis;need(object(a)&&text(a.policyVersion,128,1)&&(a.bracket===null||integer(a.bracket)&&a.bracket>=1&&a.bracket<=5)&&Array.isArray(a.strategyIds)&&a.strategyIds.length<=24&&a.strategyIds.every(t=>typeof t==='string'&&TAG.test(t)));
     out.analysis={policyVersion:a.policyVersion,bracket:a.bracket,strategyIds:[...a.strategyIds]};
   }
+  if(x.budget!=null){need(exact(x.budget,['cents','asOf'])&&integer(x.budget.cents)&&x.budget.cents>0&&/^\d{4}-\d{2}-\d{2}$/.test(x.budget.asOf)&&time(x.budget.asOf));out.budget={...x.budget};}
   if(detail){need(Array.isArray(x.cards)&&x.cards.length<=99);out.cards=x.cards.map(card);}
   if(x.counts!=null){need(integer(x.counts.likes)&&integer(x.counts.comments));out.counts={likes:x.counts.likes,comments:x.counts.comments};}
   if(member&&x.viewer!=null){need(typeof x.viewer.liked==='boolean'&&typeof x.viewer.saved==='boolean');out.viewer={liked:x.viewer.liked,saved:x.viewer.saved};}
@@ -39,6 +40,7 @@ function comment(x,member){
 function page(x,map){need(object(x)&&Array.isArray(x.items)&&x.items.length<=50&&(x.next===null||id(x.next)));return {items:x.items.map(map),next:x.next};}
 function result(action,x,member){
   switch(action){
+    case 'admission':need(exact(x,['status','generation','policyVersion'])&&x.status==='admitted'&&id(x.generation)&&text(x.policyVersion,128,1));return {...x};
     case 'feed':return page(x,d=>deck(d,member,false));
     case 'detail':return deck(x,member,true);
     case 'comments':return page(x,c=>comment(c,member));
@@ -51,7 +53,8 @@ function result(action,x,member){
   }
 }
 const fields={
-  feed:[[],['query','commanderId','creatorId','colors','strategy','bracket','sort','cursor']],
+  admission:[[],[]],
+  feed:[[],['query','commanderId','creatorId','colors','strategy','bracket','sort','cursor','budgetMaxCents']],
   detail:[['publicationId'],[]],comments:[['publicationId'],['parentId','sort','cursor']],
   ownerState:[['deckId'],[]],
   publish:[['deckId','confirmedRevision','expectedVersion','requestId','visibility'],['description']],
@@ -67,6 +70,7 @@ function validate(action,p){
   for(const k of ['publicationId','commanderId','creatorId','parentId','deckId','commentId','requestId','cursor'])if(Object.hasOwn(p,k)&&!id(p[k]))return false;
   if(Object.hasOwn(p,'query')&&!text(p.query,160))return false;
   if(Object.hasOwn(p,'colors')&&(!Array.isArray(p.colors)||p.colors.length>5||new Set(p.colors).size!==p.colors.length||!p.colors.every(c=>['W','U','B','R','G'].includes(c))))return false;
+  if(Object.hasOwn(p,'budgetMaxCents')&&(!integer(p.budgetMaxCents)||p.budgetMaxCents<1||p.budgetMaxCents>100000000))return false;
   if(Object.hasOwn(p,'strategy')&&!(typeof p.strategy==='string'&&TAG.test(p.strategy)))return false;
   if(Object.hasOwn(p,'bracket')&&!(integer(p.bracket)&&p.bracket>=1&&p.bracket<=5))return false;
   if(Object.hasOwn(p,'sort')&&!['newest','top'].includes(p.sort))return false;
@@ -147,6 +151,7 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
     }catch(e){if(e.status===409)entry.finished=true;throw e;}finally{entry.running=false;}
   }
   return Object.freeze({
+    admission:({signal}={})=>call('admission',{},signal),
     feed:(params={},options={})=>call('feed',params,options.signal),
     detail:(publicationId,{signal}={})=>call('detail',{publicationId},signal),
     comments:(publicationId,params={},options={})=>call('comments',{...params,publicationId},options.signal),

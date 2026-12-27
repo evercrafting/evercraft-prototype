@@ -2,7 +2,7 @@
 // account lifecycle, catalog/card-art resolver, deck import and share link.
 // Do not mount or import this in the live shell before backend admission.
 import {createCommunityPageWindow,createCommunityMutation} from "./community-decks-state.mjs";
-export function mountCommunityDecks({enabled=false,root,client,currentContext,accountEvents,cardName,renderArtwork,copyPublicDeck,sharePublication,signIn,strategies=[],bindProgressiveBrowse,scrollport,initialPublicationId,returnToCaller,returnLabel="Back",admission,signal:hostSignal}={}){
+export function mountCommunityDecks({enabled=false,root,client,currentContext,accountEvents,cardName,resolveCard,renderArtwork,copyPublicDeck,sharePublication,signIn,strategies=[],bindProgressiveBrowse,scrollport,initialPublicationId,returnToCaller,returnLabel="Back",admission,signal:hostSignal}={}){
   if(enabled!==true)return null;
   if(!root?.ownerDocument||!client||typeof currentContext!=='function')throw TypeError('Missing admitted community UI ports');
   const doc=root.ownerDocument;
@@ -22,7 +22,7 @@ export function mountCommunityDecks({enabled=false,root,client,currentContext,ac
   }
   const entryScope=direct?directScope():null;
   if(hostSignal?.aborted||(direct&&!entryScope))return null;
-  let disposed=false,epoch=0,controller=null,filters={query:'',sort:'newest'},feedReturn=null;
+  let disposed=false,epoch=0,controller=null,filters={query:'',sort:'newest'},feedReturn=null,directAccessLost=false;
   const el=(tag,attrs={},children=[])=>{
     const n=doc.createElement(tag);
     for(const [k,v] of Object.entries(attrs)){if(k==='class')n.className=v;else if(k==='text')n.textContent=v;else if(k==='type')n.type=v;else if(k==='value')n.value=v;else n.setAttribute(k,String(v));}
@@ -54,7 +54,7 @@ export function mountCommunityDecks({enabled=false,root,client,currentContext,ac
     dispose();
     returnToCaller({publicationId:initialPublicationId,reason});
   }
-  const back=()=>direct?closeDirect('back'):void openFeed({restore:true});
+  const back=()=>direct?closeDirect(directAccessLost?'access-lost':'back'):void openFeed({restore:true});
   const backLabel=direct?returnLabel:'Back to community decks';
   let panel=null,status=null;
   function frame(label){panel=el('section',{class:'ec-community', 'aria-label':label});status=el('p',{class:'ec-community-status',role:'status','aria-live':'polite'});panel.append(status);root.replaceChildren(panel);return panel;}
@@ -71,9 +71,10 @@ export function mountCommunityDecks({enabled=false,root,client,currentContext,ac
     if(!active(run))return;
     const revoked=[401,403,404].includes(error?.status);
     if(revoked){
+      if(direct)directAccessLost=true;
       const message=unavailable(error);
       begin();const box=frame('Community unavailable');
-      box.append(button(backLabel,()=>direct?closeDirect('back'):void openFeed()));
+      box.append(button(backLabel,()=>direct?closeDirect('access-lost'):void openFeed()));
       notice(message);feedReturn=null;
     }else notice(unavailable(error));
   }
@@ -187,6 +188,32 @@ export function mountCommunityDecks({enabled=false,root,client,currentContext,ac
     if(typeof cardName==='function'){try{const found=cardName(c.printingId,c.oracleId);if(typeof found==='string'&&found.trim())name=found;}catch{}}
     return el('li',{class:'ec-community-card'},[el('span',{text:String(c.quantity)+' × '+name}),el('small',{text:c.finish==='nonfoil'?'':c.finish})]);
   }
+  // Public card names are resolved by the caller's reviewed exact-print port;
+  // never guess a printing or show stale names after the detail is retired.
+  function directRoster(run,rows){
+    const list=el('ul',{class:'ec-community-cards'});
+    const pending=[];
+    for(const card of rows){
+      let name;try{name=cardName?.(card.printingId,card.oracleId);}catch{}
+      const row=cardRow(card),label=row.firstElementChild;
+      if(!name&&typeof resolveCard==='function'){
+        label.textContent=card.quantity+' × Checking printing…';pending.push({card,label});
+      }
+      list.append(row);
+    }
+    return {list,async resolve(){
+      // Limit simultaneous exact-print lookups; do not prefetch an unopened
+      // mainboard or update disconnected rows after navigation/scope changes.
+      let cursor=0;
+      await Promise.all(Array.from({length:Math.min(4,pending.length)},async()=>{
+        while(cursor<pending.length&&active(run)&&list.isConnected){
+          const {card,label}=pending[cursor++];let name;
+          try{name=(await resolveCard(card.printingId,card.oracleId))?.name;}catch{}
+          if(active(run)&&label.isConnected)label.textContent=card.quantity+' × '+(typeof name==='string'&&name.trim()?name:'Printing unavailable');
+        }
+      }));
+    }};
+  }
   async function openDetail(id){
     if(disposed||(direct&&id!==initialPublicationId))return;
     if(direct&&directScope()!==entryScope){closeDirect('scope-changed');return;}
@@ -219,8 +246,18 @@ export function mountCommunityDecks({enabled=false,root,client,currentContext,ac
     }
     if(!member())buttons.append(signInAction('Sign in to like, save or comment'));
     if(member())buttons.append(button('Report deck',()=>showReport(run,id,null,box)));
-    box.append(buttons,heading('Commander',3),el('ul',{class:'ec-community-cards'},deck.commanders.map(cardRow)),heading('Decklist',3),el('ul',{class:'ec-community-cards'},deck.cards.map(cardRow)));
-    const discussion=el('section',{class:'ec-community-discussion','aria-label':'Deck discussion'});box.append(discussion);await showComments(run,id,discussion,null,'top',deck.creator.id);
+    const discussion=el('section',{class:'ec-community-discussion','aria-label':'Deck discussion'});
+    if(direct){
+      const commanders=directRoster(run,deck.commanders),mainboard=directRoster(run,deck.cards);
+      // A discussion is the requested destination. Do not put up to 99
+      // printing rows ahead of its composer or fetch all names before entry.
+      const roster=el('details',{class:'ec-community-public-roster'},[el('summary',{text:'Decklist ('+deck.cards.reduce((n,c)=>n+c.quantity,0)+' cards)'}),mainboard.list]);
+      let loaded=false;roster.addEventListener('toggle',()=>{if(roster.open&&!loaded&&active(run)){loaded=true;void mainboard.resolve();}});
+      box.append(buttons,heading('Commander',3),commanders.list,discussion,roster);void commanders.resolve();
+    }else{
+      box.append(buttons,heading('Commander',3),el('ul',{class:'ec-community-cards'},deck.commanders.map(cardRow)),heading('Decklist',3),el('ul',{class:'ec-community-cards'},deck.cards.map(cardRow)),discussion);
+    }
+    await showComments(run,id,discussion,null,'top',deck.creator.id);
   }
   function showReport(run,id,commentId,container){
     if(!active(run)||!member())return;
