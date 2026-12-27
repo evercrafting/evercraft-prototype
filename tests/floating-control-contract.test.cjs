@@ -10,10 +10,12 @@ test("icon-only app dismiss controls consume the shared floating control",()=>{
   assert(tags(code).length>=25);
   assert.deepEqual(missing(code),[]);
   assert.equal(missing('<button class="ib" aria-label="Close sample">').length,1);
-  for(const hook of ["v-arrow l","v-arrow r","decklist-return","ad-back","ec-notice-close","notify-hide"]){
+  for(const hook of ["v-arrow l","v-arrow r","decklist-return","ad-back","ec-notice-close"]){
     assert(code.split("\n").some(line=>line.includes(hook)&&line.includes("ec-floating-control")),hook);
   }
   assert.match(code,/class="ib ec-floating-control" data-ec-context-back/);
+  assert.match(code,/class="ec-floating-control ib" data-a="closesheet" aria-label="Close notifications"/);
+  assert.doesNotMatch(code,/notify-hide/);
 });
 test("versioned Social glyphs still use the shared compatibility rules",()=>{
   const css=read("styles.css");

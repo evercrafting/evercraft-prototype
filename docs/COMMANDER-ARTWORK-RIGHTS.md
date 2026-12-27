@@ -819,3 +819,269 @@ fail shell generation/checks before any future oversized or malformed
 identifier is emitted. This prevents a separate imminent compatibility
 regression; it is not an asserted explanation for the already observed
 older-worker persistence before that limit was reached.
+
+### Reality Fracture / Secrets of Strixhaven exact-product follow-up — Dec 20, 2026 CT
+
+Begin from protected #746 merge `242e39b3a383bf4c3e9a52dca11e036ac5368d3c`
+with 6,515 approved bindings and production verification 50680386398
+PASS. Both hosted origins returned the exact pinned registry, catalog,
+worker and shell under explicit precache headers. The retained ordinary
+branded browser still reports the older active worker after normal reload;
+this is separately tracked in mirror #195, not claimed solved by the compact
+release identity. No forced cache/storage clearing or integrity weakening.
+
+Inspect 65 outstanding English eligible modern printings (51 distinct
+illustrations) in Reality Fracture (FRA/FRC), Secrets of Strixhaven (SOS/SOC)
+and Mystery Booster 2 (MB2). Exact official Contentful gallery entries
+matched 53 faces, none for MB2. Compare exact collector, printed name and
+artist, full-card treatment, canonical versus stamped provider bytes and
+all four crop edges. Twenty distinct identities fail canonical-stamped or
+exact-match gates; 22 further source crops visibly contain printed rails,
+rounded frames, or uncertain edges. Do not approve those sources.
+Nine clean exact sources survive: FRA/221, /241, /403, /408, /411, /419;
+FRC/4; SOC/7 and /333. Quintorius's planeswalker crop is a different crop
+geometry from the printed card, with exact full-card match and visually
+confirmed clean identical illustration. Six additional English printings
+match the exact oracle, front illustration and artist. Preserve original
+artwork bytes, source and copyright; no crossover rights expansion.
+
+Full 120,309-record compiler preserves all 6,515 protected bindings
+and asset descriptors, adds 15 bindings, and retains exact intact-card front
+evidence for all 12,158. Candidate 6,530 (2,479 exact + 4,051 identical),
+3,850 held, 60 missing and 1,718 unreviewed.
+
+### Exact treatment correction — first-place foil, December 20
+
+The 6,530 candidate above exposed a distinct-printing defect in the prior
+catalog: the provider reports the same illustration identity and artist for
+ordinary DFT and gold first-place foil, even though the art pixels differ.
+Inspect all 30 previously approved first-place foil bindings side by side:
+the exact selected canonical and timestamped renditions agree byte-for-byte
+(30/30); the ordinary comparison rendition matches its pinned reviewed
+source digest (30/30). All selected artwork has visibly changed gold color
+treatment, including the six more subtle showcase variants (mean absolute
+RGB channel difference 10.124–72.861 at matching dimensions). The prior
+ordinary-color source is not the exact selected printing's art treatment.
+
+Retire exactly those 30 aliases, not their 30 valid source assets or any
+unrelated aliases. The new pinned visualRejectedBindings entries record
+selected UUID, collector, exact rendition and SHA-256, former source UUID,
+asset identity and source SHA-256. The compiler requires the exact tagged
+printing, artist, source identity and matching previous binding before
+allowing a specific removal. Unreviewed first-place foil cannot inherit
+ordinary-source art based solely on shared illustration ID; do not change
+other promo types or grant new rights. The runtime rejects any stale
+publisher/persistent catalog that restores a corrected binding and keeps
+the selected intact-card fallback on every cover and full-card viewer.
+The current one-art-per-illustration registry cannot represent both distinct
+treatments as artwork-only without a separately reviewed model extension;
+do not falsely count the gold variants as covered.
+
+Review all 14 outstanding eligible Special Guests printings against exact
+official gallery image records; 13 illustration groups show native printed
+rails/rounded frames in at least one rendition. SPG/93 (ordinary) and
+SPG/103 (gold) share the provider illustration identity but visibly differ;
+neither is admitted. Retain their exact intact fronts; no permission or
+eligibility expansion.
+
+Full 120,309-record compile: nine sources and 15 bindings added, 30 proven
+incorrect aliases retired, exact distinct-printing source assets otherwise
+unchanged. Candidate 6,500/12,158 (2,479 exact, 4,021 identical), 3,850 held,
+60 missing, 1,748 unreviewed. Every eligible printing retains exact intact
+front evidence. The numerical decrease from 6,515 is a correctness fix,
+not reduced eligibility or a new rights hold. Preserve protected main
+6353b1f (including #753 installed index adoption and #750 shared controls),
+then apply the usual immutable authority and exact release gate.
+
+### Exact-only gold treatment source extension — candidate
+
+The preceding correction intentionally removed false aliases before admitting
+any replacement. The existing 30 ordinary sources and all other mappings
+remain intact. Independently obtain the exact official Aetherdrift DFT and
+Special Guests card gallery records for the 32 remaining first-place-foil
+eligible printings. Match collector, name, official artist, Contentful
+record and official card image; compare complete card and actual art bytes.
+31/32 pass exact official identity, canonical/stamped equality and complete
+card NCC (minimum 0.994806). Inspect all four crop edges: the 30 DFT gold
+sources and SPG/103 contain clean art. DFT/525 remains unreviewed over the
+provider's Deathburger versus publisher's DeathBurger credit variance; the
+exact official artist-matching gate is not weakened. SPG/93 remains intact
+fallback and cannot inherit SPG/103's gold treatment.
+
+A treatment-specific reviewed source uses the existing oracle, front face
+and illustration identity plus `:print:<exact-print UUID>` in its asset
+key. The prior descriptor schema and every unaffected key stay intact.
+Only a documented first-party exact publisher review can use the explicit
+firstplacefoil marker; the compiler requires the same exact tag and reviewed
+identity on the provider record. No alias may bind to that exact-print key,
+even if illustration and artist match. The 30 recorded corrections permit
+only the reviewed replacement with the exact selected URL and SHA-256,
+while still refusing the former ordinary alias. The runtime validates
+those same corrections and source-only keys; stale publisher data and
+arbitrary new aliases fail closed. Exact evidence and test assertions
+retain the original art and selected printing for all cover surfaces;
+ordinary printings and Deck Editor/Viewer full cards unchanged.
+
+Full 120,309-row candidate compiler reconciles both the earlier 6,515
+catalog and the corrected 6,500 catalog with no new removals or changed
+existing assets/bindings. Added 31 exact sources; 6,531/12,158 art-only
+bindings (2,510 exact + 4,021 identical), 3,850 held, 60 missing,
+1,717 unreviewed. All 12,158 intact card fronts retain exact evidence.
+Combined into #755 after the corrected-only gate passed its tests but
+main advanced. Preserve the exact current #754 changes and require the
+existing freshly pinned protected release checks before publication.
+
+### DFT 399 printed-frame follow-up — December 20
+
+Independent QA after #746 found that DFT 399 (Mu Yanling, Wind Rider;
+Aetherdrift showcase) was still admitted as a clean artwork crop. The
+unchanged provider rendition `sha256`
+`4799a06dbaa5c8a66cc2b1ec137173ebe9e362c1cedfd7b13cafd061d572aa63`
+includes the printed showcase frame on the left edge, so it is not
+artwork-only. DFT/399 and the identical DFT/409 binding used that crop.
+The same printed-frame correction used for the other 42 sources retires
+this descriptor to `visualRejectedAssets` and returns both printings to
+the exact full-card fallback. Ordinary DFT/52 and gold DFT/437 Mu Yanling
+sources stay bound. No recrop, rights expansion or other reviewed source
+changes. Coverage moves from 6,531/12,158 (2,510 exact, 4,021 identical)
+to 6,529/12,158 (2,509 exact, 4,020 identical); held 3,850, missing 60,
+unreviewed 1,719. A permanent regression keeps every visually rejected
+framed crop out of the clean reviewed assets and catalog.
+
+### Installed artwork cache headroom
+
+Normal-origin verification after the compact shell release still retained the
+older active worker even though both origins served all 142 candidate assets
+and every 121 integrity-pinned response matched. The active shell snapshot is
+13,547,222 decoded bytes. The long-tail card-art cache could independently grow
+to 900 responses, while the protected launch working set already keeps the 36
+most useful images. That combination can consume the storage headroom needed to
+create the next complete shell atomically, especially on constrained installed
+clients.
+
+Bound the evictable long tail to 480 card-art responses and 96 lazy local-art
+responses. Before opening a candidate shell cache, trim only the oldest excess
+entries from those two evictable caches. Where the browser exposes a storage
+estimate, continue in 32-entry batches until at least 20 MiB remains free for
+the measured 13.55 MiB candidate plus Cache Storage overhead and catalog growth.
+Never touch the 36-entry launch set,
+the active shell, its exact rollback shell, saved decks, selected printings or
+verified artwork metadata. Candidate installation remains atomic and fails
+closed if storage is still unavailable. This reserves measured installation
+headroom without weakening integrity, last-good rollback or offline launch.
+
+### Exact first-party Gatherer archive batch — Dec 20, 2026 CT
+
+Continue from the protected 6,531-printing release. For original Magic cards
+whose historical product pages predate a usable bounded image gallery, the
+publisher's current Gatherer record provides a first-party exact-card record,
+not blanket set permission. The compiler permits only the explicitly bounded
+original sets listed in its archival table. Every reviewed source must match
+the exact Gatherer set code/name, canonical card name, English collector (or
+the documented `0` value on legacy unnumbered records), artist, numeric
+Multiverse ID and 64-character image resource ID. The corresponding official
+Gatherer card image must decode, match the selected full-card provider record,
+and retain exact byte, dimensions and normalized visual-correlation evidence.
+The separate canonical and timestamped provider art rendition bytes must be
+identical. A title match, nearby collector, different Multiverse ID, normalized
+artist string, guessed resource URL or provider image alone fails closed.
+
+The reviewed batch contains 98 clean, unchanged sources across Tenth Edition
+(7), Betrayers of Kamigawa (23), Champions of Kamigawa (35), Invasion (13),
+and Saviors of Kamigawa (20).
+All native crop edges were inspected; embedded signatures remain untouched and
+no frame, title rail, rules text, watermark or replacement artwork was
+introduced. Those sources create 98 exact and 85 verified identical-
+illustration bindings; after preserving the DFT 399/409 printed-frame rejection,
+the candidate has **6,712/12,158** covered printings (2,607 exact and 4,105
+identical). Held remains 3,850, missing identity/front evidence remains 60, and
+1,536 remain unreviewed. Exact intact full-card evidence remains 12,158/12,158.
+Registry size is 3,551,473 bytes and generated catalog size is 2,110,295 bytes;
+the released 16,000-asset, 24 MiB decoded and 6 MiB encoded
+envelope—not the obsolete 2 MiB file threshold—remains the controlling bound.
+
+Decorative surfaces show the exact artist-only caption. Same-interface full
+attribution retains source, artist, Wizards copyright and rights basis. Full
+card Editor, Decklist and Viewer images, including selected foil, remain exact
+and unmodified. This batch does not include Secret Lair, crossover, promo or
+uncertain third-party art and does not broaden ticket #5485211.
+
+### Original-Magic residual Gatherer audit — Dec 20, 2026 CT
+
+The next bounded lane audits 180 exact original-Magic sources across Legends,
+Ice Age, Chronicles, Homelands, Alliances, Mirage, Weatherlight, Tempest,
+Portal Three Kingdoms, Prophecy, Planeshift, Odyssey, Torment, Ravnica and Time
+Spiral. 178 sources have positive exact publisher identity and visual evidence.
+Twenty Chronicles records are verified reprints of the same illustration IDs
+as their Legends originals; the original Legends source remains the canonical
+review row and the exact Chronicles printings bind through the verified
+identical-illustration path. Reconciliation preserves #771's already-live
+canonical choice for two overlapping illustrations, so 156 new source rows add
+216 net bindings beyond #771. Combined coverage is **7,013/12,158** (2,782
+exact + 4,231 identical), with 3,850 held, 60 missing and 1,235 unreviewed.
+
+The `107★` Ertai, the Corrupted and `74★` Tahngarth, Talruum Hero records are
+not admitted: their current official Gatherer `107b` / `74b` resources render
+different artwork from the exact provider star printings. Both retain exact
+intact full-card fallback. No nearby regular art is substituted. All admitted
+native art edges were reviewed without removing signatures or notices. The
+evidence digest is `7242ab55caf36f071289b5e955c83fe6de42de0c05bca480a98d83c7023f4e58`;
+registry/catalog decoded sizes are 3,824,980 / 2,221,684 bytes, within the
+existing bounded runtime envelope. Further reconciliation with protected #775
+and #777 preserves their independent canonical choices and adds 123 new exact
+sources and 176 net bindings, reaching **7,323/12,158** (2,950 exact, 4,373
+identical, 3,850 held, 60 missing, 925 unreviewed). The combined manifest is
+byte-identical to the 120,309-row compiler replay; exact full-card front
+evidence remains 12,158/12,158. Immutable data authority
+`6de18ad1a11b63948d28fdeadbf97a51dec76550`, registry 3,450,614 bytes
+SHA-256 `21dda841591f6756c63586c5acb64d4ecf07f1722079eeff896301b40ee9bbf2`,
+catalog 2,331,069 bytes SHA-256
+`3873f8be6687238e226016e1ccdc95cd5d0c1d7f6209e00364709e5c6d71c0ce`.
+Final #780 reconciliation preserves the actual 7,160-binding main snapshot
+and adds 176 bindings / 123 sources. Total **7,336/12,158**, 2,963 exact,
+4,373 identical, 912 unreviewed, 3,850 held, 60 missing. The compiled catalog
+and registry are 2,338,186 and 3,469,937 bytes, SHA-256 respectively
+`04fcfe5a4dde42b56c2e4a3ff69f81bc4115cdfafb1c629fad08d19958e0b49c` and
+`2af1e535e8171c36fd68defbd618d28054c4e2c8df4808fab0a7ef8d59a33612` at
+`91d46f72e398a9ca5ee2d4fc4ce80544c40b5602`. This remains original Magic only
+and does not change any external rights hold or ticket #5485211.
+
+### Additional exact original-Magic Gatherer evidence (Dec 20, 2026)
+
+From 180 examined source candidates, 98 matched exact publisher and provider
+image evidence; native-size inspection accepted 33 clean sources and rejected
+65 printed-frame renditions. The original-Magic scope table admits only
+verified CMA, DMR, MH2, RAV, and TSP rows. Ten framed printings bind to a
+different, independently reviewed, exact Oracle/illustration/artist-matched
+source; rejected bytes are never delivered as artwork. No crop manipulation,
+inferred artwork, or blanket Gatherer permission is introduced. The pinned
+full-roster replay (120,309 provider records) adds 85 bindings without changing
+any prior approved binding or descriptor. Candidate coverage: 6,797/12,158
+(2,640 exact and 4,157 identical), 3,850 held, 60 missing identity/front
+prerequisites, 1,451 unreviewed. Exact intact full-card evidence: 12,158/12,158.
+All existing explicit visual exclusions are preserved. This is a bounded
+review, not final catalog acceptance. Further source review and retained client
+acceptance remain required.
+
+### Named Commander Collection: Black exact fronts
+
+Two individually reviewed original Magic edition sources (no broad CC2 whitelist):
+- CC2/1 Liliana, Heretical Healer — Bastien L. Deharme; exact front only, official `nfw7wbfy.png` card, NCC 0.970157.
+- CC2/2 Ghoulcaller Gisa — Aaron J. Riley; official `jwuefu7we.png` card, NCC 0.974384.
+
+Both are documented in the [official named product and contents announcement](https://magic.wizards.com/en/news/announcements/commander-collection-black-packaging-and-contents-2021-08-24), exact article SHA-256 `8639520fdd364bbd3dfeece4c648524974c708bbd08d890f812782a1efd6408b`. Official collector and artist footers, unchanged exact provider canonical/stamped bytes, and clean full-size standalone artwork verified independently. The compiler pins each tuple; no other edition or newly permitted rights inferred. Catalog candidate 7,338/12,158 (2,965 exact / 4,373 identical), 3,850 held, 60 missing, 910 unreviewed. Registry SHA-256 `665f94cef899a2c7b0453653cf4b511d9dfd7bb86e7fbf8e03e5bfea367953fa`, catalog `e013dc059522bf88da651bf9b7472eda91f2caf33731c4cbd8916d40a3159ef6`, exact authority `0b10dfe58ca441b88d4604242a9b50ca8afa15e3`. All 12,158 exact intact full-card fronts remain available; no fallback substitution.
+
+### Temporary exact provider fallback — Dec 21
+
+At the owner's request, the catalog now carries a separate
+`providerFallbacks` map for eligible, still-unreviewed exact printing fronts in
+existing documented first-party Magic product batches. This is not the reviewed
+registry, does not expand its rights evidence, and does not assert individual
+visual approval. No new product authorization or crossover clearance has been
+inferred. Explicit holds, provider crossover signals, rejected visual assets
+and bindings, special first-place foil treatments, unclear or absent printing
+evidence, promos, non-English and non-high-resolution records are excluded.
+Artist credit, exact provider source, canonical identity, intact full-card
+failure path and existing legal attribution remain. This scoped temporary
+fallback supersedes the earlier blanket unreviewed-rendition prohibition only
+for these qualifying records. Reviewed assets take precedence; no substitutions.

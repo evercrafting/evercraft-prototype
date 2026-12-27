@@ -17,7 +17,7 @@ const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8260/";
     });
     const page=await context.newPage();
     await page.goto(base+"#/tools");
-    await page.getByRole("link",{name:/Ask a Rules Question/}).click();
+    await page.getByRole("link",{name:/Rules & Interactions/}).click();
     await page.getByText("Check a game situation",{exact:true}).tap();
     await page.getByText("Which trigger resolves first?",{exact:true}).tap();
     await page.getByRole("button",{name:"Check trigger order"}).tap();

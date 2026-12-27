@@ -67,7 +67,7 @@ const fixture={id:"fixture",name:"Private deck fixture",kind:"personal",cmd:["ga
    await go("#/tools/ask");await page.locator("#rqq").fill("CR 704.5f");
    await page.getByRole("button",{name:"Ask",exact:true}).click();
    await page.locator("#rans").getByText("Official rule 704.5f",{exact:true}).waitFor();
-   await go("#/tools/stack");await page.getByRole("heading",{name:"Build the Stack",exact:true}).first().waitFor();
+   await go("#/tools/stack");await page.getByRole("heading",{name:"Rules & Interactions",exact:true}).first().waitFor();
    await noCompanion();
    const stored=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.fixture.notes);
    assert.deepEqual(stored,[note]);

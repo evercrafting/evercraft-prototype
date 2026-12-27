@@ -43,7 +43,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
        inBounds:b.top>=0&&b.right<=innerWidth&&b.bottom<=innerHeight+1};
    });
    console.log(wk?"WebKit":"Chromium",JSON.stringify(paint));
-   assert.deepEqual(paint,{cls:"btn ec-action ec-action--primary",bg:"rgb(36, 41, 46)",border:"rgb(66, 72, 80)",
+   assert.deepEqual(paint,{cls:"btn ec-action ec-action--primary",bg:"rgb(31, 31, 31)",border:"rgb(71, 71, 71)",
      text:"rgb(243, 239, 231)",height:44,inBounds:true});
    await submit.tap();
    await sheet.getByText("Choose a topic or write a note.",{exact:true}).waitFor();

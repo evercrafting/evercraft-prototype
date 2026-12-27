@@ -110,6 +110,7 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
   assert.equal(policyReport.brackets.length,5);
   const minimum=policyReport.brackets.find(row=>row.id===policyReport.minimumNotRuledOut);
   assert.equal(await page.locator("#anbracket").innerText(),String(minimum.ordinal));
+  assert.equal((await page.locator(".analysis-bracket-number").innerText()).replace(/\s+/g," ").trim(), "Bracket "+minimum.ordinal);
   assert.equal(run.bracket,minimum.ordinal);
   await go("upgrades");await page.getByRole("heading",{name:"Recommended upgrades",exact:true}).waitFor();
   await go("list");
@@ -117,8 +118,7 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
   await page.locator(".viewer [data-a=card-quick-open]").click();
   await page.locator(".deck-card-actions").getByRole("button",{name:"Remove from deck",exact:true}).click();
   await page.locator(".viewer").waitFor({state:"hidden"});
-  await go("upgrades");await state("draft");
-  await ready.getByText(/Save your changes in Decklist/).waitFor();
+  await go("upgrades");await state("invalid");
   assert.match(await ready.innerText(),/99\s*\/ 100 cards/);
   assert.equal(await page.locator("#anrating, .up-swaps").count(),0);
   assert.deepEqual(await readRun(),run);
@@ -126,10 +126,15 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
    const s=JSON.parse(localStorage.ec5),d=s.decks.gisa;
    const basics=Object.keys(d.cards).find(k=>/^swamp/.test(k));
    if(!basics)throw Error("Expected Gisa’s basic Swamps");
-   d.cards[basics]+=6;localStorage.ec5=JSON.stringify(s);
+   d.cards[basics]+=7;localStorage.ec5=JSON.stringify(s);
   });
   await page.reload({waitUntil:"domcontentloaded"});await state("invalid");
   await ready.getByText("Previous analysis preserved",{exact:true}).click();
+  await ready.getByText(/historical.*aren’t current analysis/i).waitFor();
+  // A same-route data refresh redraws the screen. Preserve the native open
+  // disclosure, including its visible historical-data qualification.
+  await page.evaluate(()=>window.dispatchEvent(new Event("online")));
+  await ready.locator("details.deck-readiness-history[open]").waitFor();
   await ready.getByText(/historical.*aren’t current analysis/i).waitFor();
   await ready.getByText("78.7",{exact:true}).waitFor();
   assert.equal(await page.locator("#anrating, .up-swaps").count(),0);

@@ -31,7 +31,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit",old=process.env.EC_PLAYTEST_
       evidence[name]=m;
       if(!old){
         assert(m.primary&&m.width>=44&&m.height>=44,JSON.stringify(m));
-        assert.equal(m.bg,"rgb(36, 41, 46)");assert.equal(m.fg,"rgb(243, 239, 231)");
+        assert.equal(m.bg,"rgb(31, 31, 31)");assert.equal(m.fg,"rgb(243, 239, 231)");
       }
       return button;
     }

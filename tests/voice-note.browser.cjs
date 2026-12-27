@@ -41,8 +41,8 @@ const path=require('node:path');
         window.track=dest.stream.getTracks()[0];return dest.stream;
       }}});
       mountVoice(root,{signal:controller.signal,send:async(blob,signal)=>{
-        if(!window.calls++)throw Error();
-        window.received=[blob.size,blob.type,signal.aborted];
+        if(!window.calls++){window.firstClip=blob;throw Error();}
+        window.received=[blob.size,blob.type,signal.aborted,blob===window.firstClip];
       }});
       if(!voiceFormat()){
         if(root.childElementCount)throw Error('Recording control exposed on unsupported browser');
@@ -337,8 +337,8 @@ const path=require('node:path');
     await click('Send voice message');
     await page.getByText('Could not send. Retry or cancel.').waitFor();
     await capture('retry');await click('Retry send');
-    const [size,mime,cancelled]=await page.evaluate(()=>window.received);
-    assert(size>0&&size<=2097152&&mime.startsWith('audio/')&&!cancelled);
+    const [size,mime,cancelled,sameClip]=await page.evaluate(()=>window.received);
+    assert(size>0&&size<=2097152&&mime.startsWith('audio/')&&!cancelled&&sameClip);
     await page.evaluate(()=>window.ctx.close());
     await page.emulateMedia({reducedMotion:'reduce'});
     await click('Record voice message');await page.getByRole('button',{name:'Stop',exact:true}).waitFor();
@@ -355,4 +355,3 @@ const path=require('node:path');
   }
  }
 })().catch(e=>{console.error(e);process.exitCode=1;});
-

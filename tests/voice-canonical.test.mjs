@@ -74,4 +74,3 @@ test('existing decoded recording is resampled to the exact bounded canonical for
   await assert.rejects(canonicalVoiceFromBuffer({ ...input, length: 48000 * 61 }, OfflineContext), RangeError);
   await assert.rejects(canonicalVoiceFromBuffer({ ...input, numberOfChannels: 3 }, OfflineContext), TypeError);
 });
-

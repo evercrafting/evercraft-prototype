@@ -88,7 +88,7 @@ const editorOnly=process.env.EVERCRAFT_SEARCH_SCOPE==="editor";
     assert.equal(afterPlaceholder,beforePlaceholder,"Placeholder paint survives touch focus");
     const skin=[after.fill,after.material,after.border,after.width,after.radius,afterPlaceholder];
     assert.deepEqual([after.fill,after.border,after.width,after.radius,afterPlaceholder],
-      ["rgb(41, 42, 44)","rgba(0, 0, 0, 0)","1px","14px",expectedPlaceholder],
+      ["rgb(31, 31, 31)","rgba(0, 0, 0, 0)","1px","14px",expectedPlaceholder],
       "Approved tonal skin must match across existing search controls");
     if(!benchmark)benchmark=skin;
     else assert.deepEqual(skin,benchmark,"The installed field reuses the exact shared tonal skin");
@@ -149,7 +149,7 @@ const editorOnly=process.env.EVERCRAFT_SEARCH_SCOPE==="editor";
     const skin=await draw(ref);
     benchmark=[skin.fill,skin.material,skin.border,skin.width,skin.radius,await verifiedPlaceholder(ref,skin)];
     assert.deepEqual([skin.fill,skin.border,skin.width,skin.radius],
-      ["rgb(41, 42, 44)","rgba(0, 0, 0, 0)","1px","14px"]);
+      ["rgb(31, 31, 31)","rgba(0, 0, 0, 0)","1px","14px"]);
     assert.equal(await ref.evaluate(el=>getComputedStyle(el.closest(".search")).getPropertyValue("--ec-search-placeholder").trim()),"#c5c8d0");
   } else {
   await visit("#/cards");

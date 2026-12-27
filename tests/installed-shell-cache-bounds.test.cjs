@@ -10,19 +10,19 @@ assert(start>=0&&end>start);
 const candidate="ec5.0.release-candidate";
 const scope="https://example.test/evercraft/";
 
-function fixture(keys,{active=new Set(),handoff=new Set()}={}){
+function fixture(keys,{active=new Set(),handoff=new Set(),pinnedIds=[],liveIds=[]}={}){
   const removed=[];
   const context=runInNewContext(source.slice(start,end)+
     ";({controlledReleaseName,storedShellName,activeStoredShell,pruneStoredShellsForInstall})",{
       V:candidate,
       URL,
-      self:{registration:{scope}},
+      self:{registration:{scope},clients:{matchAll:async()=>liveIds.map(id=>({id}))}},
       caches:{
         keys:async()=>keys,
         open:async key=>({
           match:async url=>{
             if(url===scope+"__evercraft-shell-active"&&active.has(key))return {json:async()=>({version:key})};
-            if(url===scope+"__evercraft-shell-handoff"&&handoff.has(key))return {json:async()=>({from:"ec5.0.release-prior"})};
+            if(url===scope+"__evercraft-shell-handoff"&&handoff.has(key))return {json:async()=>({from:"ec5.0.release-prior",ids:pinnedIds})};
             return null;
           },
         }),
@@ -95,6 +95,43 @@ test("install cleanup recognizes release and legacy shell caches only",async()=>
   assert.deepEqual(removed,["ec5-mobilepolish18"]);
 });
 
+test("install cleanup reserves atomic-shell headroom without touching launch or shell caches",async()=>{
+  const start=source.indexOf("async function pruneEvictableArtworkForInstall");
+  const end=source.indexOf("async function installShell",start);
+  assert(start>=0&&end>start);
+  const removed=[];
+  const rows={
+    "ec5-card-art-v1":Array.from({length:513},(_,index)=>({url:`https://cards.example/${index}`})),
+    "ec5-tile-art-v1":Array.from({length:111},(_,index)=>({url:`https://app.example/img/${index}.webp`})),
+    "ec5-launch-art-v1":Array.from({length:36},(_,index)=>({url:`https://cards.example/launch-${index}`})),
+    [candidate]:[{url:"https://app.example/index.html"}],
+  };
+  const estimates=[
+    {usage:91*1024*1024,quota:100*1024*1024},
+    {usage:84*1024*1024,quota:100*1024*1024},
+    {usage:78*1024*1024,quota:100*1024*1024},
+  ];
+  const context=runInNewContext(source.slice(start,end)+";({pruneEvictableArtworkForInstall,CARD_ART_MAX_ENTRIES,LOCAL_ART_MAX_ENTRIES,SHELL_INSTALL_HEADROOM_BYTES})",{
+    CARD_ART:"ec5-card-art-v1",
+    ART:"ec5-tile-art-v1",
+    CARD_ART_MAX_ENTRIES:480,
+    LOCAL_ART_MAX_ENTRIES:96,
+    SHELL_INSTALL_HEADROOM_BYTES:20*1024*1024,
+    self:{navigator:{storage:{estimate:async()=>estimates.shift()||{usage:78*1024*1024,quota:100*1024*1024}}}},
+    caches:{open:async name=>({
+      keys:async()=>rows[name]||[],
+      delete:async entry=>{removed.push([name,entry.url]);return true},
+    })},
+  });
+  await context.pruneEvictableArtworkForInstall();
+  assert.equal(context.CARD_ART_MAX_ENTRIES,480);
+  assert.equal(context.LOCAL_ART_MAX_ENTRIES,96);
+  assert.equal(context.SHELL_INSTALL_HEADROOM_BYTES,20*1024*1024);
+  assert.equal(removed.filter(([name])=>name==="ec5-card-art-v1").length,97);
+  assert.equal(removed.filter(([name])=>name==="ec5-tile-art-v1").length,15);
+  assert.equal(removed.some(([name])=>name==="ec5-launch-art-v1"||name===candidate),false);
+});
+
 test("activation marks active shell, keeps exact outgoing rollback shell, and removes every other shell",async()=>{
   const activateStart=source.indexOf("async function retirePreviousShells");
   const activateEnd=source.indexOf("self.addEventListener('activate'",activateStart);
@@ -126,4 +163,14 @@ test("activation marks active shell, keeps exact outgoing rollback shell, and re
     url:scope+"__evercraft-shell-active",
     body:{version:candidate},
   }]);
+});
+
+test("install refuses to evict a still-live outgoing document's exact shell",async()=>{
+ const prior="ec5.0.release-prior",active="ec5.0.release-active";
+ const {context,removed}=fixture([prior,active,candidate],{active:new Set([active]),handoff:new Set([active]),pinnedIds:["peer"],liveIds:["peer"]});
+ await assert.rejects(context.pruneStoredShellsForInstall(),/Outgoing shell still in use/);
+ assert.deepEqual(removed,[]);
+ const next=fixture([prior,active,candidate],{active:new Set([active]),handoff:new Set([active]),pinnedIds:["peer"],liveIds:["new-document"]});
+ await next.context.pruneStoredShellsForInstall();
+ assert.deepEqual(next.removed,[prior]);
 });

@@ -14,7 +14,6 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit",remote=process.env.EVERCRAFT
    await useLocalLibrary(context,"Toast geometry QA");
    await context.addInitScript(({inset,height})=>{
     Object.defineProperty(navigator,"standalone",{value:true});
-    localStorage.setItem("evercraft:move:v1:notice-dismissed",String(Date.now()));
     const apply=()=>{
      document.documentElement.style.setProperty("--sab",inset+"px");
      document.documentElement.style.setProperty("--sat",(inset?12:0)+"px");

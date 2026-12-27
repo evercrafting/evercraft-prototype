@@ -16,8 +16,8 @@ const repo='evercrafting/evercraft-prototype';
 const read=(path,max)=>{const b=readFileSync(path);need(b.length>0&&b.length<=max,'Missing or oversized admission input');return b};
 const parse=b=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(b));
 const stamp=t=>new Date(t).toISOString();
-export function prepareFirstCommanderAdmission({manifest,candidateRun,candidateArtifact,archiveSha256,archived,fresh,baseline,predecessor,producerRevision,producerRunId,priorComprehensive,priorComprehensiveStatus,currentComprehensive,currentStatus,currentObservation,now}){
- need(iso(now)&&git.test(predecessor)&&git.test(producerRevision)&&/^\d+$/.test(producerRunId),'Expected exact current protected scheduled producer');
+export function prepareFirstCommanderAdmission({manifest,resolvedConsumers,candidateRun,candidateArtifact,archiveSha256,archived,fresh,baseline,predecessor,producerRevision,producerRunId,producerEvent,priorComprehensive,priorComprehensiveStatus,currentComprehensive,currentStatus,currentObservation,now}){
+ need(iso(now)&&git.test(predecessor)&&git.test(producerRevision)&&/^\d+$/.test(producerRunId),'Expected exact current protected producer');
  need(manifest?.schemaVersion===1&&manifest.kind==='first-commander-publication'&&sha.test(manifest.candidateReceiptSha256??'')&&
       typeof manifest.candidateRunId==='string'&&/^\d+$/.test(manifest.candidateRunId)&&typeof manifest.artifactId==='string'&&/^\d+$/.test(manifest.artifactId),
       'No protected reviewed first-publication admission');
@@ -61,20 +61,23 @@ export function prepareFirstCommanderAdmission({manifest,candidateRun,candidateA
       Date.parse(observed.checkedAt)<=Date.parse(now)&&Date.parse(now)-Date.parse(observed.checkedAt)<=10*60_000,'No fresh official observation');
  // Protected main is the independent release authority for the two exact
  // compatibility receipts. An inactive candidate cannot assert these itself.
- const consumers=manifest.consumers;
- need(Object.keys(consumers??{}).length===2&&['pages','hosted'].every(key=>{
-  const c=consumers[key];return c?.outcome==='verified'&&git.test(c.revision??'')&&
+ const reviewedConsumers=manifest.consumers;
+ const consumers=resolvedConsumers??reviewedConsumers;
+ const verifiedConsumers=receipts=>Object.keys(receipts??{}).length===2&&['pages','hosted'].every(key=>{
+  const c=receipts[key];return c?.outcome==='verified'&&git.test(c.revision??'')&&
    typeof c.compatibilityRunId==='string'&&/^\d+$/.test(c.compatibilityRunId)&&
    c.compatiblePolicySha256===hash(commander)&&c.comprehensiveArtifactSha256===hash(comprehensive)&&
    iso(c.verifiedAt)&&c.verifiedAt>=receipt.stagedAt&&c.verifiedAt<=now;
- }),'Both protected exact tested consumer receipts are required');
+ });
+ need(verifiedConsumers(reviewedConsumers)&&verifiedConsumers(consumers),'Both protected exact tested consumer receipts are required');
+ need(JSON.stringify(consumers.hosted)===JSON.stringify(reviewedConsumers.hosted),'Hosted admission must keep the protected reviewed release record');
  const prior=parse(baseline),priorVersion=prior.versions.at(-1);
  const priorVerified=prior.sources.filter(s=>priorVersion.sourceIds.includes(s.id)).map(s=>s.verifiedAt).sort().at(-1);
  const admission={
   input:{commander,priorCommander:baseline,comprehensive,observation,officialSourceBytes,priorComprehensive,priorComprehensiveStatus},
   trustedPrior:{kind:'observed-baseline',commanderBundleAbsent:true,publicationRevision:predecessor,baselineVersionId:priorVersion.id,
    baselineVerifiedAt:priorVerified,commanderArtifactSha256:hash(baseline),comprehensiveArtifactSha256:hash(priorComprehensive),comprehensiveStatusSha256:hash(priorComprehensiveStatus)},
-  trustedAdmission:{event:'schedule',producerRevision,producerRunId,predecessor,releaseId:'commander-'+producerRunId,policyPublishedAt:now,observationSha256:hash(observation),consumers,
+  trustedAdmission:{event:producerEvent,producerRevision,producerRunId,predecessor,releaseId:'commander-'+producerRunId,policyPublishedAt:now,observationSha256:hash(observation),consumers,
    commander:{versionId:receipt.versionId,artifactSha256:hash(commander),check:{outcome:'verified',attemptedAt:now,verifiedAt:now,artifactSha256:hash(commander)}},
    comprehensive:{effectiveLabel:comp.effective,sourceSha256:comp.sha256,artifactSha256:hash(comprehensive),publishedAt:stamp(parse(archived.comprehensiveStatus).checkedAt),
     check:{outcome:'verified',attemptedAt:now,verifiedAt:now,artifactSha256:hash(comprehensive)}}},now};
@@ -98,15 +101,17 @@ export function readArchivedCandidate(directory){
 
 if(process.argv[1]&&new URL(import.meta.url).pathname===process.argv[1]){
  const [manifestFile,metadataDir,archiveDir,freshDir,baselineFile,priorRulesFile,priorStatusFile,currentRulesFile,currentStatusFile,currentObservationFile,predecessor,outDir]=process.argv.slice(2);
- need(process.env.GITHUB_EVENT_NAME==='schedule'&&process.env.GITHUB_REF==='refs/heads/main','Protected scheduled main only');
+ need(['schedule','workflow_dispatch','push'].includes(process.env.GITHUB_EVENT_NAME)&&process.env.GITHUB_REF==='refs/heads/main','Protected main publisher only');
  const r=(file,max)=>read(file,max);
  const fresh={officialObservation:r(join(freshDir,'commander-observation.json'),512*1024),
   articles:Object.fromEntries(['ban','brackets','format','restricted'].map(key=>[key,r(join(freshDir,key+'.html'),2*1024*1024)]))};
+ const manifest=parse(r(manifestFile,64*1024));
+ const consumers=parse(r(join(metadataDir,'consumers.json'),64*1024));
  const admitted=prepareFirstCommanderAdmission({
-  manifest:parse(r(manifestFile,64*1024)),candidateRun:parse(r(join(metadataDir,'run.json'),256*1024)),
+  manifest,resolvedConsumers:consumers,candidateRun:parse(r(join(metadataDir,'run.json'),256*1024)),
   candidateArtifact:parse(r(join(metadataDir,'artifact.json'),64*1024)),archiveSha256:r(join(metadataDir,'archive-sha256.txt'),128).toString().trim(),
   archived:readArchivedCandidate(archiveDir),fresh,baseline:r(baselineFile,512*1024),predecessor,
-  producerRevision:process.env.GITHUB_SHA,producerRunId:process.env.GITHUB_RUN_ID,now:new Date().toISOString(),
+  producerRevision:process.env.GITHUB_SHA,producerEvent:process.env.GITHUB_EVENT_NAME,producerRunId:process.env.GITHUB_RUN_ID,now:new Date().toISOString(),
   priorComprehensive:r(priorRulesFile,5*1024*1024),priorComprehensiveStatus:r(priorStatusFile,64*1024),
   currentComprehensive:r(currentRulesFile,5*1024*1024),currentStatus:r(currentStatusFile,64*1024),currentObservation:r(currentObservationFile,512*1024)});
  mkdirSync(outDir,{recursive:true});

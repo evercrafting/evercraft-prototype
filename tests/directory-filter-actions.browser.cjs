@@ -45,7 +45,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
               legacy:el.classList.contains("pri"),bg:css.backgroundColor,fg:css.color,h:box.height,left:box.left,right:box.right,w:innerWidth};
           },variant);
           assert(styles.shared&&!styles.legacy,JSON.stringify(styles));
-          assert.equal(styles.bg,"rgb(36, 41, 46)");
+          assert.equal(styles.bg,"rgb(31, 31, 31)");
           assert.equal(styles.fg,"rgb(243, 239, 231)");
           assert(styles.h>=44&&styles.left>=0&&styles.right<=styles.w,JSON.stringify(styles));
         }

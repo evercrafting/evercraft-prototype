@@ -38,10 +38,10 @@ const validCheck=(check,pin,now)=>{
 
 export function preflightRulesPublication({input, trustedAdmission, trustedPrior, now}){
  const admission=structuredClone(trustedAdmission), prior=structuredClone(trustedPrior);
- need(instant(now)&&admission?.event==='schedule'&&revision.test(admission.producerRevision??'')&&
+ need(instant(now)&&['schedule','workflow_dispatch','push'].includes(admission?.event)&&revision.test(admission.producerRevision??'')&&
        typeof admission.producerRunId==='string'&&/^\d+$/.test(admission.producerRunId)&&
        revision.test(prior?.publicationRevision??'')&&prior.publicationRevision===admission.predecessor&&
-       name.test(admission.releaseId??''),'Expected protected scheduled run and matching predecessor');
+       name.test(admission.releaseId??''),'Expected protected publisher and matching predecessor');
  // First adoption starts from the actual protected CR-only predecessor,
  // not a fictitious previously published Commander bundle. The protected job
  // must independently pin its tree shape and exact prior artifacts.

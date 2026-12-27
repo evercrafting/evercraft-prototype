@@ -58,10 +58,10 @@ async function json(response,max,signal){
 export function privateVoiceTransport({enabled=false,request,subtle=globalThis.crypto?.subtle}={}){
   if(enabled!==true)return null;
   if(typeof request!=='function'||typeof subtle?.digest!=='function')throw TypeError('Verified EverCraft voice requester required.');
-  const validTarget=(kind,target)=>kind==='direct'?uuid.test(target):kind==='group'&&groupTarget(target);
+  const validMessageTarget=(kind,target)=>typeof target==='string'&&(kind==='direct'?uuid.test(target):kind==='group'&&groupTarget(target));
   return Object.freeze({
     async send(kind,target,clientId,blob,{signal}={}){
-      if(!validTarget(kind,target)||!client.test(clientId)||!(blob instanceof Blob)||blob.type!==PCM_TYPE)throw fail(400);
+      if(!['direct','group'].includes(kind)||typeof target!=='string'||!uuid.test(target)||!client.test(clientId)||!(blob instanceof Blob)||blob.type!==PCM_TYPE)throw fail(400);
       const bytes=new Uint8Array(await blob.arrayBuffer());signal?.throwIfAborted();
       if(!inspectCanonicalVoice(bytes))throw fail(415);
       const digest=hex(new Uint8Array(await subtle.digest('SHA-256',bytes)));signal?.throwIfAborted();
@@ -75,7 +75,7 @@ export function privateVoiceTransport({enabled=false,request,subtle=globalThis.c
     },
     async metadata(kind,thread,targets,{signal}={}){
       if(!['direct','group'].includes(kind)||!uuid.test(thread)||!Array.isArray(targets)||targets.length<1||targets.length>40||
-        new Set(targets).size!==targets.length||targets.some(target=>!validTarget(kind,target)))throw fail(400);
+        new Set(targets).size!==targets.length||targets.some(target=>!validMessageTarget(kind,target)))throw fail(400);
       const response=await invoke(request,root+'/metadata',{
         method:'POST',body:JSON.stringify({kind,thread,targets}),signal,headers:{'Content-Type':'application/json'},
       });

@@ -54,7 +54,12 @@ test("the reviewed ONE illustrations bind only their exact same-illustration pri
   for(const [,key] of aliases) assert(exactKeys.has(key));
 });
 
-test("the unmatched base Elesh Norn face remains fail-closed",()=>{
+test("base Elesh Norn requires independent exact Gatherer evidence, not the unmatched gallery",()=>{
   assert(!rows.some(row=>row.printing==="one/10"));
-  assert.equal(catalog.printings["44dcab01-1d13-4dfc-ae2f-fbaa3dd35087"],undefined);
+  const id="44dcab01-1d13-4dfc-ae2f-fbaa3dd35087";
+  const source=registry.reviewedAssets.find(row=>row.sourcePrintId===id);
+  assert(source&&source.clean&&source.printing==="one/10"&&source.scope==="documented-first-party-gatherer-cover");
+  assert.equal(source.sha256,"7c49af2e102e0011cc43b6a86de8057af0dd882f080fd096e4669c0bd6bc6a18");
+  assert(source.publisherVisualNcc>=.82);
+  assert.equal(catalog.printings[id],source.oracleId+":front:"+source.illustrationId);
 });

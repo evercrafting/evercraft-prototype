@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "kind": "first-commander-publication",
+  "candidateRunId": "50626164675",
+  "artifactId": "17366041618",
+  "artifactSha256": "2b6ecf5a69ce605d2670589bf80bad5d33442087d54ddd5633712064fc8e1980",
+  "candidateReceiptSha256": "0bc19d1d8ddf112c3f115e0feea93c9cbbe35b3b5a40266a60dc4957577e9baa",
+  "consumers": {
+    "pages": {
+      "revision": "633130851ef4577c9ff30ea46c4accdcb717e9c5",
+      "testedHead": "cf718f8ae9249056b3630146b63e7394d5acad49",
+      "pullRequest": 796,
+      "compatibilityRunId": "50714759830",
+      "productionVerificationRunId": "50715105266",
+      "outcome": "verified",
+      "compatiblePolicySha256": "13d2963a11b7adc846904dfc658db91055b185daf20588bea078f633b3e7006f",
+      "comprehensiveArtifactSha256": "f982dd5fdef50064fc227f2e0e81faeac88cca572b946f029dfd0ad1894001ae",
+      "verifiedAt": "2026-12-21T02:34:43.000Z"
+    },
+    "hosted": {
+      "revision": "b2ba332a573e1188df3cbfda0fb0856cbf5b4a6e",
+      "releaseRecordSha256": "58a93871dff92ca9a2acc08c422c5b6a572ca38e6c59179c90caf7034efd29f6",
+      "compatibilityRunId": "50714644439",
+      "releaseRunId": "50715429488",
+      "outcome": "verified",
+      "compatiblePolicySha256": "13d2963a11b7adc846904dfc658db91055b185daf20588bea078f633b3e7006f",
+      "comprehensiveArtifactSha256": "f982dd5fdef50064fc227f2e0e81faeac88cca572b946f029dfd0ad1894001ae",
+      "verifiedAt": "2026-12-21T02:42:03.531Z"
+    }
+  }
+}

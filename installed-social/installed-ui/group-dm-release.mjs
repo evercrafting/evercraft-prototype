@@ -6,3 +6,6 @@ export {
   messagingBundleReleased as installedPeerAvatarReleased,
   messagingBundleReleased as installedSharedWallpaperReleased,
 };
+
+// Independent private voice capability. Do not enable before paired provider acceptance.
+export const installedVoiceReleased=false;

@@ -9,7 +9,7 @@ const groupTarget=value=>groupSeq.test(value)&&(value.length<19||value<='9223372
 export function createVoiceThread({enabled=false,kind,thread,transport,signal,onChanged=()=>{},makeId=()=>crypto.randomUUID()}={}){
   if(enabled!==true)return null;
   if(!['direct','group'].includes(kind)||typeof thread!=='string'||
-      (kind==='direct'?!directId.test(thread):!directId.test(thread))||
+      !directId.test(thread)||
       !transport||['send','metadata','read','revoke'].some(name=>typeof transport[name]!=='function')||
       !signal||typeof signal.addEventListener!=='function'||typeof onChanged!=='function'||typeof makeId!=='function')
     throw new TypeError('Verified voice thread ports required.');
@@ -47,6 +47,8 @@ export function createVoiceThread({enabled=false,kind,thread,transport,signal,on
       signal.throwIfAborted?.();caller?.throwIfAborted?.();
       const wanted=targets(messages),wantedSet=new Set(wanted),version=++revision;
       request?.abort();
+      const retained=new Map([...records].filter(([id])=>wantedSet.has(id)));
+      if(retained.size!==records.size){records=retained;onChanged(snapshot());}
       const active=request=new AbortController();
       const stop=()=>active.abort();
       signal.addEventListener('abort',stop,{once:true});caller?.addEventListener('abort',stop,{once:true});
@@ -63,7 +65,7 @@ export function createVoiceThread({enabled=false,kind,thread,transport,signal,on
         if(active.signal.aborted||version!==revision)return snapshot();
         // Authorization loss must erase every private grant immediately. A
         // transient network failure may keep only grants for still-present rows.
-        if([401,403].includes(error?.status))records.clear();
+        if([401,403,404].includes(error?.status))records.clear();
         else records=new Map([...records].filter(([target])=>wantedSet.has(target)));
         onChanged(snapshot());throw error;
       }finally{
@@ -83,7 +85,10 @@ export function createVoiceThread({enabled=false,kind,thread,transport,signal,on
     async read(target,{signal:caller}={}){
       const record=records.get(String(target));
       if(!record)throw Object.assign(new Error('Voice message unavailable.'),{status:404});
-      return scoped(caller,active=>transport.read(record.id,{signal:active}));
+      const value=await scoped(caller,active=>transport.read(record.id,{signal:active}));
+      signal.throwIfAborted?.();caller?.throwIfAborted?.();
+      if(records.get(String(target))?.id!==record.id)throw Object.assign(new Error('Voice message unavailable.'),{status:404});
+      return value;
     },
     async revoke(target,{signal:caller}={}){
       const key=String(target),record=records.get(key);

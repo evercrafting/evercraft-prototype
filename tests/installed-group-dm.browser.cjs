@@ -1773,7 +1773,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
           const ref=document.createElement('span');ref.style.border='1px solid';
           el.parentNode.append(ref);const width=getComputedStyle(ref).borderWidth;ref.remove();return width;
         });
-        assert.deepEqual(touched.slice(7),['rgba(16, 18, 20, 0.76)','rgba(255, 255, 255, 0.13)',edge,'14px','rgb(197, 200, 208)']);
+        assert.deepEqual(touched.slice(7),['rgba(16, 16, 16, 0.76)','rgba(255, 255, 255, 0.13)',edge,'14px','rgb(197, 200, 208)']);
         await capture(user,kind+'-'+key);
         await p.keyboard.press('Enter');
         assert.deepEqual(await state(),[false,...touched.slice(1)]);

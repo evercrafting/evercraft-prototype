@@ -6,6 +6,12 @@ const owner='60000000-0000-4000-8000-000000000001';
 const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'};
 const patchedDeck={id:'gandalf',name:'Fixture existing deck',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:99},pr:{},cover:null,runs:[],plan:null,status:'complete',newAt:{},opened:0,created:0,edited:0,notes:[],tests:[],target:4};
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
+async function guestAppearance(page){
+ const read=loc=>loc.evaluate(e=>{const c=getComputedStyle(e),r=e.getBoundingClientRect();return {bg:c.backgroundColor,edge:c.borderTopColor,radius:c.borderTopLeftRadius,h:r.height}});
+ assert.deepEqual(await read(page.getByRole("button",{name:"Continue as guest"})),{bg:"rgb(31, 31, 31)",edge:"rgba(0, 0, 0, 0)",radius:"999px",h:50});
+ assert.equal((await read(page.getByRole("button",{name:"Continue with Google"}))).bg,"rgb(255, 255, 255)");
+ assert.equal((await read(page.getByRole("button",{name:"Continue with Discord"}))).bg,"rgb(88, 101, 242)");
+}
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
  try{
@@ -173,6 +179,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
      const explicitSignIn=scenario==='installed-signed-out';
      if(explicitSignIn){
       await page.getByRole('button',{name:'Continue with Google'}).waitFor();
+      await guestAppearance(page);
       await page.getByRole('button',{name:'Continue as guest'}).click();
      }
      await page.locator('.home-masthead').waitFor({timeout:6500});
@@ -187,6 +194,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
     }else if(denied){
      await page.waitForFunction(()=>window.EvercraftAccount?.snapshot().state==='signed-out');
      await page.getByRole('button',{name:'Continue with Google'}).waitFor();
+      await guestAppearance(page);
      assert.equal(await page.evaluate(()=>localStorage.getItem('evercraft:installed-pilot:v1:session')),null);
     }else{
      await page.waitForFunction(()=>document.documentElement.dataset.evercraftAuth==='unavailable');

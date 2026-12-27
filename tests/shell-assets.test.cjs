@@ -12,7 +12,7 @@ const worker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 const classicOrder = [
   "data5.js", "owner5.js", "upgrade-thumbnails.js",
   "combo-snapshot.js", "rules-interactions.js",
-  "vendor/lz-string-1.5.0.min.js", "commander-framing.js", "app.js",
+  "vendor/lz-string-1.5.0.min.js", "commander-framing.js", "data/commander-artwork-entry.js", "app.js",
 ];
 
 function classicScripts(source) {
@@ -67,6 +67,17 @@ test("the installed dock override follows the base stylesheet and is precached o
   assert(fs.statSync(path.join(root, addon.split("?")[0])).isFile());
 });
 
+test("the browser and worker both pin the exact Collections stylesheet bytes", () => {
+  const asset = "collections/binder-preview.css";
+  const links = [...html.matchAll(/<link rel="stylesheet" href="collections\/binder-preview\.css" integrity="([^"]+)">/g)];
+  assert.equal(links.length, 1, "Keep exactly one integrity-protected Collections stylesheet");
+  const expected = "sha256-" + createHash("sha256").update(fs.readFileSync(path.join(root, asset))).digest("base64");
+  assert.equal(links[0][1], expected, "Browsers refuse a stale stylesheet integrity pin before rendering");
+  const integrity = runInNewContext(worker + "\nSHELL_INTEGRITY", { self: { addEventListener() {} } });
+  assert.equal(integrity[asset], expected, "The installed shell must pin the same bytes");
+  assert.deepEqual(Array.from(workerAssets(worker).filter(v => v === asset)), [asset]);
+});
+
 test("only the public legal document is pinned in addition to the app shell", () => {
   const docs = Array.from(workerAssets(worker).filter(asset => /\.html(?:\?|$)/.test(asset)));
   assert.deepEqual(docs, ["index.html", "privacy.html"]);
@@ -97,7 +108,7 @@ test("the shell version and install integrity pins match the release bytes", () 
   execFileSync(process.execPath, [path.join(root, "scripts/update-shell-integrity.cjs"), "--check"]);
 });
 
-test("only primary routes own the page backdrop, and overlays synchronously retire it", () => {
+test("only primary routes own the page backdrop; stationary overlays retire it and card motion retains it", () => {
   const source=fs.readFileSync(path.join(root,"app.js"),"utf8");
   const start=source.indexOf("const primaryHeaderRoutes=");
   const end=source.indexOf("new MutationObserver(syncPrimaryHeaderFrost)",start);
@@ -107,7 +118,7 @@ test("only primary routes own the page backdrop, and overlays synchronously reti
     M:{base:"home"},
     Bt:{querySelector:()=>model.header&&["home","decks","cards","new"].includes(env.M.base),prepend(node){assert(!model.node);node.isConnected=true;model.node=node;}},
     document:{
-      body:{classList:{contains:()=>model.chrome},append(...surfaces){assert.equal(model.node,null,"mount retires frost before introducing foreground");model.covered=surfaces.length>0;model.surfaces=surfaces;}},
+      body:{classList:{contains:()=>model.chrome},append(...surfaces){const covering=surfaces.some(surface=>!surface.matches("#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer"));if(covering)assert.equal(model.node,null,"stationary foreground retires frost before mount");else assert(model.node,"a moving card must retain the underlying header paint");model.covered=covering;model.surfaces=surfaces;}},
       querySelector:()=>model.covered,
       createElement:()=>({
         setAttribute(){},
@@ -129,7 +140,11 @@ test("only primary routes own the page backdrop, and overlays synchronously reti
     env.M.base=route;sync();assert.equal(model.node,null,route+" cannot own page frosting");
   }
   env.M.base="home";sync();
-  const mounted=[{setAttribute(k){this.marker=k;}},{setAttribute(k){this.marker=k;}}];
+  const surface=exempt=>({matches(){return exempt;},setAttribute(k){this.marker=k;}});
+  const retained=model.node;
+  const motion=[surface(true),surface(true)];mount(...motion);sync();
+  assert.equal(model.node,retained,"card backdrop and viewer carry the exact existing header paint");
+  const mounted=[surface(false),surface(false)];
   mount(...mounted);
   assert.deepEqual(model.surfaces,mounted,"backdrop and sheet keep their body sibling order");
   assert(mounted.every(x=>x.marker==="data-shell-overlay"));

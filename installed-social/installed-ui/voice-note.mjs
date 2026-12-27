@@ -242,12 +242,14 @@ export function voicePlayer(root,context,buffer,signal){
   window.addEventListener('pagehide',suspend,{signal});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();},{signal});
   draw();
+  return {play:()=>begin()};
 }
-export function mountVoice(root,{signal,send}){
+export function mountVoice(root,{signal,send,canRecord=()=>true}){
   const mimeType=voiceFormat();
   if(signal.aborted||!mimeType||typeof send!=='function')return;
   const row=document.createElement('div');
   row.style.cssText='display:flex;align-items:center;gap:4px;flex:1;min-width:0;flex-wrap:wrap;padding:4px;background:#202022;color:#fafafa;border-radius:26px;font:14px system-ui;font-variant-numeric:tabular-nums';
+  row.className='ec-voice-recorder';
   root.append(row);
   let session;
   const microphone=audioControl(row,'Record voice message',record,signal);
@@ -265,12 +267,15 @@ export function mountVoice(root,{signal,send}){
   }
   function idle(reason=''){
     clear();if(signal.aborted)return;
+    row.dataset.stage=reason?'notice':'idle';
     row.replaceChildren(microphone);
     if(reason){const status=document.createElement('span');status.setAttribute('role','status');status.textContent=reason;row.append(status);}
   }
   async function record(){
     if(signal.aborted||document.hidden||session||capture)return;
+    if(!canRecord())return idle('Finish the current reply or attachment first.');
     pauseActive?.();
+    row.dataset.stage='active';
     const s=session={controller:new AbortController()};
     capture=s;audioControls.forEach(syncAvailability);
     row.replaceChildren();control(row,'Cancel',()=>idle());
@@ -342,10 +347,12 @@ export function mountVoice(root,{signal,send}){
           preview.copyToChannel(decoded.samples,0);
           time.remove();
           voicePlayer(row,s.context,preview,s.controller.signal);
+          // Retain this exact immutable Blob for the same-ID retry contract.
+          const clip=new Blob([canonical],{type:PCM_TYPE});
           const submit=control(row,'Send voice message',async()=>{
             submit.disabled=true;labelControl(submit,'Sending');status.hidden=true;
             try{
-              await send(new Blob([canonical],{type:PCM_TYPE}),s.controller.signal);
+              await send(clip,s.controller.signal);
               if(session===s)idle();
             }catch{
               if(session!==s)return;
@@ -384,5 +391,5 @@ export function mountVoice(root,{signal,send}){
   window.addEventListener('pagehide',()=>idle(),{signal});
   signal.addEventListener('abort',()=>{clear();row.remove();},{once:true});
   idle();
+  return row;
 }
-

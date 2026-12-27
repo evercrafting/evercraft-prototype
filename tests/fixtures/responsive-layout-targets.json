@@ -1,0 +1,16 @@
+{
+  "homeRecentTimeTop": 6,
+  "homeRecentTimeRight": 6,
+  "compactCreditBottom": 12,
+  "compactLastOpenedLift": 4,
+  "homeWorkspaceInset": 16,
+  "homeActionGap": 12,
+  "homeRecentHeadingGap": 14,
+  "homeRecentColumnGap": 8,
+  "homeRecentRowGap": 14,
+  "homeSectionGap": 24,
+  "homeDesktopWorkspaceGap": 24,
+  "libraryGalleryGap": 12,
+  "libraryCompactGap": 8,
+  "libraryInset": 16
+}

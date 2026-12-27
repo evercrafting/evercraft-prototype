@@ -11,15 +11,22 @@ const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8959/";
       if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:"QA"}});
     });
     const official="https://magic.wizards.com/en/news/announcements/";
-    const precon={id:"precon:official:qa",status:"list_pending",deck:"QA source precon",title:"QA source precon",
+    const boxArt="https://images.ctfassets.net/s5n2t79q9icq/qa/hash/box.webp";
+    const setSource="https://magic.wizards.com/en/products/qa-expansion";
+    const precon={artwork:boxArt,artworkFrame:{source:boxArt,width:548,height:433,bounds:[160,37,387,394]},id:"precon:official:qa",status:"list_pending",deck:"QA source precon",title:"QA source precon",
       set:{name:"QA"},released:"2026-12-28",source:official+"qa-precon"};
     const drop={id:"secret_lair:official:qa",title:"QA source drop",start:"2026-12-29",
       source:official+"qa-lair",url:"https://secretlair.wizards.com/us/en/qa"};
     let offline=false;
-    const feed={schema:1,precons:[precon],sl:[drop]};
+    const expansion={id:"expansion:qa",title:"QA independent expansion",source:setSource,
+      set:{code:"qa",name:"QA independent expansion"},released:"2026-12-27"};
+    const nextExpansion={id:"expansion:qa-next",title:"QA next expansion",source:setSource+"-next",
+      set:{code:"qa-next",name:"QA next expansion"},released:"2027-01-03"};
+    const feed={schema:1,precons:[precon],sl:[drop],expansions:[expansion,nextExpansion]};
     await context.route("**/*",route=>{
       const url=new URL(route.request().url());
       if(url.origin===new URL(base).origin)return route.continue();
+      if(url.href===boxArt)return route.fulfill({contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="548" height="433"><rect x="160" y="37" width="227" height="357" fill="#674abc"/></svg>'});
       if(url.pathname.endsWith("/product-data/products.json")&&!offline)
         return route.fulfill({headers:{"access-control-allow-origin":"*"},json:feed});
       return route.abort();
@@ -29,6 +36,16 @@ const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8959/";
     await page.goto(base+"#/new/precons");
     const card=page.locator("[data-release-id='precon:official:qa']");
     await card.getByText("Decklist pending",{exact:true}).waitFor();
+    await card.locator(".precon-normalized-inner img").waitFor();
+    const dimensions=await card.evaluate(el=>{
+      const stage=el.querySelector(".release-art").getBoundingClientRect();
+      const box=el.querySelector(".precon-normalized-inner").getBoundingClientRect();
+      const reminder=el.querySelector(".magic-bell-face").getBoundingClientRect();
+      return {height:box.height/stage.height,ratio:box.width/box.height,inside:reminder.right<=el.getBoundingClientRect().right+1};
+    });
+    assert.ok(dimensions.height>=.69&&dimensions.height<=.79,JSON.stringify(dimensions));
+    assert.ok(Math.abs(dimensions.ratio-227/357)<.02,JSON.stringify(dimensions));
+    assert.ok(dimensions.inside,JSON.stringify(dimensions));
     feed.precons=[{...precon,status:"list_confirmed",list:[[1,"Gandalf the White"],[99,"Plains"]],
       commanders:["Gandalf the White"],list_src:precon.source}];
     await page.clock.setFixedTime(new Date("2026-12-06T02:31:00Z"));
@@ -42,6 +59,11 @@ const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8959/";
     offline=true;
     await page.reload();
     await page.getByText("QA source drop",{exact:true}).waitFor();
+    await page.getByRole("tab",{name:"Card Previews"}).tap();
+    await page.locator('[data-release-id="expansion:qa"]').waitFor();
+    await page.clock.setFixedTime(new Date("2026-12-28T18:00:00Z"));
+    await page.reload();
+    await page.locator('[data-release-id="expansion:qa-next"]').waitFor();
     await context.close();
     console.log("Official discovery feed, pending-to-import transition, date-only drop, and offline reload passed.");
   }finally{await browser.close()}

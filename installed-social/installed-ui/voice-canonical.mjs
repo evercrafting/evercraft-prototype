@@ -101,5 +101,3 @@ export function decodeCanonicalVoice(bytes) {
   }
   return { ...info, samples };
 }
-
-

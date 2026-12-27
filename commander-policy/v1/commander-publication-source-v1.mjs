@@ -1,7 +1,7 @@
 // Reads the existing protected public rules-data ref. A moving ref is not
 // the activation pointer: resolve the last seal-changing immutable commit,
 // verify its bytes by Git blob identity, and independently check the
-// protected publisher's successful scheduled workflow run.
+// protected publisher's successful protected workflow run.
 import {bindCommanderPublication} from './commander-publication-binding-v1.mjs';
 import {inspectFormatMonitoring,compatibleFormatMonitoring} from './format-monitoring-v1.mjs';
 
@@ -47,6 +47,16 @@ function indexTree(document){
   rootFiles[key]=f.sha;
  }
  return {sha:root.sha,files,rootFiles};
+}
+// An approved manifest push can publish immediately. Scheduled refresh and
+// explicit dispatch use the same protected release job and validation.
+export function isCommanderPublisherRun(run, proof) {
+ return Boolean(run && proof && String(run.id)===proof.producerRunId &&
+   run.repository?.full_name===repo && run.head_repository?.full_name===repo &&
+   run.path==='.github/workflows/rules-sync.yml' && run.head_branch==='main' &&
+   ['schedule','workflow_dispatch','push'].includes(run.event) &&
+   run.status==='completed' && run.conclusion==='success' &&
+   validRevision(proof.producerRevision) && run.head_sha===proof.producerRevision);
 }
 export async function resolvePublishedCommanderSource({fetcher=globalThis.fetch,now,signal}={}){
  if(typeof fetcher!=='function'||!instant(now))throw new TypeError('Expected a fetch implementation and current clock');
@@ -137,9 +147,7 @@ export async function resolvePublishedCommanderSource({fetcher=globalThis.fetch,
   const run=await json('/actions/runs/'+proof.producerRunId);
   const commitAt=Date.parse(origin.commit?.committer?.date);
   const start=Date.parse(run.run_started_at),end=Date.parse(run.updated_at),published=Date.parse(seal.status.publishedAt),clock=Date.parse(now);
-  need(String(run.id)===proof.producerRunId&&run.repository?.full_name===repo&&run.head_repository?.full_name===repo&&
-       run.path==='.github/workflows/rules-sync.yml'&&run.head_branch==='main'&&run.event==='schedule'&&
-       run.status==='completed'&&run.conclusion==='success'&&run.head_sha===proof.producerRevision&&
+  need(isCommanderPublisherRun(run,proof)&&
        [commitAt,start,end,published,clock].every(Number.isFinite)&&start<=published&&published<=commitAt+999&&commitAt<=end&&end<=clock,
        'unverified-scheduled-publisher-run');
   return {status:'verified-source',reason:null,tip,consumerProof:proof.consumers,

@@ -29,7 +29,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       await page.goto(server.base+"?test#/analysis/"+id);
       await page.getByRole("button",{name:"Analyze deck"}).tap();
       await page.getByText("Analysis ready",{exact:false}).first().waitFor({timeout:50000});
-      await page.getByRole("link",{name:"Find Upgrades"}).tap();
+      await page.getByRole("link",{name:"Explore Synergy"}).tap(); await page.waitForURL("**/#/synergy/*"); await page.evaluate(()=>{location.hash=location.hash.replace("#/synergy/","#/upgrades/")});
       await page.locator(".swap-card").first().waitFor();
       const output=await page.evaluate(()=>{
         const api=window.__ec,deck=api.DK(),state=JSON.stringify(localStorage.ec5),choices=api.upFor().top;
