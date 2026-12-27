@@ -3070,8 +3070,7 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
   const cornerPose=contour?getComputedStyle(contour).transform:null;
   const fromCorners=cornerPose&&cornerPose!=="none"?cornerPose:"translate3d(0,-24px,0)";
   const topTrim=contour?Math.max(0,parseFloat(getComputedStyle(sheet.querySelector(".sheet-chrome")||sheet).paddingTop)||0):0;
-  const menuStyle=sheet.classList.contains("deck-card-menu")?getComputedStyle(sheet):null;
-  const menuOpacity=menuStyle?.opacity??null,menuRadius=menuStyle?.borderRadius??null;
+  const menuOpacity=sheet.classList.contains("deck-card-menu")?presented.opacity:null;
   sheet.dataset.dismissing="true";
   xn();
   sheet.inert=true;
@@ -3082,7 +3081,7 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
     const list=sheet.querySelector?.(".deck-card-actions-list");
     const listOpacity=list?getComputedStyle(list).opacity:null;
     sheet.style.transformOrigin="0 0";
-    const exit=sheet.animate([{opacity:menuOpacity,transform:from==="none"?"translate3d(0px,0px,0) scale(1,1)":from,borderRadius:menuRadius},{opacity:0,transform:collapsed,borderRadius:"50%"}],timing);
+    const exit=sheet.animate([{opacity:menuOpacity,transform:from==="none"?"translate3d(0px,0px,0) scale(1,1)":from},{opacity:0,transform:collapsed}],timing);
     if(list)list.animate([{opacity:listOpacity},{opacity:0,offset:.32},{opacity:0}],timing);
     fadeSheetBackdrop(backdrop,timing);
     settleSheetExit(sheet,exit,timing,close,preference);
@@ -10575,7 +10574,9 @@ function cardQuickActionMenu(context,actions,riskyAction){
     menu.style.opacity="0";
     if(list)list.style.opacity="0";
     backdrop.animate([{opacity:0},{opacity:1}],{...timing,fill:"none"});
-    const entrance=menu.animate([{opacity:0,transform:collapsed,borderRadius:"50%"},{opacity:1,transform:"translate3d(0px,0px,0) scale(1,1)",borderRadius:getComputedStyle(menu).getPropertyValue("--ec-popup-radius").trim()}],
+    // Keep the material contour fixed. Animating its radius while scaling a
+    // live backdrop requires a new clip and blur raster for every frame.
+    const entrance=menu.animate([{opacity:0,transform:collapsed},{opacity:1,offset:.28},{opacity:1,transform:"translate3d(0px,0px,0) scale(1,1)"}],
       timing);
     list?.animate([{opacity:0},{opacity:0,offset:.55},{opacity:1}],timing);
     entrance.finished.then(()=>settleDecklistCardMenuMotion(menu),()=>settleDecklistCardMenuMotion(menu));
@@ -11486,8 +11487,10 @@ function decklistOrganizeOptions(values,selected,action){
       '" aria-pressed="'+(key===selected)+'"'+(unavailable?' disabled aria-label="Strategic role — analyze deck first"':"")+'>'+o(unavailable?"Strategic role (analyze first)":label)+(key===selected?'<span aria-hidden="true">✓</span>':'')+'</button>';
   }).join("");
 }
-I["decklist-organize"]=function(){
+I["decklist-organize"]=function(_data,trigger){
   if(M.base!=="list")return;
+  // Touch or synthetic activation need not focus the button first (notably iOS).
+  // The modal must remember the actual opener, not incidental document focus.
   const artworkInformation=E?.cmd?.[0]?decklistArtworkInformation():"";
   le('<div class="pk-head"><h3>Decklist options</h3><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
     '<div class="decklist-option-content"><div class="decklist-option-view" role="group" aria-label="Card view">'+decklistOrganizeOptions({grid:"Grid",list:"List"},decklistLayout(),"decklist-layout")+'</div>'+
@@ -11497,7 +11500,7 @@ I["decklist-organize"]=function(){
     decklistOrganizeOptions(decklistSorts,decklistSort(),"decklist-set-sort")+'</div></div></div>'+
     '<div class="decklist-option-footer"><button type="button" class="btn sm" data-a="decklist-expand-all">Expand all</button><button type="button" class="btn sm" data-a="decklist-collapse-all">Collapse all</button>'+
     (decklistSelected()?'':'<button type="button" class="btn sm" data-a="decklist-select">Select cards</button>')+'</div>'+
-    (E?.cmd?.[0]?'<details class="decklist-credit-panel"><summary>Artwork &amp; credits</summary>'+(artworkInformation?'<p>'+artworkInformation+'</p>':"")+decklistArtworkAttribution()+'</details>':"")+'</div>',"picker decklist-option-sheet",{motion:"notifications-compact"});
+    (E?.cmd?.[0]?'<details class="decklist-credit-panel"><summary>Artwork &amp; credits</summary>'+(artworkInformation?'<p>'+artworkInformation+'</p>':"")+decklistArtworkAttribution()+'</details>':"")+'</div>',"picker decklist-option-sheet",{motion:"notifications-compact",returnFocus:trigger});
 };
 function changeDecklistOrganization(key,value,options){
   if(M.base!=="list"||!Object.hasOwn(options,value))return;
@@ -28981,6 +28984,12 @@ document.addEventListener("visibilitychange",()=>{
   const activeOf=rail=>items(rail).find(n=>n.classList.contains("on")||n.getAttribute("aria-selected")==="true"||n.getAttribute("aria-pressed")==="true")||null;
   const reduce=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
   function geometry(rail,btn){
+    // The sheet itself moves on entry and exit. Measure its segment in
+    // layout coordinates rather than resampling a moving compositor layer.
+    if(rail.matches(".decklist-option-view")&&btn.offsetParent===rail){
+      const style=getComputedStyle(btn);
+      return {x:btn.offsetLeft,y:btn.offsetTop,w:parseFloat(style.width)||btn.offsetWidth,h:parseFloat(style.height)||btn.offsetHeight,railW:rail.offsetWidth};
+    }
     const rr=rail.getBoundingClientRect(),br=btn.getBoundingClientRect();
     return {x:br.left-rr.left-rail.clientLeft+rail.scrollLeft,y:br.top-rr.top-rail.clientTop+rail.scrollTop,w:br.width,h:br.height,railW:rr.width};
   }

@@ -214,3 +214,13 @@ is mandatory for these changed contracts; no gate, registry, required test
 execution or owner-protection setting was modified. Browser binaries are absent
 locally, so all revised mobile cases still require actual hosted execution and
 visual review. No claim of rendered or production acceptance.
+
+## Current-base reconciliation
+
+Reconciled Pages main `942ba3292b6f5b4409712bc0b69999edb3bb356f` (#1055 popup
+first-paint and #1054 release reliability). The actual app/styles merge retains
+the new sheet/action/font-priority changes and all protected main release
+files, with combined exact shell pins regenerated. No shared release gate
+settings were changed by this assignment. Community publication authority,
+population-wide validated budgets, private owner fixtures and actual protected
+mobile/production checks remain outstanding; no partial deployment.
