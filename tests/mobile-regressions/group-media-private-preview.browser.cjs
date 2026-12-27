@@ -23,7 +23,7 @@ assert(['chromium','webkit'].includes(engine));
      const canvas=document.createElement('canvas');canvas.width=24;canvas.height=24;
      const drawing=canvas.getContext('2d');drawing.fillStyle='#80664a';drawing.fillRect(0,0,24,24);
      const thumb=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg'));
-     const gif=new Blob([Uint8Array.from(atob('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'),c=>c.charCodeAt(0))],{type:'image/gif'});
+     const gif=new Blob([Uint8Array.from(atob('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAICRAEAOw=='),c=>c.charCodeAt(0))],{type:'image/gif'});
      const life=new AbortController();const pending=[];
      const active=new Set();
      const realURL=URL;
