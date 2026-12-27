@@ -9,6 +9,8 @@ const aptNetwork = [
   '-o', 'Acquire::http::Timeout=15',
   '-o', 'Acquire::https::Timeout=15',
   '-o', 'Acquire::Retries=1',
+  // Translation indexes are not used by dependency resolution or rendering.
+  '-o', 'Acquire::Languages=none',
   '-o', 'APT::Update::Error-Mode=any',
 ];
 const azureURI = /https?:\/\/azure\.archive\.ubuntu\.com\/ubuntu(?=\/|\s|$)/g;
@@ -32,9 +34,17 @@ export function makeFallbackSources(sourceRoot, targetRoot) {
   const sourceParts = join(targetRoot, 'sources.list.d');
   mkdirSync(sourceParts, {recursive:true});
   let changed = false;
+  // GitHub Ubuntu runners may use a local APT mirror list instead of a
+  // literal Azure URI. Only recognize that exact runner-managed list, and
+  // only if it actually contains the official Azure Ubuntu archive.
+  const mirrorList = join(sourceRoot, 'apt-mirrors.txt');
+  const hasAzureMirror = existsSync(mirrorList) &&
+    /^\s*https?:\/\/azure\.archive\.ubuntu\.com\/ubuntu\/?(?:[ \t]+[^\r\n]*)?\s*$/m.test(readFileSync(mirrorList, 'utf8'));
+  const runnerMirrorURI = /mirror\+file:\/{1,3}etc\/apt\/apt-mirrors\.txt(?=\s|$)/g;
   const copy = (src, dest) => {
     const before = existsSync(src) ? readFileSync(src, 'utf8') : '';
-    const after = before.replace(azureURI, 'https://archive.ubuntu.com/ubuntu');
+    let after = before.replace(azureURI, 'https://archive.ubuntu.com/ubuntu');
+    if (hasAzureMirror) after = after.replace(runnerMirrorURI, 'https://archive.ubuntu.com/ubuntu');
     if (before !== after) changed = true;
     writeFileSync(dest, after, {mode:0o644});
   };
