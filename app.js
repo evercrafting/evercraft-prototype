@@ -739,10 +739,20 @@ function fullCardArtworkSource(url,quality="normal"){
   if(/^(?:\.\/)?img\/t\/[^/]+\.webp(?:[?#].*)?$/.test(url))return url.replace("img/t/","img/");
   return url;
 }
-function exactNativePreviewPNG(url){
+function exactNativePreviewPNG(url,card,printing,back=false){
   if(typeof url!=="string")return "";
   const match=url.match(/^https:\/\/cards\.scryfall\.io\/(small|normal|large|png)\/(front|back)\/([a-f0-9])\/([a-f0-9])\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\.(?:jpg|png)([?#].*)?$/i);
-  if(!match)return "";
+  if(!match){
+    // Bundled complete scans can also be lifted by the OS without their CSS
+    // corner clip. Resolve only proven front-face bundled identities.
+    if(back||!card)return "";
+    const id=printing?.id||card.sid;
+    if(!exactArtworkPrinting(id))return "";
+    const local=url.replace(/^\.\//,"").split(/[?#]/)[0];
+    if(local!=="img/upcoming/"+id+".webp"&&
+       !(id===card.sid&&local==="img/"+card.s+".webp"))return "";
+    return "https://cards.scryfall.io/png/front/"+id[0]+"/"+id[1]+"/"+id+".png";
+  }
   return "https://cards.scryfall.io/png/"+match[2]+"/"+match[3]+"/"+match[4]+"/"+match[5]+".png"+(match[6]||"");
 }
 function isReadableCardArtwork(url){
@@ -1049,7 +1059,7 @@ function upgradeSwapPage(result,settings,page){
 const recommendationWarmupRuns=new WeakSet();
 function warmDeckRecommendations(deck,urgent=false){
   if(!deck||Ht(deck)!=="current")return;
-  if(E===deck&&!navigator.connection?.saveData&&["analysis","deck","synergy"].includes(M.base))void prepareDeckSynergy(deck);
+  if(E===deck&&!navigator.connection?.saveData&&["analysis","deck","synergy"].includes(M.base)&&ue(deck)&&!hasReadinessDraft(deck)){warmOwnedSynergyFallback(deck,ue(deck),synergyPageState(deck));void prepareDeckSynergy(deck)}
   if(navigator.connection?.saveData)return;
   const run=ue(deck);
   if(!run.recommendations&&run.engine?.recommendationCatalogCount&&!recommendationCardMap){
@@ -2159,7 +2169,7 @@ function $e(e,t){t=t||E;var n=de(e,t);if(!n.ok)return{valid:!1,fix:n.fix,issues:
     var samePage=location.hash===origin;
     var showReveal=samePage&&(openResults||M.base==="analysis");
     if(showReveal)analysisReveal={id:deck.id,at:run.at,started:null};
-    if(E===deck&&!navigator.connection?.saveData)void prepareDeckSynergy(deck);
+    if(E===deck&&!navigator.connection?.saveData&&!hasReadinessDraft(deck)){warmOwnedSynergyFallback(deck,run,synergyPageState(deck));void prepareDeckSynergy(deck)}
     if(["analysis","deck","list","upgrades","synergy"].includes(M.base))H(true);
     else if(M.base==="home")updateHomeCardFeed();
     else if(M.base==="cards"&&document.getElementById("cq")?.value.trim().length<2)ts();
@@ -7459,7 +7469,7 @@ function directoryClearSearch(){
 I.cxclear=directoryClearSearch;
 I.cxclearfilters=function(){
   setDiscoveryFilterPrefs({});
-  if(M.id==="commanders")for(const key of Object.keys(commanderFilters))commanderBrowse[key]="";
+  if(M.id==="commanders"){for(const key of Object.keys(commanderFilters))commanderBrowse[key]="";commanderBrowse.pathRole="";}
   persistDeviceLocalState();
   directorySyncFilterButton();
   Et.refresh?.(0);
@@ -7652,7 +7662,11 @@ I.cxfilter=function(){
     event.preventDefault();
     const values=readFormValues();
     setDiscoveryFilterPrefs(cleanDirectoryFilters(values));
-    if(commander)for(const [key,options] of Object.entries(commanderFilters))commanderBrowse[key]=options.slice(1).includes(values[key])?values[key]:"";
+    if(commander){
+      const previousRole=commanderBrowse.role;
+      for(const [key,options] of Object.entries(commanderFilters))commanderBrowse[key]=options.slice(1).includes(values[key])?values[key]:"";
+      if(previousRole!==commanderBrowse.role)commanderBrowse.pathRole="";
+    }
     h.prefs.cxCurrency=values.currency==="EUR"?"EUR":"USD";
     persistDeviceLocalState();
     K();
@@ -8518,7 +8532,7 @@ function Ir(){
 function qc(){
   const commanders=M.id==="commanders",placeholder=commanders?"Find a commander":"Find your next card";
   if(commanders&&M.q.view==="for-you"&&!history.state?.commanderForYouEntry){
-    commanderBrowse.facet=null;commanderBrowse.tab="for-you";commanderBrowse.query="";commanderBrowse.scroll=0;
+    commanderBrowse.facet=null;commanderBrowse.pathRole="";commanderBrowse.tab="for-you";commanderBrowse.query="";commanderBrowse.scroll=0;
     // This explicit Home entry opens released leads, not stale Preview/Pair filters.
     commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";
     history.replaceState({...history.state,commanderForYouEntry:true},"");
@@ -13796,7 +13810,8 @@ function synergyPageTiles(state,rows,start,end){
 }
 function synergyPageTail(state,rows){return state.shown<rows.length?progressiveBrowseMarkup("synergy-more","Show more synergies"):""}
 function validateSynergyPagePolicy(state){
-  if(state.checked&&(!currentCommanderRuntime()||state.key?.[1]!==currentCommanderRuntime()||state.key?.[2]!==h.prefs.noInfinite)){
+  const runtime=currentCommanderRuntime();
+  if(state.checked&&(!runtime||state.key?.[1]!==(runtime.policy?.artifactSha256||runtime)||state.key?.[2]!==h.prefs.noInfinite)){
     state.checked=0;state.results=[];state.bySlug.clear();state.key=null;state.status="unavailable";
   }
 }
@@ -13813,10 +13828,35 @@ function synergyThemeSummary(rows,scope){
   }
   return [...topics].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,3).map(([topic])=>topic).join(" · ");
 }
+// The saved deck is useful even during a catalog or policy outage. These are
+// actual owned cards, not new recommendations, and do not imply legal status.
+function synergyOwnedFallbackMarkup(state){
+  if(state.checked||!state.ownedFits?.length)return "";
+  const rows=synergyPageMatches({...state,results:state.ownedFits}).slice(0,synergyPageSize);
+  if(!rows.length)return '<p class="up-empty">No detected interactions in your deck match these filters.</p>';
+  return '<div class="synergy-owned-fallback"><div class="synergy-result-count"><strong>'+rows.length+'</strong><span>Top interactions in your deck</span></div>'+
+    '<ul class="directory-results directory-'+state.layout+' synergy-owned-results">'+rows.map((row,index)=>
+      '<li class="fitem-row"><button class="directory-card frow" type="button" data-card="'+o(row.card.s)+'" data-ctx="analysis" aria-label="Open '+o(row.name)+'">'+
+      '<span class="directory-card-art">'+be(row.card,{saved:true,evidencePrinting:true,decorative:true,eager:index<6})+'</span>'+
+      (state.layout==="list"?'<span class="fr-t"><b>'+o(row.name)+'</b><small class="up-browse-summary">'+o(row.reason)+'</small></span>':
+        '<span class="directory-card-name"><b>'+o(row.name)+'</b></span>')+'</button></li>').join("")+'</ul></div>';
+}
+function warmOwnedSynergyFallback(deck,run,state){
+  if(state.ownedFits||state.ownedRequest)return;
+  const sameRun=()=>E?.id===deck.id&&ue(E)===run&&!hasReadinessDraft(E);
+  const account=accountShellDocument;
+  const roster=Ve(run.list,deck).map(({c})=>({card:c,commander:deck.cmd.includes(c.s)}));
+  state.ownedRequest=(synergyModuleRequest||(synergyModuleRequest=import("./synergy-intelligence.mjs?v=2").catch(error=>{synergyModuleRequest=null;throw error})))
+    .then(model=>{
+      if(!sameRun()||accountShellDocument!==account)return;
+      state.ownedFits=model.rankOwnedDeckSynergies(roster);
+      if(!state.checked&&M.base==="synergy"&&!document.querySelector(".viewer"))refreshSynergyResults(state);
+    }).catch(()=>{}).finally(()=>{state.ownedRequest=null});
+}
 function synergyPageResults(state){
   validateSynergyPagePolicy(state);
   const rows=synergyPageMatches(state),shown=rows.slice(0,state.shown),status=synergyPageStatus(state),themes=synergyThemeSummary(rows,state.scope);
-  return '<p class="synergy-catalog-status" role="status"'+(status?"":" hidden")+'>'+o(status)+'</p>'+
+  return synergyOwnedFallbackMarkup(state)+'<p class="synergy-catalog-status" role="status"'+(status?"":" hidden")+'>'+o(status)+'</p>'+
     (state.checked?'<div class="synergy-result-count"><strong>'+rows.length.toLocaleString()+'</strong><span>'+(state.query?"Search matches":state.scope==="commander"?"Direct commander interactions":"Deck strategy matches")+'</span></div>'+(themes&&!state.query?'<p class="synergy-theme-summary">'+o(themes)+'</p>':""):"")+
     (shown.length?'<ul class="directory-results directory-'+state.layout+' synergy-results" data-synergy-layout="'+state.layout+'">'+synergyPageTiles(state,rows,0,state.shown)+'</ul>':state.checked?'<p class="up-empty">No detected synergies match these filters.</p>':"")+
     synergyPageTail(state,rows);
@@ -13839,7 +13879,7 @@ function renderSynergyPage(){
       [["all","Whole deck"],["commander","Commander"]].map(([mode,label])=>'<button type="button" data-a="synergy-scope" data-mode="'+mode+'" aria-pressed="'+(state.scope===mode)+'">'+label+'</button>').join("")+'</div>'+
     synergyLayoutMarkup(state)+'</div>'+
     '<div id="deck-synergy-results">'+synergyPageResults(state)+'</div>'+
-    '<details class="up-method"><summary>How matches are found</summary><p>EverCraft compares rules-text interactions across your saved deck and the card catalog. Results are potential synergies, not a rating or verified combo. Whole deck includes your commander and the full analyzed roster. Commander narrows results to direct interactions with your commander. Timing, conditions, restrictions and cuts still need review. Only legal cards within your commander color identity are considered.</p></details></section></main>';
+    '</section></main>';
 }
 function refreshSynergyResults(state,{append=false,manual=false}={}){
   const host=document.getElementById("deck-synergy-results");
@@ -13849,7 +13889,7 @@ function refreshSynergyResults(state,{append=false,manual=false}={}){
     const list=host.querySelector(".synergy-results"),rows=synergyPageMatches(state),previous=list?.children.length||0;
     if(list&&previous<rows.length){
       state.shown=previous+synergyPageSize;
-      host.synergyKey=[state.results,state.query,state.scope,state.layout,state.shown,state.checked];
+      host.synergyKey=[state.results,state.query,state.scope,state.layout,state.shown,state.checked,state.checked?null:state.ownedFits];
       list.insertAdjacentHTML("beforeend",synergyPageTiles(state,rows,previous,state.shown));
       const tail=host.querySelector("[data-browse-tail]");
       tail?.insertAdjacentHTML("afterend",synergyPageTail(state,rows));
@@ -13864,7 +13904,7 @@ function refreshSynergyResults(state,{append=false,manual=false}={}){
   // A refresh with unchanged ranked rows should not replace decoded artwork,
   // scroll position, selection or the current viewer's return anchor.
   validateSynergyPagePolicy(state);
-  const key=[state.results,state.query,state.scope,state.layout,state.shown,state.checked];
+  const key=[state.results,state.query,state.scope,state.layout,state.shown,state.checked,state.checked?null:state.ownedFits];
   if(host.synergyKey?.every((value,index)=>value===key[index])){
     const status=host.querySelector(".synergy-catalog-status");
     const message=synergyPageStatus(state);
@@ -13873,6 +13913,7 @@ function refreshSynergyResults(state,{append=false,manual=false}={}){
   }
   disconnectSynergyArt?.();host.innerHTML=synergyPageResults(state);host.synergyKey=key;
   disconnectSynergyArt=bindSynergyArt(host,host.closest(".screen"));
+  if(host.querySelector(".synergy-owned-fallback"))Qa(host);
   if(accountShellDocument)restrictMountedAccountControls();
 }
 // Keep one bounded request per analyzed run. Changing deck/account/analysis
@@ -13888,11 +13929,12 @@ function prepareDeckSynergy(deck,{refreshCatalog=false}={}){
   // If an older request became invalid, join it and allow one fresh mount.
   if(state.request){
     if(state.requestValid?.())return state.request;
-    return state.request.then(()=>valid()&&state.status==="loading"?prepareDeckSynergy(E,{refreshCatalog}):undefined);
+    return state.request.then(()=>valid()?prepareDeckSynergy(E,{refreshCatalog}):undefined);
   }
   const controller=new AbortController(),signal=controller.signal;
   state.requestValid=valid;
-  const cachedCatalog=globalThis.EvercraftRecommendationCatalog,policy=currentCommanderRuntime();
+  const policyKey=()=>{const runtime=currentCommanderRuntime();return runtime?.policy?.artifactSha256||runtime};
+  const cachedCatalog=globalThis.EvercraftRecommendationCatalog,policy=policyKey();
   if(!refreshCatalog&&state.checked&&state.key?.[0]===cachedCatalog&&state.key?.[1]===policy&&state.key?.[2]===h.prefs.noInfinite)return Promise.resolve();
   if(!state.checked){state.status="loading";render()}
   state.request=(async()=>{
@@ -13914,21 +13956,21 @@ function prepareDeckSynergy(deck,{refreshCatalog=false}={}){
       const roster=ids.map(id=>({card:ee(id),commander:deck.cmd.includes(id)})).filter(row=>row.card);
       const cards=roster.map(row=>row.card),colors=Ft(deck.cmd.map(ee).filter(Boolean));
       if(roster.length!==ids.length||!deck.cmd.every(id=>ids.includes(id)&&ee(id))){unavailable();return}
-      const key=[catalog,currentCommanderRuntime(),h.prefs.noInfinite];
+      const key=[catalog,policyKey(),h.prefs.noInfinite];
       if(state.key?.every((value,i)=>value===key[i])&&state.checked){state.status=ready!==false&&recommendationCatalogRevision?"ready":"stale";return}
       const avoidCombo=h.prefs.noInfinite!==false;
       const relevantParts=avoidCombo?EvercraftComboCheck.snapshot.variants.flatMap(variant=>variant.parts):[];
       const comboIds=new Set(relevantParts.map(part=>part.oracleId));
       const comboNames=new Set(relevantParts.map(part=>nt(part.name)));
       const ranked=await model.rankDeckSynergies({catalog,roster,colors,signal,
-        onProgress:()=>{if(!valid()||currentCommanderRuntime()!==key[1]||h.prefs.noInfinite!==key[2])controller.abort()},
+        onProgress:()=>{if(!valid()||policyKey()!==key[1]||h.prefs.noInfinite!==key[2])controller.abort()},
         eligible:raw=>raw.legal_commander==="legal"&&commanderLegalFor({oid:raw.oracle_id,legal:raw.legal_commander})==="legal",
         guard:raw=>{
           const card=synergyOracleCard(raw);
           return supportsUpgradeRecursion(card,cards)&&(!avoidCombo||!(comboIds.has(card.oid)||comboNames.has(card.s))||!upgradeComboIssues(deck,deck.cards,{...deck.cards,[card.s]:1},card).length);
         }});
       if(!valid()||!ranked)return;
-      if(currentCommanderRuntime()!==key[1]||h.prefs.noInfinite!==key[2]){unavailable();return}
+      if(policyKey()!==key[1]||h.prefs.noInfinite!==key[2]){unavailable();return}
       state.key=key;state.results=ranked.results;state.checked=ranked.checked;
       state.bySlug=new Map(state.results.map(row=>[nt(row.name),row]));
       state.revision=recommendationCatalogRevision;state.status=ready!==false&&recommendationCatalogRevision?"ready":"stale";
@@ -13957,12 +13999,14 @@ function activateDeckSynergy(){
   const deck=E,run=ue(deck),screen=document.querySelector(".synergy-screen");
   if(!screen||!run||Ht(deck)!=="current"||hasReadinessDraft(deck))return;
   const state=synergyPageState(deck);
+  warmOwnedSynergyFallback(deck,run,state);
   const controller=new AbortController(),signal=controller.signal;
   const active=()=>!signal.aborted&&M.base==="synergy"&&E===deck&&ue(deck)===run&&!hasReadinessDraft(deck)&&screen.isConnected;
   const refresh=(refreshCatalog=false)=>prepareDeckSynergy(deck,{refreshCatalog});
   const search=screen.querySelector("#deck-synergy-query"),host=screen.querySelector("#deck-synergy-results");
-  host.synergyKey=[state.results,state.query,state.scope,state.layout,state.shown,state.checked];
+  host.synergyKey=[state.results,state.query,state.scope,state.layout,state.shown,state.checked,state.checked?null:state.ownedFits];
   disconnectSynergyArt=bindSynergyArt(host,screen);
+  if(host.querySelector(".synergy-owned-fallback"))Qa(host);
   const continueBrowse=bindProgressiveBrowse(host,screen,(_tail,manual)=>{
     if(active())refreshSynergyResults(state,{append:true,manual});
   });
@@ -13972,7 +14016,7 @@ function activateDeckSynergy(){
   density.addEventListener("change",()=>{
     if(!active()||!["1","2","3"].includes(density.value))return;
     const top=screen.getBoundingClientRect().top;
-    const anchor=[...host.querySelectorAll("[data-synergy-name]")].find(row=>row.getBoundingClientRect().bottom>top);
+    const anchor=[...host.querySelectorAll("[data-synergy-name],.synergy-owned-fallback [data-card]")].find(row=>row.getBoundingClientRect().bottom>top);
     const offset=anchor?.getBoundingClientRect().top;
     state.density=density.value;screen.dataset.directoryGridColumns=state.density;
     const button=screen.querySelector('[data-a="synergy-layout"][data-mode="grid"]');
@@ -13989,13 +14033,14 @@ function activateDeckSynergy(){
     if(button.dataset.a==="synergy-layout"&&state.layout===button.dataset.mode&&state.layout==="grid"){openDirectoryDensity(button);return}
     if(button.dataset.a==="synergy-layout"&&state.layout!==button.dataset.mode){
       const top=screen.getBoundingClientRect().top;
-      const anchor=[...host.querySelectorAll("[data-synergy-name]")].find(row=>row.getBoundingClientRect().bottom>top);
+      const anchor=[...host.querySelectorAll("[data-synergy-name],.synergy-owned-fallback [data-card]")].find(row=>row.getBoundingClientRect().bottom>top);
       const offset=anchor?.getBoundingClientRect().top-top;
       state.layout=button.dataset.mode;
       for(const option of screen.querySelectorAll('[data-a="synergy-layout"]'))option.setAttribute("aria-pressed",String(option.dataset.mode===state.layout));
       refreshSynergyResults(state);
       if(anchor){
-        const next=host.querySelector('[data-synergy-name="'+CSS.escape(anchor.dataset.synergyName)+'"]');
+        const next=anchor.dataset.synergyName?host.querySelector('[data-synergy-name="'+CSS.escape(anchor.dataset.synergyName)+'"]'):
+          host.querySelector('.synergy-owned-fallback [data-card="'+CSS.escape(anchor.dataset.card)+'"]');
         if(next)screen.scrollTop+=next.getBoundingClientRect().top-top-offset;
       }
     }
@@ -14361,7 +14406,7 @@ Me.analysis=function(){animateScoreDial("analysis","anrating");Js();if(M.q.secti
       if(recommendationCardMap&&M.base==="upgrades"&&E===deck&&ue(deck)===run)H(true);
     });
   }
-};var L={list:[],i:0,fromApp:!1,back:!1,slots:[],pend:0,slide:null};function Pn(e){return e?bn(e).then(function(){return!0},function(){return!1}):Promise.resolve()}function Yi(e){return Ps(e)}function Bd(e){if(["upgrades","synergy"].includes(e)&&L.ctx?.synergy)return L.ctx.synergy.map(synergyCard);return e==="list"?Pt().filter(card=>b.qty[card.s]>0):e==="analysis"||e==="upgrades"?(L.ctx||[]).map(function(t){return $(t)}).filter(Boolean):Pt()}function Vi(){return Math.min(272,Math.round(window.innerWidth*.66))}function viewerIndex(offset){
+};var L={list:[],i:0,fromApp:!1,back:!1,slots:[],pend:0,slide:null};function Pn(e){return e?bn(e).then(function(){return!0},function(){return!1}):Promise.resolve()}function Yi(e){return Ps(e)}function Bd(e){if(["upgrades","synergy"].includes(e)&&L.ctx?.synergy)return L.ctx.synergy.map(synergyCard);return e==="list"?Pt().filter(card=>b.qty[card.s]>0):e==="analysis"||e==="upgrades"||e==="synergy"&&Array.isArray(L.ctx)?(L.ctx||[]).map(function(t){return $(t)}).filter(Boolean):Pt()}function Vi(){return Math.min(272,Math.round(window.innerWidth*.66))}function viewerIndex(offset){
   const index=L.i+offset,length=L.list.length;
   return L.ctx?.synergy?index:((index%length)+length)%length;
 }
@@ -14531,7 +14576,7 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
     if(L.list.length<2&&offset)continue;
     const card=$i(offset);
     if(!card)continue;
-    if(offset===0&&typeof touchRouteMedia!=="undefined"&&touchRouteMedia.matches&&!navigator.connection?.saveData)Zn([exactNativePreviewPNG(Od(card,offset))],false);
+    if(offset===0&&typeof touchRouteMedia!=="undefined"&&touchRouteMedia.matches&&!navigator.connection?.saveData)Zn([exactNativePreviewPNG(Od(card,offset),card,ge(card),L.back)],false);
     if(Math.abs(offset)<=1)Zn([reverseFaceArtwork(card,ge(card),true)],offset===0);
     if(["upgrades","synergy"].includes(M.base)){
       if(Math.abs(offset)<=2)Zn(synergyThumbnailSources(card),offset===0);
@@ -16385,7 +16430,7 @@ function showEnlargedNeighbor(view,index,next,direction,animate=true){
   if(image.naturalWidth&&image.naturalHeight)view.ar=image.naturalWidth/image.naturalHeight;
   view.neighbors.delete(index);
   view.i=index;
-  view.img=image;
+  view.img=image;view.nativeLiftImage=null;
   view.c=next.card;
   view.printing=next.printing;
   view.lo=view.front=next.url;
@@ -16888,7 +16933,7 @@ function settleEnlargedNativePreview(view){
   if(!request?.image||W!==view||view.finished||view.phase!=="open"||view.dragging||view.slide||view.faceTurn||
      view.artSettle||view.requestedIndex!=null||view.s!==1||view.d.classList.contains("is-card-pulling")||
      view.back!==request.back||view.i!==request.index||view.c!==request.card||
-     exactNativePreviewPNG(view.lo)!==request.source)return;
+     view.nativeLiftImage===view.img||exactNativePreviewPNG(view.lo,view.c,view.printing,view.back)!==request.source)return;
   const old=view.img,next=request.image;
   if(next.isConnected||next.naturalWidth<745||next.naturalHeight<1000||
      next.naturalWidth<old.naturalWidth||next.naturalHeight<old.naturalHeight)return;
@@ -16903,7 +16948,7 @@ function settleEnlargedNativePreview(view){
 }
 function prepareEnlargedNativePreview(view,{retry=false}={}){
   if(typeof touchRouteMedia==="undefined"||!touchRouteMedia.matches||W!==view||view.finished)return;
-  const source=exactNativePreviewPNG(view.lo);
+  const source=exactNativePreviewPNG(view.lo,view.c,view.printing,view.back);
   if(!source||source===view.lo)return;
   // Prepare the exact transparent source without taking existing native
   // image actions away on a cold or offline connection.
@@ -16923,7 +16968,7 @@ function prepareEnlargedNativePreview(view,{retry=false}={}){
 function settleEnlargedResolution(view){
   const request=view.resolutionRequest,old=view.img,next=request?.bitmap;
   if(!next||W!==view||view.finished||view.phase!=="open"||view.dragging||view.slide||view.faceTurn||
-     view.artSettle||view.requestedIndex!=null||view.s!==1||view.img!==request.image||view.c!==request.card||
+     view.artSettle||view.requestedIndex!=null||view.s!==1||view.nativeLiftImage===view.img||view.img!==request.image||view.c!==request.card||
      view.i!==request.index||view.back!==request.back||next.isConnected)return;
   view.resolutionRequest=null;
   if(!next.naturalWidth||next.naturalWidth<old.naturalWidth||next.naturalHeight<old.naturalHeight)return;
@@ -16959,7 +17004,7 @@ function warmCurrentDetailResolution(){
   const shown=image.getAttribute("src");
   // Only the selected detail, never the entire printings strip or browse grid.
   // The normal image gets its own ready cache entry before the next tap.
-  Zn([shown,preferred,touchRouteMedia.matches?exactNativePreviewPNG(preferred):""],false);
+  Zn([shown,preferred,touchRouteMedia.matches?exactNativePreviewPNG(preferred,selection?.card,selection?.printing,selection?.back):""],false);
 }
 function Sa(e,showBack=false,stabilizing=false){
   if(W){
@@ -16993,7 +17038,7 @@ function Sa(e,showBack=false,stabilizing=false){
     }
     if(showBack)Gd();
   }
-  const nativeSource=typeof exactNativePreviewPNG==="function"&&typeof touchRouteMedia!=="undefined"&&touchRouteMedia.matches?exactNativePreviewPNG(url):"";
+  const nativeSource=typeof exactNativePreviewPNG==="function"&&typeof touchRouteMedia!=="undefined"&&touchRouteMedia.matches?exactNativePreviewPNG(url,selection.card,selection.printing,selection.back):"";
   const nativeReady=nativeSource&&readyArtwork.get(nativeSource);
   if(nativeReady?.naturalWidth>=Math.max(745,e.naturalWidth||0)&&nativeReady.naturalHeight>=Math.max(1000,e.naturalHeight||0)){open(nativeReady,nativeSource);return}
   const cached=readyArtwork.get(url);
@@ -17246,7 +17291,13 @@ function ro(e){if(e.s<=1){e.s=1,e.tx=0,e.ty=0;return}var t=(e.f.w*e.s-e.f.w)/2+4
     if(s?.axis==="y"&&(t.s===1||s.zoomedGrip)&&!reduced.matches)
       paintEnlargedPull(cardPullFrame((s.pullOrigin||0)+(s.zoomedGrip?s.down:t.ty),s.height,true,sharedReveal));
   }}
-e.addEventListener("pointerdown",function(d){if(!closing&&t.phase!=="closing"&&t.phase!=="leaving"&&!d.target.closest(".lb-x,.lb-flip")){t.resolutionRequest=null;if(t.artSettle&&t.s===1){
+// Native image lift may cancel the pointer before the OS menu appears.
+  // Freeze the actual image (not just its URL) until a fresh completed touch
+  // or a different card/face takes over. Never prevent the OS card actions.
+  e.addEventListener("contextmenu",event=>{
+    if(event.target===t.img&&(event.isTrusted||t.dragging)){t.nativeLiftImage=t.img;t.resolutionRequest=null;}
+  });
+  e.addEventListener("pointerdown",function(d){if(!closing&&t.phase!=="closing"&&t.phase!=="leaving"&&!d.target.closest(".lb-x,.lb-flip")){t.resolutionRequest=null;if(t.artSettle&&t.s===1){
   const visible=getComputedStyle(t.img).transform;
   const matrix=visible==="none"?null:new DOMMatrixReadOnly(visible);
   t.tx=matrix?.m41||0;t.ty=0;Ze(t,false);
@@ -17281,6 +17332,13 @@ if((t.slide||t.requestedIndex!=null)&&!(s.axis==="y"&&t.directoryDetailSource)){
 if(s.axis==="x"){t.tx=s.tx+w-(s.handoffX||0);t.ty=0}else{const down=Math.max(0,k-(s.handoffY||0));if(s.zoomedGrip)s.down=down;else{t.tx=0;t.ty=down;}cardPullSample(s,d.clientY)}
 draw()}}});function u(d){if(!n[d.pointerId])return;flush();var f=n[d.pointerId],pan=r;t.dragging=Object.keys(n).length>1;
     if(!t.dragging){
+      if(d.type!=="pointerup"&&s&&!s.axis&&!l&&d.pointerType==="touch"&&performance.now()-s.t>=300){
+        t.nativeLiftImage=t.img;t.resolutionRequest=null;
+      }else if(d.type==="pointerup"&&t.nativeLiftImage===t.img&&s&&
+        (s.axis||performance.now()-s.t<300)){
+        t.nativeLiftImage=null;
+      }
+
       if(t.afterDrag){queueMicrotask(t.afterDrag);t.afterDrag=null}
       queueMicrotask(()=>{drainEnlargedSteps(t);settleEnlargedNativePreview(t)});
     }
@@ -17322,7 +17380,7 @@ async function Gd(){
     const url=await decodedFaceArtwork(back?reverse:view.front,
       back?reverseFaceArtwork(card,printing,false):null);
     await animateCardTurn(view.img,current,()=>{
-      view.back=back;
+      view.back=back;view.nativeLiftImage=null;
       updateFaceControl(button,reverse,back);
       view.lo=url;
       view.img.src=url;
@@ -18146,7 +18204,7 @@ function updateHomeCardFeed(){
     Qa(region);
   }
 }
-const commanderBrowse={tab:"discover",query:"",scroll:0,role:"",age:"",eligibility:"",facet:null,exact:new Map()};
+const commanderBrowse={tab:"discover",query:"",scroll:0,role:"",age:"",eligibility:"",facet:null,pathRole:"",exact:new Map()};
 const commanderSamples=[
   ["gandalf-the-white","Flash and legendary permanents"],["kaalia-of-the-vast","Angels, Demons and Dragons"],
   ["ghoulcaller-gisa","Zombies and sacrifice"],["adeline-resplendent-cathar","Attack and grow a Human army"],
@@ -18483,6 +18541,76 @@ function commanderMatchesFilters(card,filters){
     (!filters.rarity||card.rarity===filters.rarity)&&(!filters.set||card.set?.toLowerCase()===filters.set)&&
     (!filters.price||Number.isFinite(card.usd)&&card.usd<=Number(filters.price));
 }
+// Commander paths are evidence-led, not power or popularity rankings. Each
+// label has a conservative Oracle-clause match and an independent public search.
+const commanderPathRoles={
+  Tokens:[
+    ["makers","Token makers","o:create o:token",/\bcreat(?:e|es)\b[^.\n]{0,95}\btokens?\b/i],
+    ["doublers","Token multipliers","o:token (o:twice or o:\"three times\")",/\b(?:twice|three times|double|triple)\b[^.\n]{0,75}\btokens?\b/i],
+    ["payoffs","Token payoffs","o:token",/\b(?:whenever|if)\b[^.\n]{0,95}\b(?:tokens? (?:enters?|dies?|attacks?)|(?:you (?:created|control)|you created a) [^.\n]{0,30}tokens?)\b|\bfor each token you control\b/i]
+  ],
+  Sacrifice:[
+    ["outlets","Sacrifice outlets","o:sacrifice",/\bsacrifice (?:another|an?|one or more|any number of)\b[^.\n]{0,65}:/i],
+    ["payoffs","Death & sacrifice payoffs","(o:sacrifice or o:dies)",/\bwhenever (?:you sacrifice|another (?:nontoken )?creature (?:you control )?dies|one or more creatures you control die)\b/i]
+  ],
+  Artifacts:[
+    ["engines","Artifact engines","o:artifact",/\b(?:whenever you cast an artifact|whenever (?:an|another) artifact (?:enters|you control dies)|for each artifact you control)\b/i],
+    ["support","Artifact support","o:artifact",/\b(?:artifact spells you cast|artifacts? you control (?:have|get|cost))\b/i]
+  ],
+  Graveyard:[
+    ["recursion","Recursion","o:graveyard",/\breturn\b[^.\n]{0,80}\bfrom your graveyard\b[^.\n]{0,55}\b(?:hand|battlefield)\b/i],
+    ["casting","Graveyard casting","o:graveyard",/\byou may (?:cast|play)\b[^.\n]{0,90}\b(?:from )?your graveyard\b/i],
+    ["payoffs","Graveyard payoffs","o:graveyard",/\bwhenever[^.\n]{0,75}\bput into your graveyard\b/i]
+  ],
+  Spells:[
+    ["casting","Casting payoffs","(o:instant or o:sorcery)",/\bwhenever you cast\b[^.\n]{0,65}\b(?:instant|sorcery)\b/i],
+    ["copying","Spell copying","(o:instant or o:sorcery) o:copy",/\bcopy (?:target|an?|that) (?:instant or sorcery|instant|sorcery) spell\b/i],
+    ["discounts","Casting support","(o:instant or o:sorcery)",/\b(?:instant and sorcery|instant or sorcery|instant|sorcery) spells you cast cost\b/i]
+  ],
+  Combat:[
+    ["attack","Attack engines","o:attack",/\bwhenever [^.\n]{0,62}\battacks?\b/i],
+    ["damage","Combat damage payoffs","o:\"combat damage\"",/\bdeals? combat damage to (?:a player|an opponent)\b/i],
+    ["support","Attacking creature support","o:attacking",/\battacking creatures you control\b/i]
+  ],
+  "Card draw":[
+    ["draw","Draw engines","o:draw o:card",/\b(?:you (?:may )?draw|draw (?:a|one|two|three|that many|x) cards?)\b/i],
+    ["payoffs","Draw payoffs","o:draw o:card",/\bwhenever you draw (?:a|one or more) cards?\b/i]
+  ]
+};
+function commanderPathEvidence(card,strategy){
+  const clauses=commanderOracleText(card).split(/[.\n]+/).map(x=>x.trim()).filter(Boolean);
+  return (commanderPathRoles[strategy]||[]).flatMap(([id,label,,pattern])=>{
+    const clause=clauses.find(text=>pattern.test(text)&&
+      !/\b(?:each|an?|target) opponent (?:may )?(?:draws?|creates?|casts?|returns?)\b/i.test(text)&&
+      !(id==="makers"&&/\bwould be created\b|\bwould create\b|\bcreated instead\b|\b(?:can[’']t|cannot|does not) create\b/i.test(text)));
+    return clause?[{id,label,clause}]:[];
+  });
+}
+function commanderPathRole(strategy,id){return (commanderPathRoles[strategy]||[]).find(row=>row[0]===id)||null}
+function commanderPathMarkup(strategy,active,rows,filters,busy){
+  const definitions=commanderPathRoles[strategy]||[];
+  if(!definitions.length)return "";
+  const color=filters.colors?directoryColorComboLabel(filters.colors)+(filters.colorMode==="commander-exact"||filters.colors==="C"?" only":" inclusive"):"Any color identity";
+  const choices=[["","All roles"],...definitions];
+  const groups=active?definitions.filter(row=>row[0]===active):definitions;
+  const seen=new Set(),cards=[];
+  for(const [id,label] of groups){
+    const match=rows.find(row=>["solo","optional-pair"].includes(row.eligibility)&&row.card.sid&&!seen.has(row.card.oid||row.card.sid)&&commanderPathEvidence(row.card,strategy).some(item=>item.id===id));
+    if(!match)continue;
+    const card=match.card,evidence=commanderPathEvidence(card,strategy).find(item=>item.id===id),key=commanderDetailKey(card);
+    seen.add(card.oid||card.sid);
+    const image=be(card,{source:directoryCommanderArtwork(card),lg:true,decorative:true});
+    cards.push('<article class="commander-path-example"><div class="commander-path-example-head"><h3>'+o(label)+'</h3>'+
+      (active?'':'<button type="button" class="link" data-commander-path-role="'+o(id)+'">View all '+m.next+'</button>')+'</div>'+
+      '<button type="button" class="commander-path-card" data-a="commander-discover-detail" data-key="'+o(key)+'" aria-label="Explore '+o(card.n)+'">'+
+      '<span class="directory-card-art">'+image+'</span><span class="commander-path-copy"><b>'+o(card.n)+'</b>'+
+      '<small>'+o([Number.isFinite(card.mv)?card.mv+" mana":"",match.eligibility==="optional-pair"?"Pairing optional":"Solo commander"].filter(Boolean).join(" · "))+'</small><span class="commander-path-evidence">'+o(evidence.clause)+'</span><span class="commander-path-detail">See commander '+m.next+'</span></span></button></article>');
+  }
+  return '<section class="commander-pathfinder" aria-label="Find your commander"><div class="commander-path-context"><span>'+o(color)+' · '+o(strategy)+'</span><button type="button" class="link" data-a="cxfilter">Edit filters</button></div>'+
+    '<h3 class="commander-path-heading">Commander roles</h3><div class="commander-path-roles" role="group" aria-label="Commander roles">'+
+    choices.map(([id,label])=>'<button type="button" data-commander-path-role="'+o(id)+'" aria-pressed="'+(id===active)+'">'+o(label)+'</button>').join("")+
+    '</div>'+cards.join("")+(!cards.length&&!busy?'<p class="credit">No verified examples loaded for this role. Browse the results below or refine your filters.</p>':"")+'</section>';
+}
 const commanderFilters={role:["Archetype",...Object.keys(commanderThemes)],age:["Recency","Last 90 days","Upcoming"],
   eligibility:["Commander eligibility","Solo / optional pair","Pair only","Preview"]};
 // Route-demand category explorer. It shares the validated catalog loader and
@@ -18569,7 +18697,7 @@ function openCommanderFacetExplorer(trigger,onSelect){
 function bindCommanderBrowse(input,results){
   let revision=0,timer,request,limit=24,page=1,cache=[],more=false,capped=false,busy=false,lastPool=null,lastAvailable=0,lastMissing=false;
   const signature=()=>JSON.stringify([commanderBrowse.tab,input.value.trim(),commanderBrowse.role,commanderBrowse.age,
-    commanderBrowse.eligibility,cleanDirectoryFilters(discoveryFilterPrefs()),commanderBrowse.facet&&[commanderBrowse.facet.group,commanderBrowse.facet.key,commanderBrowse.facet.preview,commanderBrowse.facet.page]]);
+    commanderBrowse.eligibility,commanderBrowse.pathRole,cleanDirectoryFilters(discoveryFilterPrefs()),commanderBrowse.facet&&[commanderBrowse.facet.group,commanderBrowse.facet.key,commanderBrowse.facet.preview,commanderBrowse.facet.page]]);
   const screen=results.closest(".directory-page");
   if(commanderBrowse.scroll)requestAnimationFrame(()=>screen.isConnected&&(screen.scrollTop=commanderBrowse.scroll));
   screen.addEventListener("scroll",()=>{if(screen.isConnected)commanderBrowse.scroll=screen.scrollTop},{passive:true});
@@ -18584,15 +18712,19 @@ function bindCommanderBrowse(input,results){
     const previous=results.contains(document.activeElement)?document.activeElement:null;
     const focusSelector=previous?.dataset.commanderTab?'[data-commander-tab="'+previous.dataset.commanderTab+'"]':
       previous?.dataset.commanderLayout?'[data-commander-layout="'+previous.dataset.commanderLayout+'"]':
+      previous?.dataset.commanderPathRole!==undefined?'[data-commander-path-role="'+CSS.escape(previous.dataset.commanderPathRole)+'"]':
       previous?.dataset.commanderStrategy?'[data-commander-strategy="'+CSS.escape(previous.dataset.commanderStrategy)+'"]':
       previous?.dataset.commanderColor?'[data-commander-color="'+CSS.escape(previous.dataset.commanderColor)+'"]':
       previous?.dataset.key?'[data-key="'+CSS.escape(previous.dataset.key)+'"]':null;
     const query=input.value.trim().toLowerCase(),filters=cleanDirectoryFilters(discoveryFilterPrefs());
+    const strategyPath=!query&&commanderBrowse.tab==="all"&&!commanderBrowse.facet&&commanderPathRoles[commanderBrowse.role]?commanderBrowse.role:"";
+    const pathRole=strategyPath&&commanderPathRole(strategyPath,commanderBrowse.pathRole)?commanderBrowse.pathRole:"";
     const facet=commanderBrowse.facet,selected=facet?.explorer.select(facet),facetIds=selected?new Set(selected.oracleIds):null;
     const candidates=pool.filter(card=>(!facetIds||facetIds.has(String(card.oid||"").toLowerCase()))&&(!query||String(card.n).toLowerCase().includes(query))&&commanderMatchesFilters(card,filters));
     const context=commanderDeckContext();
     let available=commanderBrowseRows(candidates,{context,sort:commanderBrowse.tab,excludeUsed:!query&&["for-you","hidden-gems"].includes(commanderBrowse.tab)}).filter(({card,eligibility,roles})=>{
-      if(commanderBrowse.role&&!roles.includes(commanderBrowse.role))return false;
+      if(commanderBrowse.role&&!roles.includes(commanderBrowse.role)&&!commanderPathEvidence(card,commanderBrowse.role).length)return false;
+      if(pathRole&&!commanderPathEvidence(card,strategyPath).some(item=>item.id===pathRole))return false;
       if(commanderBrowse.eligibility==="Preview"&&eligibility!=="preview"||
         commanderBrowse.eligibility==="Pair only"&&eligibility!=="pair"||
         commanderBrowse.eligibility==="Solo / optional pair"&&!["solo","optional-pair"].includes(eligibility))return false;
@@ -18629,6 +18761,10 @@ function bindCommanderBrowse(input,results){
       if(focusSelector)results.querySelector(focusSelector)?.focus({preventScroll:true});
       return;
     }
+    // Editorial examples are only from the current public response, never
+    // from saved decks, starter decks or the device card cache.
+    const publicPrints=new Set(cache.map(card=>card.sid).filter(Boolean));
+    const pathMarkup=strategyPath?commanderPathMarkup(strategyPath,pathRole,available.filter(row=>publicPrints.has(row.card.sid)),filters,busy):"";
     const listings=rows.length?(commanderBrowse.tab==="new"&&!query?
       category(rows.filter(row=>row.eligibility==="preview"),"Upcoming previews")+
       category(rows.filter(row=>row.eligibility!=="preview"),"Recently released"):cardList(rows)):
@@ -18636,7 +18772,7 @@ function bindCommanderBrowse(input,results){
     const stateText=missing?(facet?"Catalog unavailable. Retry this category.":"Catalog unavailable. Showing matches already on this device."):selected?.status==="stale"?"Showing the last verified category catalog.":selected&&!selected.complete?"Showing the available category catalog.":"";
     directoryReplaceResults(results,archiveCategories()+'<section class="directory-section commander-results"><div class="directory-heading-row archive-result-heading"><h2 class="directory-heading">'+
       o(selected?selected.selection.label+(facet.preview?" previews":" commanders"):query?"Commander search":commanderBrowse.role?commanderBrowse.role+" commanders":filters.colors?directoryColorComboLabel(filters.colors)+" commanders":{discover:"Commander results",new:"New Commanders",all:"All Commanders","for-you":"Build-around commanders","hidden-gems":"Focused mechanics"}[commanderBrowse.tab])+'</h2>'+archiveLayout()+'</div>'+
-      (stateText?'<p class="credit" role="status">'+stateText+'</p>':"")+
+      (stateText?'<p class="credit" role="status">'+stateText+'</p>':"")+pathMarkup+
       (selected?'<div class="commander-facet-return"><button type="button" class="link" data-commander-facets>Explore categories</button><span>'+selected.total.toLocaleString()+' catalog '+(facet.preview?"previews":"commanders")+'</span></div>':"")+
       (!query&&["for-you","hidden-gems"].includes(commanderBrowse.tab)?'<p class="commander-general">'+
         (commanderBrowse.tab==="for-you"?"Card-text evidence for commanders with multiple deckbuilding strengths. Not a power rating.":"Card-text evidence for specific mechanics or creature themes. Not a measure of popularity.")+'</p>':"")+
@@ -18680,7 +18816,9 @@ function bindCommanderBrowse(input,results){
     const recency=(!query&&commanderBrowse.tab==="new")||commanderBrowse.age==="Last 90 days";
     const fromDay=recency?new Date(todayReleaseDay()-90*releaseDayMs).toISOString().slice(0,10):"";
     const terms=[commanderBrowse.eligibility==="Pair only"?"t:background":"(is:commander or t:background)","f:commander",
-      recency&&"is:firstprint date>="+fromDay,discoveryStrategies.find(item=>item.role===commanderBrowse.role)?.query,directoryFilterTerms(filters,{commander:true})].filter(Boolean).join(" ");
+      recency&&"is:firstprint date>="+fromDay,
+      (!query&&commanderBrowse.tab==="all"&&commanderPathRole(commanderBrowse.role,commanderBrowse.pathRole)?.[2])||
+      (commanderBrowse.role==="Tokens"?"o:token":discoveryStrategies.find(item=>item.role===commanderBrowse.role)?.query),directoryFilterTerms(filters,{commander:true})].filter(Boolean).join(" ");
     const merged=()=>commanderBrowse.tab==="for-you"&&!query?[...local(),...cache]:[...cache,...local()];
     busy=true;results.setAttribute("aria-busy","true");
     if(!delay||!results.querySelector(".directory-results"))render(merged());
@@ -18708,11 +18846,18 @@ function bindCommanderBrowse(input,results){
   },()=>{clearTimeout(timer);request?.abort()});
   Et.refresh=update;
   results.addEventListener("commander-preferences-change",()=>{if(lastPool){render(lastPool,lastMissing);remember();}});
-  input.addEventListener("input",()=>{commanderBrowse.facet=null;commanderBrowse.query=input.value;commanderBrowse.scroll=0;screen.scrollTop=0;update(130)});
+  input.addEventListener("input",()=>{commanderBrowse.facet=null;commanderBrowse.pathRole="";commanderBrowse.query=input.value;commanderBrowse.scroll=0;screen.scrollTop=0;update(130)});
   results.addEventListener("click",event=>{
+    const path=event.target.closest("[data-commander-path-role]");
+    if(path){
+      const id=path.dataset.commanderPathRole;
+      if((id&&!commanderPathRole(commanderBrowse.role,id))||id===commanderBrowse.pathRole)return;
+      commanderBrowse.pathRole=id;commanderBrowse.scroll=0;
+      update();results.querySelector('[data-commander-path-role="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});return;
+    }
     const picker=event.target.closest("[data-commander-facets]"),facetPage=event.target.closest("[data-commander-facet-page]"),retry=event.target.closest("[data-commander-facet-retry]");
     if(picker){openCommanderFacetExplorer(picker,facet=>{
-      commanderBrowse.facet=facet;commanderBrowse.tab="all";commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";commanderBrowse.query="";input.value="";
+      commanderBrowse.facet=facet;commanderBrowse.pathRole="";commanderBrowse.tab="all";commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";commanderBrowse.query="";input.value="";
       commanderBrowse.scroll=0;screen.scrollTop=0;setDiscoveryFilterPrefs({});persistDeviceLocalState();directorySyncFilterButton();update();
       results.querySelector("[data-commander-facets]")?.focus({preventScroll:true});
     });return}
@@ -18721,15 +18866,15 @@ function bindCommanderBrowse(input,results){
     const tab=event.target.closest("[data-commander-tab]"),layout=event.target.closest("[data-commander-layout]"),strategy=event.target.closest("[data-commander-strategy]");
     const color=event.target.closest("[data-commander-color]");
     if(color&&Object.hasOwn(directoryLabels,color.dataset.commanderColor)){
-      commanderBrowse.facet=null;commanderBrowse.tab="all";commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";commanderBrowse.scroll=0;screen.scrollTop=0;
+      commanderBrowse.facet=null;commanderBrowse.pathRole="";commanderBrowse.tab="all";commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";commanderBrowse.scroll=0;screen.scrollTop=0;
       setDiscoveryFilterPrefs({colors:color.dataset.commanderColor});persistDeviceLocalState();directorySyncFilterButton();update();
       results.querySelector('[data-commander-tab="all"]')?.focus({preventScroll:true});return;
     }
     if(strategy){const role=strategy.dataset.commanderStrategy;if(!commanderFilters.role.includes(role))return;
-      commanderBrowse.facet=null;commanderBrowse.tab="all";commanderBrowse.role=role;commanderBrowse.scroll=0;screen.scrollTop=0;directorySyncFilterButton();update();
+      commanderBrowse.facet=null;commanderBrowse.pathRole="";commanderBrowse.tab="all";commanderBrowse.role=role;commanderBrowse.scroll=0;screen.scrollTop=0;directorySyncFilterButton();update();
       results.querySelector('[data-commander-tab="all"]')?.focus({preventScroll:true});return}
     if(tab){const key=tab.dataset.commanderTab;if(!Object.hasOwn(tabs,key))return;
-      commanderBrowse.facet=null;commanderBrowse.tab=key;commanderBrowse.scroll=0;screen.scrollTop=0;if(key==="discover"){commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";input.value="";commanderBrowse.query="";setDiscoveryFilterPrefs({});persistDeviceLocalState();}
+      commanderBrowse.facet=null;commanderBrowse.pathRole="";commanderBrowse.tab=key;commanderBrowse.scroll=0;screen.scrollTop=0;if(key==="discover"){commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";input.value="";commanderBrowse.query="";setDiscoveryFilterPrefs({});persistDeviceLocalState();}
       directorySyncFilterButton();update();results.querySelector('[data-commander-tab="'+key+'"]')?.focus({preventScroll:true})}
     if(layout){
       const mode=layout.dataset.commanderLayout;
@@ -18744,7 +18889,7 @@ function bindCommanderBrowse(input,results){
     if(!field)return;
     const colors=field.value;
     if(!commanderColorIdentities().includes(colors))return;
-    commanderBrowse.facet=null;commanderBrowse.tab="all";commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";commanderBrowse.scroll=0;screen.scrollTop=0;
+    commanderBrowse.facet=null;commanderBrowse.pathRole="";commanderBrowse.tab="all";commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";commanderBrowse.scroll=0;screen.scrollTop=0;
     setDiscoveryFilterPrefs({colors,colorMode:"commander-exact"});persistDeviceLocalState();directorySyncFilterButton();update();
     results.querySelector('[data-commander-tab="all"]')?.focus({preventScroll:true});
   });
@@ -26475,7 +26620,7 @@ function clearMountedAccountState(){
   if(j)Ba(false);
   q={};R.cards=[];R.q="";R.open={};clearRulesAnswer();forgeExplicitCards.clear();
   Et.q="";Et.scroll=0;Et.discoverySelection=null;Et.releaseViewer=null;
-  commanderFacetMemory=null;commanderBrowse.facet=null;commanderBrowse.tab="discover";commanderBrowse.query="";commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";commanderBrowse.pageState=null;commanderBrowse.exact.clear();
+  commanderFacetMemory=null;commanderBrowse.facet=null;commanderBrowse.pathRole="";commanderBrowse.tab="discover";commanderBrowse.query="";commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";commanderBrowse.pageState=null;commanderBrowse.exact.clear();
   magicSearch="";magicSearchTab=null;magicFeedWindow={key:"",size:18};
   cancelImportWork();resetImportReview("");
   S={id:null};pendingPlaytestTrial=null; // discard all previous subject game/draft state
@@ -27608,9 +27753,12 @@ const scheduleCommanderRefresh=()=>{
 const reconcileCommanderPolicy=()=>refreshCommanderRuntime().then(()=>{
   refreshInboxBell();refreshOpenInbox();
   const state=currentCommanderRuntime(),key=state?.policy?.artifactSha256??null;
-  if(key===commanderRenderedPolicyKey||document.hidden||Dt()||ot.running)return;
+  if(document.hidden||Dt()||ot.running)return;
+  // A refresh can replace the runtime receipt without changing its policy
+  // digest, or the catalog may have failed earlier under the same policy.
+  if(M.base==="synergy"&&E){commanderRenderedPolicyKey=key;void prepareDeckSynergy(E,{refreshCatalog:currentDeckSynergyState()?.status==="stale"});return}
+  if(key===commanderRenderedPolicyKey)return;
   commanderRenderedPolicyKey=key;
-  if(M.base==="synergy"&&E){void prepareDeckSynergy(E);return}
   if(!accountShellDocument&&["home","decks"].includes(M.base))refreshDeckTileAssessments();
   else if(["deck","list","analysis","upgrades","guide","cards","home","decks"].includes(M.base))H(true);
 }).catch(()=>{}).finally(scheduleCommanderRefresh);

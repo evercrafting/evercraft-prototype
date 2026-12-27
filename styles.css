@@ -1815,6 +1815,7 @@ html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
      pointer/drag rules continue to own movement and zoom. */
   :where(body:has(> #app)) :is(img.lb-img,img.cardimg,img[data-lb],img[data-directory-art],img[data-exact-feed-art]):not(:is(a[href^="#/"] *,#decklist-results .gc *,#pkgrid *,#cdstrip *,#pkprev *, .cdsheet #cdimg *, .row-deck *, .dtile *, .lay-art *, .covuse *, .dthumb *, .deck-artwork-backdrop *, #explore-layer *)){
     -webkit-touch-callout:default;
+    -webkit-tap-highlight-color:transparent;
   }
   :where(body:has(> #app)) :where([data-ec-native-callout]){
     -webkit-touch-callout:default;
@@ -9052,11 +9053,11 @@ main.magic-screen.primary-five .magic-lair-series>h3{
   :root[data-ec-input-pointer] .synergy-screen :is(.synergy-controls button,.synergy-heading button,.directory-card,summary):focus{outline:none;box-shadow:none}
 }
 .synergy-catalog-status,.synergy-result-count{font-size:12px;color:var(--soft);margin:0 0 10px}
-.synergy-results{list-style:none;padding:0;margin:0 0 14px}
+:is(.synergy-results,.synergy-owned-results){list-style:none;padding:0;margin:0 0 14px}
 .synergy-results .directory-card-art{overflow:hidden}
 .synergy-results .directory-card-art img[hidden]{display:none}
 .synergy-results .directory-card-art:has(img:not([hidden])) .magic-preview-art-placeholder{display:none}
-.synergy-results .up-browse-summary{white-space:normal;overflow-wrap:anywhere}
+:is(.synergy-results,.synergy-owned-results) .up-browse-summary{white-space:normal;overflow-wrap:anywhere}
 .synergy-account-sheet .synergy-sheet-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .synergy-account-sheet .synergy-sheet-art{display:block;margin:10px auto;max-width:min(70%,260px);border-radius:var(--cr)}
 .synergy-account-sheet li p{overflow-wrap:anywhere}
@@ -9087,8 +9088,8 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .synergy-result-count strong{color:var(--text);font-size:22px;font-weight:650;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
 .synergy-result-count span{font-size:13px;color:var(--muted);font-weight:500}
 .synergy-catalog-status[hidden]{display:none}
-#app .synergy-screen[data-directory-grid-columns="1"] .synergy-results.directory-grid{grid-template-columns:minmax(0,1fr);max-inline-size:488px;margin-inline:auto}
-#app .synergy-screen[data-directory-grid-columns="2"] .synergy-results.directory-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-inline-size:985px;margin-inline:auto}
+#app .synergy-screen[data-directory-grid-columns="1"] :is(.synergy-results,.synergy-owned-results).directory-grid{grid-template-columns:minmax(0,1fr);max-inline-size:488px;margin-inline:auto}
+#app .synergy-screen[data-directory-grid-columns="2"] :is(.synergy-results,.synergy-owned-results).directory-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-inline-size:985px;margin-inline:auto}
 
 .synergy-theme-summary{margin:-5px 0 14px;color:var(--ec-cinematic-champagne);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 
@@ -9286,6 +9287,76 @@ main.magic-screen.primary-five .magic-lair-series>h3{
   .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-color-grid button{min-height:72px;font-size:13px}
 }
 
+/* Strategy-specific Commander Paths: retain the current route and shared card viewer. */
+.directory-archive[data-archive-mode="commanders"] .commander-pathfinder{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0 0 22px;min-width:0;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-context{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;
+  color:var(--ec-cinematic-champagne);font-size:13px;font-weight:600;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-context>span{min-width:0;overflow-wrap:anywhere}
+.directory-archive[data-archive-mode="commanders"] .commander-path-context>.link{flex:none}
+.directory-archive[data-archive-mode="commanders"] .commander-path-heading{
+  font-size:15px;font-weight:650;letter-spacing:-.015em;line-height:1.25;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-roles{
+  display:flex;flex-wrap:wrap;gap:6px;min-width:0;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-roles>button{
+  min-height:44px;padding:8px 12px;border-radius:12px;background:var(--panel);
+  color:var(--muted);font-size:13px;font-weight:600;line-height:1.2;text-align:left;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-roles>button[aria-pressed="true"]{
+  background:var(--ec-tonal-control-selected,#323232);color:var(--ec-cinematic-champagne);
+  box-shadow:inset 0 0 0 1px rgba(216,195,160,.22);
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-example{
+  display:grid;gap:6px;min-width:0;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-example-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-example-head>h3{
+  font-size:16px;font-weight:650;line-height:1.25;overflow-wrap:anywhere;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-example-head>.link{flex:none;font-size:13px}
+.directory-archive[data-archive-mode="commanders"] .commander-path-card{
+  width:100%;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);
+  align-items:center;gap:12px;padding:12px;border-radius:16px;background:var(--panel);
+  text-align:left;min-width:0;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-card>.directory-card-art{
+  display:block;aspect-ratio:488/680;min-width:0;width:100%;max-width:176px;
+  background:var(--bg);border-radius:var(--cr);overflow:hidden;box-shadow:none;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-card>.directory-card-art>img{
+  display:block;width:100%;height:100%;object-fit:contain;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-copy{
+  min-width:0;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-copy>b{
+  font-size:clamp(17px,4.4vw,23px);line-height:1.15;letter-spacing:-.025em;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-copy>small{
+  color:var(--ec-cinematic-champagne);font-size:12px;line-height:1.35;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-evidence{
+  font-size:13px;line-height:1.45;color:var(--muted);
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-detail{
+  display:flex;align-items:center;gap:4px;color:var(--chrome-accent);font-size:13px;font-weight:600;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-detail>svg{width:15px;height:15px}
+.directory-archive[data-archive-mode="commanders"] .commander-pathfinder button:focus-visible{
+  outline:2px solid var(--chrome-accent-h);outline-offset:2px;
+}
+@media(max-width:350px){
+  .directory-archive[data-archive-mode="commanders"] .commander-path-card{gap:8px;padding:9px;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr)}
+  .directory-archive[data-archive-mode="commanders"] .commander-path-copy>b{font-size:16px}
+}
+
 /* Complete card scans can have white JPEG/WebP pixels outside the physical
    rounded corners (e.g. Soul Warden MM3). Clip only the raster at the same
    proportional radius as the detail/flight/fullscreen card. The surrounding
@@ -9314,7 +9385,7 @@ img[data-commander-full-card]{
    need slightly stronger inner rounding; future confirmed backing
    issues can reuse this opt-in without changing unrelated card geometry. */
 :root{--ec-card-scan-radius-x:6%;--ec-card-scan-radius-y:4.4%}
-.synergy-results .directory-card-art > img,
+:is(.synergy-results,.synergy-owned-results) .directory-card-art > img,
 img.ec-card-scan-extra-clip{
   border-radius:var(--ec-card-scan-radius-x) / var(--ec-card-scan-radius-y);
 }
