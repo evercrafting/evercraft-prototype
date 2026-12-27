@@ -9286,6 +9286,76 @@ main.magic-screen.primary-five .magic-lair-series>h3{
   .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-color-grid button{min-height:72px;font-size:13px}
 }
 
+/* Strategy-specific Commander Paths: retain the current route and shared card viewer. */
+.directory-archive[data-archive-mode="commanders"] .commander-pathfinder{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0 0 22px;min-width:0;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-context{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;
+  color:var(--ec-cinematic-champagne);font-size:13px;font-weight:600;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-context>span{min-width:0;overflow-wrap:anywhere}
+.directory-archive[data-archive-mode="commanders"] .commander-path-context>.link{flex:none}
+.directory-archive[data-archive-mode="commanders"] .commander-path-heading{
+  font-size:15px;font-weight:650;letter-spacing:-.015em;line-height:1.25;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-roles{
+  display:flex;flex-wrap:wrap;gap:6px;min-width:0;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-roles>button{
+  min-height:44px;padding:8px 12px;border-radius:12px;background:var(--panel);
+  color:var(--muted);font-size:13px;font-weight:600;line-height:1.2;text-align:left;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-roles>button[aria-pressed="true"]{
+  background:var(--ec-tonal-control-selected,#323232);color:var(--ec-cinematic-champagne);
+  box-shadow:inset 0 0 0 1px rgba(216,195,160,.22);
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-example{
+  display:grid;gap:6px;min-width:0;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-example-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-example-head>h3{
+  font-size:16px;font-weight:650;line-height:1.25;overflow-wrap:anywhere;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-example-head>.link{flex:none;font-size:13px}
+.directory-archive[data-archive-mode="commanders"] .commander-path-card{
+  width:100%;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);
+  align-items:center;gap:12px;padding:12px;border-radius:16px;background:var(--panel);
+  text-align:left;min-width:0;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-card>.directory-card-art{
+  display:block;aspect-ratio:488/680;min-width:0;width:100%;max-width:176px;
+  background:var(--bg);border-radius:var(--cr);overflow:hidden;box-shadow:none;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-card>.directory-card-art>img{
+  display:block;width:100%;height:100%;object-fit:contain;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-copy{
+  min-width:0;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-copy>b{
+  font-size:clamp(17px,4.4vw,23px);line-height:1.15;letter-spacing:-.025em;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-copy>small{
+  color:var(--ec-cinematic-champagne);font-size:12px;line-height:1.35;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-evidence{
+  font-size:13px;line-height:1.45;color:var(--muted);
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-detail{
+  display:flex;align-items:center;gap:4px;color:var(--chrome-accent);font-size:13px;font-weight:600;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-path-detail>svg{width:15px;height:15px}
+.directory-archive[data-archive-mode="commanders"] .commander-pathfinder button:focus-visible{
+  outline:2px solid var(--chrome-accent-h);outline-offset:2px;
+}
+@media(max-width:350px){
+  .directory-archive[data-archive-mode="commanders"] .commander-path-card{gap:8px;padding:9px;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr)}
+  .directory-archive[data-archive-mode="commanders"] .commander-path-copy>b{font-size:16px}
+}
+
 /* Complete card scans can have white JPEG/WebP pixels outside the physical
    rounded corners (e.g. Soul Warden MM3). Clip only the raster at the same
    proportional radius as the detail/flight/fullscreen card. The surrounding
