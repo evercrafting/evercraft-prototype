@@ -17,8 +17,8 @@ const rows=[card(1,"Dial Fixture Exact",["W","B"],"Whenever you attack, draw a c
  const browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
  try{
   const fixture=await commanderBrowserFixture();
-  for(const width of [320,390,430]){
-   const context=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
+  for(const [width,reducedMotion] of [[320,"reduce"],[390,"reduce"],[430,"reduce"],[390,"no-preference"]]){
+   const context=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width,height:844},serviceWorkers:"block",reducedMotion});
    try{
     await useLocalLibrary(context,"Commander dial synthetic QA");
     const requests=[],errors=[],origin=new URL(server.base).origin;
@@ -42,6 +42,7 @@ const rows=[card(1,"Dial Fixture Exact",["W","B"],"Whenever you attack, draw a c
     await dial.waitFor();
     await page.waitForFunction(()=>document.querySelector("#cres")?.getAttribute("aria-busy")==="false");
     assert.equal(await dial.locator("[data-dial-color]").count(),6);
+    await dial.evaluate(el=>{window.__qaCommanderDial=el;});
     assert.equal(await page.locator("[data-commander-identity]").count(),0);
     const geometry=await dial.evaluate(el=>({width:innerWidth,right:el.getBoundingClientRect().right,search:document.querySelector("#cq").getBoundingClientRect().top,dial:el.getBoundingClientRect().top,targets:[...el.querySelectorAll("button")].map(b=>[b.offsetWidth,b.offsetHeight]),overflow:document.documentElement.scrollWidth>innerWidth+1}));
     assert(geometry.right<=geometry.width+1&&!geometry.overflow&&geometry.search<geometry.dial&&geometry.targets.every(([w,h])=>w>=44&&h>=44),JSON.stringify(geometry));
@@ -53,6 +54,8 @@ const rows=[card(1,"Dial Fixture Exact",["W","B"],"Whenever you attack, draw a c
     assert.equal(await panel.getByText("Dial Fixture Extra",{exact:true}).count(),0);
     assert(requests.some(q=>q.includes("id=wb")));
     assert.equal(await dial.getByRole("button",{name:"Black",exact:true}).getAttribute("aria-pressed"),"true");
+    const retained=await dial.evaluate(el=>({same:el===window.__qaCommanderDial,right:el.getBoundingClientRect().right}));
+    assert(retained.same&&Math.abs(retained.right-geometry.right)<1,"Mana dial remounted or shifted during result refresh");
     await dial.getByRole("button",{name:"Contains",exact:true}).tap();
     await panel.getByText("Dial Fixture Extra",{exact:true}).waitFor();
     await page.waitForFunction(()=>document.querySelector("#cres")?.getAttribute("aria-busy")==="false");
@@ -69,6 +72,7 @@ const rows=[card(1,"Dial Fixture Exact",["W","B"],"Whenever you attack, draw a c
     await page.getByRole("button",{name:/^Advanced filters/}).tap();
     assert.equal(await page.locator(".directory-filter-form [name=colorPip]").count(),0);
     await page.locator(".directory-filter-sheet").getByRole("button",{name:"Close",exact:true}).tap();
+    await page.locator(".directory-filter-sheet").waitFor({state:"hidden"});
     await page.locator("#cq").fill("");
     await panel.getByRole("button",{name:"Save Dial Fixture Exact to shortlist"}).tap();
     await panel.getByRole("button",{name:"Compare shortlist"}).tap();
@@ -81,7 +85,7 @@ const rows=[card(1,"Dial Fixture Exact",["W","B"],"Whenever you attack, draw a c
     await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
     assert.equal(await dial.count(),0);
     assert.deepEqual(errors,[]);
-    console.log((wk?"webkit":"chromium")+" "+width+" Commander mana dial, exact/contains, search and shortlist PASS");
+    console.log((wk?"webkit":"chromium")+" "+width+" "+reducedMotion+" Commander mana dial, exact/contains, search and shortlist PASS");
    }finally{await context.unrouteAll({behavior:"wait"});await context.close();}
   }
  }finally{await browser.close();await server.close();}
