@@ -19,7 +19,12 @@ if(!pr){
 if(!Number.isSafeInteger(pr)||pr<=0)throw Error('bad PR');
 const p=await api('repos/'+repo+'/pulls/'+pr);
 if(p.head.repo?.full_name!==repo)throw Error('head must be a branch of this repository');
-if(p.state!=='open'||p.base.ref!=='main'){console.log('PR #'+pr+' is not an open PR to main; nothing to do');out('pr','');process.exit(0);}
+if(p.state!=='open'||p.base.ref!=='main'){if(sensitive.length){
+  const summary='## Owner review scope\nPR #'+pr+'\n\nHead: '+p.head.sha+'\n\nBase: '+main+'\n\nSensitive paths:\n\n~~~json\n'+JSON.stringify(sensitive,null,2)+'\n~~~\n';
+  // Paths are JSON-escaped and never passed to a shell or interpreted as code.
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary);
+}
+console.log('PR #'+pr+' is not an open PR to main; nothing to do');out('pr','');process.exit(0);}
 if(automaticHead&&p.head.sha!==automaticHead){
   console.log('Outdated automatic signal; the new head has its own trigger and sweep');
   out('pr','');process.exit(0);
@@ -50,9 +55,12 @@ const files=await changedPaths(api,repo,pr,p.changed_files);
 const sensitive=sensitivePaths(files);
 out('responsive-layout',requiresResponsiveLayout(files)?'yes':'no');
 out('pr',String(pr));out('head',p.head.sha);out('main',main);out('behind',String(behind));out('sensitive',sensitive.length?'yes':'no');
-if(sensitive.length){
-  const summary='## Owner review scope\nPR #'+pr+'\n\nHead: '+p.head.sha+'\n\nBase: '+main+'\n\nSensitive paths:\n\n~~~json\n'+JSON.stringify(sensitive,null,2)+'\n~~~\n';
-  // Paths are JSON-escaped and never passed to a shell or interpreted as code.
-  appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary);
-}
+// The existing Actions run is the durable, exact-candidate handoff record.
+const opened=Date.parse(p.created_at||''),resolved=Date.now();
+const evidence={repository:repo,pr,head:p.head.sha,base:main,behind,prAuthor:p.user?.login??null,
+  runId:process.env.GITHUB_RUN_ID??null,prOpenedAt:p.created_at??null,resolvedAt:new Date(resolved).toISOString(),
+  prAgeAtResolveMs:Number.isFinite(opened)&&opened<=resolved?resolved-opened:null,
+  classification:sensitive.length?'sensitive':'routine',sensitivePaths:sensitive,
+  mode:behind===0?'exact-head validation':'integration only'};
+appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Release candidate scope\n\n~~~json\n'+JSON.stringify(evidence,null,2)+'\n~~~\n');
 console.log('PR #'+pr+' head '+p.head.sha+' main '+main);

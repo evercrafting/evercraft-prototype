@@ -61,15 +61,13 @@ jobs:
     outputs:
       conflict: ${{ steps.merge.outputs.conflict }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.resolve.outputs.main }}
-          path: trusted
-          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      # One immutable base checkout supplies the trusted runner and baseline
+      # suites. Behind-main reconciliation never executes either suite.
       - uses: actions/checkout@v4
+        if: needs.resolve.outputs.behind == '0'
         with:
           ref: ${{ needs.resolve.outputs.main }}
           path: base
@@ -98,8 +96,14 @@ jobs:
         if: steps.merge.outputs.conflict == 'no' && needs.resolve.outputs.behind == '0'
         run: |
           set -o pipefail
-          node trusted/.github/release/run-suites.mjs base head | tee "$RUNNER_TEMP/suites.txt"
+          # Preserve failure exit status while publishing diagnostic evidence on both outcomes.
+          if node base/.github/release/run-suites.mjs base head | tee "$RUNNER_TEMP/suites.txt"; then
+            result=0
+          else
+            result=$?
+          fi
           { echo '## Release gate test suites'; echo '~~~text'; cat "$RUNNER_TEMP/suites.txt"; echo '~~~'; } >>"$GITHUB_STEP_SUMMARY"
+          exit "$result"
   # Standard checks, run by the gate itself on the exact PR head: the same workflows as the PR checks, loaded
   # from main, read-only. Required for every release; missing or unapproved PR runs never count as passing.
   std-rules:
