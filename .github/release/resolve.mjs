@@ -2,7 +2,7 @@
 // No PR code runs here. The tests job builds the merge with main itself.
 import {appendFileSync} from 'node:fs';
 import {changedPaths,sensitivePaths,requiresResponsiveLayout} from './sensitive-review.mjs';
-import {unchangedAutomaticFailure} from './gate-receipt.mjs';
+import {unchangedAutomaticFailure,queuedBeforeFailure} from './gate-receipt.mjs';
 const repo=process.env.GITHUB_REPOSITORY,token=process.env.GH_TOKEN;
 const api=async p=>{const r=await fetch('https://api.github.com/'+p,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','User-Agent':'evercraft-release-gate'}});if(!r.ok)throw Error(p+' '+r.status);return r.json();};
 const out=(k,v)=>appendFileSync(process.env.GITHUB_OUTPUT,k+'='+v+'\n');
@@ -31,16 +31,18 @@ if(automaticHead&&p.draft===true&&!(p.user?.id===368116457&&p.user?.type==='Bot'
   out('pr','');process.exit(0);
 }
 const main=(await api('repos/'+repo+'/git/ref/heads/main')).object.sha;
-if(automaticHead){
-  // If receipt acquisition is unavailable or inconclusive, run the regular
-  // protected gate. This only suppresses an unchanged known test failure;
-  // it cannot write a status, approve a PR, or admit a release.
-  const combined=await api('repos/'+repo+'/commits/'+automaticHead+'/status')
-    .catch(()=>null);
-  const previous=Array.isArray(combined?.statuses)?
-    combined.statuses.find(s=>s.context==='evercraft/release-gate'):null;
-  if(unchangedAutomaticFailure({status:previous,repo,main})){
-    console.log('Unchanged automatic failed candidate; use explicit Release gate dispatch after a diagnosed incident or meaningful new evidence.');
+// Inspect the exact current head; a manual dispatch queued before a known
+// failure is not a deliberate retry after diagnosis. New heads or bases,
+// post-failure dispatches, reruns, and unavailable evidence remain eligible.
+const combined=await api('repos/'+repo+'/commits/'+p.head.sha+'/status').catch(()=>null);
+const previous=Array.isArray(combined?.statuses)?
+  combined.statuses.find(s=>s.context==='evercraft/release-gate'):null;
+if(unchangedAutomaticFailure({status:previous,repo,main})){
+  const runId=process.env.GITHUB_RUN_ID||'';
+  const run=!automaticHead&&/^[1-9][0-9]*$/.test(runId)?
+    await api('repos/'+repo+'/actions/runs/'+runId).catch(()=>null):null;
+  if(automaticHead||queuedBeforeFailure({status:previous,repo,main,runId,run})){
+    console.log(automaticHead?'Unchanged automatic failed candidate; no expensive checks restarted. A deliberate post-failure incident dispatch remains available.':'Unchanged failed candidate: dispatch queued before failure; no expensive checks restarted. A deliberate post-failure incident dispatch remains available.');
     out('pr','');process.exit(0);
   }
 }
@@ -50,6 +52,14 @@ const files=await changedPaths(api,repo,pr,p.changed_files);
 const sensitive=sensitivePaths(files);
 out('responsive-layout',requiresResponsiveLayout(files)?'yes':'no');
 out('pr',String(pr));out('head',p.head.sha);out('main',main);out('behind',String(behind));out('sensitive',sensitive.length?'yes':'no');
+// The existing Actions run is the durable, exact-candidate handoff record.
+const opened=Date.parse(p.created_at||''),resolved=Date.now();
+const evidence={repository:repo,pr,head:p.head.sha,base:main,behind,prAuthor:p.user?.login??null,
+  runId:process.env.GITHUB_RUN_ID??null,prOpenedAt:p.created_at??null,resolvedAt:new Date(resolved).toISOString(),
+  prAgeAtResolveMs:Number.isFinite(opened)&&opened<=resolved?resolved-opened:null,
+  classification:sensitive.length?'sensitive':'routine',sensitivePaths:sensitive,
+  mode:behind===0?'exact-head validation':'integration only'};
+appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Release candidate scope\n\n~~~json\n'+JSON.stringify(evidence,null,2)+'\n~~~\n');
 if(sensitive.length){
   const summary='## Owner review scope\nPR #'+pr+'\n\nHead: '+p.head.sha+'\n\nBase: '+main+'\n\nSensitive paths:\n\n~~~json\n'+JSON.stringify(sensitive,null,2)+'\n~~~\n';
   // Paths are JSON-escaped and never passed to a shell or interpreted as code.
