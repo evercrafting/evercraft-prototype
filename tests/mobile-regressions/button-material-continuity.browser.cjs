@@ -19,26 +19,37 @@ const fixture='<main id="app"><section class="deck-overview">'+
 (async()=>{
  const browser=await(engine==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
  try{
+  const origin="http://127.0.0.1:17893";
+  const material=el=>{const s=getComputedStyle(el);return {image:s.backgroundImage,fill:s.backgroundColor,color:s.color,border:s.borderTopColor};};
+  async function fixturePage(context){
+   const page=await context.newPage();
+   await page.route("**/*",r=>r.request().url()===origin+"/"?r.fulfill({contentType:"text/html",body:'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>'+fixture+"</body></html>"}):r.abort());
+   await page.goto(origin+"/");
+   await page.addStyleTag({content:css});
+   await page.addStyleTag({content:"#app{position:relative;display:block;width:100%;max-width:none;margin:0;overflow:visible} #app section{position:relative;padding:16px;display:grid;gap:12px} .overview-actions{display:flex} #primary,#legacy,#ordinary,#disabled{width:180px}"});
+   await page.addScriptTag({content:'document.addEventListener("pointerdown",e=>document.documentElement.dataset.ecInputPointer=e.pointerType,{capture:true,passive:true});\n'+app.slice(start,end)});
+   return page;
+  }
   for(const width of [320,390,430]){
-   const context=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:844},reducedMotion:"no-preference",serviceWorkers:"block"});
+   // A touch-emulated WebKit context does not implement a desktop mouse
+   // contact as persistent :active. Test the actual native CSS state using a
+   // non-touch pointer at exactly the same narrow layout widths.
+   const pointerContext=await browser.newContext({viewport:{width,height:844},isMobile:false,hasTouch:false,reducedMotion:"no-preference",serviceWorkers:"block"});
    try{
-    const page=await context.newPage();
-    const origin="http://127.0.0.1:17893";
-    await page.route("**/*",r=>r.request().url()===origin+"/"?r.fulfill({contentType:"text/html",body:'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>'+fixture+"</body></html>"}):r.abort());
-    await page.goto(origin+"/");
-    await page.addStyleTag({content:css});
-    await page.addStyleTag({content:"#app{position:relative;display:block;width:100%;max-width:none;margin:0;overflow:visible} #app section{position:relative;padding:16px;display:grid;gap:12px} .overview-actions{display:flex} #primary,#legacy,#ordinary,#disabled{width:180px}"});
-    await page.addScriptTag({content:'document.addEventListener("pointerdown",e=>document.documentElement.dataset.ecInputPointer=e.pointerType,{capture:true,passive:true});\n'+app.slice(start,end)});
+    const page=await fixturePage(pointerContext);
+    assert(await page.evaluate(()=>matchMedia("(pointer:fine)").matches&&!matchMedia("(pointer:coarse)").matches),"native fine-pointer fixture");
     const edit=page.getByRole("link",{name:"Edit deck",exact:true});
     const play=page.getByRole("link",{name:"Playtest",exact:true});
-    const material=el=>{const s=getComputedStyle(el);return {image:s.backgroundImage,fill:s.backgroundColor,color:s.color,border:s.borderTopColor};};
     for(const [name,action] of [["Edit deck",edit],["Playtest",play],["primary",page.locator("#primary")],["legacy",page.locator("#legacy")],["ordinary",page.locator("#ordinary")]]){
      const rest=await action.evaluate(material);
      if(name==="Edit deck")assert.match(rest.image,/linear-gradient/,"actual silver Overview material");
      const transition=await action.evaluate(el=>getComputedStyle(el).transitionProperty.split(",").map(s=>s.trim()));
      assert(!transition.includes("background")&&!transition.includes("all"),name+" may not transition the entire material");
+     await action.scrollIntoViewIfNeeded();
      const box=await action.boundingBox();assert(box&&box.height>=44);
-     await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+     const point={x:box.x+box.width/2,y:box.y+box.height/2};
+     assert(await action.evaluate((el,p)=>el.contains(document.elementFromPoint(p.x,p.y)),point),name+" native pointer target obstructed");
+     await page.mouse.move(point.x,point.y);
      await page.mouse.down();
      // Native mouse :active on the mobile-sized control, including the first
      // painted frame and intermediate transition frames, not only the endpoint.
@@ -67,6 +78,14 @@ const fixture='<main id="app"><section class="deck-overview">'+
      });
      for(const paint of released)assert.deepEqual(paint,rest,name+" changed paint during return");
     }
+   }finally{await pointerContext.close();}
+   // Separately use real mobile touch input in each original device profile,
+   // preserving the deterministic delegated-motion assertions.
+   const context=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:844},reducedMotion:"no-preference",serviceWorkers:"block"});
+   try{
+    const page=await fixturePage(context);
+    const edit=page.getByRole("link",{name:"Edit deck",exact:true});
+    assert(await page.evaluate(()=>navigator.maxTouchPoints>0),"actual touch-capable device fixture");
     // Deterministically sample the real delegated touch effect at maximum
     // compression, then release before navigation snapshots can retain it.
     const touch=await edit.evaluate(el=>{
@@ -83,8 +102,24 @@ const fixture='<main id="app"><section class="deck-overview">'+
     });
     assert.deepEqual(touch.pressed,touch.base);assert.deepEqual(touch.released,touch.base);
     assert(Math.abs(touch.ratio-.97)<.012&&touch.finished,JSON.stringify(touch));
+    // Observe all native contact/activation events on real touchscreen taps,
+    // including the event-time material prior to the route callback.
+    await edit.evaluate(el=>{
+     window.__pressPaint=[];
+     for(const type of ["pointerdown","touchstart","pointerup","touchend","click"]){
+      el.addEventListener(type,event=>{
+       const s=getComputedStyle(el);
+       window.__pressPaint.push({type:event.type,trusted:event.isTrusted,paint:[s.backgroundImage,s.backgroundColor,s.color,s.borderTopColor]});
+      },{capture:true,passive:true});
+     }
+    });
     for(let i=0;i<3;i++){
-     await edit.tap();await page.waitForURL("**/#/list/qa");await page.goBack();await page.waitForURL(origin+"/");
+     await page.evaluate(()=>{window.__pressPaint=[];});
+     await edit.tap();await page.waitForURL("**/#/list/qa");
+     const events=await page.evaluate(()=>window.__pressPaint);
+     assert(events.some(e=>e.trusted&&e.type==="touchstart")&&events.some(e=>e.trusted&&e.type==="click"),"real native touch and activation required");
+     for(const event of events)assert.deepEqual(event.paint,touch.base,"material changed at "+event.type);
+     await page.goBack();await page.waitForURL(origin+"/");
      assert.deepEqual(await edit.evaluate(material),{image:touch.base[0],fill:touch.base[1],color:touch.base[2],border:touch.base[3]});
      assert.equal(await edit.evaluate(el=>el.getAnimations().some(a=>a.id==="evercraft-shared-tap-feedback")),false);
     }
