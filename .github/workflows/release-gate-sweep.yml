@@ -7,6 +7,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      after_run:
+        description: Exact trusted gate run to finish before admitting another candidate
+        required: false
+        type: string
   workflow_run:
     workflows: [Release gate trigger, Release gate, Release production verification]
     types: [completed]
@@ -35,4 +40,5 @@ jobs:
       - name: Dispatch only candidates with new eligible evidence
         env:
           GH_TOKEN: ${{ github.token }}
+          AFTER_RUN: ${{ inputs.after_run || '' }}
         run: node .github/release/sweep.mjs

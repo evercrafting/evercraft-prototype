@@ -1,6 +1,7 @@
 // Trusted code checked out from main. An advisory dispatcher, never a merge,
 // review, status writer, deployment or permission-changing operation.
 import {sweepAction,receiptBase,stalePendingProgress} from './gate-receipt.mjs';
+import {waitForGateCompletion} from './gate-handoff.mjs';
 import {verifiedLiveBaseline,WAIT_LIVE} from './live-baseline.mjs';
 import {ownerRevertIntent} from './owner-revert.mjs';
 import {pathToFileURL} from 'node:url';
@@ -28,9 +29,10 @@ async function paged(api,path,field){
 // candidate can make progress; stale waiting reviews are cancelled only when
 // exact scope and the absence of running jobs are independently proven.
 const REVIEW_WINDOW_MS=15*60*1000;
-export async function sweep({api,repo,log=console.log,now=Date.now,verify=verifiedLiveBaseline}){
+export async function sweep({api,repo,log=console.log,now=Date.now,verify=verifiedLiveBaseline,afterRun='',wait=waitForGateCompletion}){
 
   if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo||''))throw Error('Invalid repository');
+  if(afterRun&&!await wait({api,repo,runId:afterRun,log}))return;
   const ref=await api('repos/'+repo+'/git/ref/heads/main');
   const main=ref?.object?.sha;
   if(!SHA.test(main||''))throw Error('Invalid main revision');
@@ -131,7 +133,7 @@ async function main(){
     if(!r.ok)throw Error('GitHub sweep request failed: '+r.status+' '+path);
     const body=await r.text();return body?JSON.parse(body):null;
   };
-  await sweep({api,repo});
+  await sweep({api,repo,afterRun:process.env.AFTER_RUN||''});
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)
   main().catch(e=>{console.error(e.message);process.exitCode=1;});
