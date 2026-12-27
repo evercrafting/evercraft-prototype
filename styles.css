@@ -8268,6 +8268,8 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   }
 }
 /* Compact in-place disclosures use the same glass as the Library picker.
+   Explicitly opt these two surfaces out of the legacy mobile universal
+   filter reset, just like the picker; leave all other filter budgets intact.
    Inline Group background settings remain ordinary expanded sheet content. */
 :is(.notification-sheet .notify-options,:root #staging-friends .social-wallpaper-settings > .social-wallpaper-menu){
   background:var(--ec-popup-matte);
@@ -8278,13 +8280,13 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 @supports ((backdrop-filter:blur(16px)) or (-webkit-backdrop-filter:blur(16px))){
   :is(.notification-sheet .notify-options,:root #staging-friends .social-wallpaper-settings > .social-wallpaper-menu){
     background:var(--ec-popup-sheen),rgba(var(--ec-popup-rgb),var(--ec-popup-density));
-    -webkit-backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05);
-    backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05);
+    -webkit-backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05)!important;
+    backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05)!important;
   }
 }
 @media(prefers-reduced-transparency:reduce){
   :is(.notification-sheet .notify-options,:root #staging-friends .social-wallpaper-settings > .social-wallpaper-menu){
-    background:var(--ec-popup-matte);-webkit-backdrop-filter:none;backdrop-filter:none
+    background:var(--ec-popup-matte);-webkit-backdrop-filter:none!important;backdrop-filter:none!important
   }
 }
 @media(prefers-reduced-motion:no-preference){
