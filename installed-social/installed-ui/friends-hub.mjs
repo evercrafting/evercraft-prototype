@@ -1,5 +1,6 @@
-import {mountGroupDmPane} from './group-hub.mjs?v=group-premium2';
-import {groupDmTransport} from './group-dm-transport.mjs?v=groups6';
+import {privateGroupMediaTransport} from './group-media-transport.mjs';
+import {mountGroupDmPane} from './group-hub.mjs?v=group-media1';
+import {groupDmTransport} from './group-dm-transport.mjs?v=groups6-media1';
 import {watchInbox} from './inbox-refresh.mjs';
 import {mountPresenceLifecycle} from './presence-lifecycle.mjs?v=presence-checked1';
 import {mountPeerPresence, mountOwnPresence} from './presence-controls.mjs?v=presence-checked1-status-polish1-header-presence1';
@@ -10,7 +11,7 @@ import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=use
 import { observeAccountProfile, commitVerifiedSocialProfile } from './profile-account-avatar.mjs?v=profile-polish1-save-draft1-photo-editor2-privacy-rows1-syncwriter1-synconboarding1';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction-messaging.mjs';
-import { pagesClient } from '../pages-client-avatar.mjs?v=presence-checked1-shared-session1-reject2';
+import { pagesClient } from '../pages-client-avatar.mjs?v=presence-checked1-shared-session1-reject2-group-media1';
 import { installedSocialTransport, targetCoverage } from './installed-transport.mjs';
 import { mountSharedWallpaper } from './dm-shared-wallpaper.mjs';
 import { mountDmMediaPicker } from './dm-media-picker.mjs';
@@ -19,12 +20,12 @@ import { createActivityFeed } from './realtime-feed.mjs';
 import { bindConversationAvatar } from './conversation-avatar.mjs';
 import { bindListAvatars, threadAvatarRevalidator } from './list-avatars.mjs';
 import { mountPeerAvatarShare } from './peer-avatar-share.mjs?v=photo-editor2';
-import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatarReleased, installedSharedWallpaperReleased } from './group-dm-release.mjs?v=messaging2';
+import { installedGroupDmReleased, installedGroupMediaReleased, installedDmMediaReleased, installedPeerAvatarReleased, installedSharedWallpaperReleased } from './group-dm-release.mjs?v=messaging2-media1-enabled1';
 (() => {
   const appURL = location.origin === 'https://joinevercraft.com' ? 'https://joinevercraft.com/' : 'https://evercrafting.github.io/evercraft-prototype/';
   if (location.origin + location.pathname !== appURL) return;
   const installedPresenceReleased=true;
-  const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social',enablePresence:installedPresenceReleased,enableGroupDm:installedGroupDmReleased,enableDmMedia:installedDmMediaReleased,enablePeerAvatar:installedPeerAvatarReleased,enableSharedWallpaper:installedSharedWallpaperReleased});
+  const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social',enablePresence:installedPresenceReleased,enableGroupDm:installedGroupDmReleased,enableGroupMedia:installedGroupMediaReleased,enableDmMedia:installedDmMediaReleased,enablePeerAvatar:installedPeerAvatarReleased,enableSharedWallpaper:installedSharedWallpaperReleased});
   const {api, coverage} = installedSocialTransport({client:broker,coverage:targetCoverage});
   // One realtime wake-up loop per account, shared by every open chat; runs only while a chat is open and visible.
   let sharedFeed;
@@ -1161,7 +1162,8 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       back:exitButton,forwarding,friendAvatar,reactionRequest:broker.action,
       enabled:true,create,initialPeer,heading:title,viewer:self.id,friendChoices,signal:started.signal,feed:accountFeed(),
       mountPresence:installedPresenceReleased?showStatus:null,
-      api:groupDmTransport({enabled:true,action:broker.groupAction}),
+      api:groupDmTransport({enabled:true,enableMedia:installedGroupMediaReleased,action:broker.groupAction}),
+      media:privateGroupMediaTransport({enabled:installedGroupMediaReleased&&typeof broker.groupMediaRequest==='function',request:broker.groupMediaRequest}),
       // Shared group wallpaper rides the same release flag as 1:1 shared wallpaper and only exists when the
       // verified broker exposes the bounded wallpaper request (which accepts group paths only with group DMs on).
       wallpaper:installedSharedWallpaperReleased&&typeof broker.wallpaperRequest==='function'
