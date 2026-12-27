@@ -55,7 +55,7 @@ export function connectInstalledCommanderCommunity({enabled=false,window,client,
     let strategy;
     try{if(selection.strategyLabel&&typeof strategyId==="function")strategy=strategyId(selection.strategyLabel);}catch{}
     const parent={identity:selection.identity||"",mode:selection.mode||"contains",query:selection.query||"",
-      ...(Number.isInteger(selection.bracket)?{bracket:selection.bracket}:{}),...(selection.setup?{setup:selection.setup}:{}),
+      ...(selection.catalogFacet?{catalogFacet:selection.catalogFacet}:{}),...(Number.isInteger(selection.bracket)?{bracket:selection.bracket}:{}),...(selection.setup?{setup:selection.setup}:{}),
       ...(strategy?{strategy}:selection.strategyLabel?{unsupportedStrategy:true}:{})};
     const key=JSON.stringify([scope,parent]);
     if(!force&&key===signature)return;

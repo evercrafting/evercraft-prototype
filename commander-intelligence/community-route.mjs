@@ -17,16 +17,29 @@ function parentSelection(input={}){
   if(["solo","pair"].includes(input.setup))filters.setup=input.setup;
   if(input.unsupportedStrategy===true)return {filters,query:String(input.query??"").trim().slice(0,160),searchStatus:"unsupported-strategy"};
   const query=String(input.query??"").trim().slice(0,160);
-  if(!query)return {filters,query,searchStatus:"current"};
-  // Only the verified public catalog's Oracle IDs are accepted by this port.
+  let ids=null,searchStatus="current";
+  function addMembership(source){
+    if(!source||!["current","partial"].includes(source.status)||!Array.isArray(source.oracleIds)||source.oracleIds.length>5000)return false;
+    const found=[...new Set(source.oracleIds.map(key))].sort();
+    if(found.some(id=>!id))return false;
+    if(ids===null)ids=found;
+    else{const allowed=new Set(found);ids=ids.filter(id=>allowed.has(id));}
+    if(source.status==="partial")searchStatus="partial";
+    return true;
+  }
+  // A catalog facet is a verified released-commander membership, not a
+  // deck strategy invented from the card's mechanics or a catalog page.
+  const facet=input.catalogFacet;
+  if(facet&&(!["creatureType","mechanic","strategy"].includes(facet.group)||typeof facet.key!=="string"||!facet.key.trim()||facet.key.length>120||!addMembership(facet)))
+    return {filters,query,searchStatus:"unavailable"};
   // Literal ability searches must not be sent as a deck-title query.
   const search=input.publicSearch;
-  if(!search||search.query!==query||!["current","partial"].includes(search.status)||!Array.isArray(search.oracleIds))return {filters,query,searchStatus:"unavailable"};
-  const ids=[...new Set(search.oracleIds.map(key))].sort();
-  if(ids.some(id=>!id)||ids.length>5000)return {filters,query,searchStatus:"unavailable"};
-  filters.matchingOracleIds=ids;
-  if(ids.length===1)filters.commanderId=ids[0];
-  return {filters,query,searchStatus:search.status};
+  if(query&&(!search||search.query!==query||!addMembership(search)))return {filters,query,searchStatus:"unavailable"};
+  if(ids!==null){
+    filters.matchingOracleIds=ids;
+    if(ids.length===1)filters.commanderId=ids[0];
+  }
+  return {filters,query,searchStatus};
 }
 const scopeKey=s=>{
   if(!s||!Number.isSafeInteger(s.generation)||s.generation<0)return null;
@@ -142,7 +155,7 @@ export function createCommanderCommunityRoute({client,admission,currentContext,a
     if(!now){status="unavailable";notify();return Promise.resolve(false);}
     if(selected.searchStatus==="unsupported-strategy"){status="unsupported-strategy";notify();return Promise.resolve(false);}
     if(selected.searchStatus==="unavailable"){status="waiting-catalog";notify();return Promise.resolve(false);}
-    if(selected.query&&!selected.filters.matchingOracleIds.length){status="current";notify();return Promise.resolve(true);}
+    if(selected.filters.matchingOracleIds?.length===0){status="current";notify();return Promise.resolve(true);}
     return load();
   }
   function openCommander(selected){
@@ -152,7 +165,7 @@ export function createCommanderCommunityRoute({client,admission,currentContext,a
   function back(){
     if(!reconcileAuthority()||disposed||!["current","partial"].includes(selection.searchStatus))return Promise.resolve(false);
     clear();configuration=null;view="feed";
-    if(selection.query&&!selection.filters.matchingOracleIds.length){status="current";notify();return Promise.resolve(true);}
+    if(selection.filters.matchingOracleIds?.length===0){status="current";notify();return Promise.resolve(true);}
     return load();
   }
   function find(id){return rows.find(row=>key(row.id)===key(id));}

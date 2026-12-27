@@ -186,3 +186,31 @@ unavailable rather than downloading every public deck or using incomplete
 prices. No new pricing transport, persistent deck valuation, publication
 permission, analytics, or live activation is introduced. Continue to hold
 until the shared backend and protected mobile/production QA are admitted.
+
+## Contextual catalog categories and release-test reconciliation
+
+The existing verified public Commander Intelligence category index now exposes
+a bounded released-Oracle membership for the selected creature type, mechanic,
+or strategy. This is independent of the visible 24-card catalog page; previews,
+unknown or revoked membership cannot broaden the community query. Partial or
+stale catalog coverage remains explicit. The public projection intersects that
+membership with literal catalog search (if supplied), combined commander color
+identity and existing publication filters. It never treats a printed mechanic
+as proof of a deck's strategy. Picking a category preserves the existing mana
+selection, and updating the mana dial preserves the selected category and
+returns catalog pagination to page one. The existing account admission and
+publication authority still govern every community read.
+
+The owner explicitly replaced the original default Token journey and native
+exact-identity dropdown. Reconciled the three existing protected mobile cases
+(`commander-journey`, `commander-public-identity`, `commander-category-explorer`)
+rather than leave tests seeking controls that no longer exist. Retained all
+eligibility/local exact-filter, shortlist persistence, contextual Token role,
+cinematic artwork aspect and dock clearance, category query identity, focus,
+neighboring Card Directory and touch-target checks; now navigate through the
+single radial control, consolidated strategy picker, and new landing. Added
+category/dial retention assertions. Existing native exact-run sensitive review
+is mandatory for these changed contracts; no gate, registry, required test
+execution or owner-protection setting was modified. Browser binaries are absent
+locally, so all revised mobile cases still require actual hosted execution and
+visual review. No claim of rendered or production acceptance.

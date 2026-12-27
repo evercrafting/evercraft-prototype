@@ -18977,10 +18977,12 @@ function bindCommanderBrowse(input,results){
   let communitySignature="";
   function syncCommunitySelection(query,filters,isDiscovery){
     if(!communitySlot)return;
-    const visible=journey.view==="discover"&&commanderBrowse.eligibility!=="Preview"&&commanderBrowse.age!=="Upcoming";
+    const facet=commanderBrowse.facet;
+    const visible=journey.view==="discover"&&!facet?.preview&&commanderBrowse.eligibility!=="Preview"&&commanderBrowse.age!=="Upcoming";
+    const membership=facet&&!facet.preview?(facet.explorer.communityMembership?.(facet)||{status:"unavailable",oracleIds:[]}):null;
     const selection={visible,showFallback:visible&&isDiscovery,query:query.trim(),
       identity:filters.colors||"",mode:filters.colorMode||"contains",
-      strategyLabel:commanderBrowse.role||"",bracket:/^[1-5]$/.test(commanderBrowse.communityBracket)?Number(commanderBrowse.communityBracket):null,setup:commanderBrowse.communitySetup||"",catalogOnlyFilters:Object.keys(filters).filter(k=>!["colors","colorMode"].includes(k))};
+      strategyLabel:commanderBrowse.role||"",catalogFacet:membership?{group:facet.group,key:facet.key,...membership}:null,bracket:/^[1-5]$/.test(commanderBrowse.communityBracket)?Number(commanderBrowse.communityBracket):null,setup:commanderBrowse.communitySetup||"",catalogOnlyFilters:Object.keys(filters).filter(k=>!["colors","colorMode"].includes(k))};
     const signature=JSON.stringify(selection);
     communitySlot.hidden=!visible||(!communitySlot.communityMounted&&!selection.showFallback);
     if(signature===communitySignature)return;
@@ -19299,7 +19301,7 @@ function bindCommanderBrowse(input,results){
     const picker=event.target.closest("[data-commander-facets]"),facetPage=event.target.closest("[data-commander-facet-page]"),retry=event.target.closest("[data-commander-facet-retry]");
     if(picker){openCommanderFacetExplorer(picker,facet=>{
       commanderBrowse.facet=facet;commanderBrowse.pathRole="";commanderBrowse.tab="all";commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";commanderBrowse.query="";input.value="";
-      commanderBrowse.scroll=0;screen.scrollTop=0;setDiscoveryFilterPrefs({});persistDeviceLocalState();directorySyncFilterButton();update();
+      commanderBrowse.scroll=0;screen.scrollTop=0;directorySyncFilterButton();update();
       results.querySelector("[data-commander-facets]")?.focus({preventScroll:true});
     });return}
     if(retry&&commanderBrowse.facet){update();return}
@@ -19349,7 +19351,8 @@ function bindCommanderBrowse(input,results){
     if(colors){next.colors=colors;if(colors!=="C"&&mode==="commander-exact")next.colorMode=mode;}
     if(JSON.stringify(next)===JSON.stringify(cleanDirectoryFilters(discoveryFilterPrefs()))){syncCommanderManaDial();return}
     setDiscoveryFilterPrefs(next);persistDeviceLocalState();
-    commanderBrowse.facet=null;commanderBrowse.pathRole="";journey.view="discover";
+    if(commanderBrowse.facet)commanderBrowse.facet.page=1;
+    commanderBrowse.pathRole="";journey.view="discover";
     directorySyncFilterButton();update(100);
   });
   directorySyncFilterButton();
