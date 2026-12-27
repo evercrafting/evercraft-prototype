@@ -1,0 +1,84 @@
+const assert = require("node:assert/strict");
+const { chromium, webkit, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
+const { useLocalLibrary } = require("../support/local-home-screen.cjs");
+
+(async () => {
+  const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8174/";
+  const engine = process.env.EVERCRAFT_QA_BROWSER === "webkit" ? "webkit" : "chromium";
+  const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({
+    executablePath: process.env.EVERCRAFT_QA_CHROMIUM,
+    args: ["--no-sandbox", "--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
+  }));
+  try {
+    const context = await browser.newContext({
+      ...devices[engine === "webkit" ? "iPhone 13" : "Pixel 7"],
+      viewport: {width: engine === "webkit" ? 320 : 390, height: 844},
+      reducedMotion: "reduce", serviceWorkers: "block",
+    });
+    await useLocalLibrary(context, "Score resume QA");
+    await context.route("**/*", route => new URL(route.request().url()).origin === new URL(base).origin
+      ? route.continue() : route.fulfill({status:404, headers:{"access-control-allow-origin":"*"}}));
+    await context.addInitScript(() => {
+      window.scoreDraws = 0;
+      const original = window.WebGLRenderingContext?.prototype.drawArrays;
+      if (original) window.WebGLRenderingContext.prototype.drawArrays = function (...args) {
+        if(this.canvas.matches(".analysis-fire")) window.scoreDraws++;
+        return original.apply(this,args);
+      };
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    await page.goto(base + "#/analysis/gisa");
+    await page.getByRole("button", {name:"Analyze deck", exact:true}).click();
+    await page.getByRole("status").filter({hasText:"Analysis ready"}).first().waitFor();
+    const saved = await page.locator("#anrating").textContent();
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await page.goto(base + "#/deck/gisa");
+    await page.reload();
+    const overview = page.locator(".overview-fire-ring");
+    const analysis = page.locator(".analysis-dial");
+    async function moving(ring, number) {
+      await ring.scrollIntoViewIfNeeded();
+      await ring.locator(number).waitFor();
+      assert.equal(await ring.locator(number).textContent(), saved, "saved score does not replay");
+      await page.waitForFunction(selector => {
+        const node=document.querySelector(selector);
+        return node?.classList.contains("forge-live-render") || node?.classList.contains("forge-vector-burn");
+      }, number==="#ovrating"?".overview-fire-ring":".analysis-dial");
+      const before=await ring.screenshot({animations:"allow"});
+      let changed=false;
+      for(let i=0;i<4&&!changed;i++){
+        await page.waitForTimeout(180);
+        changed=!(await ring.screenshot({animations:"allow"})).equals(before);
+      }
+      assert.ok(changed, "the actually presented score fire must change, not merely report draw calls");
+    }
+    await moving(overview,"#ovrating");
+    const live=await overview.evaluate(node=>node.classList.contains("forge-live-render"));
+    if(live)await overview.locator("canvas").evaluate(canvas=>{window.sharedFireCanvas=canvas;});
+    for(let i=0;i<2;i++){
+      await page.getByRole("link",{name:"View analysis",exact:true}).tap();
+      await moving(analysis,"#anrating");
+      await page.goBack();
+      await moving(overview,"#ovrating");
+      if(live)assert.ok(await overview.locator("canvas").evaluate(canvas=>canvas===window.sharedFireCanvas),"one shared WebGL canvas");
+    }
+    // Native document suspension/restoration must not keep a hidden draw loop alive.
+    if(live){
+      await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true})));
+      const paused=await page.evaluate(()=>window.scoreDraws);
+      await page.waitForTimeout(180);
+      assert.equal(await page.evaluate(()=>window.scoreDraws),paused,"no shader draws while page is suspended");
+      await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent("pageshow",{persisted:true})));
+      await page.waitForFunction(before=>window.scoreDraws>=before+3,paused);
+      await moving(overview,"#ovrating");
+    }
+    await page.goto(base+"#/list/gisa");
+    await page.locator(".overview-fire-ring").waitFor({state:"detached"});
+    const idle=await page.evaluate(()=>window.scoreDraws);
+    await page.waitForTimeout(180);
+    assert.equal(await page.evaluate(()=>window.scoreDraws),idle,"no off-route shader draws");
+    console.log(engine+" score fire: repeated Back, presented animation, suspension and idle rendering PASS");
+    await context.close();
+  } finally {await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

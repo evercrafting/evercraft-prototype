@@ -12385,8 +12385,11 @@ function createAnalysisFire(canvas){
   const size=gl.getUniformLocation(program,"size"),time=gl.getUniformLocation(program,"time");
   const fill=gl.getUniformLocation(program,"fill"),power=gl.getUniformLocation(program,"power");
   gl.uniform2f(size,width,width);
-  return (progress,elapsed,intensity,displayWidth)=>{
-    if(canvas.width!==displayWidth){
+  return (progress,elapsed,intensity,displayWidth,reattach=false)=>{
+    // WebKit can retain a stale drawing surface after a native-back snapshot or
+    // moving the shared canvas between different-sized score dials. Re-present
+    // the buffer once on the first active animation frame, not on idle frames.
+    if(reattach||canvas.width!==displayWidth){
       canvas.width=canvas.height=displayWidth;
       gl.viewport(0,0,displayWidth,displayWidth);
       gl.uniform2f(size,displayWidth,displayWidth);
@@ -12395,6 +12398,7 @@ function createAnalysisFire(canvas){
     gl.uniform1f(fill,progress);
     gl.uniform1f(power,intensity);
     gl.drawArrays(gl.TRIANGLES,0,3);
+    if(reattach)gl.flush();
   };
 }
 const animatedScoreDials=new WeakSet();
@@ -12433,7 +12437,7 @@ function animateScoreDial(id,numberId){
   const renderer=motion.matches?null:attachScoreFire(placeholder);
   const canvas=renderer?.canvas||placeholder;
   let fire=renderer?.draw;
-  const width=canvas?Math.max(1,Math.round(canvas.getBoundingClientRect().width*Math.min(devicePixelRatio||1,1.35))):0;
+  let width=0,needsPresentation=true;
   const started=performance.now();
   let visible=true,lastFire=-Infinity;
   if(reveal&&reveal.started===null)reveal.started=started;
@@ -12462,7 +12466,7 @@ function animateScoreDial(id,numberId){
     }
   }
   if(motion.matches){finish();return}
-  let frameId=0,settleTimer=0,stopped=false,wasOnScreen;
+  let frameId=0,settleTimer=0,stopped=false,wasOnScreen,pageSuspended=false;
   let observer;
   const revealing=()=>reveal&&analysisReveal===reveal;
   function clearWork(){
@@ -12472,8 +12476,9 @@ function animateScoreDial(id,numberId){
   }
   function sync(){
     if(stopped)return;
-    const onScreen=visible&&!document.hidden;
+    const onScreen=visible&&!document.hidden&&!pageSuspended;
     if(onScreen!==wasOnScreen){
+      if(onScreen){needsPresentation=true;lastFire=-Infinity;}
       wasOnScreen=onScreen;
       dial.classList.toggle("forge-effects-paused",!onScreen);
     }
@@ -12484,7 +12489,7 @@ function animateScoreDial(id,numberId){
     }else{
       cancelAnimationFrame(frameId);
       frameId=0;
-      if(document.hidden){
+      if(document.hidden||pageSuspended){
         clearTimeout(settleTimer);
         settleTimer=0;
       }else if(revealing()&&!settleTimer){
@@ -12500,8 +12505,18 @@ function animateScoreDial(id,numberId){
     clearWork();
     observer?.disconnect();
     document.removeEventListener("visibilitychange",sync);
+    window.removeEventListener("pagehide",onPageHide);
+    window.removeEventListener("pageshow",onPageShow);
     motion.removeEventListener("change",onMotionChange);
     if(renderer?.onLost===onContextLost)renderer.onLost=null;
+  }
+  function onPageHide(){pageSuspended=true;sync();}
+  function onPageShow(){
+    pageSuspended=false;
+    needsPresentation=true;lastFire=-Infinity;
+    // Native history restoration can change the actual visible scrollport.
+    observer?.unobserve(dial);observer?.observe(dial);
+    sync();
   }
   function onMotionChange(event){
     if(!event.matches)return;
@@ -12532,11 +12547,13 @@ function animateScoreDial(id,numberId){
   },{rootMargin:"24px"});
   observer?.observe(dial);
   document.addEventListener("visibilitychange",sync);
+  window.addEventListener("pagehide",onPageHide);
+  window.addEventListener("pageshow",onPageShow);
   motion.addEventListener("change",onMotionChange);
   function frame(now){
     frameId=0;
     if(!number.isConnected){stop();return}
-    if(stopped||!visible||document.hidden){sync();return}
+    if(stopped||!visible||document.hidden||pageSuspended){sync();return}
     const elapsed=reveal?now-reveal.started:0;
     const activeReveal=revealing();
     let progress=1;
@@ -12552,12 +12569,18 @@ function animateScoreDial(id,numberId){
       const settle=activeReveal?Math.max(0,Math.min(1,(analysisRevealDuration-elapsed)/900)):0;
       const emphasis=.12*settle*settle*(3-2*settle);
       const intensity=activeReveal?Math.min(1,elapsed/340)*(.88+emphasis):.88;
-      fire(progress,now,intensity,width);
+      if(needsPresentation){
+        width=Math.max(1,Math.round(canvas.getBoundingClientRect().width*Math.min(devicePixelRatio||1,1.35)));
+      }
+      fire(progress,now,intensity,width,needsPresentation);
+      needsPresentation=false;
       if(progress>0)dial.classList.add("forge-live-render");
       lastFire=now;
     }
     sync();
   }
+  // Keep the immediate first paint. sync() schedules a second presentation
+  // on the compositor's animation frame after the shared canvas is attached.
   frame(started);
 }
 function charredDialTrack(){
