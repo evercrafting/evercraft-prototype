@@ -51,10 +51,12 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
     await grid.tap();
     await menu.waitFor({state:'visible'});
     assert.equal(await grid.getAttribute('aria-expanded'),'true');
+    assert.ok(await glass.evaluate(el=>el===window.synergyHeaderMaterial),'opening the compact picker preserves the mounted header material');
     // Tap outside while the menu is still opening or settled.
     await page.touchscreen.tap(10,100);
     await menu.waitFor({state:'detached'});
     assert.equal(await grid.getAttribute('aria-expanded'),'false');
+    assert.ok(await glass.evaluate(el=>el===window.synergyHeaderMaterial),'closing the compact picker preserves the mounted header material');
     assert(await tile.evaluate(el=>el.isConnected),'opening and closing the picker cannot remount artwork');
     for(const [before,after] of [[toolbarBefore,await controls.boundingBox()],[gridBefore,await grid.boundingBox()]]){
       for(const key of ['x','y','width','height'])assert(Math.abs(before[key]-after[key])<=1,'stable picker control '+key);

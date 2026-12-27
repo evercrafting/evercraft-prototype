@@ -2594,7 +2594,7 @@ const primaryHeaderRoutes=new Set(["home","decks","cards","new"]);
 const deckHeaderRoutes=new Set(["deck","list","analysis","upgrades","synergy","play"]);
 const primaryOverlaySurfaces=":is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog))";
 const primaryHeaderCovering="body > "+primaryOverlaySurfaces+":not([hidden]),dialog[open]";
-const primaryHeaderPaintCovering="body > "+primaryOverlaySurfaces+":not([hidden],#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer),dialog[open]";
+const primaryHeaderPaintCovering="body > "+primaryOverlaySurfaces+":not([hidden],#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer,.synergy-picker-surface),dialog[open]";
 // Deliberately local and ephemeral: the phone owner opts in on Home. Never
 // persist a mode, alter the installed cache, or collect account/deck contents.
 const foregroundProbeBuild="foreground-probe1";
@@ -2828,7 +2828,7 @@ function mountShellOverlay(...surfaces){
   // Explore fades over the whole page, including the nav. Retiring its
   // paint before the scrim becomes visible makes that strip flash solid.
   // Other surface mounts keep the standard header-paint suppression.
-  if(surfaces.some(surface=>!surface.matches("#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer")))retirePrimaryHeaderFrost();
+  if(surfaces.some(surface=>!surface.matches("#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer,.synergy-picker-surface")))retirePrimaryHeaderFrost();
   for(const surface of surfaces)surface.setAttribute("data-shell-overlay","");
   document.body.append(...surfaces);
 }
@@ -2950,7 +2950,7 @@ function le(content,classes,{fromDeckOptions=false,fromCardActions=false,returnF
   if(swipe){
     // Scope the premium pull to known utility surfaces. Card detail, printing,
     // card quick actions, decklist controls and other card workspaces keep ec().
-    const utilityPull=sheet.matches(".newdeck,.import-route-sheet,.directory-filter-sheet,.fit-deck-sheet,.profile-menu,.settings-cache-sheet,.settings-deletion-sheet,.analysis-feedback-sheet,.score-proof-sheet")||
+    const utilityPull=sheet.matches(".newdeck,.import-route-sheet,.directory-filter-sheet,.fit-deck-sheet,.profile-menu,.settings-cache-sheet,.settings-deletion-sheet,.analysis-feedback-sheet,.score-proof-sheet,.analysis-deck-combo-sheet")||
       (["home","decks"].includes(M.base)&&(sheet.matches(".deck-options-sheet,.deck-export-sheet")||
         !!sheet.querySelector("[data-share-id],[data-a=deldeckgo]")));
     if(nonCardMotion||utilityPull){sheet.dataset.nonCardMotion="true";bindNonCardSheetPull(sheet,gesture||{});}
@@ -3643,6 +3643,9 @@ function openInstantPicker(select,button,actions=null){
     });
     const observer=new MutationObserver(()=>{if(!button.isConnected||!select.isConnected||button.disabled||select.disabled||modal&&!modal.open)retireInstantPicker(state);});
     state={select,button,panel,shield,rows,life,observer,open:false,animation:null,direct,actions,compact:select.id==="synergy-role-filter"||select.dataset.directoryGridDensity==="synergy"};
+    // A compact Synergy popover has no full-screen painted scrim. Keep its
+    // existing header material mounted during repeated menu entry and exit.
+    if(state.compact){panel.classList.add("synergy-picker-surface");shield.classList.add("synergy-picker-surface")}
     instantPickerSession=state;
     if(modal){
       shield.setAttribute("popover","manual");panel.setAttribute("popover","manual");
@@ -13948,7 +13951,7 @@ I["analysis-deck-combos"]=function(_data,button){
   let disposeBrowse;
   const sheet=le('<div class="pk-head"><h3>Deck combos &amp; engines</h3><button type="button" class="ib ec-floating-control" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
     '<div class="directory-search"><label class="search big">'+m.search+'<input id="analysis-combo-query" type="search" aria-label="Search deck combos" placeholder="Find a combo or card" autocomplete="off"></label></div><div class="analysis-combo-browser" role="region" aria-label="Reviewed deck combos"><p role="status">Checking reviewed combos…</p></div>',
-    "picker analysis-deck-combo-sheet",{returnFocus:button,nonCardMotion:true,onDismiss:()=>{disposeBrowse?.();K()}});
+    "picker analysis-deck-combo-sheet",{returnFocus:button,onDismiss:()=>{disposeBrowse?.();K()}});
   const host=sheet.querySelector(".analysis-combo-browser"),scroll=sheet.querySelector(".sheet-scroll"),search=sheet.querySelector("#analysis-combo-query");
   const active=()=>sheet.isConnected&&!sheet.hasAttribute("data-dismissing")&&M.base==="analysis"&&E?.id===deck.id&&ue(E)===run&&accountShellDocument===account&&!hasReadinessDraft(E);
   function render(){
@@ -14781,7 +14784,7 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
     if(Math.abs(offset)<=2)Pn(Od(card,offset));
     if(Math.abs(offset)<=1&&(b.qty[card.s]||b.base[card.s])>0)Pn(viewerPanelArtwork(card,ge(card)));
   }
-}function Ji(e,t){const listReturn=e==="list"?captureDecklistViewerReturn(t):null,trigger=listReturn?listReturn.trigger:document.activeElement;if(floatingNotice&&!floatingNotice.spec.persistent)closeFloatingNotice({restore:false});if(L.list=Bd(e),L.i=L.list.findIndex(function(s){return s.s===t}),L.i<0){var a=$(t);if(!a)return;L.list=[a],L.i=0}L.back=!1,L.pend=0,Jt();var r=document.querySelector(".viewer");r||(r=document.createElement("div"),r.className="viewer"+(listReturn?" decklist-card-viewer":e==="synergy"?" synergy-card-viewer":""),r.setAttribute("role","dialog"),r.setAttribute("aria-modal","true"),r.setAttribute("aria-label","Card viewer"),r.innerHTML='<div class="scrim" data-a="close"></div><div class="v-content"><div class="v-top">'+cardViewerGrip()+'<button class="ec-floating-control ib v-close" data-a="close" aria-label="Close and return">'+m.x+'</button><span class="vh" id="viewer-announcement" role="status"></span><span class="v-count n" id="vcount"></span><span style="width:44px" aria-hidden="true"></span></div><div class="v-body"><div class="car" id="car"><button class="ec-floating-control v-arrow l" data-a="prev" aria-label="Previous card">'+m.back+'</button><div class="track" id="track"></div><button class="ec-floating-control v-arrow r" data-a="next" aria-label="Next card">'+m.next+'</button></div><div class="card-viewer-face-slot">'+faceControl('v-face','flip')+'</div><div id="vinfo"></div></div></div>',mountShellOverlay(r),listReturn&&decklistViewerReturns.set(r,listReturn),activateCoreModal(r,trigger,r.querySelector(".v-top button")),document.documentElement.style.overflow="hidden",document.body.classList.add("viewing"),qd(),jd(document.getElementById("car"))),ba(!0),Xt(),Ki(),ka(L.list[L.i]),syncFloatingNotice()}function qd(){var e=document.getElementById("track");L.slots=[],e.innerHTML="";for(var t=-2;t<=2;t++){var n=document.createElement("div");n.className="slot",n.innerHTML='<div class="slide"><img class="cardimg lo" alt="" width="488" height="680" decoding="async"><img class="cardimg hi" alt="" width="672" height="936" decoding="async"></div>',e.appendChild(n),L.slots.push({el:n,k:t,lo:n.querySelector(".lo"),hi:n.querySelector(".hi"),key:null})}}function Dd(e,t){var n=L.list.length,a=$i(e.k);
+}function Ji(e,t){const listReturn=e==="list"?captureDecklistViewerReturn(t):null,trigger=listReturn?listReturn.trigger:document.activeElement;if(floatingNotice&&!floatingNotice.spec.persistent)closeFloatingNotice({restore:false});if(L.list=Bd(e),L.i=L.list.findIndex(function(s){return s.s===t}),L.i<0){var a=$(t);if(!a)return;L.list=[a],L.i=0}L.back=!1,L.pend=0,Jt();var r=document.querySelector(".viewer");r||(r=document.createElement("div"),r.className="viewer"+(listReturn?" decklist-card-viewer":""),e==="synergy"&&!listReturn&&r.classList.add("synergy-card-viewer"),r.setAttribute("role","dialog"),r.setAttribute("aria-modal","true"),r.setAttribute("aria-label","Card viewer"),r.innerHTML='<div class="scrim" data-a="close"></div><div class="v-content"><div class="v-top">'+cardViewerGrip()+'<button class="ec-floating-control ib v-close" data-a="close" aria-label="Close and return">'+m.x+'</button><span class="vh" id="viewer-announcement" role="status"></span><span class="v-count n" id="vcount"></span><span style="width:44px" aria-hidden="true"></span></div><div class="v-body"><div class="car" id="car"><button class="ec-floating-control v-arrow l" data-a="prev" aria-label="Previous card">'+m.back+'</button><div class="track" id="track"></div><button class="ec-floating-control v-arrow r" data-a="next" aria-label="Next card">'+m.next+'</button></div><div class="card-viewer-face-slot">'+faceControl('v-face','flip')+'</div><div id="vinfo"></div></div></div>',mountShellOverlay(r),listReturn&&decklistViewerReturns.set(r,listReturn),activateCoreModal(r,trigger,r.querySelector(".v-top button")),document.documentElement.style.overflow="hidden",document.body.classList.add("viewing"),qd(),jd(document.getElementById("car"))),ba(!0),Xt(),Ki(),ka(L.list[L.i]),syncFloatingNotice()}function qd(){var e=document.getElementById("track");L.slots=[],e.innerHTML="";for(var t=-2;t<=2;t++){var n=document.createElement("div");n.className="slot",n.innerHTML='<div class="slide"><img class="cardimg lo" alt="" width="488" height="680" decoding="async"><img class="cardimg hi" alt="" width="672" height="936" decoding="async"></div>',e.appendChild(n),L.slots.push({el:n,k:t,lo:n.querySelector(".lo"),hi:n.querySelector(".hi"),key:null})}}function Dd(e,t){var n=L.list.length,a=$i(e.k);
   if(a&&L.ctx?.synergy){
     const index=viewerIndex(e.k);
     a=L.list[index]=synergyCard(L.ctx.synergy[index]);

@@ -554,9 +554,9 @@ body.chrome #app .bar[data-shell-chrome=deck]>.bar-row{height:var(--shell-nav-ro
 }
 /* CSS guard covers even the first paint of legacy installed/native overlays.
    The sanctioned body mount path additionally retires the real node in JS. */
-body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer),dialog[open])
+body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer,.synergy-picker-surface),dialog[open])
   #app:has(>.bar:is([data-shell-chrome=primary],[data-shell-material=shared]))>.primary-header-frost{display:none;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer),dialog[open]).chrome
+body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer,.synergy-picker-surface),dialog[open]).chrome
   #app>.bar:is([data-shell-chrome=primary],[data-shell-material=shared]).scrolled{background:var(--bg)!important}
 .bar .bar-row{position:relative;z-index:var(--shell-local-foreground)}
 .bar .brand .w{width:88px;height:auto;aspect-ratio:1203 / 231}
@@ -4795,7 +4795,7 @@ html[data-ec-fg-mode="B"] #app>.primary-header-frost{
     background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   }
 }
-body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer),dialog[open])
+body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer,.synergy-picker-surface),dialog[open])
   #app>.ec-fg-paint-plane{display:none}
 html[data-ec-fg-mode="D"] [data-ec-fg-transform]{transform:none!important}
 html[data-ec-fg-mode="D"] [data-ec-fg-will-change]{will-change:auto!important}
