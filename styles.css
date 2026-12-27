@@ -7638,10 +7638,11 @@ body:not(:has(#listmain)) .notification-sheet .notify-actions>button[aria-presse
 
 /* Shared functional selection paint: only the moving active pill changes to the
    owner-approved EverCraft blue. Keep tracks, inactive ink, motion and artwork quiet.
-   Explicit browsing/Library scopes protect the entire mounted Deck Edit workspace,
-   including its body-mounted option sheets. Other deck-specific controls stay neutral. */
-body:not(:has(#listmain)) :is(.magic-screen .magic-tabs,.directory-archive .directory-category-rail,
-  .decks-screen .library-layout-switch,.directory-archive .directory-layout,.magic-screen .directory-layout){
+   Paint the indicator itself, not its route ancestors, to avoid inherited style
+   invalidation during WebKit redraws. Explicit browse scopes exclude Deck Edit,
+   including its separate option-sheet control, which retains neutral fallback. */
+:is(.magic-screen .magic-tabs,.directory-archive .directory-category-rail,
+  .decks-screen .library-layout-switch,.directory-archive .directory-layout,.magic-screen .directory-layout)>.ec-seg-indicator:not(#listmain *){
   --ec-segment-fill:var(--ec-brand-blue);
 }
 /* Unified sub-navigation: a recessed dark track with one sliding active pill.
