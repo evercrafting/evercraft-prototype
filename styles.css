@@ -9052,11 +9052,11 @@ main.magic-screen.primary-five .magic-lair-series>h3{
   :root[data-ec-input-pointer] .synergy-screen :is(.synergy-controls button,.synergy-heading button,.directory-card,summary):focus{outline:none;box-shadow:none}
 }
 .synergy-catalog-status,.synergy-result-count{font-size:12px;color:var(--soft);margin:0 0 10px}
-.synergy-results{list-style:none;padding:0;margin:0 0 14px}
+:is(.synergy-results,.synergy-owned-results){list-style:none;padding:0;margin:0 0 14px}
 .synergy-results .directory-card-art{overflow:hidden}
 .synergy-results .directory-card-art img[hidden]{display:none}
 .synergy-results .directory-card-art:has(img:not([hidden])) .magic-preview-art-placeholder{display:none}
-.synergy-results .up-browse-summary{white-space:normal;overflow-wrap:anywhere}
+:is(.synergy-results,.synergy-owned-results) .up-browse-summary{white-space:normal;overflow-wrap:anywhere}
 .synergy-account-sheet .synergy-sheet-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .synergy-account-sheet .synergy-sheet-art{display:block;margin:10px auto;max-width:min(70%,260px);border-radius:var(--cr)}
 .synergy-account-sheet li p{overflow-wrap:anywhere}
@@ -9087,8 +9087,8 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .synergy-result-count strong{color:var(--text);font-size:22px;font-weight:650;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
 .synergy-result-count span{font-size:13px;color:var(--muted);font-weight:500}
 .synergy-catalog-status[hidden]{display:none}
-#app .synergy-screen[data-directory-grid-columns="1"] .synergy-results.directory-grid{grid-template-columns:minmax(0,1fr);max-inline-size:488px;margin-inline:auto}
-#app .synergy-screen[data-directory-grid-columns="2"] .synergy-results.directory-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-inline-size:985px;margin-inline:auto}
+#app .synergy-screen[data-directory-grid-columns="1"] :is(.synergy-results,.synergy-owned-results).directory-grid{grid-template-columns:minmax(0,1fr);max-inline-size:488px;margin-inline:auto}
+#app .synergy-screen[data-directory-grid-columns="2"] :is(.synergy-results,.synergy-owned-results).directory-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-inline-size:985px;margin-inline:auto}
 
 .synergy-theme-summary{margin:-5px 0 14px;color:var(--ec-cinematic-champagne);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 
@@ -9314,7 +9314,7 @@ img[data-commander-full-card]{
    need slightly stronger inner rounding; future confirmed backing
    issues can reuse this opt-in without changing unrelated card geometry. */
 :root{--ec-card-scan-radius-x:6%;--ec-card-scan-radius-y:4.4%}
-.synergy-results .directory-card-art > img,
+:is(.synergy-results,.synergy-owned-results) .directory-card-art > img,
 img.ec-card-scan-extra-clip{
   border-radius:var(--ec-card-scan-radius-x) / var(--ec-card-scan-radius-y);
 }

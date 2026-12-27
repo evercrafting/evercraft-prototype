@@ -265,3 +265,19 @@ export async function rankDeckSynergies({catalog, roster, colors, eligible=()=>t
   if(signal?.aborted)return null;
   return {checked,results:results.sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name)||String(a.id).localeCompare(String(b.id)))};
 }
+
+// Mechanical interactions among cards already in the saved roster. Unlike
+// discovery this is not a recommendation or a legality verdict. Exclude the
+// subject from its partner index so a card cannot match its own ability.
+export function rankOwnedDeckSynergies(roster) {
+  const results=[],seen=new Set();
+  for(const row of roster){
+    const card=row.card||row,id=identity(card),name=cardName(card);
+    if(!id||!name||seen.has(id)||row.commander)continue;
+    seen.add(id);
+    const partners=roster.filter(other=>identity(other.card||other)!==id);
+    const fit=combine(card,deckIndex(partners));
+    if(fit&&fit.evidence.some(e=>e.explicit))results.push({card,name,id,...fit});
+  }
+  return results.sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name)||String(a.id).localeCompare(String(b.id)));
+}
