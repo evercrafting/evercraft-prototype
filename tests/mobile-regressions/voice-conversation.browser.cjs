@@ -9,7 +9,7 @@ const html='<link rel="stylesheet" href="/voice-conversation.css"><style>body{ma
  const closed=await localDenyProxy();let browser;
  try{
   browser=await engine.launch({proxy:closed.proxy,executablePath:engine===webkit?process.env.WEBKIT_BIN:process.env.EVERCRAFT_QA_CHROMIUM,...(engine===chromium?{args:['--no-sandbox','--disable-background-networking']}:{} )});
-  for(const [kind,width] of [['direct',320],['group',390]]){
+  for(const [kind,width] of [['direct',320],['group',320],['group',390]]){
    const context=await browser.newContext({viewport:{width,height:844},hasTouch:true,serviceWorkers:'block'});
    const page=await context.newPage(),errors=[];page.setDefaultTimeout(7000);page.on('pageerror',e=>errors.push(e.message));
    try{
@@ -23,6 +23,9 @@ const html='<link rel="stylesheet" href="/voice-conversation.css"><style>body{ma
     });
     await page.goto('https://local.invalid/');
     await page.evaluate(async kind=>{
+     // The layout must exercise the recorder even on runners without a usable microphone.
+     Object.defineProperty(window,'MediaRecorder',{configurable:true,value:class{static isTypeSupported(){return true;}}});
+     Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia(){throw Error('unexpected microphone access');}}});
      const {mountVoiceConversation}=await import('/voice-conversation.mjs');
      const thread='40000000-0000-4000-8000-000000000001';
      const ids=kind==='direct'?['40000000-0000-4000-8000-000000000002','40000000-0000-4000-8000-000000000003']:['18','19'];
@@ -41,13 +44,16 @@ const html='<link rel="stylesheet" href="/voice-conversation.css"><style>body{ma
     assert.equal(await page.evaluate(()=>counts.metadata),0,'No metadata from cached/unverified history');
     assert.equal(await page.locator('.ec-voice-recorder:visible').count(),0);
     await page.evaluate(()=>view.authorize());
+    await page.getByRole('button',{name:'Record voice message'}).waitFor();
     await page.getByRole('button',{name:'Play voice message'}).first().waitFor();
     assert.equal(await page.locator('.ec-voice-clip').count(),2);
     assert.deepEqual(await page.evaluate(()=>counts),{metadata:1,read:0,revoke:0});
     await page.evaluate(()=>{view.observe(rows);view.observe(rows);});
     assert.equal(await page.evaluate(()=>counts.metadata),1,'unchanged history must not request metadata again');
-    const dimensions=await page.evaluate(()=>({width:innerWidth,body:document.body.scrollWidth,form:document.querySelector('form').scrollWidth}));
+    const dimensions=await page.evaluate(()=>{const form=document.querySelector('form'),bounds=form.getBoundingClientRect();return {width:innerWidth,body:document.body.scrollWidth,form:form.scrollWidth,children:[...form.children].filter(el=>!el.hidden).map(el=>{const r=el.getBoundingClientRect();return {tag:el.tagName,left:r.left-bounds.left,right:r.right-bounds.right,width:r.width};})};});
     assert(dimensions.body<=dimensions.width+1&&dimensions.form<=dimensions.width+1,JSON.stringify(dimensions));
+    assert(dimensions.children.every(c=>c.left>=-1&&c.right<=1),JSON.stringify(dimensions));
+    assert(dimensions.children.find(c=>c.tag==='DIV').width>=43,JSON.stringify(dimensions));
     await page.getByRole('button',{name:'Play voice message'}).first().tap();
     await page.getByRole('slider',{name:'Voice message position'}).waitFor();
     assert.equal(await page.evaluate(()=>counts.read),1);

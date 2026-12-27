@@ -1,13 +1,21 @@
 /* Voice has no layout or motion cost until the protected capability is admitted. */
 #staging-friends .ec-voice-recorder[hidden]{display:none!important}
 #staging-friends[data-thread=true] .chat-dock .social-composer:has(>.ec-voice-recorder[data-stage=idle]:not([hidden])){
-  grid-template-columns:minmax(0,1fr) auto auto 44px
+  grid-template-columns:minmax(0,1fr) auto auto 44px;
+  min-width:0;max-width:100%;box-sizing:border-box
 }
 #staging-friends[data-thread=true] .chat-dock .social-composer:has(>.social-dm-attachment):has(>.ec-voice-recorder[data-stage=idle]:not([hidden])){
   grid-template-columns:auto minmax(0,1fr) auto auto 44px
 }
+#staging-friends[data-thread=true] .chat-dock .social-composer:has(>.ec-voice-recorder:not([hidden])) > textarea{
+  /* WebKit replaced form controls can overflow their minmax track by native padding. */
+  width:100%;max-width:100%;min-width:0;box-sizing:border-box
+}
+#staging-friends[data-thread=true] .chat-dock .social-composer:has(>.ec-voice-recorder:not([hidden])) > button{
+  box-sizing:border-box
+}
 #staging-friends .ec-voice-recorder[data-stage=idle]{
-  width:44px;padding:0!important;background:transparent!important;align-self:end
+  width:44px;box-sizing:border-box;padding:0!important;background:transparent!important;align-self:end
 }
 #staging-friends .ec-voice-recorder:not([data-stage=idle]){grid-column:1/-1;order:-1}
 #staging-friends .ec-voice-recorder [aria-label="Record voice message"]{
