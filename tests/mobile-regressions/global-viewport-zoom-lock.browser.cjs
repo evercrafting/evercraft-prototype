@@ -1,0 +1,114 @@
+// Permanent whole-page zoom guard. Touch injection on Chromium exercises
+// browser gesture recognition; synthetic Safari GestureEvents exercise the
+// production WebKit cancellation path (not a substitute for a real iPhone).
+const assert=require('node:assert/strict');
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const {serveHomeScreen,useLocalLibrary}=require('../support/local-home-screen.cjs');
+const engine=process.env.EVERCRAFT_QA_ENGINE;
+assert(['chromium','webkit'].includes(engine),'choose the actual mobile engine');
+
+(async()=>{
+ const host=await serveHomeScreen(()=>process.cwd());
+ let browser;
+ try{
+  browser=engine==='webkit'?await webkit.launch():await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
+  const context=await browser.newContext({...devices[engine==='webkit'?'iPhone 13':'Pixel 7'],viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block'});
+  try{
+   await useLocalLibrary(context,'Viewport lock QA');
+   const origin=new URL(host.base).origin;
+   await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+   const page=await context.newPage();
+   page.setDefaultTimeout(15000);
+   const cdp=engine==='chromium'?await context.newCDPSession(page):null;
+   const snapshot=()=>page.evaluate(()=>({
+    scale:visualViewport.scale,x:visualViewport.offsetLeft,y:visualViewport.offsetTop,
+    layoutWidth:document.documentElement.clientWidth,visualWidth:visualViewport.width,
+    horizontal:document.scrollingElement.scrollLeft
+   }));
+   const frame=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   const check=async(label,target)=>{
+    await target.waitFor({state:'visible'});
+    const contract=await page.evaluate(()=>{
+     const meta=[...document.querySelectorAll('meta[name=viewport]')];
+     const values=Object.fromEntries(meta[0].content.split(',').map(s=>s.trim().split('=')));
+     return {count:meta.length,values,action:getComputedStyle(document.documentElement).touchAction};
+    });
+    assert.equal(contract.count,1);
+    for(const key of ['initial-scale','minimum-scale','maximum-scale'])assert.equal(contract.values[key],'1',label+' '+key);
+    assert.equal(contract.values['user-scalable'],'no');
+    assert.equal(contract.values['viewport-fit'],'cover');
+    assert(contract.action.includes('pan-x')&&contract.action.includes('pan-y')&&!contract.action.includes('pinch-zoom'),contract.action);
+    const before=await snapshot();
+    assert.equal(before.scale,1,label+' initial scale');
+    // Both zoom directions, and rotation, must have their browser default canceled
+    // at the shared shell even inside a separate dialog/scroll container.
+    const cancelled=await target.evaluate(el=>['gesturestart','gesturechange','gestureend'].map(name=>{
+     const event=new Event(name,{bubbles:true,cancelable:true});
+     return !el.dispatchEvent(event)&&event.defaultPrevented;
+    }));
+    assert.deepEqual(cancelled,[true,true,true],label+' WebKit native gesture fallback');
+    if(cdp){
+     for(const scaleFactor of [1.8,0.55]){
+      await cdp.send('Input.synthesizePinchGesture',{x:195,y:350,scaleFactor,relativeSpeed:800,gestureSourceType:'touch'});
+      await frame();
+      assert.deepEqual(await snapshot(),before,label+' genuine Chromium touch pinch '+scaleFactor);
+     }
+    }
+    assert.deepEqual(await snapshot(),before,label+' no page pan/zoom');
+   };
+   // Seed only the disposable local library so Home always has a genuinely
+   // scrollable resume card and recent deck grid, even without providers.
+   await page.goto(host.base+'#/list/gisa',{waitUntil:'domcontentloaded'});
+   await page.locator('#listmain').waitFor();
+   await page.evaluate(()=>{
+    const state=JSON.parse(localStorage.ec5),template=state.decks.gisa;
+    if(!template)throw Error('Missing local starter deck fixture');
+    for(let i=0;i<5;i++){
+     const id='zoom-qa-'+i;
+     state.decks[id]={...template,id,kind:'personal',name:'Viewport QA '+i,opened:Date.now()+i,created:i+1,runs:[]};
+    }
+    localStorage.ec5=JSON.stringify(state);
+   });
+   await page.goto(host.base+'?viewport-lock#/home',{waitUntil:'domcontentloaded'});
+   await page.locator('#dt-zoom-qa-4').waitFor();
+   const title=page.locator('#home-title');
+   await check('Home',title);
+   // A normal one-finger tap and modal close still work. Avoid adding a
+   // global touchmove listener that would stall the main scrolling path.
+   await page.getByRole('button',{name:'Open menu'}).tap();
+   const menu=page.getByRole('dialog',{name:'Menu'});
+   await check('Body-mounted menu',menu);
+   await menu.getByRole('button',{name:'Close menu'}).tap();
+   await menu.waitFor({state:'detached'});
+   // Ordinary vertical panning should remain native and not change scale.
+   const scrollable=await page.evaluate(()=>document.scrollingElement.scrollHeight-innerHeight);
+   assert(scrollable>20,'Home fixture must have room to scroll');
+   if(cdp){
+    await cdp.send('Input.synthesizeScrollGesture',{x:195,y:600,yDistance:-Math.min(240,scrollable),speed:600,gestureSourceType:'touch'});
+   }else await page.mouse.wheel(0,Math.min(240,scrollable));
+   await page.waitForFunction(()=>document.scrollingElement.scrollTop>10);
+   assert.equal((await snapshot()).scale,1);
+   await page.goto(host.base+'#/decks',{waitUntil:'domcontentloaded'});
+   await check('Decks',page.locator('#dsort-trigger'));
+   await page.goto(host.base+'#/cards',{waitUntil:'domcontentloaded'});
+   await check('Card Directory',page.getByRole('button',{name:/Advanced filters/}));
+   await page.goto(host.base+'#/list/gisa',{waitUntil:'domcontentloaded'});
+   await check('Deck Edit',page.locator('#listmain'));
+   await page.getByRole('button',{name:'Add Cards',exact:true}).tap();
+   const dialog=page.getByRole('dialog',{name:'Add cards'});
+   await check('Add Cards overlay',dialog);
+   const search=dialog.getByRole('searchbox');
+   await search.tap();
+   await search.fill('Sol Ring');
+   assert.equal(await search.inputValue(),'Sol Ring');
+   assert(await search.evaluate(el=>document.activeElement===el),'input focus preserved');
+   assert.equal((await snapshot()).scale,1);
+   await search.blur();
+   await dialog.getByRole('button',{name:'Back to decklist'}).tap();
+   await dialog.waitFor({state:'detached'});
+   await page.goto(host.base+'#/home',{waitUntil:'domcontentloaded'});
+   await check('Home after navigation',title);
+   console.log(engine+': locked shell, menu, Decks, Card Directory, Deck Edit and Add Cards; native scroll, tap, text focus and navigation preserved');
+  }finally{await context.close();}
+ }finally{await browser?.close();await host.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});
