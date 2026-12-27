@@ -1,0 +1,112 @@
+const assert=require('node:assert/strict');
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const {serveHomeScreen,useLocalLibrary}=require('../support/local-home-screen.cjs');
+const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs');
+(async()=>{
+ const host=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>name==='/index.html'?bytes.toString().replace(/<link\b(?=[^>]*\brel=["'](?:preconnect|dns-prefetch)["'])(?=[^>]*\bhref=["']https?:\/\/)[^>]*>/gi,''):bytes});
+ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
+ const browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']}));
+ try{
+  const ctx=await browser.newContext({...devices[wk?'iPhone 13':'Pixel 7'],viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'no-preference'});
+  await useLocalLibrary(ctx,'Synergy visual parity QA');
+  const fixture=await commanderBrowserFixture();
+  await ctx.route('**/*',route=>{
+   const url=new URL(route.request().url()),payload=fixture.routes.get(url.href);
+   if(payload)return route.fulfill({body:payload,contentType:url.pathname.endsWith('/index.html')?'text/html':'application/json',headers:{'access-control-allow-origin':'*'}});
+   if(url.origin===new URL(host.base).origin)return route.continue();
+   if(route.request().resourceType()==='image')return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680"><rect width="488" height="680" fill="#334455"/></svg>'});
+   return route.fulfill({status:404,contentType:'application/json',body:'{}',headers:{'access-control-allow-origin':'*'}});
+  });
+  const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+  const viewer=p.locator('.viewer'),full=p.locator('.lb[role=dialog]');
+  const waitSettled=()=>p.waitForFunction(()=>{const v=document.querySelector('.viewer'),im=v?.querySelector('.slot:not(.side) img.hi.on');return im?.complete&&im.naturalWidth>0&&!v.querySelector('.decklist-shared-flight')&&!v.classList.contains('decklist-shared-transition')});
+  const material=()=>viewer.evaluate(v=>{
+   const style=(n,pseudo)=>getComputedStyle(n,pseudo),panel=v.querySelector('.card-detail-panel'),slide=v.querySelector('.slot:not(.side) .slide'),scrim=v.querySelector('.scrim');
+   const m=style(panel,'::before'),s=style(scrim),a=style(slide);
+   return {marked:v.classList.contains('decklist-card-viewer'),shared:v.classList.contains('decklist-shared-viewer'),
+     panel:[m.backgroundColor,m.backdropFilter||m.webkitBackdropFilter,m.borderRadius],scrim:[s.backgroundColor,s.backdropFilter||s.webkitBackdropFilter],
+     frame:[a.boxShadow,a.borderRadius,a.overflow],art:[...slide.querySelectorAll('img')].map(i=>style(i).boxShadow),
+     side:style(v.querySelector('.slot.side .slide'),'::before').backgroundColor};
+  });
+  const crisp=shadow=>{
+   assert.match(shadow,/rgba\(255,\s*255,\s*255,\s*0\.22\)/,'keep the approved single fine rim');
+   assert.doesNotMatch(shadow,/(?:rgba|rgb)\(0,\s*0,\s*0(?:,|\))/,'no dark cast shadow or black feather');
+  };
+  // Pause the real nested return and sample its material during the artwork flight.
+  // Do not test only a settled screenshot: the old Synergy glass changed precisely
+  // at the fullscreen-to-detail handoff.
+  async function cycle(expected){
+   const before=await material();assert.deepEqual(before,expected);
+   const face=viewer.locator('.slot:not(.side) .slide');
+   await face.tap();
+   await full.waitFor();
+   await p.waitForFunction(()=>document.querySelector('.lb.in:not(.is-shared-moving) .lb-img')?.naturalWidth);
+   assert.equal(await full.getAttribute('data-shared-decklist'),'');
+   assert.deepEqual((await material()).panel,before.panel,'covered detail keeps its existing glass, not a different blur');
+   crisp(await full.locator('.lb-img').evaluate(el=>getComputedStyle(el).boxShadow));
+   await p.evaluate(()=>{
+    const native=Element.prototype.animate;
+    window.heldReturn=[];
+    Element.prototype.animate=function(...args){
+     const animation=native.apply(this,args);
+     if(this.closest('.lb.is-shared-moving')||this.matches('.viewer.lb-source-fading .v-content')){
+      animation.pause();animation.currentTime=0;window.heldReturn.push(animation);
+     }
+     return animation;
+    };
+    window.restoreReturn=()=>{Element.prototype.animate=native;};
+   });
+   await full.getByRole('button',{name:'Close enlarged card'}).tap();
+   const samples=await p.evaluate(async()=>{
+    const v=document.querySelector('.viewer'),lb=document.querySelector('.lb'),img=lb.querySelector('.lb-img');
+    const art=img.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform));
+    if(!art)throw Error('Missing held shared return');
+    const frames=[];
+    for(const progress of [0,.25,.5,.75,.95]){
+     for(const a of window.heldReturn)a.currentTime=art.effect.getTiming().duration*progress;
+     await new Promise(requestAnimationFrame);
+     const s=getComputedStyle(v.querySelector('.card-detail-panel'),'::before');
+     frames.push({glass:[s.backgroundColor,s.backdropFilter||s.webkitBackdropFilter,s.borderRadius],
+      rim:getComputedStyle(img).boxShadow,opacity:+getComputedStyle(v.querySelector('.v-content')).opacity});
+    }
+    window.restoreReturn();for(const a of window.heldReturn)a.play();return frames;
+   });
+   for(const f of samples){assert.deepEqual(f.glass,before.panel,'glass paint must not switch or fade in independently');crisp(f.rim);}
+   assert(samples[0].opacity<=.02&&samples.at(-1).opacity>.9,'detail reveals on the artwork clock before landing');
+   await full.waitFor({state:'detached'});
+   assert.deepEqual(await material(),before,'no material or frame snap on final handoff');
+   assert.equal(await viewer.locator('.decklist-shared-flight,.lb-shared-source-hidden').count(),0);
+  }
+  await p.goto(host.base+'#/list/gisa',{waitUntil:'domcontentloaded'});
+  const edit=p.locator('#g-sol-ring > .open');await edit.waitFor();await edit.scrollIntoViewIfNeeded();
+  await edit.locator('img').evaluate(img=>img.decode());await edit.tap();
+  await waitSettled();
+  const expected=await material();assert(expected.marked&&expected.shared);crisp(expected.frame[0]);assert(expected.art.every(s=>s==='none'));
+  await cycle(expected);
+  await viewer.getByRole('button',{name:'Close and return'}).tap();await viewer.waitFor({state:'detached'});
+  await p.goto(host.base+'#/analysis/gisa',{waitUntil:'domcontentloaded'});
+  await p.getByRole('button',{name:'Analyze deck',exact:true}).tap();
+  await p.getByText('Analysis ready',{exact:false}).first().waitFor({timeout:60000});
+  await p.getByRole('link',{name:'Explore Synergy'}).tap();
+  const screen=p.locator('main.synergy-screen'),tiles=p.locator('.synergy-results [data-synergy-name]');
+  await tiles.nth(1).waitFor({timeout:60000});
+  const tile=tiles.nth(1);await tile.scrollIntoViewIfNeeded();
+  await tile.locator('.directory-card-art img').evaluate(img=>img.decode());const start=await screen.evaluate(el=>el.scrollTop);
+  // Observe the first mounted shared flight, before it could retire.
+  await p.evaluate(()=>{
+   window.sawSynergyFlight=false;
+   const ob=new MutationObserver(()=>{if(document.querySelector('.viewer > .decklist-shared-flight')){window.sawSynergyFlight=true;ob.disconnect();}});
+   ob.observe(document.body,{subtree:true,childList:true});
+  });
+  await tile.tap();await waitSettled();
+  assert(await p.evaluate(()=>window.sawSynergyFlight),'Synergy uses the actual Deck Edit tile-to-detail artwork flight');
+  assert.equal(await viewer.locator('[data-inc],[data-dec],[data-print],[data-a=remove],[data-a=keepone]').count(),0,'the viewer stays read-only');
+  for(let i=0;i<2;i++)await cycle(expected);
+  await viewer.getByRole('button',{name:'Close and return'}).tap();await viewer.waitFor({state:'detached'});
+  assert(Math.abs(await screen.evaluate(el=>el.scrollTop)-start)<4);
+  assert.equal(await p.locator('.decklist-shared-source-hidden,.decklist-shared-flight,.lb').count(),0);
+  assert.deepEqual(errors,[]);
+  await ctx.close();
+ }finally{await browser.close();await host.close()}
+ console.log('Synergy and Deck Edit: identical glass/face paint, shared flight, no black feather or late glass reveal PASS');
+})().catch(e=>{console.error(e);process.exitCode=1});
