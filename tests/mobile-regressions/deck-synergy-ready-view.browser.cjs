@@ -29,8 +29,10 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   const tiles=page.locator('.synergy-results [data-synergy-name]');
   await tiles.first().waitFor({timeout:60000});
   assert.equal(await page.getByRole('button',{name:'Refresh synergies'}).count(),0);
-  assert.equal(await page.getByRole('button',{name:'Discover',exact:true}).getAttribute('aria-pressed'),'true');
-  assert.match(await page.locator('.synergy-heading').innerText(),/commander and deck strategy/i);
+  assert.equal(await page.getByRole('button',{name:'Combos',exact:true}).count(),0);
+  assert.equal(await page.locator('#synergy-role-filter').inputValue(),'');
+  assert.match(await page.locator('.synergy-heading').innerText(),/Best Synergies/i);
+  assert.match(await page.locator('#app > .bar').innerText(),/Ghoulcaller Gisa/i);
   const tile=await tiles.first().elementHandle();
   const grid=page.getByRole('button',{name:'Switch to grid view'});
   const screen=page.locator('main.synergy-screen');
@@ -41,8 +43,11 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
     assert.equal(await tile.evaluate(el=>el.isConnected),true,'density changes preserve mounted artwork/tiles');
     assert.equal(await screen.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
   }
-  await page.getByRole('button',{name:'In Deck',exact:true}).tap();
-  assert.match(await page.locator('.synergy-result-count').innerText(),/Interactions in your deck/);
+  await page.locator('#capin').getByRole('link',{name:'Analysis',exact:true}).tap();
+  await page.locator('[data-a=analysis-deck-combos]').tap();
+  await page.locator('.synergy-combo-results [data-combo-id]').first().waitFor();
+   assert.match(await page.locator('.analysis-deck-combo-sheet .synergy-result-count').innerText(),/Reviewed setups in your deck/);
+   assert.equal(await page.locator('.analysis-deck-combo-sheet').getByRole('button',{name:'Switch to list view'}).count(),0);
   assert.deepEqual(errors,[]);
   await context.close();
  }finally{await browser.close();await host.close()}

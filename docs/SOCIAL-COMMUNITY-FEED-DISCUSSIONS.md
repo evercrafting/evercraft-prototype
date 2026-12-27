@@ -62,3 +62,39 @@ The fixture uses synthetic data only. A local Node pass is not evidence of
 browser geometry, native 120 Hz, actual protected service acceptance or live
 deployment. Run existing hosted Chromium and WebKit checks and the actual
 protected signed-in/guest journeys before declaring release ready.
+
+## Direct publication handoff to Commander Discovery (#1060)
+
+The existing view now accepts `initialPublicationId`, `returnToCaller`,
+`returnLabel`, the caller's already admitted `admission()` receipt, and its
+abort `signal`. The same `mountCommunityDecks` opens only the selected
+publication and its discussion; it never starts or returns to a second feed.
+The caller owns the detail outlet and its actual scrollport and captures the
+previous Commander route's scroll/focus before opening it. No auth or
+admission is minted by this view. Existing standalone feed entry is unchanged.
+
+- Call with the existing admitted client, verified `currentContext`, account
+  event source, exact publication ID, the actual detail scrollport, and the
+  existing art/name/copy/share/sign-in ports. Invalid or missing admission
+  returns null without mounting anything.
+- On Back, `returnToCaller({publicationId, reason: 'back'})` runs only after
+  the detail DOM, pending requests, and drafts have been cleared. Restore the
+  existing caller-owned route, selection, scroll offset, and focus, not a new
+  feed. On `reason: 'scope-changed'`, revalidate the caller's scope instead of
+  restoring stale public data.
+- The capability owner's existing admission lifecycle calls `invalidate()`
+  after changing the receipt; the same receipt preserves the current
+  discussion, a rotated/revoked receipt clears it. Account events perform
+  the same fence. Host abort or `dispose()` clears without navigating.
+  Revoked/not-found reads clear selected content and leave only the caller's
+  Back action. No polling, new identity, new endpoint, or shell change.
+- The additive mobile regression uses the actual client and UI with isolated
+  synthetic data on both engines at 320/390 CSS pixels. It verifies no
+  duplicate feed read, guest/member admission, caller-owned exact scroll and
+  focus restoration, delayed-request cancellation, clearing on scope/admission
+  change, host abort, and 404 behavior. Existing full feed/publish/discussion
+  browser coverage remains unchanged. All four direct-entry and all four
+  existing journey runs passed locally, plus all 20 focused Node tests.
+  Direct-entry tests also passed with #1060's current admitted/budget-aware
+  client blob. Physical device and real production community acceptance
+  remain gated by the consolidated #284 service.

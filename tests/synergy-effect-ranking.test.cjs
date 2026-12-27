@@ -1,0 +1,33 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs'),{gunzipSync}=require('node:zlib'),{runInNewContext}=require('node:vm');
+const catalog=Array.from({length:6},(_,i)=>JSON.parse(gunzipSync(readFileSync('upgrade-catalog-'+i+'.bin')))).flat();
+const byName=new Map(catalog.map(card=>[card.name,card]));
+const rank=async(roster,colors,source=catalog)=>(await import('../synergy-intelligence.mjs')).rankDeckSynergies({catalog:source,roster,colors,eligible:c=>c.legal_commander==='legal',yieldTask:()=>Promise.resolve()});
+test('real saved mono-black deck: meaningful and diverse evidence-backed resource roles',async()=>{
+ const context={window:{}};runInNewContext(readFileSync('owner5.js','utf8'),context);
+ const owner=context.window.EC5_OWNER,deck=owner.lists.gisa;
+ const roster=Object.keys(deck.cards).filter(id=>deck.cards[id]>0&&owner.cards[id]).map(id=>({card:owner.cards[id],commander:deck.cmd.includes(id)}));
+ const result=await rank(roster,['B']);
+ assert(result.checked>30000);
+ assert(result.results.length>100);
+ assert(new Set(result.results.slice(0,12).map(row=>row.role)).size>=3,'near-ties cannot make the entire first viewport one kind of generic interaction');
+ assert(result.results.every(row=>row.evidence.some(e=>e.explicit&&e.role===row.role)&&row.roles.every(role=>row.evidence.some(e=>e.explicit&&e.roles.includes(role)))));
+ assert(!result.results.some(row=>row.name==='Jangling Automaton'&&row.roles.includes('Untap engines')),'opponent-only untap is not a commander engine');
+});
+test('candidate ability outputs, costs and genuine partners govern match rank',async()=>{
+ const base=byName.get('Ghoulcaller Gisa');
+ const roster=[{card:base,commander:true}];
+ const make=(name,text,type_line='Artifact')=>({name,oracle_id:name,type_line,oracle_text:text,cmc:2,color_identity:['B'],legal_commander:'legal'});
+ const cheap=make('Cheap untapper','{1}, {T}: Untap target creature.');
+ const costly=make('Costly untapper','{5}, {T}: Untap target creature.');
+ const opposing=make('Enemy untapper','Whenever Enemy untapper attacks, untap all creatures defending player controls.','Creature');
+ const source=make('Death draw','Whenever a creature you control dies, draw a card.','Enchantment');
+ const rankResult=await rank(roster,['B'],[cheap,costly,opposing,source]);
+ const by=Object.fromEntries(rankResult.results.map(row=>[row.name,row]));
+ assert(by[cheap.name]?.role==='Untap engines');
+ assert(!by[opposing.name]?.roles.includes('Untap engines'));
+ assert(by[source.name]?.role==='Card draw');
+ assert(by[source.name].roles.includes('Death payoffs'));
+ if(by[costly.name])assert(by[cheap.name].score>by[costly.name].score);
+});

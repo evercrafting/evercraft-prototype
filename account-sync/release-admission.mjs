@@ -87,8 +87,17 @@ export function createAccountReleaseAdmission({currentScope,readMode,activate,re
     const scope=currentScope();
     if(!scope||request?.subject!==scope.subject)return false;
     const active=await check();
-    if(!active||!same(scope,sealed)||!live(scope)||typeof active.writeSocialProfile!=='function')return false;
-    return active.writeSocialProfile(request);
+    if(active&&same(scope,sealed)&&live(scope)&&typeof active.writeSocialProfile==='function')
+      return active.writeSocialProfile(request);
+    // Retaining a device library must not block an independent account profile
+    // save. Only the current verified canonical receipt can use this port;
+    // never activate the deck shell or fall back to the legacy mutation.
+    const ticket=retained;
+    if(!retainedCurrent(scope)||typeof ticket?.binding?.writeSocialProfile!=='function')return false;
+    const current=()=>retained===ticket&&retainedCurrent(scope)&&(!request.live||request.live());
+    if(!current())return false;
+    const saved=await ticket.binding.writeSocialProfile({...request,live:current});
+    return current()&&saved===true;
   }
   return Object.freeze({check,deviceWritable,profileWriter:()=>!deferred&&deviceWritable()?undefined:writeProfile});
 }

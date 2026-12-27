@@ -1,20 +1,42 @@
+import {mountVoiceConversation} from './voice-conversation.mjs';
+import {mountGroupMediaComposer,mountLocalGroupMedia} from './group-media-composer.mjs';
+import {mountGroupMediaPreview} from './group-media-preview.mjs';
 import {timeLabel} from './message-interaction-messaging.mjs';
 import {chatTools,plainBody,groupNickname,waitForRetry} from './hub-tools.mjs';
-// Inert candidate. Called only by a verified installed Social capability.
+// A server-confirmed echo of the exact local send can keep its painted bubble.
+// Do not associate a different author/body or a guessed sequence with a local row.
+export function promoteGroupPendingRow(pending,entry,viewer,author){
+  const row=pending?.node;
+  if(!row?.isConnected||pending.state!=='sent'||pending.seq!==entry.seq||
+    entry.author!==viewer||pending.body!==entry.body||!!pending.attachment!==!!entry.media||
+    pending.attachment&&pending.attachment.type!==entry.media.type)return null;
+  const label=row.querySelector(':scope > strong'),bubble=row.querySelector(':scope > p');
+  if(!label||!bubble)return null;
+  pending.mediaView?.dispose();delete pending.mediaView;
+  pending.node=null; // The confirmed row now owns this node, not the outbox.
+  label.textContent=author;
+  row.querySelector(':scope > .hub-delivery')?.remove();
+  delete row.dataset.pending;
+  row.renderedBody=entry.body;
+  row.quoteContext=pending.quoteContext;
+  return row;
+}
+// Active group conversation; mounted only by the verified installed Social capability.
 // Uses the parent's account lifetime and never reads profiles or local media.
-export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friendAvatar,reactionRequest,create=false,initialPeer,friendChoices=[],signal,makeId=()=>crypto.randomUUID(),enabled=false,refreshMs=4000,feed=null,wallpaper=null,mountPresence=null}={}){
+export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friendAvatar,reactionRequest,create=false,initialPeer,friendChoices=[],signal,makeId=()=>crypto.randomUUID(),enabled=false,refreshMs=4000,feed=null,wallpaper=null,mountPresence=null,media=null,voiceTransport=null}={}){
   if(enabled!==true||signal?.aborted)return null;
   if(!api||typeof viewer!=='string')throw TypeError('A verified group session is required.');
   const doc=root.ownerDocument, life=new AbortController();
   let view=new AbortController(), selected=null, activeOwner=null;
   const outboxes=new Map(); // group id -> unsent rows, kept while this pane lives so leaving and returning loses nothing
-  const drafts=new Map(),positions=new Map();
+  const drafts=new Map(),positions=new Map(),mediaDrafts=new Map();
+  let inboxFilter='';
   // Never replay a previous membership's outbox into a new membership.
   // Ordinary back navigation keeps both drafts and idempotency keys intact.
   function forgetMembership(id){
     const queue=outboxes.get(id);
     if(queue)queue.length=0;
-    outboxes.delete(id);drafts.delete(id);positions.delete(id);
+    outboxes.delete(id);drafts.delete(id);positions.delete(id);mediaDrafts.delete(id);
   }
   const accessLost=e=>[401,403,404].includes(e?.status);
   let msg,panel,refreshThread=()=>{};
@@ -52,7 +74,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
   };
   life.signal.addEventListener('abort',()=>clearTimeout(noticeTimer),{once:true});
   const report=e=>status(e?.status===403||e?.status===404?'This group is no longer available.':'Couldn’t complete that. Try again.');
-  const close=()=>{view.abort();life.abort();root.replaceChildren();signal?.removeEventListener('abort',close);};
+  const close=()=>{view.abort();life.abort();outboxes.clear();drafts.clear();positions.clear();mediaDrafts.clear();root.replaceChildren();signal?.removeEventListener('abort',close);};
   signal?.addEventListener('abort',close,{once:true});
 
   const groupInitials=label=>label.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('').toUpperCase()||'#';
@@ -64,7 +86,13 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
     if(heading)heading.textContent='Group chats';else node('h2',root,'Group chats');
     panel=node('div',root);panel.className='group-inbox';msg=node('p',root);msg.setAttribute('role','status');
     try{
-      const newGroup=node('details',panel);
+      const searchBox=node('input',panel);
+      searchBox.type='search';searchBox.className='group-inbox-search';
+      searchBox.placeholder='Search group chats';searchBox.setAttribute('aria-label','Search group chats');
+      searchBox.value=inboxFilter;
+      let filterRows=()=>{};
+      searchBox.addEventListener('input',()=>{inboxFilter=searchBox.value;filterRows();},{signal:at});
+      const newGroup=node('details',panel);newGroup.className='group-create';
       const summary=node('summary',newGroup);
       node('span',summary,'+').setAttribute('aria-hidden','true');
       node('span',summary,'New group chat');
@@ -79,6 +107,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
           if(peers.length&&selected===key)status(peers.length===1?'1 invitation sent.':peers.length+' invitations sent.',true);
         }
       },at);
+      f.className='group-create-form';
       const title=labelInput(f,'Group name','input',80);
       title.placeholder='Friday night crew';
       const preselected=create&&initialPeer;
@@ -97,12 +126,15 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
         groupPicks.querySelector('legend').textContent='Friends to invite · '+n+' / 15';
         for(const cb of groupPicks.querySelectorAll('input'))cb.disabled=n>=15&&!cb.checked;
       };
+      groupPicks.onchange();
       filter.oninput=()=>{
         for(const label of groupPicks.querySelectorAll('label'))label.hidden=!label.textContent.toLowerCase().includes(filter.value.trim().toLowerCase());
       };
       f.append(submit);
+      panel.setAttribute('aria-busy','true');
       const [groups,invites]=await Promise.all([api.list({signal:at}),api.pending({signal:at})]);
       if(at.aborted||lost())return;
+      panel.removeAttribute('aria-busy');
       if(invites.length){
         const requests=node('section',panel);
         requests.className='group-invitations';
@@ -125,6 +157,18 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       }
       const list=node('div',panel);
       list.className='group-rows';list.setAttribute('role','list');
+      const empty=node('p',panel);empty.className='group-empty';empty.setAttribute('role','status');
+      const entries=[];
+      filterRows=()=>{
+        const needle=inboxFilter.trim().toLocaleLowerCase();
+        let visible=0;
+        for(const entry of entries){
+          entry.item.hidden=!!needle&&!entry.title.toLocaleLowerCase().includes(needle)&&!entry.label.toLocaleLowerCase().includes(needle);
+          if(!entry.item.hidden)visible++;
+        }
+        empty.hidden=visible>0;
+        empty.textContent=visible?'':entries.length?'No matching group chats.':'No group chats yet.';
+      };
       let returned;
       for(const g of groups){
         const item=node('div',list);item.setAttribute('role','listitem');
@@ -135,7 +179,9 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
           const count=node('strong',link,g.unread>99?'99+':String(g.unread));
           count.setAttribute('aria-hidden','true');
         }
+        const entry={item,title:g.title,label:g.title};entries.push(entry);
         const label=value=>{
+          entry.label=value;
           avatar.textContent=groupInitials(value);
           name.textContent=value;
           link.setAttribute('aria-label',value+(g.unread?' · '+g.unread+' unread':''));
@@ -143,21 +189,21 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
         label(g.title);
         if(position?.id===g.id)returned=link;
         void groupNickname(viewer,g.id).then(alias=>{
-          if(alias&&!at.aborted)label(alias);
+          if(alias&&!at.aborted){label(alias);filterRows();}
         });
       }
-      if(!groups.length)node('p',panel,'No group chats yet.');
+      filterRows();
       // Re-anchor by identity only after the new membership list arrives.
       // A renamed or reordered group can occupy a different row on return.
       const scroller=root.closest('.social-scrollbox');
       if(position&&scroller&&!newGroup.open&&!panel.contains(doc.activeElement)){
-        const target=returned??summary;
-        scroller.scrollTop=returned
+        const target=returned&&!returned.closest('[hidden]')?returned:summary;
+        scroller.scrollTop=target===returned
           ? scroller.scrollTop+returned.getBoundingClientRect().top-scroller.getBoundingClientRect().top-position.top
           : 0;
         target.focus({preventScroll:true});
       }
-    }catch(e){if(!at.aborted)report(e);}
+    }catch(e){if(!at.aborted){panel.removeAttribute('aria-busy');report(e);}}
   }
 
   async function showThread(g,row){
@@ -199,6 +245,8 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
     }
     groupTitle(g.title);
     const messages=node('ol',logViewport);messages.setAttribute('aria-label','Group messages');
+    const voiceView=voiceTransport?mountVoiceConversation({enabled:true,kind:'group',thread:g.id,transport:voiceTransport,signal:at,scroll:logViewport,
+      onDelivery:()=>refreshThread({force:true}),onError:message=>status(message)}):null;
     let marked=0,marking=false,from=g.firstUnread??undefined,firstRender=true,more=false;
     let seen=0,reading=false,pinStart;
     // A deep link is a separate authorized window, never an advance of the read cursor.
@@ -327,7 +375,11 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
     const outbox=outboxes.get(g.id);
     at.addEventListener('abort',()=>{
       // A retry button closes over this pane. Keep only delivery data while away.
-      for(const row of outbox){delete row.node;delete row.quoteContext;}
+      for(const row of outbox){
+        row.mediaView?.dispose();delete row.mediaView;
+        if(row.attachment&&row.mediaAttempted&&row.state==='pending')row.state='error';
+        delete row.node;delete row.quoteContext;
+      }
       if(!outbox.length)outboxes.delete(g.id);
     },{once:true});
     let lastPage=new Map();
@@ -339,8 +391,12 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
         if(!row.node?.isConnected){
           const li=row.node=doc.createElement('li');
           li.dataset.mine='true';
+          // One entrance for a new send; no replay on retry or returning to
+          // an existing outbox, and no cancellation at acknowledgement.
+          if(!row.presented){li.dataset.arrival='true';row.presented=true;}
           node('strong',li,'You');
           const p=node('p',li,plainBody(row.body));tools.size(p,p.textContent);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere';
+          if(row.attachment)row.mediaView=mountLocalGroupMedia(li,row.attachment,{signal:at});
           row.quoteContext=undefined;
         }
         const state=row.state!=='pending'?row.state:blocked?'waiting':
@@ -350,7 +406,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
         if(row.node.dataset.pending!==visual)row.node.dataset.pending=visual;
         tools.delivery(row.node,state,()=>{
           if(row.state!=='error'||!outbox.includes(row))return;
-          row.state='pending';row.attempts=0;paintUnsent();void pumpSends();
+          row.state='pending';row.attempts=0;row.mediaAttempted=false;paintUnsent();void pumpSends();
         });
         const reply=row.body.match(/^↪ \[(\d+)\]/)?.[1];
         if(reply){
@@ -380,6 +436,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
           if(firstRender||!more||from===undefined&&pinStart===undefined||row.seq<=previousNewest)continue;
           later=true;
         }
+        row.mediaView?.dispose();delete row.mediaView;
         row.node?.remove();
         outbox.splice(i,1);
       }
@@ -396,7 +453,10 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
             if(at.aborted)return;
             if(env.navigator.onLine===false){await waitForRetry(at,5000,true);continue;}
             try{
-              const seq=await api.send(g.id,row.id,row.body,{signal:at});
+              if(row.attachment)row.mediaAttempted=true;
+              const seq=row.attachment
+                ? await media.send(g.id,row.attachment,row.body,{signal:at})
+                : await api.send(g.id,row.id,row.body,{signal:at});
               if(at.aborted)return;
               row.state='sent';row.seq=Number(seq);
               const later=reconcileSends();
@@ -407,6 +467,15 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
               break;
             }catch(e){
               if(at.aborted)return;
+              if(row.attachment){
+                // A failed or interrupted upload may already have committed.
+                // Only an explicit retry with its immutable client ID is safe.
+                row.state='error';paintUnsent();
+                if(accessLost(e))void refreshThread({force:true}).catch(error=>{
+                  if(accessLost(error))void exitMembership();
+                });
+                return;
+              }
               if(accessLost(e))return exitMembership();
               const transient=e.status===undefined||[429,502,503,504].includes(e.status)||e.name==='TypeError';
               if(transient&&++row.attempts<=6){await waitForRetry(at,e.status===429?15000:Math.min(15000,1000*2**(row.attempts-1)),e.status!==429);continue;}
@@ -417,10 +486,17 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       }finally{sending=false;}
     }
     try{
-      const members=await api.members(g.id,{signal:at});
+      // Both endpoints independently enforce membership. Start them together,
+      // but attach no private history, roster or composer until both complete
+      // and the roster confirms the current viewer.
+      const [members,initialPage]=await Promise.all([
+        api.members(g.id,{signal:at}),
+        api.read(g.id,{from,signal:at})
+      ]);
       if(at.aborted)return;
       const names=new Map(members.map(m=>[m.id,m.name]));
       if(!names.has(viewer))throw Object.assign(new Error('Not a member'),{status:403});
+      voiceView?.authorize();
       // A search page has its own cursor. Never render it into the timeline,
       // enqueue a read receipt, or store a second copy of the whole history.
       const bounds=(rows,start,hasMore,before)=>({
@@ -511,6 +587,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
         if(at.aborted)return;
         const signature=JSON.stringify([from,page.more,page.messages]);
         if(!firstRender&&snapshot===signature&&!outbox.some(row=>row.state==='sent'&&rowsBySeq.has(row.seq))){
+          void voiceView?.refresh();
           void tools.refreshReactions();
           return;
         }
@@ -522,20 +599,20 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
         more=page.more;
         lastPage=new Map(page.messages.map(m=>[String(m.seq),m]));
         const kept=new Set(page.messages.map(entry=>entry.seq));
-        for(const [seq,row] of rowsBySeq)if(!kept.has(seq)){row.remove();rowsBySeq.delete(seq);}
+        for(const [seq,row] of rowsBySeq)if(!kept.has(seq)){row.privatePreview?.dispose();row.remove();rowsBySeq.delete(seq);}
         let cursor=messages.firstChild;
         for(const entry of page.messages){
           let row=rowsBySeq.get(entry.seq);
           if(!row){
             const pending=outbox.find(item=>item.seq===entry.seq);
-            row=pending?.node||doc.createElement('li');
-            if(pending){
-              pending.node=null;
-              row.replaceChildren();delete row.dataset.pending;
+            const author=entry.author===null?'Deleted player':names.get(entry.author)||'Group member';
+            row=promoteGroupPendingRow(pending,entry,viewer,author);
+            if(!row){
+              row=doc.createElement('li');
+              node('strong',row,author);
+              const p=node('p',row,plainBody(entry.body));tools.size(p,p.textContent);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere';
             }
             row.dataset.mine=String(entry.author===viewer);row.dataset.seq=String(entry.seq);
-            node('strong',row,entry.author===null?'Deleted player':names.get(entry.author)||'Group member');
-            const p=node('p',row,plainBody(entry.body));tools.size(p,p.textContent);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere';
             if(entry.author!==viewer){
               const name=row.querySelector('strong').textContent;
               const time=timeLabel(entry.sentAt);
@@ -572,6 +649,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
           else messages.insertBefore(row,cursor);
         }
         const byId=lastPage;
+        const voiceRows=[];
         tools.update(page.messages.map((entry,index)=>{
           const row=rowsBySeq.get(entry.seq),trigger=row.querySelector('p');
           if(row.renderedBody!==entry.body){
@@ -599,8 +677,31 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
               row.quoteContext=context?.body??'';
             }
           }
-          return {id:entry.seq,editable:entry.author===viewer,author:row.querySelector('strong').firstChild.textContent,body:entry.body,sentAt:entry.sentAt,trigger,row};
+          const metadata=media&&entry.media;
+          const key=metadata?JSON.stringify(metadata):null;
+          if(row.mediaKey!==key){
+            row.privatePreview?.dispose();row.privatePreview=null;row.mediaKey=key;
+            if(metadata){
+              row.privatePreview=mountGroupMediaPreview(row,{enabled:true,group:g.id,metadata,transport:media,signal:at});
+              trigger.before(row.privatePreview.element);
+            }
+          }
+          const revoke=metadata&&entry.author===viewer?async()=>{
+            if(at.aborted||rowsBySeq.get(entry.seq)!==row||row.mediaKey!==key||row.revoking)return;
+            row.revoking=true;
+            try{
+              await media.revoke(g.id,metadata,{signal:at});
+              if(at.aborted)return;
+              row.privatePreview?.dispose();row.privatePreview=null;
+              await refreshThread({force:true});
+            }catch(error){if(!at.aborted)report(error);}
+            finally{row.revoking=false;}
+          }:null;
+          if(voiceView&&!metadata&&entry.body==='Voice message')voiceRows.push({id:entry.seq,body:entry.body,host:row,removed_at:entry.removed_at});
+          const voiceAction=voiceView&&!metadata&&entry.body==='Voice message'?voiceView.action(entry.seq,entry.author===viewer):null;
+          return {id:entry.seq,editable:entry.author===viewer&&!metadata,author:row.querySelector('strong').firstChild.textContent,body:entry.body,sentAt:entry.sentAt,trigger,row,...(metadata?{media:{...metadata,...(revoke&&{revoke})}}:voiceAction?{media:voiceAction}:{})};
         }));
+        voiceView?.observe(voiceRows);
         const latest=page.messages.at(-1)?.seq??0;
         if(!firstRender&&from===undefined&&pinStart===undefined&&latest>previousNewest&&
             page.messages.some(m=>m.seq>previousNewest&&m.author&&m.author!==viewer))tools.incoming();
@@ -642,7 +743,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
         readInFlight=request;
         try{await request;}finally{if(readInFlight===request)readInFlight=null;}
       };
-      await refreshThread();if(at.aborted)return;
+      render(initialPage);tools.info.recheckHistory();if(at.aborted)return;
       timer=env.setInterval(()=>{
         if(at.aborted||doc.visibilityState==='hidden'||env.navigator.onLine===false)return;
         // With the realtime wake-up healthy this is only a safety net (every 5th tick); none while the feed dozes
@@ -653,26 +754,36 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       // Wake-ups: 'connect' catches up after any (re)connection, 'change' means the server has something new.
       if(feed)at.addEventListener('abort',feed.subscribe(()=>{void refreshThread().catch(()=>{});}),{once:true});
       paintUnsent();void pumpSends();
+      let picker=null;
       const {f,submit}=form(root,'Send',async()=>{
-        if(!draft.value.trim())return;
-        const body=tools.encode(draft.value);
+        const attachment=mediaDrafts.get(g.id);
+        if(picker?.busy()||!attachment&&!draft.value.trim())return;
+        const body=attachment?tools.encode(draft.value.trim()||(attachment.type==='image/gif'?'GIF':'Photo')).trim():tools.encode(draft.value);
         if(body.length>2000){status('Shorten the reply before sending.');return;}
         if(outbox.length>=12){status('Several messages are still sending. Wait a moment, or retry the one that failed.');return;}
         // Never blocked: queue, clear the box and return; delivery continues in the background.
-        outbox.push({id:makeId(),body,state:'pending',attempts:0});
+        outbox.push({id:attachment?.clientId??makeId(),body,state:'pending',attempts:0,...(attachment&&{attachment})});
+        picker?.clear();
         drafts.delete(g.id);draft.value='';tools.reset();draft.focus({preventScroll:true});draft.rows=1;draft.oninput();
         paintUnsent();void pumpSends();
       },at,()=>syncSend());
-      const syncSend=()=>{submit.disabled=!draft.value.trim();};
+      const syncSend=()=>{const attachment=mediaDrafts.has(g.id);draft.required=!attachment;submit.disabled=!!picker?.busy()||!attachment&&!draft.value.trim();};
       const draft=labelInput(f,'Message','textarea',2000);
       f.className='chat-group-compose social-composer';draft.placeholder='Message group';draft.rows=1;
       draft.setAttribute('aria-label','Message');
       f.append(submit);
       const fit=tools.composer(draft,f,submit);
+      const voiceRow=voiceView?.composer(f,()=>!tools.encode('')&&!mediaDrafts.has(g.id)&&!picker?.busy());
       draft.value=drafts.get(g.id)||'';
       draft.oninput=()=>{syncSend();fit();};
       draft.oninput();
       draft.addEventListener('input',()=>drafts.set(g.id,draft.value),{signal:at});
+      if(media){
+        picker=mountGroupMediaComposer(f,{signal:at,getDraft:()=>mediaDrafts.get(g.id),saveDraft:value=>{
+          if(value)mediaDrafts.set(g.id,value);else mediaDrafts.delete(g.id);
+        },onChange:syncSend,canChoose:()=>voiceRow?.dataset.stage!=='active'});
+        syncSend();
+      }
       if(from===undefined){
         const pos=positions.get(g.id),row=pos&&rowsBySeq.get(pos.seq);
         if(row)logViewport.scrollTop+=row.getBoundingClientRect().top-logViewport.getBoundingClientRect().top-pos.offset;

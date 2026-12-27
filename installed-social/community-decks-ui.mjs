@@ -2,10 +2,26 @@
 // account lifecycle, catalog/card-art resolver, deck import and share link.
 // Do not mount or import this in the live shell before backend admission.
 import {createCommunityPageWindow,createCommunityMutation} from "./community-decks-state.mjs";
-export function mountCommunityDecks({enabled=false,root,client,currentContext,accountEvents,cardName,renderArtwork,copyPublicDeck,sharePublication,signIn,strategies=[],bindProgressiveBrowse,scrollport}={}){
+export function mountCommunityDecks({enabled=false,root,client,currentContext,accountEvents,cardName,renderArtwork,copyPublicDeck,sharePublication,signIn,strategies=[],bindProgressiveBrowse,scrollport,initialPublicationId,returnToCaller,returnLabel="Back",admission,signal:hostSignal}={}){
   if(enabled!==true)return null;
   if(!root?.ownerDocument||!client||typeof currentContext!=='function')throw TypeError('Missing admitted community UI ports');
   const doc=root.ownerDocument;
+  const direct=initialPublicationId!==undefined;
+  const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+  if(direct&&(!uuid.test(initialPublicationId||'')||typeof returnToCaller!=='function'||typeof admission!=='function'))
+    throw TypeError('Direct publication requires the admitted caller and return port');
+  // A direct entry borrows the caller's lifetime and exact admitted account
+  // scope. It never starts an independent community feed or adopts a new scope.
+  function directScope(){
+    try{
+      const a=admission?.(),s=currentContext();
+      if(a?.status!=='admitted'||!uuid.test(a.generation||'')||!s||!Number.isSafeInteger(s.generation)||s.generation<0||
+        !(s.state==='guest'&&s.subject===null||s.state==='member'&&uuid.test(s.subject||'')))return null;
+      return JSON.stringify([a.generation,a.policyVersion??null,s.state,s.subject,s.generation]);
+    }catch{return null;}
+  }
+  const entryScope=direct?directScope():null;
+  if(hostSignal?.aborted||(direct&&!entryScope))return null;
   let disposed=false,epoch=0,controller=null,filters={query:'',sort:'newest'},feedReturn=null;
   const el=(tag,attrs={},children=[])=>{
     const n=doc.createElement(tag);
@@ -19,7 +35,27 @@ export function mountCommunityDecks({enabled=false,root,client,currentContext,ac
   const contextKey=s=>s&&typeof s==='object'?s.state+':'+s.generation+':'+(s.subject??''):'unknown';
   const member=()=>currentContext()?.state==='member';
   const begin=()=>{controller?.abort();controller=new AbortController();return {epoch:++epoch,signal:controller.signal,context:contextKey(currentContext())};};
-  const active=run=>!disposed&&!run.signal.aborted&&run.epoch===epoch&&run.context===contextKey(currentContext());
+  function active(run){
+    if(disposed||run.signal.aborted||run.epoch!==epoch)return false;
+    if(direct&&directScope()!==entryScope){closeDirect('scope-changed');return false;}
+    return run.context===contextKey(currentContext());
+  }
+  function dispose(){
+    if(disposed)return;
+    disposed=true;epoch++;feedReturn=null;controller?.abort();
+    accountEvents?.removeEventListener?.('evercraft:account-changed',onAccountChange);
+    hostSignal?.removeEventListener('abort',dispose);
+    root.replaceChildren();
+  }
+  function closeDirect(reason){
+    if(disposed)return;
+    // Clear the selected publication, replies and draft values before the host
+    // can restore focus or mount anything else. Dispose alone never navigates.
+    dispose();
+    returnToCaller({publicationId:initialPublicationId,reason});
+  }
+  const back=()=>direct?closeDirect('back'):void openFeed({restore:true});
+  const backLabel=direct?returnLabel:'Back to community decks';
   let panel=null,status=null;
   function frame(label){panel=el('section',{class:'ec-community', 'aria-label':label});status=el('p',{class:'ec-community-status',role:'status','aria-live':'polite'});panel.append(status);root.replaceChildren(panel);return panel;}
   function notice(text){if(status)status.textContent=text;}
@@ -37,7 +73,7 @@ export function mountCommunityDecks({enabled=false,root,client,currentContext,ac
     if(revoked){
       const message=unavailable(error);
       begin();const box=frame('Community unavailable');
-      box.append(button('Back to community decks',()=>void openFeed()));
+      box.append(button(backLabel,()=>direct?closeDirect('back'):void openFeed()));
       notice(message);feedReturn=null;
     }else notice(unavailable(error));
   }
@@ -71,7 +107,7 @@ export function mountCommunityDecks({enabled=false,root,client,currentContext,ac
     return el('article',{class:'ec-community-deck','data-publication':deck.id},[art,el('div',{class:'ec-community-copy'},[title,p(metadata(deck),'ec-community-meta')])]);
   }
   async function openFeed({restore=false}={}){
-    if(disposed)return;
+    if(disposed||direct)return;
     const previous=restore&&feedReturn?.context===contextKey(currentContext())?feedReturn:null;
     feedReturn=null;
     const run=begin(),box=frame('Community decks');box.prepend(heading('Community decks'));
@@ -152,8 +188,10 @@ export function mountCommunityDecks({enabled=false,root,client,currentContext,ac
     return el('li',{class:'ec-community-card'},[el('span',{text:String(c.quantity)+' × '+name}),el('small',{text:c.finish==='nonfoil'?'':c.finish})]);
   }
   async function openDetail(id){
-    if(disposed)return;const run=begin();
-    const box=frame('Published deck');if(scrollElement())scrollElement().scrollTop=0;box.prepend(button('Back to community decks',()=>void openFeed({restore:true})));
+    if(disposed||(direct&&id!==initialPublicationId))return;
+    if(direct&&directScope()!==entryScope){closeDirect('scope-changed');return;}
+    const run=begin();
+    const box=frame('Published deck');if(scrollElement())scrollElement().scrollTop=0;box.prepend(button(backLabel,back));
     notice('Loading deck…');
     let deck;
     try{deck=await client.detail(id,{signal:run.signal});if(!active(run))return;}
@@ -352,7 +390,7 @@ export function mountCommunityDecks({enabled=false,root,client,currentContext,ac
     return {refresh:()=>refresh(Math.max(1,Math.min(window.pages,8)))};
   }
   async function openPublication({deckId,title}){
-    if(disposed)return;const run=begin();
+    if(disposed||direct)return;const run=begin();
     const box=frame('Publish selected deck');box.prepend(heading('Publish deck'));
     box.append(button('Back to community decks',()=>void openFeed()));
     if(!member()){box.append(signInAction());return;}
@@ -373,8 +411,17 @@ export function mountCommunityDecks({enabled=false,root,client,currentContext,ac
       box.append(withdraw);
     }
   }
-  const onAccountChange=()=>{if(disposed)return;controller?.abort();epoch++;feedReturn=null;root.replaceChildren();void openFeed();};
+  const onAccountChange=()=>{
+    if(disposed)return;
+    if(direct){if(directScope()!==entryScope)closeDirect('scope-changed');return;}
+    controller?.abort();epoch++;feedReturn=null;root.replaceChildren();void openFeed();
+  };
   accountEvents?.addEventListener?.('evercraft:account-changed',onAccountChange);
-  void openFeed();
-  return Object.freeze({openFeed,openDetail,openPublication,dispose(){disposed=true;feedReturn=null;controller?.abort();accountEvents?.removeEventListener?.('evercraft:account-changed',onAccountChange);root.replaceChildren();}});
+  hostSignal?.addEventListener('abort',dispose,{once:true});
+  // Admission invalidation is invoked by the existing capability owner (no
+  // polling or second authentication path). A refreshed identical receipt
+  // keeps the discussion mounted; a different receipt closes it.
+  const invalidate=()=>{if(direct&&!disposed&&directScope()!==entryScope)closeDirect('scope-changed');};
+  if(direct)void openDetail(initialPublicationId);else void openFeed();
+  return Object.freeze({openFeed,openDetail,openPublication,invalidate,dispose});
 }
