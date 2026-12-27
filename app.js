@@ -13363,7 +13363,7 @@ const resolvedSynergyCards=new Map();
 const synergyStubs=new Map();
 function synergyCard(name){
   const slug=nt(name);
-  const discovery=M.base==="synergy"&&currentDeckSynergyState()?.bySlug.get(slug);
+  const discovery=M.base==="synergy"&&(currentDeckSynergyState()?.bySlug.get(slug)||currentDeckSynergyState()?.mechanical?.bySlug.get(slug));
   if(discovery)return synergyOracleCard(discovery.card);
   let card=resolvedSynergyCards.get(slug)||ee(slug)||synergyStubs.get(slug);
   if(!card){
@@ -13781,7 +13781,7 @@ function upgradePagination(page,offset,length,more){
 // and score. Recommendations are recomputed against the existing catalog.
 const deckSynergyStates=new WeakMap(),synergyOracleCache=new WeakMap();
 let disposeSynergyPage=null,synergyModuleRequest=null;
-const synergyPageSize=12;
+const synergyPageSize=12,synergyEmptyRows=[];
 function currentDeckSynergyState(){return ue(E)&&deckSynergyStates.get(ue(E))}
 function synergyOracleCard(raw){
   const name=raw.name,slug=nt(name),base=resolvedSynergyCards.get(slug)||ee(slug)||synergyStubs.get(slug)||null;
@@ -13796,17 +13796,34 @@ function synergyPageState(deck){
   if(!state){state={query:"",layout:"grid",density:directoryGridDensity(false),scope:"all",shown:synergyPageSize,bySlug:new Map(),results:[],status:"loading",checked:0};deckSynergyStates.set(run,state)}
   return state;
 }
-function synergyPageMatches(state){
+function synergyPageMatches(state,rows=state.results){
   const query=state.query.toLocaleLowerCase().trim();
-  return state.results.filter(row=>(state.scope!=="commander"||row.commanderFit)&&(!query||
-    [row.name,row.card.type_line,row.reason,...row.evidence.map(e=>e.partner+" "+e.topic)].some(value=>String(value||"").toLocaleLowerCase().includes(query))));
+  return rows.filter(row=>!query||[row.name,row.card.type_line||row.card.tl,row.reason,...row.evidence.map(e=>e.partner+" "+e.topic)]
+    .some(value=>String(value||"").toLocaleLowerCase().includes(query)));
 }
-function synergyPageTiles(state,rows,start,end){
+function synergyPageKind(state){
+  if(state.scope==="owned")return "owned";
+  if(state.checked)return "verified";
+  if(state.mechanical?.checked&&state.mechanical.key[1]===h.prefs.noInfinite)return "potential";
+  return "fallback";
+}
+function synergyPageRows(state,kind=synergyPageKind(state)){
+  return kind==="verified"?state.results:kind==="potential"?state.mechanical.results:state.ownedFits||synergyEmptyRows;
+}
+function synergyPageKey(state){
+  const kind=synergyPageKind(state);
+  return [kind,synergyPageRows(state,kind),state.query,state.scope,state.layout,state.shown];
+}
+function synergyPageTiles(state,rows,start,end,kind=synergyPageKind(state)){
   return rows.slice(start,end).map((row,index)=>{
+    if(kind==="owned"||kind==="fallback")return '<li class="fitem-row"><button class="directory-card frow" type="button" '+
+      (accountShellDocument?'data-a="synergy-account-card" data-source="owned" data-s="'+o(row.card.s)+'"':'data-card="'+o(row.card.s)+'" data-ctx="analysis"')+
+      ' data-synergy-owned="'+o(row.card.s)+'" aria-label="Open '+o(row.name)+'">'+
+      '<span class="directory-card-art">'+be(row.card,{saved:true,evidencePrinting:true,decorative:true,eager:start+index<6})+'</span>'+
+      (state.layout==="list"?'<span class="fr-t"><b>'+o(row.name)+'</b><small class="up-browse-summary">'+o(row.reason)+'</small></span>':
+        '<span class="directory-card-name"><b>'+o(row.name)+'</b></span>')+'</button></li>';
     const card=synergyOracleCard(row.card);
-    const commanderEvidence=state.scope==="commander"&&row.evidence.find(item=>item.commander);
-    const reason=commanderEvidence?(commanderEvidence.direction==="provides"?"Provides "+commanderEvidence.topic+" for "+commanderEvidence.partner+".":"Benefits from "+commanderEvidence.topic+" supplied by "+commanderEvidence.partner+"."):row.reason;
-    return directoryCard(card,state.layout==="list",[],start+index,null,false,{synergy:{name:row.name,oracle:reason},synergyDiscovery:true});
+    return directoryCard(card,state.layout==="list",[],start+index,null,false,{synergy:{name:row.name,oracle:row.reason},synergyDiscovery:true,synergyProvisional:kind==="potential"});
   }).join("");
 }
 function synergyPageTail(state,rows){return state.shown<rows.length?progressiveBrowseMarkup("synergy-more","Show more synergies"):""}
@@ -13817,50 +13834,49 @@ function validateSynergyPagePolicy(state){
   }
 }
 function synergyPageStatus(state){
-  return state.status==="loading"?"Checking the card catalog…":state.status==="error"?"Couldn’t check the latest catalog. Try again when connected.":
-    state.status==="stale"?"Live catalog refresh unavailable · showing locally available catalog matches":
-    state.status==="unavailable"?"Current card or rules data is unavailable. Updates resume automatically.":"";
+  const kind=synergyPageKind(state);
+  if(kind==="owned")return "";
+  if(kind==="potential")return "Mechanical matches · Commander legality check pending";
+  return state.status==="loading"?"Checking the card catalog…":state.status==="error"?"Catalog refresh pending · showing your deck interactions":
+    state.status==="stale"?"Using the locally available card catalog":
+    state.status==="unavailable"?"Catalog or legality check pending · showing your deck interactions":"";
 }
-function synergyThemeSummary(rows,scope){
+function synergyThemeSummary(rows){
   const topics=new Map();
   for(const row of rows.slice(0,24)){
-    const evidence=row.evidence.find(item=>item.explicit&&(scope!=="commander"||item.commander));
+    const evidence=row.evidence.find(item=>item.explicit);
     if(evidence)topics.set(evidence.topic,(topics.get(evidence.topic)||0)+1);
   }
   return [...topics].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,3).map(([topic])=>topic).join(" · ");
 }
-// The saved deck is useful even during a catalog or policy outage. These are
-// actual owned cards, not new recommendations, and do not imply legal status.
-function synergyOwnedFallbackMarkup(state){
-  if(state.checked||!state.ownedFits?.length)return "";
-  const rows=synergyPageMatches({...state,results:state.ownedFits}).slice(0,synergyPageSize);
-  if(!rows.length)return '<p class="up-empty">No detected interactions in your deck match these filters.</p>';
-  return '<div class="synergy-owned-fallback"><div class="synergy-result-count"><strong>'+rows.length+'</strong><span>Top interactions in your deck</span></div>'+
-    '<ul class="directory-results directory-'+state.layout+' synergy-owned-results">'+rows.map((row,index)=>
-      '<li class="fitem-row"><button class="directory-card frow" type="button" data-card="'+o(row.card.s)+'" data-ctx="analysis" aria-label="Open '+o(row.name)+'">'+
-      '<span class="directory-card-art">'+be(row.card,{saved:true,evidencePrinting:true,decorative:true,eager:index<6})+'</span>'+
-      (state.layout==="list"?'<span class="fr-t"><b>'+o(row.name)+'</b><small class="up-browse-summary">'+o(row.reason)+'</small></span>':
-        '<span class="directory-card-name"><b>'+o(row.name)+'</b></span>')+'</button></li>').join("")+'</ul></div>';
-}
+// Saved-deck interactions are independent of the external catalog and policy.
+// Keep all real matching cards available in their own browse result set.
 function warmOwnedSynergyFallback(deck,run,state){
   if(state.ownedFits||state.ownedRequest)return;
   const sameRun=()=>E?.id===deck.id&&ue(E)===run&&!hasReadinessDraft(E);
   const account=accountShellDocument;
   const roster=Ve(run.list,deck).map(({c})=>({card:c,commander:deck.cmd.includes(c.s)}));
-  state.ownedRequest=(synergyModuleRequest||(synergyModuleRequest=import("./synergy-intelligence.mjs?v=2").catch(error=>{synergyModuleRequest=null;throw error})))
+  state.ownedRequest=(synergyModuleRequest||(synergyModuleRequest=import("./synergy-intelligence.mjs?v=3").catch(error=>{synergyModuleRequest=null;throw error})))
     .then(model=>{
       if(!sameRun()||accountShellDocument!==account)return;
       state.ownedFits=model.rankOwnedDeckSynergies(roster);
-      if(!state.checked&&M.base==="synergy"&&!document.querySelector(".viewer"))refreshSynergyResults(state);
+      if((state.scope==="owned"||!state.checked)&&M.base==="synergy"&&!document.querySelector(".viewer"))refreshSynergyResults(state);
     }).catch(()=>{}).finally(()=>{state.ownedRequest=null});
 }
 function synergyPageResults(state){
   validateSynergyPagePolicy(state);
-  const rows=synergyPageMatches(state),shown=rows.slice(0,state.shown),status=synergyPageStatus(state),themes=synergyThemeSummary(rows,state.scope);
-  return synergyOwnedFallbackMarkup(state)+'<p class="synergy-catalog-status" role="status"'+(status?"":" hidden")+'>'+o(status)+'</p>'+
-    (state.checked?'<div class="synergy-result-count"><strong>'+rows.length.toLocaleString()+'</strong><span>'+(state.query?"Search matches":state.scope==="commander"?"Direct commander interactions":"Deck strategy matches")+'</span></div>'+(themes&&!state.query?'<p class="synergy-theme-summary">'+o(themes)+'</p>':""):"")+
-    (shown.length?'<ul class="directory-results directory-'+state.layout+' synergy-results" data-synergy-layout="'+state.layout+'">'+synergyPageTiles(state,rows,0,state.shown)+'</ul>':state.checked?'<p class="up-empty">No detected synergies match these filters.</p>':"")+
-    synergyPageTail(state,rows);
+  const kind=synergyPageKind(state),rows=synergyPageMatches(state,synergyPageRows(state,kind)),shown=rows.slice(0,state.shown),status=synergyPageStatus(state);
+  const owned=kind==="owned"||kind==="fallback",themes=owned?"":synergyThemeSummary(rows);
+  const hasResults=owned?Array.isArray(state.ownedFits):true;
+  const label=state.query?"Search matches":owned?"Interactions in your deck":kind==="potential"?"Potential deck matches":"Deck strategy matches";
+  const listClass=owned?"synergy-owned-results":kind==="potential"?"synergy-provisional-results":"synergy-results";
+  return '<p class="synergy-catalog-status" role="status"'+(status?"":" hidden")+'>'+o(status)+'</p>'+
+    (owned?'<div class="synergy-owned-fallback">':"")+
+    (hasResults?'<div class="synergy-result-count"><strong>'+rows.length.toLocaleString()+'</strong><span>'+label+'</span></div>':"")+
+    (themes&&!state.query?'<p class="synergy-theme-summary">'+o(themes)+'</p>':"")+
+    (shown.length?'<ul class="directory-results directory-'+state.layout+' '+listClass+'" data-synergy-layout="'+state.layout+'">'+synergyPageTiles(state,rows,0,state.shown,kind)+'</ul>':
+      hasResults?'<p class="up-empty">No detected synergies match these filters.</p>':"")+
+    synergyPageTail(state,rows)+(owned?'</div>':"");
 }
 function synergyLayoutMarkup(state){
   const labels={"1":"One column","2":"Two columns","3":"Compact grid"};
@@ -13877,7 +13893,7 @@ function renderSynergyPage(){
     '<header class="synergy-heading"><div><h1>Best Synergies</h1><p>'+o(deck.cmd.map(ee).filter(Boolean).map(card=>card.n).join(" · ")) + '</p><span>Your commander and deck strategy, ranked together.</span></div></header>'+
     '<div class="directory-search synergy-search"><label class="search big">'+m.search+'<input type="search" id="deck-synergy-query" placeholder="Find a card or interaction" aria-label="Search deck synergies" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="'+o(state.query)+'"></label></div>'+
     '<div class="synergy-controls"><div class="directory-layout synergy-scope" role="group" aria-label="Synergy focus">'+
-      [["all","Whole deck"],["commander","Commander"]].map(([mode,label])=>'<button type="button" data-a="synergy-scope" data-mode="'+mode+'" aria-pressed="'+(state.scope===mode)+'">'+label+'</button>').join("")+'</div>'+
+      [["all","Discover"],["owned","In Deck"]].map(([mode,label])=>'<button type="button" data-a="synergy-scope" data-mode="'+mode+'" aria-pressed="'+(state.scope===mode)+'">'+label+'</button>').join("")+'</div>'+
     synergyLayoutMarkup(state)+'</div>'+
     '<div id="deck-synergy-results">'+synergyPageResults(state)+'</div>'+
     '</section></main>';
@@ -13886,29 +13902,28 @@ function refreshSynergyResults(state,{append=false,manual=false}={}){
   const host=document.getElementById("deck-synergy-results");
   if(M.base!=="synergy"||currentDeckSynergyState()!==state||!host)return;
   validateSynergyPagePolicy(state);
-  if(append&&state.checked&&currentCommanderRuntime()){
-    const list=host.querySelector(".synergy-results"),rows=synergyPageMatches(state),previous=list?.children.length||0;
+  const kind=synergyPageKind(state),rows=synergyPageMatches(state,synergyPageRows(state,kind));
+  const key=synergyPageKey(state);
+  if(append&&host.synergyKey?.every((value,index)=>value===key[index])){
+    const list=host.querySelector(".directory-results"),previous=list?.children.length||0;
     if(list&&previous<rows.length){
       state.shown=previous+synergyPageSize;
-      host.synergyKey=[state.results,state.query,state.scope,state.layout,state.shown,state.checked,state.checked?null:state.ownedFits];
-      list.insertAdjacentHTML("beforeend",synergyPageTiles(state,rows,previous,state.shown));
+      host.synergyKey=synergyPageKey(state);
+      list.insertAdjacentHTML("beforeend",synergyPageTiles(state,rows,previous,state.shown,kind));
       const tail=host.querySelector("[data-browse-tail]");
       tail?.insertAdjacentHTML("afterend",synergyPageTail(state,rows));
       tail?.remove();
-      if(disconnectSynergyArt?.sync)disconnectSynergyArt.sync();
+      if(kind==="owned"||kind==="fallback")Qa(list);
+      else if(disconnectSynergyArt?.sync)disconnectSynergyArt.sync();
       else disconnectSynergyArt=bindSynergyArt(host,host.closest(".screen"));
       if(accountShellDocument)restrictMountedAccountControls();
       if(manual)list.children[previous]?.querySelector("button")?.focus({preventScroll:true});
       return;
     }
   }
-  // A refresh with unchanged ranked rows should not replace decoded artwork,
-  // scroll position, selection or the current viewer's return anchor.
-  validateSynergyPagePolicy(state);
-  const key=[state.results,state.query,state.scope,state.layout,state.shown,state.checked,state.checked?null:state.ownedFits];
+  // A refresh with unchanged rows must not replace decoded art or scroll.
   if(host.synergyKey?.every((value,index)=>value===key[index])){
-    const status=host.querySelector(".synergy-catalog-status");
-    const message=synergyPageStatus(state);
+    const status=host.querySelector(".synergy-catalog-status"),message=synergyPageStatus(state);
     if(status){if(status.textContent!==message)status.textContent=message;status.hidden=!message}
     return;
   }
@@ -13925,71 +13940,98 @@ function prepareDeckSynergy(deck,{refreshCatalog=false}={}){
   const sameRun=()=>E?.id===deck.id&&["analysis","deck","synergy"].includes(M.base)&&ue(E)===run&&!hasReadinessDraft(E)&&accountShellDocument===account;
   const valid=()=>sameRun()&&Ht(E)==="current";
   const render=()=>{if(sameRun()&&M.base==="synergy"&&!document.querySelector(".viewer"))refreshSynergyResults(state)};
-  // A pre-render request can outlive the original deck object. Exact run,
-  // account and deck identity are the authority rather than object identity.
-  // If an older request became invalid, join it and allow one fresh mount.
   if(state.request){
     if(state.requestValid?.())return state.request;
     return state.request.then(()=>valid()?prepareDeckSynergy(E,{refreshCatalog}):undefined);
   }
-  const controller=new AbortController(),signal=controller.signal;
-  state.requestValid=valid;
   const policyKey=()=>{const runtime=currentCommanderRuntime();return runtime?.policy?.artifactSha256||runtime};
   const cachedCatalog=globalThis.EvercraftRecommendationCatalog,policy=policyKey();
   if(!refreshCatalog&&state.checked&&state.key?.[0]===cachedCatalog&&state.key?.[1]===policy&&state.key?.[2]===h.prefs.noInfinite)return Promise.resolve();
-  if(!state.checked){state.status="loading";render()}
-  state.request=(async()=>{
-    try{
-      const unavailable=()=>{state.status="unavailable";state.checked=0;state.results=[];state.bySlug.clear();state.key=null};
-      // Policy absence must settle independently of catalog/art network work.
-      // Never display cached recommendations as legal without a current receipt.
-      const dependencies=Promise.allSettled([loadRecommendationCatalog({refresh:refreshCatalog||!cachedCatalog}),synergyModuleRequest||(synergyModuleRequest=import("./synergy-intelligence.mjs?v=2").catch(error=>{synergyModuleRequest=null;throw error}))]);
-      await refreshCommanderRuntime();
-      if(!sameRun())return;
-      if(!currentCommanderRuntime()){unavailable();return}
-      const [catalogResult,modelResult]=await dependencies;
-      if(!valid())return;
-      if(modelResult.status==="rejected")throw modelResult.reason;
-      const ready=catalogResult.status==="fulfilled"?catalogResult.value:false,model=modelResult.value;
-      const catalog=globalThis.EvercraftRecommendationCatalog;
-      if(!Array.isArray(catalog)||!catalog.length){unavailable();return}
-      const ids=Object.keys(deck.cards).filter(id=>deck.cards[id]>0);
-      const roster=ids.map(id=>({card:ee(id),commander:deck.cmd.includes(id)})).filter(row=>row.card);
-      const cards=roster.map(row=>row.card),colors=Ft(deck.cmd.map(ee).filter(Boolean));
-      if(roster.length!==ids.length||!deck.cmd.every(id=>ids.includes(id)&&ee(id))){unavailable();return}
-      const key=[catalog,policyKey(),h.prefs.noInfinite];
-      if(state.key?.every((value,i)=>value===key[i])&&state.checked){state.status=ready!==false&&recommendationCatalogRevision?"ready":"stale";return}
-      const avoidCombo=h.prefs.noInfinite!==false;
-      const relevantParts=avoidCombo?EvercraftComboCheck.snapshot.variants.flatMap(variant=>variant.parts):[];
-      const comboIds=new Set(relevantParts.map(part=>part.oracleId));
-      const comboNames=new Set(relevantParts.map(part=>nt(part.name)));
-      const ranked=await model.rankDeckSynergies({catalog,roster,colors,signal,
-        onProgress:()=>{if(!valid()||policyKey()!==key[1]||h.prefs.noInfinite!==key[2])controller.abort()},
-        eligible:raw=>raw.legal_commander==="legal"&&commanderLegalFor({oid:raw.oracle_id,legal:raw.legal_commander})==="legal",
+  state.requestValid=valid;
+  if(!state.checked&&!state.mechanical){state.status="loading";render()}
+  const unavailable=()=>{state.status="unavailable";state.checked=0;state.results=[];state.bySlug.clear();state.key=null};
+  // Rank mechanics independently of a network rules receipt. The public
+  // catalog's own legality field, color restriction and combo guards still
+  // narrow the input. No provisional row is admitted as a legal recommendation.
+  const mechanics=async([catalogResult,modelResult])=>{
+    if(!valid()||modelResult.status!=="fulfilled")return null;
+    const catalog=globalThis.EvercraftRecommendationCatalog;
+    if(!Array.isArray(catalog)||!catalog.length)return null;
+    const ready=catalogResult.status==="fulfilled"&&catalogResult.value!==false;
+    const preferences=h.prefs.noInfinite,key=[catalog,preferences];
+    const keyMatches=other=>other?.[0]===catalog&&other?.[1]===preferences;
+    if(keyMatches(state.mechanical?.key)){state.mechanical.ready=ready;return state.mechanical}
+    if(keyMatches(state.mechanicalRequest?.key)){
+      const previous=await state.mechanicalRequest.promise;
+      if(previous||!valid())return previous;
+    }
+    const controller=new AbortController(),signal=controller.signal;
+    const stillCurrent=()=>valid()&&h.prefs.noInfinite===preferences&&globalThis.EvercraftRecommendationCatalog===catalog;
+    const ids=Object.keys(deck.cards).filter(id=>deck.cards[id]>0);
+    const roster=ids.map(id=>({card:ee(id),commander:deck.cmd.includes(id)})).filter(row=>row.card);
+    const cards=roster.map(row=>row.card),colors=Ft(deck.cmd.map(ee).filter(Boolean));
+    if(roster.length!==ids.length||!deck.cmd.every(id=>ids.includes(id)&&ee(id)))return null;
+    const avoidCombo=preferences!==false;
+    const relevantParts=avoidCombo?EvercraftComboCheck.snapshot.variants.flatMap(variant=>variant.parts):[];
+    const comboIds=new Set(relevantParts.map(part=>part.oracleId)),comboNames=new Set(relevantParts.map(part=>nt(part.name)));
+    const request={key};
+    state.mechanicalRequest=request;
+    request.promise=(async()=>{
+      const ranked=await modelResult.value.rankDeckSynergies({catalog,roster,colors,signal,
+        onProgress:()=>{if(!stillCurrent())controller.abort()},
+        eligible:raw=>raw.legal_commander==="legal",
         guard:raw=>{
           const card=synergyOracleCard(raw);
           return supportsUpgradeRecursion(card,cards)&&(!avoidCombo||!(comboIds.has(card.oid)||comboNames.has(card.s))||!upgradeComboIssues(deck,deck.cards,{...deck.cards,[card.s]:1},card).length);
         }});
-      if(!valid()||!ranked)return;
+      if(!stillCurrent()||!ranked)return null;
+      const match={key,ready,...ranked,bySlug:new Map(ranked.results.map(row=>[nt(row.name),row]))};
+      state.mechanical=match;
+      if(!currentCommanderRuntime())render();
+      return match;
+    })().catch(()=>null).finally(()=>{if(state.mechanicalRequest===request)state.mechanicalRequest=null});
+    return request.promise;
+  };
+  state.request=(async()=>{
+    try{
+      // The catalog (including the existing bundled fallback) and rules
+      // transport progress independently; a hung/unavailable policy cannot
+      // prevent calculation of useful read-only mechanical matches.
+      const dependencies=Promise.allSettled([loadRecommendationCatalog({refresh:refreshCatalog||!cachedCatalog}),synergyModuleRequest||(synergyModuleRequest=import("./synergy-intelligence.mjs?v=3").catch(error=>{synergyModuleRequest=null;throw error}))]);
+      const work=dependencies.then(mechanics).catch(()=>null);
+      await refreshCommanderRuntime();
+      if(!sameRun())return;
+      if(!currentCommanderRuntime()){
+        unavailable();
+        // Preserve responsive status even if the catalog is slow. Finish
+        // ranking in the background and use the existing recovery scheduler.
+        void work.then(match=>{if(valid()&&match&&currentCommanderRuntime())void prepareDeckSynergy(E);else render()});
+        return;
+      }
+      const match=await work;
+      if(!valid())return;
+      const key=[globalThis.EvercraftRecommendationCatalog,policyKey(),h.prefs.noInfinite];
+      if(!match||!key[1]||match.key[0]!==key[0]||match.key[1]!==key[2]){unavailable();return}
+      if(state.key?.every((value,i)=>value===key[i])&&state.checked){state.status=match.ready&&recommendationCatalogRevision?"ready":"stale";return}
+      // The protected current receipt is the only admission for actionable
+      // discovery. Project from the exact mechanical set without rescanning
+      // the catalog on every rules refresh.
+      state.results=match.results.filter(row=>row.card.legal_commander==="legal"&&commanderLegalFor({oid:row.card.oracle_id,legal:row.card.legal_commander})==="legal");
       if(policyKey()!==key[1]||h.prefs.noInfinite!==key[2]){unavailable();return}
-      state.key=key;state.results=ranked.results;state.checked=ranked.checked;
+      state.key=key;state.checked=match.checked;
       state.bySlug=new Map(state.results.map(row=>[nt(row.name),row]));
-      state.revision=recommendationCatalogRevision;state.status=ready!==false&&recommendationCatalogRevision?"ready":"stale";
-      // Use the same decoded artwork cache and bounded exact lookup queue as
-      // the mounted feed. Only warm its first visible batch, never 4,000 cards.
+      state.revision=recommendationCatalogRevision;state.status=match.ready&&recommendationCatalogRevision?"ready":"stale";
       if(!navigator.connection?.saveData){
-        const first=state.results.slice(0,synergyPageSize);
-        const cards=first.map(row=>synergyOracleCard(row.card));
-        const missing=[];
+        const cards=state.results.slice(0,synergyPageSize).map(row=>synergyOracleCard(row.card)),missing=[];
         for(const card of cards){
           if(synergyArtSources(card,deck).length)void loadSynergyArt(card,deck,false,true);
           else missing.push(card.n);
         }
-        if(missing.length)void prepareSynergyCards(missing,(name)=>{
+        if(missing.length)void prepareSynergyCards(missing,name=>{
           if(!valid())return;
           const row=state.bySlug.get(nt(name));
           if(row)void loadSynergyArt(synergyOracleCard(row.card),deck,false,true);
-        },signal).catch(()=>{});
+        }).catch(()=>{});
       }
     }catch(error){if(valid())state.status=state.checked?"stale":"error"}
     finally{state.request=null;state.requestValid=null;render()}
@@ -14005,7 +14047,7 @@ function activateDeckSynergy(){
   const active=()=>!signal.aborted&&M.base==="synergy"&&E===deck&&ue(deck)===run&&!hasReadinessDraft(deck)&&screen.isConnected;
   const refresh=(refreshCatalog=false)=>prepareDeckSynergy(deck,{refreshCatalog});
   const search=screen.querySelector("#deck-synergy-query"),host=screen.querySelector("#deck-synergy-results");
-  host.synergyKey=[state.results,state.query,state.scope,state.layout,state.shown,state.checked,state.checked?null:state.ownedFits];
+  host.synergyKey=synergyPageKey(state);
   disconnectSynergyArt=bindSynergyArt(host,screen);
   if(host.querySelector(".synergy-owned-fallback"))Qa(host);
   const continueBrowse=bindProgressiveBrowse(host,screen,(_tail,manual)=>{
@@ -14017,7 +14059,7 @@ function activateDeckSynergy(){
   density.addEventListener("change",()=>{
     if(!active()||!["1","2","3"].includes(density.value))return;
     const top=screen.getBoundingClientRect().top;
-    const anchor=[...host.querySelectorAll("[data-synergy-name],.synergy-owned-fallback [data-card]")].find(row=>row.getBoundingClientRect().bottom>top);
+    const anchor=[...host.querySelectorAll("[data-synergy-name],[data-synergy-owned]")].find(row=>row.getBoundingClientRect().bottom>top);
     const offset=anchor?.getBoundingClientRect().top;
     state.density=density.value;screen.dataset.directoryGridColumns=state.density;
     const button=screen.querySelector('[data-a="synergy-layout"][data-mode="grid"]');
@@ -14025,7 +14067,15 @@ function activateDeckSynergy(){
     if(anchor?.isConnected)screen.scrollTop+=anchor.getBoundingClientRect().top-offset;
   },{signal});
   screen.addEventListener("click",event=>{
-    const button=event.target.closest("[data-a]");if(!button||!active())return;
+    if(!active())return;
+    const actionable=event.target.closest('[data-card][data-ctx="synergy"]');
+    if(actionable){
+      validateSynergyPagePolicy(state);
+      if(synergyPageKind(state)!=="verified"){
+        event.preventDefault();event.stopPropagation();refreshSynergyResults(state);return;
+      }
+    }
+    const button=event.target.closest("[data-a]");if(!button)return;
     if(button.dataset.a==="synergy-scope"&&state.scope!==button.dataset.mode){
       state.scope=button.dataset.mode;
       for(const option of screen.querySelectorAll('[data-a="synergy-scope"]'))option.setAttribute("aria-pressed",String(option.dataset.mode===state.scope));
@@ -14034,14 +14084,14 @@ function activateDeckSynergy(){
     if(button.dataset.a==="synergy-layout"&&state.layout===button.dataset.mode&&state.layout==="grid"){openDirectoryDensity(button);return}
     if(button.dataset.a==="synergy-layout"&&state.layout!==button.dataset.mode){
       const top=screen.getBoundingClientRect().top;
-      const anchor=[...host.querySelectorAll("[data-synergy-name],.synergy-owned-fallback [data-card]")].find(row=>row.getBoundingClientRect().bottom>top);
+      const anchor=[...host.querySelectorAll("[data-synergy-name],[data-synergy-owned]")].find(row=>row.getBoundingClientRect().bottom>top);
       const offset=anchor?.getBoundingClientRect().top-top;
       state.layout=button.dataset.mode;
       for(const option of screen.querySelectorAll('[data-a="synergy-layout"]'))option.setAttribute("aria-pressed",String(option.dataset.mode===state.layout));
       refreshSynergyResults(state);
       if(anchor){
         const next=anchor.dataset.synergyName?host.querySelector('[data-synergy-name="'+CSS.escape(anchor.dataset.synergyName)+'"]'):
-          host.querySelector('.synergy-owned-fallback [data-card="'+CSS.escape(anchor.dataset.card)+'"]');
+          host.querySelector('[data-synergy-owned="'+CSS.escape(anchor.dataset.synergyOwned)+'"]');
         if(next)screen.scrollTop+=next.getBoundingClientRect().top-top-offset;
       }
     }
@@ -14060,13 +14110,19 @@ function activateDeckSynergy(){
 // Account mode deliberately opens a read-only card sheet rather than
 // allowing the guest viewer's deck-write controls into the signed-in editor.
 I["synergy-account-card"]=function(data,button){
-  const row=currentDeckSynergyState()?.bySlug.get(data.s);
-  if(M.base!=="synergy"||!row||!accountShellDocument?.guard())return;
-  const card=synergyOracleCard(row.card),art=upgradeImage(card);
+  const state=currentDeckSynergyState();
+  if(M.base!=="synergy"||!state||Ht(E)!=="current"||hasReadinessDraft(E)||accountShellDocument&&!accountShellDocument.guard())return;
+  validateSynergyPagePolicy(state);
+  const source=data.source,kind=synergyPageKind(state);
+  const row=source==="potential"&&kind==="potential"?state.mechanical?.bySlug.get(data.s):
+    source==="owned"&&(kind==="owned"||kind==="fallback")?state.ownedFits?.find(row=>row.card.s===data.s):
+    !source&&kind==="verified"&&accountShellDocument?state.bySlug.get(data.s):null;
+  if(!row)return;
+  const card=source==="owned"?row.card:synergyOracleCard(row.card),art=upgradeImage(card);
   const evidence=row.evidence.map(match=>'<li><b>'+o(match.partner)+'</b><p>'+o(match.source)+' → '+o(match.payoff)+'</p></li>').join("");
   le('<header class="synergy-sheet-title"><h2>'+o(card.n)+'</h2><button type="button" class="ib ec-floating-control" data-a="closesheet" aria-label="Close">'+m.x+'</button></header>'+
     (art?'<img class="synergy-sheet-art" src="'+o(art)+'" alt="'+o(card.n)+'">':"")+
-    '<p>'+o(card.ot)+'</p><h3>Why it fits</h3><p>'+o(row.reason)+'</p><ul>'+evidence+'</ul><p>Potential interaction; verify play conditions.</p>',"synergy-account-sheet",{returnFocus:button});
+    '<p>'+o(card.ot)+'</p><h3>Why it fits</h3><p>'+o(row.reason)+'</p><ul>'+evidence+'</ul><p>'+(source==="potential"?"Commander legality has not been verified; this is a read-only mechanical match.":"Potential interaction; verify play conditions.")+'</p>',"synergy-account-sheet",{returnFocus:button});
 };
 
 function Td(){
@@ -19473,7 +19529,7 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const iconFinish=/^(foil|etched)$/.test(shownFinish||"");
   // Card Directory grid tiles stay clean (art, name, price): the finish sparkle
   // is not floated above the title; List view marks foil inline instead.
-  const gridIndicators=!list?cardGridIndicators(isDeckGameChanger(exact,null),null,{layout:"directory-card-indicators"}):"";
+  const gridIndicators=!list&&!options.synergyProvisional?cardGridIndicators(isDeckGameChanger(exact,null),null,{layout:"directory-card-indicators"}):"";
   const lang=directoryMetadataText(exact.lang);
   const language=/^[a-z]{2,3}$/i.test(lang)&&lang.toLowerCase()!=="en"?lang.toUpperCase():"";
   const date=!magicPreview&&exact.preview?directoryReleaseLabel(exact.released):"";
@@ -19492,14 +19548,14 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const listFinish=!exact.preview&&finish||"";
   const listFinishSparkle=listFinish&&/^(foil|etched)$/.test(exact.fin?.[0]||"")?viewerFinishSparkle(exact.fin[0]):"";
   const listSubtitle=[date?"Releases "+date:"",released?"Released "+released:"",listFinishSparkle?'<span class="card-panel-finish directory-list-finish">'+listFinishSparkle+o(listFinish)+'</span>':listFinish?o(listFinish):"",language?o(language):""].filter(Boolean).join(" · ");
-  const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(directoryLegalityText(exact,date))+'</small>'+(listSubtitle?'<small>'+listSubtitle+'</small>':"")+(synergy?'<small class="up-browse-summary">'+o(synergy.oracle)+'</small>':"")+fit+
+  const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(options.synergyProvisional?"Rules check pending":directoryLegalityText(exact,date))+'</small>'+(listSubtitle?'<small>'+listSubtitle+'</small>':"")+(synergy?'<small class="up-browse-summary">'+o(synergy.oracle)+'</small>':"")+fit+
   '</span>':'<span class="directory-card-name">'+title+'</span>'+
     // Grouped New Releases preview/matched feeds keep their edition captions;
     // Card Directory grid tiles show only art, name and price.
     ((magicPreview||magicMatch)?(options.alignCaptions&&printDetails?'<span class="directory-card-edition">'+printDetails+'</span>':printDetails):"")+fit;
   const price=magicPreview?"":'<span class="directory-price">'+(exact.preview||synergy?.preview?'<small class="directory-preview">Preview</small>':
     synergy?synergyBrowsePrice(exact):livePriceMarkup(exact,null,exact.fin?.[0],{directory:true}))+'</span>';
-  const attr=synergy?(options.synergyDiscovery&&accountShellDocument?'data-a="synergy-account-card" data-s="'+o(exact.s)+'"':'data-card="'+o(exact.s)+'" data-ctx="synergy"')+' data-synergy-name="'+o(synergy.name)+
+  const attr=synergy?(options.synergyProvisional?'data-a="synergy-account-card" data-source="potential" data-s="'+o(exact.s)+'"':options.synergyDiscovery&&accountShellDocument?'data-a="synergy-account-card" data-s="'+o(exact.s)+'"':'data-card="'+o(exact.s)+'" data-ctx="synergy"')+' data-synergy-name="'+o(synergy.name)+
     '" aria-label="Open '+o(synergy.name)+'"':commanderRow?'data-a="commander-discover-detail" data-key="'+o(key)+'"':'data-cxpick="'+o(exact.s)+'" '+(magicPreview||magicMatch||magicLinked?'data-magic-preview-exact':magicPrinting?'data-magic-printing-exact':'data-directory-exact')+'="'+o(key)+'"';
   const body='<span class="directory-card-art">'+image+'</span>'+gridIndicators+caption+price;
   const action='<button type="button" class="directory-card frow" '+attr+'>'+body+'</button>';
@@ -27978,7 +28034,7 @@ const reconcileCommanderPolicy=()=>refreshCommanderRuntime().then(()=>{
   if(document.hidden||Dt()||ot.running)return;
   // A refresh can replace the runtime receipt without changing its policy
   // digest, or the catalog may have failed earlier under the same policy.
-  if(M.base==="synergy"&&E){commanderRenderedPolicyKey=key;void prepareDeckSynergy(E,{refreshCatalog:currentDeckSynergyState()?.status==="stale"});return}
+  if(M.base==="synergy"&&E){commanderRenderedPolicyKey=key;void prepareDeckSynergy(E,{refreshCatalog:["stale","unavailable","error"].includes(currentDeckSynergyState()?.status)});return}
   if(key===commanderRenderedPolicyKey)return;
   commanderRenderedPolicyKey=key;
   if(!accountShellDocument&&["home","decks"].includes(M.base))refreshDeckTileAssessments();
