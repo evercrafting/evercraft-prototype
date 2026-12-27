@@ -31,6 +31,10 @@ const rows=[
      const q=URLValue.searchParams.get("q")||"";requested.push(q);
      return route.fulfill({json:{data:rows,has_more:false},headers:{"access-control-allow-origin":"*"}});
     }
+    if(URLValue.hostname==="api.scryfall.com"&&URLValue.pathname.startsWith("/cards/")){
+     const raw=rows.find(card=>URLValue.pathname==="/cards/"+card.id);
+     if(raw)return route.fulfill({json:raw,headers:{"access-control-allow-origin":"*"}});
+    }
     if(URLValue.hostname==="cards.scryfall.io")return route.fulfill({path:"img/sol-ring.webp",contentType:"image/webp"});
     return route.fulfill({status:404,contentType:"application/json",body:"{}",headers:{"access-control-allow-origin":"*"}});
    });
@@ -38,6 +42,14 @@ const rows=[
    page.setDefaultTimeout(30000);
    await page.goto(host.base+"#/cards/commanders",{waitUntil:"domcontentloaded"});
    const panel=page.locator(".commander-journey");
+   // Capture the actual mobile render of these deterministic synthetic QA rows.
+   // These screenshots validate layout, not real artwork identity.
+   async function visual(name){
+    await page.evaluate(()=>document.fonts.ready);
+    const image=await page.screenshot({type:"jpeg",quality:48});
+    const chunks=image.toString("base64").match(/.{1,3500}/g);
+    chunks.forEach((data,i)=>console.log("COMMANDER_JOURNEY_VISUAL "+name+" "+(wk?"webkit":"chromium")+" "+i+"/"+chunks.length+" "+data));
+   }
    await panel.getByRole("heading",{name:"Find your commander",exact:true}).waitFor();
    await panel.getByRole("heading",{name:"Create your army",exact:true}).waitFor();
    await panel.getByRole("heading",{name:"Multiply your tokens",exact:true}).waitFor();
@@ -45,12 +57,19 @@ const rows=[
    assert.equal(await panel.getByText("Path Fixture Ineligible",{exact:true}).count(),0);
    assert.equal(await panel.locator('.journey-art img[src*="/art_crop/"]').count(),3);
    assert(await panel.locator('.journey-art-hero').first().evaluate(el=>{const b=el.getBoundingClientRect();return b.width>b.height&&b.width<=innerWidth&&getComputedStyle(el).overflow==="hidden"}));
+   await visual("paths");
    await panel.getByRole("button",{name:"Save Path Fixture Maker to shortlist"}).tap();
    await panel.getByRole("button",{name:"Save Path Fixture Multiplier to shortlist"}).tap();
    await panel.getByRole("button",{name:"Compare shortlist"}).tap();
    await panel.getByRole("heading",{name:"Your shortlist"}).waitFor();
    await panel.getByRole("heading",{name:"What changes between them"}).waitFor();
    assert.equal(await panel.getByRole("button",{name:/Build a deck with/}).count(),2);
+   await visual("shortlist");
+   await page.reload({waitUntil:"domcontentloaded"});
+   await panel.getByRole("heading",{name:"Find your commander",exact:true}).waitFor();
+   await panel.getByRole("button",{name:"Compare shortlist"}).tap();
+   await panel.getByRole("button",{name:"Build a deck with Path Fixture Maker"}).waitFor();
+   await panel.getByRole("button",{name:"Build a deck with Path Fixture Multiplier"}).waitFor();
    await panel.getByRole("button",{name:"Continue discovery"}).last().tap();
    await panel.getByRole("button",{name:"Doublers",exact:true}).tap();
    await panel.getByRole("heading",{name:"Multiply your tokens",exact:true}).waitFor();

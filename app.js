@@ -18700,6 +18700,20 @@ const commanderJourneyIcons={
   save:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
   compare:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>'
 };
+function commanderJourneyShortlistRefs(rows){
+  const refs=new Map();
+  if(!Array.isArray(rows))return refs;
+  for(const row of rows){
+    if(!row||typeof row.sid!=="string"||!exactArtworkPrinting(row.sid)||typeof row.name!=="string"||!row.name.trim()||row.name.length>200)continue;
+    const sid=row.sid.toLowerCase();
+    if(!refs.has(sid))refs.set(sid,{sid,n:row.name,unverified:true});
+    if(refs.size===2)break;
+  }
+  return refs;
+}
+function commanderJourneyShortlistPrefs(saved){
+  return [...saved.values()].map(card=>({sid:card.sid,name:card.n}));
+}
 function commanderJourneyMana(card){
   const cost=String(card.mc||card.mana_cost||"").match(/\{[^}]+\}/g);
   return cost?.length?cost.map(p=>/^\{[WUBRGC]\}$/.test(p)?'<svg class="journey-mana" viewBox="0 0 100 100" aria-hidden="true"><use href="#mana-pip-'+p[1]+'"/></svg>':'<span class="journey-mana-value">'+o(p.slice(1,-1))+'</span>').join(""):Number.isFinite(card.mv)?o(card.mv+" mana"):"";
@@ -18728,8 +18742,10 @@ function commanderJourneyMarkup(rows,state,busy,missing){
   const status=message=>'<p class="journey-status" role="status">'+o(message)+'</p>';
   if(view==="shortlist"){
     const chosen=[...saved.values()];
+    const verified=card=>!card.unverified&&["solo","optional-pair"].includes(commanderEligibility(card));
+    const pending=card=>'<div class="journey-comparison"><strong>'+o(card.n)+'</strong><p role="status">'+(state.shortlistBusy?"Checking eligibility…":"Eligibility unavailable")+'</p>'+button("save","Remove",'class="journey-wide" data-journey-key="'+o(card.sid)+'" aria-label="Remove '+o(card.n)+' from shortlist"')+'</div>';
     return '<section class="commander-journey journey-shortlist"><div class="journey-top"><h1>Your shortlist</h1>'+button("discover","Continue discovery")+'</div><h2>Choose who to build.</h2>'+
-      (chosen.length?'<div class="journey-mini-grid">'+chosen.map(card=>'<article>'+art(card,"")+detail(card,"See commander")+'</article>').join("")+'</div><h2>What changes between them</h2><div class="journey-mini-grid">'+chosen.map(card=>'<article class="journey-comparison"><strong>'+o(card.n)+'</strong><p>'+o(commanderPathEvidence(card,strategy).map(e=>e.clause).join(". ")||commanderOracleText(card).slice(0,300))+'</p>'+commanderBuildButton(card,commanderDetailKey(card))+'</article>').join("")+'</div>':status("Save up to two commanders to compare their deckbuilding engines."))+button("discover","Continue discovery",'class="journey-wide"')+'</section>';
+      (chosen.length?'<div class="journey-mini-grid">'+chosen.map(card=>'<article>'+(verified(card)?art(card,"")+detail(card,"See commander"):pending(card))+'</article>').join("")+'</div><h2>What changes between them</h2><div class="journey-mini-grid">'+chosen.filter(verified).map(card=>'<article class="journey-comparison"><strong>'+o(card.n)+'</strong><p>'+o(commanderPathEvidence(card,strategy).map(e=>e.clause).join(". ")||commanderOracleText(card).slice(0,300))+'</p>'+commanderBuildButton(card,commanderDetailKey(card))+'</article>').join("")+'</div>':status("Save up to two commanders to compare their deckbuilding engines."))+(chosen.some(card=>!verified(card))&&!state.shortlistBusy?button("retry-shortlist","Retry eligibility",'class="journey-wide"'):"")+button("discover","Continue discovery",'class="journey-wide"')+'</section>';
   }
   if(view==="pairs"){
     return '<section class="commander-journey"><div class="journey-top"><h1>Legal pairings</h1>'+button("discover","Back to discovery")+'</div>'+
@@ -18765,8 +18781,50 @@ function bindCommanderBrowse(input,results){
   const signature=()=>JSON.stringify([commanderBrowse.tab,input.value.trim(),commanderBrowse.role,commanderBrowse.age,
     commanderBrowse.eligibility,commanderBrowse.pathRole,cleanDirectoryFilters(discoveryFilterPrefs()),commanderBrowse.facet&&[commanderBrowse.facet.group,commanderBrowse.facet.key,commanderBrowse.facet.preview,commanderBrowse.facet.page]]);
   const screen=results.closest(".directory-page");
-  const journey=commanderBrowse.journey||(commanderBrowse.journey={strategy:"Tokens",colors:"W",role:"",editing:false,view:"discover",saved:new Map(),pairs:[],pairBusy:false,cache:[],signature:""});
-  let journeyRequest,journeyBusy=false,journeyMissing=false;
+  const journey=commanderBrowse.journey||(commanderBrowse.journey={strategy:"Tokens",colors:"W",role:"",editing:false,view:"discover",saved:commanderJourneyShortlistRefs(h.prefs.commanderDiscoveryShortlist),shortlistBusy:false,pairs:[],pairBusy:false,cache:[],signature:""});
+  let journeyRequest,shortlistRequest,journeyBusy=false,journeyMissing=false,shortlistOpened=false;
+  const journeyCurrent=()=>results.isConnected&&commanderBrowse.journey===journey;
+  async function loadShortlist(){
+    shortlistOpened=true;
+    shortlistRequest?.abort();
+    const pending=[...journey.saved.values()].filter(card=>card.unverified||!["solo","optional-pair"].includes(commanderEligibility(card)));
+    if(!pending.length){journey.shortlistBusy=false;render(lastPool,lastMissing);return}
+    shortlistRequest=new AbortController();
+    const signal=shortlistRequest.signal,deadline=setTimeout(()=>shortlistRequest?.signal===signal&&shortlistRequest.abort(),12000);
+    journey.shortlistBusy=true;render(lastPool,lastMissing);
+    try{
+      await Promise.all(pending.map(async placeholder=>{
+        try{
+          const raw=await Ee("https://api.scryfall.com/cards/"+placeholder.sid,{signal});
+          if(signal.aborted||!journeyCurrent()||journey.saved.get(placeholder.sid)!==placeholder||raw.id!==placeholder.sid||!isPaperPrinting(raw))return;
+          const card=Wt(raw);
+          if(["solo","optional-pair"].includes(commanderEligibility(card)))journey.saved.set(card.sid,card);
+        }catch(_){}
+      }));
+    }finally{
+      clearTimeout(deadline);
+      if(journeyCurrent()&&shortlistRequest?.signal===signal){journey.shortlistBusy=false;render(lastPool,lastMissing)}
+    }
+  }
+  function saveShortlist(key){
+    if(!journeyCurrent()||!exactArtworkPrinting(key))return false;
+    const previous=new Map(journey.saved),priorPrefs=h.prefs.commanderDiscoveryShortlist;
+    if(journey.saved.has(key))journey.saved.delete(key);
+    else{
+      const card=commanderBrowse.exact.get(key);
+      if(!card||!["solo","optional-pair"].includes(commanderEligibility(card)))return false;
+      if(journey.saved.size>=2){confirmSuccess("Remove a commander to save another");return false}
+      if([...journey.saved.values()].some(saved=>(saved.oid&&saved.oid===card.oid)||commanderNameKey(saved)===commanderNameKey(card))){confirmSuccess("This commander is already saved");return false}
+      journey.saved.set(key,card);
+    }
+    h.prefs.commanderDiscoveryShortlist=commanderJourneyShortlistPrefs(journey.saved);
+    if(!persistDeviceLocalState()){
+      journey.saved=previous;
+      if(priorPrefs===undefined)delete h.prefs.commanderDiscoveryShortlist;else h.prefs.commanderDiscoveryShortlist=priorPrefs;
+      confirmSuccess("Could not save shortlist. Try again.");return false;
+    }
+    return true;
+  }
   const journeySignature=()=>JSON.stringify([journey.colors,journey.strategy,journey.role]);
   function loadJourney(force=false){
     const key=journeySignature();
@@ -18876,6 +18934,7 @@ function bindCommanderBrowse(input,results){
       const journeyRows=commanderBrowseRows(journey.cache.length?journey.cache:journeyMissing&&!journey.role?cache:[],{context:neutral,sort:"all",excludeUsed:false});
       directoryReplaceResults(results,commanderJourneyMarkup(journeyRows,journey,journeyBusy||busy,journeyMissing)+
         (journey.view==="discover"?'<div class="journey-archive">'+commanderLandingMarkup({lead,recent,layout:archiveLayout(),cardList,missing:unavailable,offlineReference})+'</div>':""));
+      if(journey.view==="shortlist"&&!shortlistOpened)queueMicrotask(()=>{if(journeyCurrent()&&journey.view==="shortlist"&&!shortlistOpened)void loadShortlist()});
       if(journey.view==="discover"&&!journey.signature&&!journeyBusy)queueMicrotask(()=>{if(results.isConnected&&screen.classList.contains("commander-journey-root")&&journey.view==="discover"&&!journey.signature)loadJourney()});
       if(focusSelector)results.querySelector(focusSelector)?.focus({preventScroll:true});
       return;
@@ -18963,7 +19022,7 @@ function bindCommanderBrowse(input,results){
     const previous=limit;limit=Math.min(120,limit+24);
     if(more&&lastAvailable<=previous){page+=1;update(0,{append:true})}
     else if(lastPool){render(lastPool,lastMissing);remember();}
-  },()=>{clearTimeout(timer);request?.abort();journeyRequest?.abort();if(journeyBusy){journey.signature="";journeyBusy=false}});
+  },()=>{clearTimeout(timer);request?.abort();journeyRequest?.abort();shortlistRequest?.abort();journey.shortlistBusy=false;if(journeyBusy){journey.signature="";journeyBusy=false}});
   Et.refresh=update;
   results.addEventListener("commander-preferences-change",()=>{if(lastPool){render(lastPool,lastMissing);remember();}});
   input.addEventListener("input",()=>{commanderBrowse.facet=null;commanderBrowse.pathRole="";commanderBrowse.query=input.value;commanderBrowse.scroll=0;screen.scrollTop=0;update(130)});
@@ -18972,12 +19031,9 @@ function bindCommanderBrowse(input,results){
     if(control){
       const action=control.dataset.journey,rerender=()=>render(lastPool,lastMissing);
       if(action==="save"){
-        const card=commanderBrowse.exact.get(control.dataset.journeyKey);
-        if(!card||!["solo","optional-pair"].includes(commanderEligibility(card)))return;
-        if(journey.saved.has(card.sid))journey.saved.delete(card.sid);
-        else if(journey.saved.size<2)journey.saved.set(card.sid,card);
-        else {confirmSuccess("Remove a commander to save another");return;}
-        rerender();results.querySelector('[data-journey-key="'+CSS.escape(card.sid)+'"]')?.focus({preventScroll:true});return;
+        const key=control.dataset.journeyKey;
+        if(saveShortlist(key)){rerender();results.querySelector('[data-journey-key="'+CSS.escape(key)+'"]')?.focus({preventScroll:true});}
+        return;
       }
       if(action==="edit"){journey.editing=!journey.editing;rerender();return;}
       if(action==="apply"){
@@ -18997,9 +19053,10 @@ function bindCommanderBrowse(input,results){
         setDiscoveryFilterPrefs(journey.colors?{colors:journey.colors,colorMode:"commander-exact"}:{});persistDeviceLocalState();directorySyncFilterButton();
         commanderBrowse.scroll=0;screen.scrollTop=0;update();return;
       }
-      if(action==="shortlist"){journeyRequest?.abort();if(journeyBusy)journey.signature="";journeyBusy=false;journey.view="shortlist";screen.scrollTop=0;rerender();return;}
-      if(action==="pairs"){journey.view="pairs";screen.scrollTop=0;loadPairs();return;}
-      if(action==="discover"){journeyRequest?.abort();journeyBusy=false;journey.view="discover";screen.scrollTop=0;loadJourney(true);return;}
+      if(action==="shortlist"){journeyRequest?.abort();if(journeyBusy)journey.signature="";journeyBusy=false;journey.view="shortlist";screen.scrollTop=0;void loadShortlist();return;}
+      if(action==="retry-shortlist"){void loadShortlist();return;}
+      if(action==="pairs"){shortlistRequest?.abort();journey.view="pairs";screen.scrollTop=0;loadPairs();return;}
+      if(action==="discover"){shortlistRequest?.abort();journeyRequest?.abort();journeyBusy=false;journey.view="discover";screen.scrollTop=0;loadJourney(true);return;}
       return;
     }
     const path=event.target.closest("[data-commander-path-role]");
@@ -26774,7 +26831,7 @@ function clearMountedAccountState(){
   if(j)Ba(false);
   q={};R.cards=[];R.q="";R.open={};clearRulesAnswer();forgeExplicitCards.clear();
   Et.q="";Et.scroll=0;Et.discoverySelection=null;Et.releaseViewer=null;
-  commanderFacetMemory=null;commanderBrowse.facet=null;commanderBrowse.pathRole="";commanderBrowse.tab="discover";commanderBrowse.query="";commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";commanderBrowse.pageState=null;commanderBrowse.exact.clear();
+  commanderFacetMemory=null;commanderBrowse.facet=null;commanderBrowse.pathRole="";commanderBrowse.tab="discover";commanderBrowse.query="";commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";commanderBrowse.pageState=null;commanderBrowse.journey=null;commanderBrowse.exact.clear();
   magicSearch="";magicSearchTab=null;magicFeedWindow={key:"",size:18};
   cancelImportWork();resetImportReview("");
   S={id:null};pendingPlaytestTrial=null; // discard all previous subject game/draft state

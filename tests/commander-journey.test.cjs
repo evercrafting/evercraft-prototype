@@ -25,3 +25,18 @@ test("shortlist and legal pairing views do not omit the decision evidence",()=>{
  const pairs=ctx.commanderJourneyMarkup(rows,{...state,view:"pairs",pairs:[[rows[0].card,rows[1].card,{label:"Verified rule"}]]},false,false);
  assert.match(pairs,/Verified rule/);
 });
+test("restored shortlist is bounded, deduplicated, and cannot expose unverified build actions",()=>{
+ const [a,b,c]=rows.map(r=>r.card);
+ const refs=ctx.commanderJourneyShortlistRefs([{sid:"not-a-print",name:"Invalid"},{sid:a.sid,name:a.n,legal:"legal"},{sid:a.sid,name:"duplicate"},{sid:b.sid,name:b.n},{sid:c.sid,name:c.n}]);
+ assert.equal(refs.size,2);
+ assert.equal(refs.get(a.sid).unverified,true);
+ const html=ctx.commanderJourneyMarkup([], {...state,view:"shortlist",saved:refs},false,false);
+ assert.match(html,/Eligibility unavailable/);assert.match(html,/Retry eligibility/);assert.doesNotMatch(html,/Build Adeline|Build Myrel|See commander/);
+ assert.deepEqual(JSON.parse(JSON.stringify(ctx.commanderJourneyShortlistPrefs(refs))),[{sid:a.sid,name:a.n},{sid:b.sid,name:b.n}]);
+});
+test("device shortcut preferences retain only bounded public printing references",async()=>{
+ const {deviceState}=await import(require("node:url").pathToFileURL(require("node:path").resolve("account-sync/device-state.mjs")));
+ const [a,b,c]=rows.map(r=>r.card);
+ const state=deviceState({prefs:{commanderDiscoveryShortlist:[{sid:a.sid,name:a.n,secret:"discard"},{sid:a.sid,name:"duplicate"},{sid:"invalid",name:"invalid"},{sid:b.sid,name:b.n},{sid:c.sid,name:c.n}]}});
+ assert.deepEqual(state.prefs.commanderDiscoveryShortlist,[{sid:a.sid,name:a.n},{sid:b.sid,name:b.n}]);
+});
