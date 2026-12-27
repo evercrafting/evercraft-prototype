@@ -1072,7 +1072,7 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   .deck-masthead .libtools>.deck-search,.list-chrome .trow>.deck-search,.deck-search input[type=search]{transition:none}
 }
 
-/* Overview content below Analyze deck. */
+/* Overview dashboard. */
 .overview-lower{margin-top:16px}
 .overview-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .overview-actions .btn{min-height:48px;border-radius:13px}
@@ -3731,7 +3731,7 @@ input[type=search]::-webkit-search-decoration{display:none}
 .deck-overview .overview-art-credit{flex:1 1 48px;min-width:min(48px,100%);max-width:44%;margin-inline-start:auto;margin-block-end:3px;color:var(--text);font-size:12px;font-weight:400;line-height:1.35;text-align:end;overflow-wrap:anywhere;text-shadow:0 1px 4px rgba(var(--shadow-rgb),.95),0 1px 9px rgba(var(--shadow-rgb),.85)}
 .deck-overview .overview-actions .btn,.deck-overview .anbox .btn{background:var(--ec-graphite-action);border-color:var(--ec-glass-edge);color:var(--text)}
 .deck-overview .overview-snapshot,.deck-overview .overview-ratings .glass,.deck-overview .overview-curve-content{background:var(--ec-card-browse-surface);border-color:var(--ec-glass-edge)}
-.deck-overview .overview-snapshot .overview-key-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.deck-overview .overview-snapshot .overview-key-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
 .deck-overview .overview-key-stats>div{padding:5px 3px;background:none}
 .deck-overview .overview-key-stats dt{line-height:1.2}
 .deck-overview .overview-key-stats dd small,.deck-overview .overview-key-stats>div>small{font-size:.7rem;line-height:1.25}
@@ -9120,7 +9120,8 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .deck-overview .overview-bracket-label { font-size:clamp(12px,3.7vw,16px);line-height:1.2;overflow-wrap:anywhere; }
 .deck-overview .overview-ratings .glass.br .why { display:flex;align-items:center;gap:2px;color:var(--muted);font-size:clamp(10px,2.7vw,12px);font-weight:500; }
 .deck-overview .overview-ratings .glass.br .why svg { width:11px;height:11px;flex:none; }
-.deck-overview .anbox:has(.overview-reanalyze) { grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:0;margin-top:0; }
+.deck-overview .lay-in > .anbox { margin-top:10px; }
+.deck-overview .anbox:has(.overview-reanalyze) { grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:0; }
 .deck-overview .anbox:has(.overview-reanalyze) .astl { margin:0;min-width:0;font-size:12px;color:var(--muted); }
 .deck-overview .anbox:has(.overview-reanalyze) > .credit { grid-column:1/-1; }
 .deck-overview .overview-reanalyze { width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:var(--ec-control-radius);background:transparent;color:var(--muted); }
@@ -9133,12 +9134,12 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 }
 .deck-overview .overview-snapshot h2 { margin-bottom:8px;font-size:17px;font-weight:650; }
 .deck-overview .overview-snapshot .overview-key-stats { gap:0; }
-.deck-overview .overview-key-stats > div { min-width:0;padding:2px 6px;border-radius:0;gap:3px; }
+.deck-overview .overview-key-stats > div { min-width:0;padding:3px 6px;border-radius:0;gap:4px;align-items:center;text-align:center; }
 .deck-overview .overview-key-stats > div + div { border-left:1px solid var(--overview-edge); }
-.deck-overview .overview-key-stats dd { display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:clamp(18px,5.6vw,25px);font-variant-numeric:tabular-nums; }
+.deck-overview .overview-key-stats dd { font-size:clamp(24px,6.2vw,30px);font-variant-numeric:tabular-nums; }
 .deck-overview .overview-key-stats dd svg { flex:none;width:17px;height:17px;color:var(--overview-titanium); }
 .deck-overview .overview-key-stats dd small { white-space:nowrap; }
-.deck-overview .overview-key-stats dt { font-size:12px; }
+.deck-overview .overview-key-stats dt { font-size:13px; }
 .deck-overview .overview-analytics { margin-top:9px;display:grid;grid-template-columns:minmax(0,1fr);gap:9px;align-items:stretch; }
 .deck-overview .overview-panel-heading {
   display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:24px;margin:0 0 8px;
@@ -9175,7 +9176,7 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 @media (max-width: 374px) {
   .deck-overview .overview-hero-identity:has(.lay-card:nth-child(2)) { grid-template-columns:minmax(0,1fr) 80px; }
   .deck-overview .overview-facts>.chip:not(button),.deck-overview .overview-facts>.infinite-combo-chip { padding-inline:6px; }
-  .deck-overview .overview-key-stats dt { font-size:11px; }
+  .deck-overview .overview-key-stats dt { font-size:12px; }
   .deck-overview .overview-ratings .glass .k {letter-spacing:.10em;}
   .deck-overview .overview-ratings .glass.br .row {gap:4px;}
   .deck-overview .overview-hero-identity { grid-template-columns:minmax(0,1fr) 50px; column-gap:5px;row-gap:2px; }
