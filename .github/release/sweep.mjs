@@ -83,7 +83,7 @@ export async function sweep({api,repo,log=console.log,now=Date.now,verify=verifi
     agedWaitingRuns.push(run.id);
   }
   const dispatched=new Set();
-  let baselineReady;
+  let baselineReady, deferredRetry;
   for(const p of [...prs].sort((a,b)=>a.number-b.number)){
     if(!inScope(p,repo))continue;
     const n=p.number,sha=p.head.sha;
@@ -117,12 +117,26 @@ export async function sweep({api,repo,log=console.log,now=Date.now,verify=verifi
       baselineReady??=await verify({api,repo,main});
       if(!baselineReady){log('Previous main '+main+' is not live-verified; no speculative checks started');continue;}
     }
+    // An unchanged failed head may legitimately become eligible on a new
+    // base, but must not jump ahead of independent work on every deployment.
+    // Defer only these terminal retries; a new head, explicit hold resolution,
+    // prior successful receipt and owner rollback retain ordinary ordering.
+    if(reason==='changed-base'&&['failure','error'].includes(status?.state)&&!ownerRevertIntent(p,repo)){
+      deferredRetry??={n,sha,reason};
+      log('#'+n+' failed on a prior base; deferring retry until other eligible work is admitted');
+      continue;
+    }
     // No secrets, untrusted PR code, or dynamic commands; candidate
     // eligibility is checked again by the actual protected gate.
     if(!await dispatchGate({api,repo,pr:n,waiting:agedWaitingRuns,log}))return;
     dispatched.add(n);
     log('Dispatched gate for #'+n+' at '+sha+' ('+reason+')');
     return;
+  }
+  if(deferredRetry){
+    const {n,sha,reason}=deferredRetry;
+    if(await dispatchGate({api,repo,pr:n,waiting:agedWaitingRuns,log}))
+      log('Dispatched gate for #'+n+' at '+sha+' ('+reason+'; no other eligible work)');
   }
 }
 async function main(){

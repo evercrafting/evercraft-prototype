@@ -47,10 +47,10 @@
 #staging-friends .social-shell .social-group-pane.group-premium .group-create-form fieldset label:has(:checked) {
   background:var(--ec-tonal-control-active,#38393b);color:#f3f1eb;
 }
-#staging-friends .social-shell .social-group-pane.group-premium .group-create-form fieldset input {accent-color:#e9d4a9}
+#staging-friends .social-shell .social-group-pane.group-premium .group-create-form fieldset input {accent-color:var(--social-accent)}
 #staging-friends .social-shell .social-group-pane.group-premium .group-create-form > button[type=submit] {
   width:100%;min-height:44px;border:0;border-radius:var(--ec-control-radius,14px);
-  color:#171719;background:#f2f2f4;font-weight:650;
+  color:var(--social-accent-ink);background:var(--social-accent);font-weight:650;
 }
 #staging-friends .social-shell .social-group-pane.group-premium .group-inbox .group-rows button {
   border:1px solid transparent;border-radius:var(--ec-control-radius,14px);
@@ -60,7 +60,7 @@
   background:var(--ec-tonal-control-active,#38393b);color:#e9d4a9;
 }
 #staging-friends .social-shell .social-group-pane.group-premium .group-inbox .group-rows strong {
-  background:#35302a;color:#e9d4a9;
+  background:var(--social-accent);color:var(--social-accent-ink);
 }
 #staging-friends .social-shell .social-group-pane.group-premium .group-inbox :is(.group-rows button,.group-create > summary):active {
   background:var(--ec-tonal-control-active,#38393b);
@@ -88,3 +88,15 @@
     transition:opacity 120ms ease-out,scale 140ms ease-out;
   }
 }
+
+/* Group attachments share the existing composer/preview materials. Reserve
+   one fixed column for each touch control; only the text field shrinks. */
+#staging-friends[data-thread=true] .chat-dock .chat-group-compose:has(> .social-dm-attachment){
+  grid-template-columns:44px minmax(0,1fr) 44px auto;
+}
+#staging-friends .social-group-log li .group-media-preview{
+  border-radius:1.1rem;justify-self:start;margin:0;animation:none;
+}
+#staging-friends .social-group-log li[data-mine=true] .group-media-preview{justify-self:end}
+#staging-friends .social-group-log li .group-media-preview .social-dm-image{cursor:zoom-in}
+#staging-friends .social-group-log li .group-media-preview[data-state=failed] button{min-height:44px;position:static}
