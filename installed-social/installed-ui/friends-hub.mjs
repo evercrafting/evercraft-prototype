@@ -1,5 +1,7 @@
+import {privateVoiceTransport} from './voice-transport.mjs';
+import {mountVoiceConversation} from './voice-conversation.mjs';
 import {privateGroupMediaTransport} from './group-media-transport.mjs';
-import {mountGroupDmPane} from './group-hub.mjs?v=group-media1';
+import {mountGroupDmPane} from './group-hub.mjs?v=group-media-voice1';
 import {groupDmTransport} from './group-dm-transport.mjs?v=groups6-media1';
 import {watchInbox} from './inbox-refresh.mjs';
 import {mountPresenceLifecycle} from './presence-lifecycle.mjs?v=presence-checked1';
@@ -11,7 +13,7 @@ import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=use
 import { observeAccountProfile, commitVerifiedSocialProfile } from './profile-account-avatar.mjs?v=profile-polish1-save-draft1-photo-editor2-privacy-rows1-syncwriter1-synconboarding1';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction-messaging.mjs';
-import { pagesClient } from '../pages-client-avatar.mjs?v=presence-checked1-shared-session1-reject2-group-media1';
+import { pagesClient } from '../pages-client-avatar.mjs?v=presence-checked1-shared-session1-reject2-group-media-voice1';
 import { installedSocialTransport, targetCoverage } from './installed-transport.mjs';
 import { mountSharedWallpaper } from './dm-shared-wallpaper.mjs';
 import { mountDmMediaPicker } from './dm-media-picker.mjs';
@@ -20,12 +22,13 @@ import { createActivityFeed } from './realtime-feed.mjs';
 import { bindConversationAvatar } from './conversation-avatar.mjs';
 import { bindListAvatars, threadAvatarRevalidator } from './list-avatars.mjs';
 import { mountPeerAvatarShare } from './peer-avatar-share.mjs?v=photo-editor2';
-import { installedGroupDmReleased, installedGroupMediaReleased, installedDmMediaReleased, installedPeerAvatarReleased, installedSharedWallpaperReleased } from './group-dm-release.mjs?v=messaging2-media1-enabled1';
+import { installedVoiceReleased, installedGroupDmReleased, installedGroupMediaReleased, installedDmMediaReleased, installedPeerAvatarReleased, installedSharedWallpaperReleased } from './group-dm-release.mjs?v=messaging2-media-voice1-enabled1';
 (() => {
   const appURL = location.origin === 'https://joinevercraft.com' ? 'https://joinevercraft.com/' : 'https://evercrafting.github.io/evercraft-prototype/';
   if (location.origin + location.pathname !== appURL) return;
   const installedPresenceReleased=true;
-  const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social',enablePresence:installedPresenceReleased,enableGroupDm:installedGroupDmReleased,enableGroupMedia:installedGroupMediaReleased,enableDmMedia:installedDmMediaReleased,enablePeerAvatar:installedPeerAvatarReleased,enableSharedWallpaper:installedSharedWallpaperReleased});
+  const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social',enablePresence:installedPresenceReleased,enableGroupDm:installedGroupDmReleased,enableGroupMedia:installedGroupMediaReleased,enableVoice:installedVoiceReleased,enableDmMedia:installedDmMediaReleased,enablePeerAvatar:installedPeerAvatarReleased,enableSharedWallpaper:installedSharedWallpaperReleased});
+  const voiceTransport=privateVoiceTransport({enabled:installedVoiceReleased&&typeof broker.voiceRequest==='function',request:broker.voiceRequest});
   const {api, coverage} = installedSocialTransport({client:broker,coverage:targetCoverage});
   // One realtime wake-up loop per account, shared by every open chat; runs only while a chat is open and visible.
   let sharedFeed;
@@ -1063,6 +1066,7 @@ import { installedGroupDmReleased, installedGroupMediaReleased, installedDmMedia
       mountPresence:installedPresenceReleased?showStatus:null,
       api:groupDmTransport({enabled:true,enableMedia:installedGroupMediaReleased,action:broker.groupAction}),
       media:privateGroupMediaTransport({enabled:installedGroupMediaReleased&&typeof broker.groupMediaRequest==='function',request:broker.groupMediaRequest}),
+      voiceTransport,
       // Shared group wallpaper rides the same release flag as 1:1 shared wallpaper and only exists when the
       // verified broker exposes the bounded wallpaper request (which accepts group paths only with group DMs on).
       wallpaper:installedSharedWallpaperReleased&&typeof broker.wallpaperRequest==='function'
@@ -1268,7 +1272,7 @@ import { installedGroupDmReleased, installedGroupMediaReleased, installedDmMedia
     let timeline, older, input, send, localStatus, latest, refreshTimer;
     let checking=false, paging=false, refreshFailures=0, unseen=0, jumpFrame=0;
     const media=privateDmMediaTransport({enabled:installedDmMediaReleased,request:broker.mediaRequest});
-    let picker, avatar;
+    let picker, avatar, voiceView;
     const attachmentUrls=new Set();
     const clearAttachment=url=>{if(attachmentUrls.delete(url))URL.revokeObjectURL(url);};
     started.signal.addEventListener('abort',()=>attachmentUrls.forEach(clearAttachment),{once:true});
@@ -1421,7 +1425,7 @@ import { installedGroupDmReleased, installedGroupMediaReleased, installedDmMedia
       }finally{checking=false;if(again&&!started.signal.aborted){again=false;void receive();}}
     };
     // The realtime wake-up is the fast path; the timer stays as the safety net (slower while the feed is healthy).
-    const feed=media||installedGroupDmReleased?accountFeed():null;
+    const feed=media||voiceTransport||installedGroupDmReleased?accountFeed():null;
     const scheduleRefresh=()=>{
       clearTimeout(refreshTimer);
       if(document.hidden||started.signal.aborted)return;
@@ -1455,7 +1459,7 @@ import { installedGroupDmReleased, installedGroupMediaReleased, installedDmMedia
         const state=row.state==='pending'&&blocked.has(row.kind)?'waiting':row.state;
         return {...row,state,optimistic:true};
       })];
-      const active=new Set(),itemElements=[];
+      const active=new Set(),itemElements=[],voiceRows=[];
       emptyThread.hidden=rows.length>0;
       const byId=new Map(items.map(item=>[String(item.id),item]));
       let previous, cursor=threadRows.firstChild;
@@ -1525,7 +1529,9 @@ import { installedGroupDmReleased, installedGroupMediaReleased, installedDmMedia
           }
           record.context=items;
         }
-        itemElements.push({id:item.id,editable:!friend&&!item.optimistic&&!item.has_attachment,author:friend?profile.display_name:'You',body:item.body,row:record.row,trigger:record.bubble,sentAt:item.sent_at,media:record});
+        if(voiceView&&item.body==='Voice message'&&!item.optimistic)voiceRows.push({...item,host:record.bubble});
+        const voiceAction=voiceView&&item.body==='Voice message'&&!item.optimistic?voiceView.action(item.id,!friend):null;
+        itemElements.push({id:item.id,editable:!friend&&!item.optimistic&&!item.has_attachment,author:friend?profile.display_name:'You',body:item.body,row:record.row,trigger:record.bubble,sentAt:item.sent_at,media:voiceAction||record});
         active.add(key);
         if(record.row!==cursor)threadRows.insertBefore(record.row,cursor);
         cursor=record.row.nextSibling;
@@ -1540,6 +1546,7 @@ import { installedGroupDmReleased, installedGroupMediaReleased, installedDmMedia
       const live=new Set(rows.filter(row=>row.optimistic?row.kind==='media':row.has_attachment===true).map(row=>(row.sender===peer?null:(row.key||row.client_id||sentKeys.get(row.id)))||row.id));
       for(const key of [...mediaCache.keys(),...localPreviews.keys()])if(!live.has(key))dropMedia(key);
       tools.update(itemElements.filter(item=>item.id));
+      voiceView?.observe(voiceRows);
       if(stickToBottom){scrollbox.scrollTop=scrollbox.scrollHeight;dismissLatest();}
     };
     async function mountBackground(){
@@ -1676,6 +1683,11 @@ import { installedGroupDmReleased, installedGroupMediaReleased, installedDmMedia
       input.value=validCache()?messageDrafts.get(peer)||'':'';
       send=node('button',null,form,{type:'submit',class:'btn pri social-send-icon','aria-label':'Send'});
       const fitInput=tools.composer(input,form,send);
+      if(voiceTransport){
+        voiceView=mountVoiceConversation({enabled:true,kind:'direct',thread:peer,transport:voiceTransport,signal:started.signal,scroll:scrollbox,
+          onDelivery:()=>refresh({stickToBottom:atLatest()}),onError:message=>{if(!started.signal.aborted)localStatus.textContent=message;}});
+        voiceView?.composer(form,()=>!tools.encode('')&&!picker?.current());
+      }
       syncSend();
       fitInput();
       fitInputNow=fitInput;
@@ -1747,6 +1759,7 @@ import { installedGroupDmReleased, installedGroupMediaReleased, installedDmMedia
       if (validCache()) messageMemory.put(auth,peer,{profile,thread});
       older.hidden=!more;
       if(incoming&&JSON.stringify(next)===JSON.stringify(items)){
+        void voiceView?.refresh();
         void tools.refreshReactions();
         markVisibleRead();
         return;
@@ -1893,6 +1906,7 @@ import { installedGroupDmReleased, installedGroupMediaReleased, installedDmMedia
       if(validCache()&&mutationVersion===0)messageMemory.put(auth,peer,{profile,thread});
       older.hidden=!more;
       if(!unchanged)renderThread({stickToBottom:!cached||refreshAfterAck});
+      voiceView?.authorize();
       markVisibleRead();
       void avatar?.refresh();
       scheduleRefresh();
