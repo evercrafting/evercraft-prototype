@@ -57,10 +57,13 @@ const alternate={...ring,id:"5100970e-f6bf-4cda-9c23-b8f29691db38",set:"cmm",set
     await picker.locator('[data-fin="foil"]').tap();
     await picker.getByRole("button",{name:"Use this printing"}).tap();
     await picker.waitFor({state:"detached"});
-    await viewer.getByRole("button",{name:"Close and return"}).tap();await viewer.waitFor({state:"hidden"});
-    await p.locator("#ubsave").tap();
+    // Applying the printing is the explicit save action. The normal local
+    // Deck Edit path auto-saves here, before closing the viewer. Require that
+    // receipt rather than trying to tap a no-longer-present manual Save bar.
     await p.waitForFunction(id=>JSON.parse(localStorage.ec5).decks.gisa.pr["sol-ring"]?.id===id,alternate.id);
     assert.equal(await p.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.pr["sol-ring"].finish),"foil");
+    await viewer.getByRole("button",{name:"Close and return"}).tap();await viewer.waitFor({state:"hidden"});
+    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.pr["sol-ring"].id),alternate.id,"closing the viewer preserves the saved printing");
     assert.deepEqual(errors,[]);
     console.log(engine,width,"cold failure, partial verified rows, real Retry, reconnect, exact selected printing and no automatic write PASS");
    }finally{await ctx.unrouteAll({behavior:"wait"});await ctx.close()}
