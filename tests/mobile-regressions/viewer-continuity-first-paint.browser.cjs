@@ -16,6 +16,13 @@ const feed={...bundled,prints:[[oracle.name,oracle.oracle_id,"qa","1","2026-12-1
  try{
   const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width:390,height:844},serviceWorkers:"block",reducedMotion:"no-preference"});
   await useLocalLibrary(ctx,"Viewer continuity QA");
+  // A direct visit to New Releases deliberately does not fetch the entire
+  // recommendation corpus. Establish the warm Oracle-cache fixture on this
+  // document only; the unrelated cold card still goes through exact-print
+  // network lookup, and the real detail renderer and cache index are used.
+  await ctx.addInitScript(row=>{
+   if(location.hash.startsWith("#/new/printings"))window.EvercraftRecommendationCatalog=[row];
+  },oracle);
   await ctx.route("**/*",async route=>{
    const url=new URL(route.request().url()),headers={"access-control-allow-origin":"*"};
    if(url.origin===new URL(host.base).origin)return route.continue();
@@ -69,7 +76,7 @@ const feed={...bundled,prints:[[oracle.name,oracle.oracle_id,"qa","1","2026-12-1
   await page.clock.setFixedTime(new Date("2026-12-13T18:00:00Z"));
   await page.goto(host.base+"?test=#/new/printings",{waitUntil:"domcontentloaded"});
   const printings=page.locator(".magic-printing-results");await printings.locator(".directory-card").first().waitFor({timeout:30000});
-  await page.waitForFunction(()=>Array.isArray(window.EvercraftRecommendationCatalog)&&window.EvercraftRecommendationCatalog.length>10000,null,{timeout:60000});
+  assert(await page.evaluate(oid=>window.EvercraftRecommendationCatalog?.some(row=>row.oracle_id===oid),oracle.oracle_id),"warm Oracle cache fixture is present on the direct route");
   const retained=printings.locator('[data-magic-printing-exact="'+id+'"] img');
   await retained.evaluate(img=>img.decode());
   const decoded=await retained.elementHandle();
