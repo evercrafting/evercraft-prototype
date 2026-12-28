@@ -2,6 +2,7 @@
 // bootstrap owns a real admitted service receipt and explicit account context;
 // this module cannot mint either. No DOM/global/query/storage flag admits it.
 import {mountCommanderCommunityView} from "./community-view.mjs";
+import {connectCommunityDiscussionOutlet} from "../installed-social/community-discussion-outlet.mjs";
 const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const validContext=context=>context&&Number.isSafeInteger(context.generation)&&context.generation>=0&&
   (context.state==="guest"&&context.subject===null||context.state==="member"&&UUID.test(context.subject||""));
@@ -17,21 +18,23 @@ export function connectInstalledCommanderCommunity({enabled=false,window,client,
   if(enabled!==true)return null;
   const doc=window?.document,app=doc?.getElementById("app");
   if(!app||!client||typeof admission!=="function"||typeof currentContext!=="function")throw TypeError("Missing verified installed community ports");
-  let disposed=false,slot=null,view=null,search=null,signature="",bound=null;
+  let disposed=false,slot=null,view=null,discussion=null,search=null,signature="",bound=null;
   const authority=()=>{
     try{
       const a=admission(),s=currentContext();
       if(a?.status!=="admitted"||typeof a.generation!=="string"||!a.generation||!validContext(s))return null;
-      return JSON.stringify([a.generation,s.state,s.subject,s.generation]);
+      return JSON.stringify([a.generation,a.policyVersion??null,s.state,s.subject,s.generation]);
     }catch{return null;}
   };
   const routeSlot=()=>window.location.hash.split("?")[0]==="#/cards/commanders"?
     app.querySelector('main.directory-archive[data-archive-mode="commanders"] > .directory-surface > [data-commander-community-slot]'):null;
   function unmount(){
     search?.abort();search=null;signature="";bound=null;
+    discussion?.dispose();discussion=null;
     view?.dispose();view=null;
     if(slot){
       slot.communityMounted=false;
+      delete slot.communityDiscussionAllows;
       const root=slot.querySelector(".journey-community");
       if(root)fallback(root);
       slot.hidden=!slot.communitySelection?.showFallback;
@@ -49,8 +52,21 @@ export function connectInstalledCommanderCommunity({enabled=false,window,client,
     if(!view){
       // Stable native slot; catalog grid replacement does not dispose the
       // selected public deck/comparison or duplicate the parent filters.
-      view=mountCommanderCommunityView({enabled:true,root,client,admission,currentContext,accountEvents:window,cardName:cardName||owner.communityCardName,resolveCard:owner.resolvePublicCard,renderArtwork:renderArtwork||owner.renderCommunityArtwork,openPublishedDeck,strategyLabel:strategyLabel||owner.communityStrategyLabel,readQuote:owner.readPublicPrintingQuote,priceEvents:owner});
       slot=owner;bound=scope;slot.communityMounted=true;slot.hidden=false;
+      const name=cardName||owner.communityCardName,art=renderArtwork||owner.renderCommunityArtwork;
+      const scrollport=owner.closest("main.screen")||doc.scrollingElement;
+      // Reuse #787's direct-publication outlet: one native scrollport, no
+      // second feed, and no authorization beyond this exact admitted slot.
+      if(!openPublishedDeck&&scrollport){
+        discussion=connectCommunityDiscussionOutlet({enabled:true,shelf:root,scrollport,client,admission,currentContext,accountEvents:window,
+          cardName:name,resolveCard:owner.resolvePublicCard,renderArtwork:art,
+          signIn:()=>{if(!disposed&&slot===owner&&bound&&authority()===bound&&currentContext()?.state==="guest")window.location.hash="#/signin";},
+          isCurrent:()=>!disposed&&slot===owner&&routeSlot()===owner&&owner.communitySelection?.visible===true&&authority()===bound,
+          onInvalidate:()=>{if(slot===owner&&view){view.invalidate();signature="";void apply(true);}}});
+        slot.communityDiscussionAllows=node=>discussion?.allows(node)===true;
+      }
+      view=mountCommanderCommunityView({enabled:true,root,client,admission,currentContext,accountEvents:window,cardName:name,resolveCard:owner.resolvePublicCard,renderArtwork:art,
+        openPublishedDeck:openPublishedDeck||(discussion?(id=>discussion?.open(id)):undefined),strategyLabel:strategyLabel||owner.communityStrategyLabel,readQuote:owner.readPublicPrintingQuote,priceEvents:owner});
     }
     let strategy;
     try{if(selection.strategyLabel&&typeof (strategyId||owner.communityStrategyId)==="function")strategy=(strategyId||owner.communityStrategyId)(selection.strategyLabel);}catch{}
@@ -59,6 +75,7 @@ export function connectInstalledCommanderCommunity({enabled=false,window,client,
       ...(strategy?{strategy}:selection.strategyLabel?{unsupportedStrategy:true}:{})};
     const key=JSON.stringify([scope,parent]);
     if(!force&&key===signature)return;
+    discussion?.close();
     signature=key;
     search?.abort();search=new AbortController();
     const ticket=search;
@@ -145,7 +162,7 @@ export function connectInstalledCommunityLifecycle({window,account,pagesClient}=
       const next=await client.admission({signal:ticket.signal});
       if(!current())return;
       if(next?.status!=="admitted"||!UUID.test(next.generation||""))throw Error("Invalid admission");
-      if(host&&receipt?.generation===next.generation){receipt=next;return;}
+      if(host&&receipt?.generation===next.generation&&receipt.policyVersion===next.policyVersion){receipt=next;return;}
       host?.dispose();receipt=next;
       host=connectInstalledCommanderCommunity({enabled:true,window,client,admission:()=>receipt,currentContext});
     }catch{if(current())clear();}

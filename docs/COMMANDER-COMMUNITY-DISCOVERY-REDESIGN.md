@@ -282,3 +282,39 @@ ranking activation is inferred from the service deployment alone. Preserve
 Intelligence analytics consent/rankings; do not launch a competing pilot or
 private data fixture. Keep this PR draft until matched admission, full
 protected checks, and production verification. No partial Pages release.
+
+## Actual installed direct discussion integration (December 27 CT)
+
+The previous route had the shared transport but omitted its direct discussion
+callback on the ordinary admission-mounted shelf. Reuse the exact reviewed
+#787 discussion outlet, UI, state, CSS and tests at
+`ab4402324c4978de971dd68192c1d2b83963e5f5`; retain that transport byte-for-byte.
+No second feed, mutation controller, provider, auth, scroll container, template
+or duplicate Social PR. The existing stable Commander slot mounts the outlet
+only from a selected, current admitted publication; existing exact-print
+resolver and `main.screen` scrollport are passed to that outlet. Back restores
+the retained shelf, scroll and focus. Filter, account, policy-generation and
+route changes close or retire it, with immediate stale-public-data clearing
+and existing parent revalidation. The installed browse guard checks only the
+narrow private outlet control predicate before generic route allowances; guest
+sign-in opens the existing sign-in screen only from the verified active slot.
+Profile discovery, share/copy service ports and Intelligence aggregate/statistics
+remain separately owned; no unverified public-deck import or share URL created.
+
+Reconciled from existing head `11a254925bf36ae0cdff7e38a10c19014a69fa95` and
+main `7f3980e1dc3029a90dc9308bbb4acddf40837d02` (#1080 visual-target policy;
+no source or cache overlap). Full exact shell-integrity generator PASS with
+220 entries; 158/158 focused and adjacent local tests pass, including the new
+real installed guard regression and shared discussion mutation-state tests.
+Ten changed/ported script/browser syntax checks PASS. Added independent actual
+Commander-route mobile case with canonical outlet and isolated synthetic
+transport: guest/member, no duplicate feed, actual native scroll/focus and
+revocation. The executor cannot launch real Chromium/WebKit, so the existing
+protected mobile jobs must run this and ported #787 cases. Keep the draft hold
+until genuine backend receipt, authorized review and protected release.
+
+Backend quota correction #294 merged; latest genuine attempt 52211898805
+stopped at exact policy admission with zero residue before completing required
+coverage. Existing Intelligence/Social owner retains this dependency: wait
+for actual hosted/broker release revision and exact official rules renewal,
+then one genuine 53/53 required receipt. No competing pilot or activation.

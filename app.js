@@ -27963,6 +27963,10 @@ function mountedDiscoveryPickerAllows(mounted,node){
 function mountedBrowseAllows(mounted,node){
   const route=mounted.primary,href=node.getAttribute?.("href");
   if(!["home","cards","new","ask","scan","guide","help"].includes(route))return false;
+  if(node.closest?.("[data-ec-community-discussion-outlet]")){
+    const slot=node.closest("[data-commander-community-slot]");
+    return route==="cards"&&M.id==="commanders"&&slot?.communityMounted===true&&slot.communityDiscussionAllows?.(node)===true;
+  }
   if(href&&node.closest?.("#app main,.cdsheet")&&/^(?:https:\/\/|\.\/privacy\.html|privacy\.html)/.test(href)&&node.matches("a"))return true;
   if(node.closest?.("#app main")){
     if(["cards","new","home"].includes(route)&&node.matches?.("button[data-cxpick],button[data-a='commander-discover-detail'],button[data-a='directory-detail-enlarge']"))return true;
