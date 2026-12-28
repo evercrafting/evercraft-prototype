@@ -161,3 +161,20 @@ test('cold-raster calibration reacquisition is bounded and never retries product
   }
   assert.deepEqual(sensitivePaths([{filename:'tests/support/card-density-calibration-retry.cjs',status:'modified'}]),['tests/support/card-density-calibration-retry.cjs']);
 });
+
+test('superseded gate wakes only the serial dispatcher and never touches the replacement head',()=>{
+  const newHead='d'.repeat(40);
+  const code='data:text/javascript;base64,'+Buffer.from('const p='+JSON.stringify({...pr,head:{...pr.head,sha:newHead}})+`;globalThis.fetch=async(url,opt={})=>{
+    const path=String(url);
+    if(path.endsWith('/pulls/1081'))return Response.json(p);
+    if(path.endsWith('/actions/workflows/release-gate-sweep.yml/dispatches')&&opt.method==='POST'){
+      console.log('WAKE',opt.body);return Response.json({});
+    }
+    throw Error('unexpected mutation or read '+path);
+  };`).toString('base64');
+  const r=spawnSync(process.execPath,['--import',code,'.github/release/gate.mjs'],{encoding:'utf8',timeout:10000,
+    env:{...process.env,GITHUB_REPOSITORY:repo,GH_TOKEN:'fixture',PR:'1081',TESTED_HEAD:head,TESTED_MAIN:main,RUN_ID:'88'}});
+  assert.equal(r.status,0,r.stderr);assert.match(r.stdout,/Head moved after tests; leaving new head untouched/);
+  assert.match(r.stdout,/WAKE \{"ref":"main","inputs":\{"after_run":"88"\}\}/);
+  assert.doesNotMatch(r.stderr,/unexpected mutation/);
+});

@@ -40,7 +40,9 @@ let head=null;
 const status=async(state,d)=>{if(head)await api('repos/'+repo+'/statuses/'+head,{method:'POST',body:JSON.stringify({state,context:CONTEXT,description:gateReceipt(process.env.TESTED_MAIN,d),target_url:process.env.RUN_URL})});};
 const hold=async(why,state='failure')=>{
   console.log('HOLD: '+why);await status(state,why);
-  if(head&&state==='failure')await wakeAfterFailure({api,repo,runId:process.env.RUN_ID});
+  // Every terminal decision frees the existing lane. The successor sweep
+  // waits for this exact run to finish and cannot release the held candidate.
+  if(head)await wakeAfterFailure({api,repo,runId:process.env.RUN_ID});
   process.exit(state==='failure'?1:0);
 };
 // Re-evaluation uses the same serialized dispatcher as every other admission.
@@ -51,7 +53,7 @@ async function main(){
   if(!Number.isSafeInteger(pr)||pr<=0)throw Error('bad PR');
   let p=await api('repos/'+repo+'/pulls/'+pr);
   // A superseded run must never leave a receipt on the new, untested head.
-  if(process.env.TESTED_HEAD!==p.head.sha){console.log('Head moved after tests; leaving new head untouched');return;}
+  if(process.env.TESTED_HEAD!==p.head.sha){console.log('Head moved after tests; leaving new head untouched');await redispatch();return;}
   head=p.head.sha;
   const worker=p.user?.id===WORKER_BOT&&p.user?.type==='Bot';
   const emergency=ownerRevertIntent(p,repo);
@@ -137,7 +139,7 @@ async function main(){
     }});
   if(otherChecks.stale){
     const fresh=await api('repos/'+repo+'/pulls/'+pr);
-    if(fresh.state!=='open'||fresh.base.ref!=='main'||fresh.head.sha!==head){console.log('Candidate superseded while waiting; new head untouched');return;}
+    if(fresh.state!=='open'||fresh.base.ref!=='main'||fresh.head.sha!==head){console.log('Candidate superseded while waiting; new head untouched');await redispatch();return;}
     if(emergency)return hold('Owner Revert is stale; main moved. No automatic retry.');
     await status('pending','main moved; re-evaluating');await redispatch();return;
   }
