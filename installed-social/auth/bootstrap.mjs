@@ -1,4 +1,6 @@
 import {connectInstalledCommunityLifecycle} from '../../commander-intelligence/community-installed-host.mjs';
+import {mountCommunityDecks} from '../community-decks-ui.mjs';
+import {connectProfileCommunityFromSharedLifecycle,hasInstalledProfileCommunityDemand,observeInstalledProfileCommunityDemand} from '../installed-ui/profile-community-host.mjs';
 import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=account-settings-session1-profile-polish1-semantic-states1-success-notice1-syncsettings1';
 import {createAppAccount,routes} from './app-account.mjs?v=phone-signin1-profile-polish1';
 import {pagesClient} from '../pages-client.mjs?v=social-session-recovery1-datamode1-shared-session1-reject2-community-discovery1';
@@ -29,7 +31,13 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
     else if(/^#\/account-/.test(hash))window.dispatchEvent(new HashChangeEvent('hashchange'));
   }});
   window.EvercraftAccount=account;
-  const community=connectInstalledCommunityLifecycle({window,account,pagesClient:client});
+  const community=connectInstalledCommunityLifecycle({window,account,pagesClient:client,profile:{
+    hasDemand:hasInstalledProfileCommunityDemand,
+    observeDemand:observeInstalledProfileCommunityDemand,
+    connect:connectProfileCommunityFromSharedLifecycle,
+    presentation:()=>window.EvercraftCommunityPresentation?
+      {mountCommon:mountCommunityDecks,...window.EvercraftCommunityPresentation}:null
+  }});
   Object.defineProperty(window,'EvercraftCommunityDeckVisibility',{value:community.prepareOwner,writable:false,configurable:false});
   // The ordinary verified account receipt is the only activation authority.
   // Collections has separate protected acceptance, independent of deck mode.

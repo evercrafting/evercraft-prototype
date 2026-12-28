@@ -143,36 +143,58 @@ function createInstalledCommunityContext(account){
 // Admission comes from the scoped backend, never a browser flag. Only probe on
 // route entry or a real account/foreground/network transition. Scope changes
 // abort pending reads and synchronously discard the previous public shelf.
-export function connectInstalledCommunityLifecycle({window,account,pagesClient}={}){
+export function connectInstalledCommunityLifecycle({window,account,pagesClient,profile}={}){
   const currentContext=createInstalledCommunityContext(account);
-  let receipt=null,host=null,flight=null,disposed=false,scope=null;
-  const relevant=()=>window.location.hash.split("?")[0]==="#/cards/commanders";
-  const clear=()=>{flight?.abort();flight=null;receipt=null;host?.dispose();host=null;scope=null;};
+  let receipt=null,sharedClient=null,host=null,profileHost=null,flight=null,disposed=false,scope=null;
+  const profileDemand=()=>{try{return currentContext()?.state==="member"&&profile?.hasDemand?.()===true;}catch{return false;}};
+  const commanderRelevant=()=>window.location.hash.split("?")[0]==="#/cards/commanders";
+  const relevant=()=>commanderRelevant()||profileDemand();
+  const clearProfile=()=>{profileHost?.dispose();profileHost=null;};
+  const clearCommander=()=>{host?.dispose();host=null;};
+  const clear=()=>{flight?.abort();flight=null;receipt=null;sharedClient=null;clearProfile();clearCommander();scope=null;};
+  function syncCommander(client){
+    if(!commanderRelevant()){clearCommander();return;}
+    if(!host)host=connectInstalledCommanderCommunity({enabled:true,window,client,admission:()=>receipt,currentContext});
+  }
+  function syncProfile(client){
+    if(!profileDemand()){clearProfile();return;}
+    if(profileHost)return;
+    try{
+      const presentation=profile?.presentation?.();
+      if(!presentation)return;
+      profileHost=profile.connect?.({...presentation,enabled:true,client,admission:()=>receipt,currentContext})||null;
+    }catch{clearProfile();}
+  }
   async function refresh(){
     if(disposed)return;
     const context=currentContext(),key=JSON.stringify(context);
     if(!relevant()||!context||window.document.hidden){clear();return;}
+    if(!profileDemand())clearProfile();
+    if(!commanderRelevant())clearCommander();
     if(flight&&scope===key)return;
     if(scope!==key)clear();
     const ticket=new AbortController();flight=ticket;scope=key;
     const current=()=>!disposed&&flight===ticket&&!ticket.signal.aborted&&relevant()&&JSON.stringify(currentContext())===key;
     try{
-      const client=await pagesClient.communityDeckClient({enabled:true,currentContext});
+      const client=sharedClient||await pagesClient.communityDeckClient({enabled:true,currentContext});
       if(!current())return;
       const next=await client.admission({signal:ticket.signal});
       if(!current())return;
       if(next?.status!=="admitted"||!UUID.test(next.generation||""))throw Error("Invalid admission");
-      if(host&&receipt?.generation===next.generation&&receipt.policyVersion===next.policyVersion){receipt=next;return;}
-      host?.dispose();receipt=next;
-      host=connectInstalledCommanderCommunity({enabled:true,window,client,admission:()=>receipt,currentContext});
+      if(sharedClient&&receipt?.generation===next.generation&&receipt.policyVersion===next.policyVersion){receipt=next;syncCommander(client);syncProfile(client);return;}
+      clearProfile();clearCommander();receipt=next;sharedClient=client;
+      syncCommander(client);syncProfile(client);
     }catch{if(current())clear();}
     finally{if(flight===ticket)flight=null;}
   }
-  function changed(){if(!relevant()||JSON.stringify(currentContext())!==scope)clear();void refresh();}
+  function changed(){if(!profileDemand())clearProfile();if(!commanderRelevant())clearCommander();if(!relevant()||JSON.stringify(currentContext())!==scope)clear();void refresh();}
+  const presentationReady=()=>{if(profileDemand()&&!profileHost)void refresh();};
   window.addEventListener("hashchange",changed);
   window.addEventListener("evercraft:account-changed",changed);
   window.addEventListener("online",refresh);
   window.document.addEventListener("visibilitychange",refresh);
+  window.addEventListener("evercraft:community-presentation-ready",presentationReady);
+  const stopProfileDemand=profile?.observeDemand?.(changed);
   void refresh();
   async function prepareOwner(deckId,{signal}={}){
     const context=currentContext();
@@ -184,5 +206,5 @@ export function connectInstalledCommunityLifecycle({window,account,pagesClient}=
       publish:({confirmed,description,signal}={})=>client.confirmPublication(selection,{confirmed,description,signal}),
       withdraw:({confirmed,signal}={})=>client.confirmWithdrawal(selection,{confirmed,signal})});
   }
-  return Object.freeze({prepareOwner,dispose(){disposed=true;clear();window.removeEventListener("hashchange",changed);window.removeEventListener("evercraft:account-changed",changed);window.removeEventListener("online",refresh);window.document.removeEventListener("visibilitychange",refresh);}});
+  return Object.freeze({prepareOwner,dispose(){disposed=true;stopProfileDemand?.();clear();window.removeEventListener("evercraft:community-presentation-ready",presentationReady);window.removeEventListener("hashchange",changed);window.removeEventListener("evercraft:account-changed",changed);window.removeEventListener("online",refresh);window.document.removeEventListener("visibilitychange",refresh);}});
 }
