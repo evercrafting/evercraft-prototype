@@ -19,6 +19,23 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   });
   const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
   const viewer=p.locator('.viewer'),full=p.locator('.lb[role=dialog]');
+  // The initial deck route can replace its first result while shell hydration
+  // resolves. Reacquire only a detached setup tile, never retry a failed tap,
+  // artwork assertion or animation. The real visible decoded face is required.
+  async function prepareCard(tile,selector){
+   for(let attempt=0;;attempt++){
+    try{
+     await tile.waitFor({state:'visible',timeout:30000});
+     await tile.scrollIntoViewIfNeeded();
+     await tile.locator(selector).waitFor({state:'visible',timeout:30000});
+     await tile.locator(selector).evaluate(async img=>{await img.decode();if(!img.isConnected)throw Error('Setup artwork is not attached to the DOM');});
+     return;
+    }catch(error){
+     if(attempt>=3||!/not attached to the DOM|not connected|Element is detached/.test(error.message))throw error;
+     await p.evaluate(()=>new Promise(requestAnimationFrame));
+    }
+   }
+  }
   const waitSettled=()=>p.waitForFunction(()=>{const v=document.querySelector('.viewer'),im=v?.querySelector('.slot:not(.side) img.hi.on');return im?.complete&&im.naturalWidth>0&&!v.querySelector('.decklist-shared-flight')&&!v.classList.contains('decklist-shared-transition')});
   const material=()=>viewer.evaluate(v=>{
    const style=(n,pseudo)=>getComputedStyle(n,pseudo),panel=v.querySelector('.card-detail-panel'),slide=v.querySelector('.slot:not(.side) .slide'),scrim=v.querySelector('.scrim');
@@ -78,8 +95,7 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
    assert.equal(await viewer.locator('.decklist-shared-flight,.lb-shared-source-hidden').count(),0);
   }
   await p.goto(host.base+'#/list/gisa',{waitUntil:'domcontentloaded'});
-  const edit=p.locator('#g-sol-ring > .open');await edit.waitFor();await edit.scrollIntoViewIfNeeded();
-  await edit.locator('img').waitFor({state:'visible'});await edit.locator('img').evaluate(img=>img.decode());await edit.tap();
+  const edit=p.locator('#g-sol-ring > .open');await prepareCard(edit,'img.cardimg');await edit.tap();
   await waitSettled();
   const expected=await material();assert(expected.marked&&expected.shared);crisp(expected.frame[0]);assert(expected.art.every(s=>s==='none'));
   await cycle(expected);
@@ -90,9 +106,7 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   await p.getByRole('link',{name:'Explore Synergy'}).tap();
   const screen=p.locator('main.synergy-screen'),tiles=p.locator('.synergy-results [data-synergy-name]');
   await tiles.nth(1).waitFor({timeout:60000});
-  const tile=tiles.nth(1);await tile.scrollIntoViewIfNeeded();
-  await tile.locator('.directory-card-art img').waitFor({state:'visible',timeout:30000});
-  await tile.locator('.directory-card-art img').evaluate(img=>img.decode());const start=await screen.evaluate(el=>el.scrollTop);
+  const tile=tiles.nth(1);await prepareCard(tile,'.directory-card-art img');const start=await screen.evaluate(el=>el.scrollTop);
   // Observe the first mounted shared flight, before it could retire.
   await p.evaluate(()=>{
    window.sawSynergyFlight=false;

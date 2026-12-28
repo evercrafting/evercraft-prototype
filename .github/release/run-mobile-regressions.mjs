@@ -24,16 +24,30 @@ function inventory(root){
     return {name,hash:createHash('sha256').update(readFileSync(file)).digest('hex')};
   });
 }
-export function runMobileRegressions(root,{engine,spawn=spawnSync,log=console.log}={}){
+// Fixed partition: every engine executes the exact same complete inventory,
+// distributed across three isolated hosted runners. Legacy/local invocation
+// without --shard still executes the entire registry in its original order.
+export const MOBILE_REGRESSION_SHARDS=3;
+export function registryShardArgument(args){
+  if(args.length===0)return undefined;
+  if(args.length!==1||!/^--shard=[0-2]$/.test(args[0]))throw Error('Invalid mandatory registry shard');
+  return Number(args[0].slice(-1));
+}
+export function runMobileRegressions(root,{engine,shard,spawn=spawnSync,log=console.log}={}){
   if(!['webkit','chromium'].includes(engine))throw Error('Invalid mandatory mobile regression engine');
   const cases=inventory(root);
   if(!cases.length)throw Error('Missing permanent mobile regression cases');
+  if(shard!==undefined&&(!Number.isSafeInteger(shard)||shard<0||shard>=MOBILE_REGRESSION_SHARDS||cases.length<MOBILE_REGRESSION_SHARDS))
+    throw Error('Invalid mandatory registry shard');
+  const selected=shard===undefined?cases:cases.filter((_,index)=>index%MOBILE_REGRESSION_SHARDS===shard);
+  if(!selected.length)throw Error('Empty mandatory registry shard');
   const verifyInventory=()=>{
     if(JSON.stringify(inventory(root))!==JSON.stringify(cases))
       throw Error('Mobile regression registry changed during execution');
   };
-  log('Mandatory '+engine+' append-only browser cases: '+cases.length);
-  for(const {name} of cases){
+  log('Mandatory '+engine+' append-only browser cases: '+cases.length+
+    (shard===undefined?'':' (shard '+shard+'/'+MOBILE_REGRESSION_SHARDS+', '+selected.length+' assigned)'));
+  for(const {name} of selected){
     verifyInventory();
     const result=spawn(process.execPath,[join(root,MOBILE_REGRESSION_DIR,name)],{
       cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
@@ -43,9 +57,10 @@ export function runMobileRegressions(root,{engine,spawn=spawnSync,log=console.lo
     verifyInventory();
     log('PASS '+engine+' '+name);
   }
-  return cases.length;
+  verifyInventory();
+  return selected.length;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
-  try{runMobileRegressions(process.cwd(),{engine:process.env.EVERCRAFT_QA_ENGINE})}
+  try{runMobileRegressions(process.cwd(),{engine:process.env.EVERCRAFT_QA_ENGINE,shard:registryShardArgument(process.argv.slice(2))})}
   catch(error){console.error(error);process.exitCode=1}
 }
