@@ -2,6 +2,8 @@ const assert=require("node:assert/strict"),path=require("node:path");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
+const {loadNotificationTargets,cssRgb}=require("./support/visual-targets.cjs");
+const selectedColor=cssRgb(loadNotificationTargets().selectedColor);
 const tracker=(surface,phase,dy=0)=>surface.locator(".ec-pull-row").evaluate(async(el,{phase,dy})=>{
  const s=el.closest(".sheet"),bg=s.previousElementSibling;
  if(phase==="start") {
@@ -110,6 +112,18 @@ async function duration(surface,via){
     const scan=p.getByRole("dialog",{name:"Scan a deck",exact:true});
     const imp=p.getByRole("dialog",{name:"Import Deck",exact:true});
     await openNotification();await notice.waitFor();
+    // Exact selected-state target on the existing mandatory dual-engine
+    // journey, in addition to the signed-in Notifications contract.
+    const skin=await notice.locator(".notify-actions").evaluate(el=>({
+      track:getComputedStyle(el).backgroundColor,
+      buttons:[...el.querySelectorAll("button")].map(b=>{const s=getComputedStyle(b),r=b.getBoundingClientRect();return {
+        text:b.textContent,w:r.width,h:r.height,bg:s.backgroundColor,border:s.borderTopWidth,selected:b.getAttribute("aria-pressed")==="true"
+      }})
+    }));
+    assert.equal(skin.track,"rgb(31, 31, 31)");
+    assert.deepEqual(skin.buttons.map(b=>b.text),["All","Unread"]);
+    assert.deepEqual(skin.buttons.map(b=>b.selected),[true,false]);
+    assert(skin.buttons.every(b=>b.w>=64&&b.h>=44&&b.border==="0px"&&b.bg===(b.selected?selectedColor:"rgba(0, 0, 0, 0)")),JSON.stringify(skin));
     const expectedStyle=await style(notice);
     assert.equal(expectedStyle.entry,"none");assert.equal(expectedStyle.entryScrim,"none");
     const expected=await samples(notice);
