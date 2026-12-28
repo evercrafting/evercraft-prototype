@@ -4183,7 +4183,10 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelShare
 sharedTapReduced.addEventListener("change",event=>{if(event.matches)cancelSharedTapPress()});
 
 document.addEventListener("keydown",event=>{
-  if(["Tab","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Home","End","PageUp","PageDown"].includes(event.key)&&!event.isComposing)document.documentElement.removeAttribute("data-ec-input-pointer");
+  if(event.key==="Tab")document.documentElement.removeAttribute("data-ec-input-pointer");
+},true);
+document.addEventListener("keydown",event=>{
+  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Home","End","PageUp","PageDown"].includes(event.key)&&!event.isComposing)document.documentElement.removeAttribute("data-ec-input-pointer");
 },true);
 document.addEventListener("keydown",event=>{
   if(event.key!=="Enter"||event.defaultPrevented||event.isComposing||event.keyCode===229||
@@ -29042,7 +29045,8 @@ function accountEditorControls(node){
   if(editor.route==="synergy"&&!Dt()&&!ot.running){
     if(node.closest?.("main.synergy-screen")&&node.matches?.("#deck-synergy-query,#synergy-role-filter,summary,[data-a=synergy-layout],[data-a=synergy-more],[data-a=synergy-account-card]"))return true;
     if(node.closest?.(".synergy-account-sheet")&&node.matches?.("[data-a=closesheet],[data-a=synergy-detail-enlarge]"))return true;
-    if(node.closest?.(".viewer[data-synergy-standalone]")&&node.matches?.("[data-a=close],[data-a=prev],[data-a=next],[data-a=flip],[data-a=synergy-quick-add]"))return true;
+    if(node.closest?.(".viewer[data-synergy-standalone]")&&node.matches?.("[data-a=close],[data-a=prev],[data-a=next],[data-a=flip]"))return true;
+    if(node.closest?.(".viewer[data-synergy-standalone]")&&node.matches?.("[data-a=synergy-quick-add]")&&synergyQuickAddEditor(mounted)===editor)return true;
     if(W?.sourceSurface?.matches(".viewer[data-synergy-standalone]")&&W.d.contains(node)&&node.matches?.(".lb-x,.lb-flip"))return true;
     if(W&&synergyDetailCards.has(W.srcImg?.closest(".synergy-account-sheet"))&&W.d.contains(node)&&node.matches?.(".lb-x,.lb-flip"))return true;
   }
