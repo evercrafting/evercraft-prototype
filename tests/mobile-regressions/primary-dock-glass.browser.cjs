@@ -5,6 +5,8 @@ const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cjs");
 const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
+const target=require("../support/visual-targets.cjs").loadDockTargets();
+const px=value=>value+"px";
 const deck={id:"dockqa",name:"Dock QA",kind:"built",status:"draft",cmd:["ghoulcaller-gisa"],cards:{"ghoulcaller-gisa":1,swamp:12},pr:{},runs:[],visibility:"private"};
 const near=(a,b,label)=>assert(Math.abs(a-b)<1,label+": "+a+" vs "+b);
 (async()=>{
@@ -32,6 +34,7 @@ const near=(a,b,label)=>assert(Math.abs(a-b)<1,label+": "+a+" vs "+b);
        ink:s.color,radius:getComputedStyle(a).borderTopLeftRadius,hit:a.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))};
      });
      return {width:rect.width,height:rect.height,left:rect.left,right:rect.right,outer:style.borderTopLeftRadius,
+        maxWidth:style.getPropertyValue("--ec-dock-max-width").trim(),
         pill:getComputedStyle(pill).borderTopLeftRadius,foreground:style.backdropFilter||style.webkitBackdropFilter,
         backdrop:back.backdropFilter||back.webkitBackdropFilter,tint:back.backgroundColor,events:back.pointerEvents,
         overflow:document.documentElement.scrollWidth>innerWidth,items};
@@ -40,13 +43,14 @@ const near=(a,b,label)=>assert(Math.abs(a-b)<1,label+": "+a+" vs "+b);
      await settle();
      const g=await geometry();
      assert(g.left>=0&&g.right<=width&&!g.overflow,label+" safe width "+JSON.stringify(g));
-     assert(g.width>Math.min(320,width-44)&&g.width<=344.01,label+" widened capsule");
+     assert.equal(g.maxWidth,px(target.maxWidthPx),label+" exact shared width target");
+     assert(g.width>Math.min(320,width-44)&&g.width<=target.maxWidthPx+.01,label+" widened capsule");
      assert.equal(g.height,64,label+" unchanged dock height");
-     assert.equal(g.outer,"32px");assert.equal(g.pill,"24px");
+     assert.equal(g.outer,px(target.outerRadiusPx));assert.equal(g.pill,px(target.selectionRadiusPx));
      assert.equal(g.foreground,"none");assert.match(g.backdrop,/blur\([34]px\)/);assert.equal(g.events,"none");
      assert.equal(g.tint,"rgba(16, 18, 20, 0.74)");
      assert.deepEqual(g.items.map(i=>i.text),["Home","Decks","Explore","Forge","Cards"]);
-     for(const i of g.items){assert(i.hit&&i.w>=44&&i.h===52,label+" hit "+JSON.stringify(i));near(i.gx,i.center,i.text);assert.equal(i.gw,28);assert.equal(i.gh,28);assert.equal(i.radius,"24px");}
+     for(const i of g.items){assert(i.hit&&i.w>=44&&i.h===52,label+" hit "+JSON.stringify(i));near(i.gx,i.center,i.text);assert.equal(i.gw,target.glyphPx);assert.equal(i.gh,target.glyphPx);assert.equal(i.radius,px(target.selectionRadiusPx));}
      assert.equal(g.items.filter(i=>i.ink==="rgb(248, 244, 235)").length,1);
      return g;
     };
@@ -61,7 +65,7 @@ const near=(a,b,label)=>assert(Math.abs(a-b)<1,label+": "+a+" vs "+b);
      const b=await close.boundingBox(),cg=await close.locator(".explore-glyph").boundingBox();
      near(b.x+b.width/2,opener.x+opener.width/2,"Explore close center");near(b.y+b.height/2,opener.y+opener.height/2,"Explore close center y");
      near(cg.y+cg.height/2,glyph.y+glyph.height/2,"no glyph vertical jump");
-     assert.equal(cg.width,28);assert.equal(cg.height,28);
+     assert.equal(cg.width,target.glyphPx);assert.equal(cg.height,target.glyphPx);
      await close.tap();await dialog.waitFor({state:"detached"});
      await check("Explore return");
     }
@@ -98,14 +102,14 @@ const near=(a,b,label)=>assert(Math.abs(a-b)<1,label+": "+a+" vs "+b);
       assert.deepEqual(contextual.items.map(i=>i.text),["Overview","Decklist","Analysis","Synergy"]);
       for(const i of contextual.items){
         assert(i.width>=44&&i.height===52&&i.hit&&i.fits,label+" hit/label "+JSON.stringify(i));
-        near(i.gx,i.center,i.text);assert.equal(i.gw,28);assert.equal(i.gh,28);assert.equal(i.radius,"24px");
+        near(i.gx,i.center,i.text);assert.equal(i.gw,target.glyphPx);assert.equal(i.gh,target.glyphPx);assert.equal(i.radius,px(target.selectionRadiusPx));
         const expected=i.selected?contextual.selectedInk:contextual.inactiveInk;
         const expectedRGB=await page.evaluate(color=>{const t=document.createElement("span");t.style.color=color;document.body.append(t);const v=getComputedStyle(t).color;t.remove();return v;},expected);
         assert.equal(i.ink,expectedRGB,label+" existing route color "+i.text);
       }
       assert.deepEqual(contextual.items.filter(i=>i.selected).map(i=>i.text),[label],"one selected destination");
       assert.equal(contextual.thumb.href,"#/decks");assert(contextual.thumb.hit&&contextual.thumb.width>=44&&contextual.thumb.height===52);
-      assert.equal(contextual.thumb.gw,28);assert.equal(contextual.thumb.gh,39);
+      assert.equal(contextual.thumb.gw,target.glyphPx);assert.equal(contextual.thumb.gh,Math.round(target.glyphPx*39/28));
       if(originalThumb===undefined)originalThumb=contextual.thumb.src;
       else assert.equal(contextual.thumb.src,originalThumb,"deck artwork retained");
     };
