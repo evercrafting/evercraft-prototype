@@ -19,14 +19,14 @@ let active=true, detailValid=true, revision=0;
 const market={reads:[],opens:[],admissions:0,withdraw(){active=false},restore(){active=true},denyDetail(){detailValid=false},nextGeneration(){revision++}};
 window.fixtureCommunity=market;
 const deck=n=>({id:id(n),creator:{id:peer.id,name:peer.display_name},format:'commander',revision:1,title:'Public deck '+n,commanders:[{printingId:id(8),oracleId:id(9),quantity:1,finish:'nonfoil'}]});
-window.fixtureProfileConnection=connectInstalledProfileCommunity({enabled:true,currentContext:()=>({state:'member',subject:who.id,generation:revision}),
+window.fixtureConnect=()=>{window.fixtureProfileConnection=connectInstalledProfileCommunity({enabled:true,currentContext:()=>({state:'member',subject:who.id,generation:revision}),
   client:{async admission(){market.admissions++;return {status:'admitted',generation:id(99),policyVersion:'fixture'};},
     async feed(filters){market.reads.push(filters);return {items:active?[deck(11),deck(12),deck(13),deck(14)]:[],next:null};},
     async detail(publicationId){if(!detailValid||!active)throw Error('not found');return deck(Number(publicationId.slice(-12)));}},
   openPublication:(p,scope)=>market.opens.push(['deck',p,scope.creatorId]),
   openCreator:creator=>market.opens.push(['creator',creator]),
   cardName:()=> 'Fixture commander'
-});
+});};
 `;
 (async()=>{
  const browser=await (engine==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking']}));
@@ -74,7 +74,7 @@ window.fixtureProfileConnection=connectInstalledProfileCommunity({enabled:true,c
    });
    const page=await ctx.newPage();page.setDefaultTimeout(15000);
    await page.goto(home+'#/home');
-   await page.waitForFunction(()=>!!window.fixtureProfileConnection);
+   await page.waitForFunction(()=>typeof window.fixtureConnect==='function');
    await page.getByRole('button',{name:'Open menu'}).first().click();
    await page.getByRole('link',{name:'Social',exact:true}).click();
    const screen=page.locator('#staging-friends[open]'),profile=screen.locator('.social-player-profile');
@@ -85,11 +85,17 @@ window.fixtureProfileConnection=connectInstalledProfileCommunity({enabled:true,c
    await screen.getByRole('button',{name:'Back to Friends',exact:true}).tap();
    await screen.getByRole('button',{name:'Public player',exact:true}).tap();
    await profile.getByRole('heading',{name:'Public player',exact:true}).waitFor();
+   assert.equal(await profile.getByText('Public decks',{exact:true}).count(),0);
+   assert.equal(await page.evaluate(()=>window.fixtureCommunity.reads.length),0);
+   // Service admission may arrive after the already open profile.
+   await page.evaluate(()=>{window.fixtureConnect();});
    const deck=profile.getByRole('button',{name:/Public deck 11/});
    await deck.waitFor();assert(profileReads>=2,'fresh exact peer authorization before feed');
    assert.equal(await profile.locator('.ec-profile-public-deck').count(),3);
    assert.equal(await profile.getByText('Private fixture deck').count(),0);
    assert.equal(await profile.getByText('Public deck 14').count(),0);
+   const link=profile.getByRole('button',{name:'View all'});
+   assert.equal(await link.evaluate(el=>getComputedStyle(el).color),'rgb(143, 169, 243)');
    const boxes=await profile.locator('.ec-profile-public-decks button').evaluateAll(rows=>rows.map(r=>r.getBoundingClientRect().toJSON()));
    assert(boxes.every(b=>b.width>=44&&b.height>=44&&b.left>=0&&b.right<=width+1));
    await deck.tap();await page.waitForFunction(()=>window.fixtureCommunity.opens.length===1);

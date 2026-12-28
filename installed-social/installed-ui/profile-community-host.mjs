@@ -19,6 +19,7 @@ const verifiedPublicProfile=(profile,peer)=>uid(profile?.id)===peer&&profile?.di
 
 let installed=null;
 const active=new Set();
+const profileRoutes=new Set();
 // This registration is an internal composition port, not an authorization
 // switch. The same existing verified transport still performs every read.
 export function connectInstalledProfileCommunity({enabled=false,client,currentContext,openPublication,openCreator,renderArtwork,cardName}={}){
@@ -29,7 +30,15 @@ export function connectInstalledProfileCommunity({enabled=false,client,currentCo
   const owner={client,currentContext,openPublication,openCreator,renderArtwork,cardName,
     dispose(){if(installed!==owner)return;installed=null;for(const item of [...active])item.dispose();}};
   installed=owner;
-  return Object.freeze({invalidate(){if(installed===owner)for(const item of [...active])item.refresh();},dispose:owner.dispose});
+  // Admission can finish after a player has already opened their profile.
+  // Reconcile only exact still-current route intents; no profile navigation
+  // or secondary application bootstrap is needed.
+  for(const route of [...profileRoutes])route.reconcile();
+  return Object.freeze({invalidate(){
+    if(installed!==owner)return;
+    for(const item of [...active])item.refresh();
+    for(const route of [...profileRoutes])route.reconcile();
+  },dispose:owner.dispose});
 }
 
 // Called only by the actual confirmed Social profile route, with its own
@@ -108,7 +117,7 @@ export function attachInstalledProfileDecks({container,profile,readProfile,signa
         renderArtwork:owner.renderArtwork,cardName:owner.cardName,onRetry:refresh});
     }catch{/* closed/unavailable stays hidden; no fallback or private reads */}
   }
-  const binding=Object.freeze({refresh,dispose});
+  const binding=Object.freeze({refresh,dispose,isActive:current});
   const events=['evercraft:account-changed','evercraft:social-action-saved','focus','pageshow','online'];
   active.add(binding);
   signal.addEventListener('abort',dispose,{once:true});
@@ -116,4 +125,50 @@ export function attachInstalledProfileDecks({container,profile,readProfile,signa
   window.document.addEventListener('visibilitychange',refresh);
   void refresh();
   return binding;
+}
+
+
+/**
+ * Keep only the existing authenticated route intent while the shared client
+ * is disconnected. No DOM, feed, admission request or local deck read occurs
+ * until the service owner's connection arrives. Dispose on profile repaint
+ * or route/account teardown; a changed member scope cannot reuse old intent.
+ */
+export function bindInstalledProfileDecks(options={}){
+  const {container,profile,signal,isCurrent}=options;
+  const peer=uid(profile?.id);
+  if(!peer||!verifiedPublicProfile(profile,peer)||!container?.ownerDocument||
+    !signal||signal.aborted||typeof isCurrent!=='function'||!options.window||
+    typeof options.readProfile!=='function')return null;
+  let disposed=false,attached=null,attachedOwner=null,boundMember=null;
+  function routeCurrent(){
+    try{return !disposed&&!signal.aborted&&container.isConnected&&isCurrent()===true;}catch{return false;}
+  }
+  if(!routeCurrent())return null;
+  function detach(){attached?.dispose();attached=null;attachedOwner=null;}
+  function dispose(){
+    if(disposed)return;
+    disposed=true;detach();profileRoutes.delete(route);
+    signal.removeEventListener('abort',dispose);
+  }
+  function reconcile(){
+    if(!routeCurrent()){dispose();return;}
+    const owner=installed;
+    let key=null;
+    try{if(owner)key=memberKey(owner.currentContext());}catch{}
+    if(!owner||!key){detach();return;}
+    // Once this exact route has been attached, a different account/verified
+    // generation must obtain a fresh profile route, not revive old rows.
+    if(boundMember&&boundMember!==key){dispose();return;}
+    boundMember=key;
+    if(attachedOwner===owner&&attached?.isActive())return;
+    detach();
+    attachedOwner=owner;
+    attached=attachInstalledProfileDecks(options);
+  }
+  const route=Object.freeze({reconcile,dispose});
+  profileRoutes.add(route);
+  signal.addEventListener('abort',dispose,{once:true});
+  reconcile();
+  return Object.freeze({dispose});
 }

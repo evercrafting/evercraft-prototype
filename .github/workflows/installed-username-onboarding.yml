@@ -144,6 +144,7 @@ jobs:
 
   # The append-only cases were previously the serial tail of the sign-out
   # job. They are still mandatory in full, now on their own exact-ref runner.
+  # Partition the entire sorted inventory into three mandatory jobs per engine.
   # No simultaneous browser processes share a compositor with motion tests.
   additive-browser-regressions:
     runs-on: ubuntu-24.04
@@ -152,6 +153,7 @@ jobs:
       fail-fast: false
       matrix:
         device: ['iPhone 13', 'Pixel 7']
+        shard: [0, 1, 2]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -170,9 +172,10 @@ jobs:
           if [[ "$EVERCRAFT_SOCIAL_DEVICE" == 'iPhone 13' ]]; then
             node .github/release/prepare-webkit.mjs "$RUNNER_TEMP/username-browser/node_modules/.bin/playwright"
           fi
-      - name: Execute every permanent browser regression on the exact candidate
+      - name: Execute the mandatory registry shard on the exact candidate
         env:
           EVERCRAFT_SOCIAL_DEVICE: ${{ matrix.device }}
+          EVERCRAFT_REGISTRY_SHARD: ${{ matrix.shard }}
         run: |
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/username-browser/node_modules/playwright"
@@ -180,14 +183,20 @@ jobs:
           if [[ "$EVERCRAFT_SOCIAL_DEVICE" == 'iPhone 13' ]]; then
             export EVERCRAFT_QA_ENGINE=webkit
             export EVERCRAFT_ACCOUNT_QA_ENGINE=webkit
+            registry_budget=720s
           else
             export EVERCRAFT_QA_ENGINE=chromium
             export EVERCRAFT_ACCOUNT_QA_ENGINE=chromium
+            registry_budget=360s
           fi
           export EVERCRAFT_SIGNIN_DEVICE="$EVERCRAFT_SOCIAL_DEVICE"
-          # Preserve the original full-registry timeout, per-case limits,
-          # deterministic ordering, inventory checks and failure exit.
-          timeout --signal=TERM --kill-after=5s 360s node .github/release/run-mobile-regressions.mjs
+          # The append-only WebKit registry outgrew its six-minute aggregate
+          # budget; give it bounded headroom, not permission to omit cases.
+          # The Chromium cap, per-case limits, deterministic ordering, inventory
+          # checks, failure exit and 18-minute job deadline are unchanged.
+          # A missing or failed matrix member fails the existing mobile join.
+          test "$EVERCRAFT_REGISTRY_SHARD" = 0 || test "$EVERCRAFT_REGISTRY_SHARD" = 1 || test "$EVERCRAFT_REGISTRY_SHARD" = 2
+          timeout --signal=TERM --kill-after=5s "$registry_budget" node .github/release/run-mobile-regressions.mjs --shard="$EVERCRAFT_REGISTRY_SHARD"
 
   # Keep both existing required mobile check identities. A failed, cancelled or
   # missing shard cannot produce a green aggregate; both profiles must pass.

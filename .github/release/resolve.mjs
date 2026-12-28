@@ -31,6 +31,12 @@ if(automaticHead&&p.draft===true&&!(p.user?.id===368116457&&p.user?.type==='Bot'
   out('pr','');process.exit(0);
 }
 const main=(await api('repos/'+repo+'/git/ref/heads/main')).object.sha;
+// A queued dispatch may still carry the reusable workflow definitions of an
+// older main. Never spend exact-current-base jobs on superseded gate YAML.
+if(/^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA||'')&&process.env.GITHUB_SHA!==main){
+  console.log('Trusted gate workflow revision superseded; current-main sweep will re-evaluate');
+  out('pr','');process.exit(0);
+}
 // Inspect the exact current head; a manual dispatch queued before a known
 // failure is not a deliberate retry after diagnosis. New heads or bases,
 // post-failure dispatches, reruns, and unavailable evidence remain eligible.

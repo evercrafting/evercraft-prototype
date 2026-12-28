@@ -672,11 +672,17 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
 }
 .printing-row .flags em{margin-top:0}
 
-/* The four main destinations share the full capsule width. */
+/* Primary destinations: a wider EverCraft smoked-glass capsule without
+   increasing its height, backdrop-filter radius or foreground layers.
+   The contextual deck dock and draft toolbar keep their approved material. */
 #dock .cap.tabs>.cap-in{
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
-  width:min(320px,calc(100% - 20px));
+  width:min(344px,calc(100% - 8px));
+  border-radius:32px;
+  --ec-glass-opacity:.74;
+  --ec-glass-sheen:linear-gradient(153deg,#ffffff19 0%,#ffffff08 36%,transparent 74%);
+  border-color:rgba(255,255,255,.17);
 }
 #dock .cap.tabs>.cap-in>a{width:100%}
 
@@ -1066,7 +1072,7 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   .deck-masthead .libtools>.deck-search,.list-chrome .trow>.deck-search,.deck-search input[type=search]{transition:none}
 }
 
-/* Overview content below Analyze deck. */
+/* Overview dashboard. */
 .overview-lower{margin-top:16px}
 .overview-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .overview-actions .btn{min-height:48px;border-radius:13px}
@@ -3725,7 +3731,7 @@ input[type=search]::-webkit-search-decoration{display:none}
 .deck-overview .overview-art-credit{flex:1 1 48px;min-width:min(48px,100%);max-width:44%;margin-inline-start:auto;margin-block-end:3px;color:var(--text);font-size:12px;font-weight:400;line-height:1.35;text-align:end;overflow-wrap:anywhere;text-shadow:0 1px 4px rgba(var(--shadow-rgb),.95),0 1px 9px rgba(var(--shadow-rgb),.85)}
 .deck-overview .overview-actions .btn,.deck-overview .anbox .btn{background:var(--ec-graphite-action);border-color:var(--ec-glass-edge);color:var(--text)}
 .deck-overview .overview-snapshot,.deck-overview .overview-ratings .glass,.deck-overview .overview-curve-content{background:var(--ec-card-browse-surface);border-color:var(--ec-glass-edge)}
-.deck-overview .overview-snapshot .overview-key-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.deck-overview .overview-snapshot .overview-key-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
 .deck-overview .overview-key-stats>div{padding:5px 3px;background:none}
 .deck-overview .overview-key-stats dt{line-height:1.2}
 .deck-overview .overview-key-stats dd small,.deck-overview .overview-key-stats>div>small{font-size:.7rem;line-height:1.25}
@@ -4159,7 +4165,7 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
   position:absolute;left:var(--explore-origin-x);top:var(--explore-origin-y);
   transform:translate(-50%,-50%);
   width:58px;height:52px;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-  background:#1f1f1f;border:1px solid rgba(255,255,255,.15);border-radius:17px;
+  background:#1f1f1f;border:1px solid rgba(255,255,255,.15);border-radius:24px;
   color:var(--text);font-size:12px;font-weight:600;
 }
 .explore-exit svg{transition:opacity var(--ec-motion-explore) ease,transform var(--ec-motion-explore) var(--ec-motion-explore-ease)}
@@ -5386,7 +5392,10 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .settings-row:has(>.ec-icon:first-child)>span{flex:1;min-width:0}
 .settings-row>.ec-icon:last-child{width:18px;height:18px;color:var(--nav-icon)}
 #dock .cap.tabs :is(a,button){min-width:44px}
-#dock .cap.tabs a>.ec-icon,.explore-glyph{width:var(--ec-icon-primary);height:var(--ec-icon-primary)}
+/* Dock-only enlargement, including the Explore glyph and its portaled
+   close counterpart; the general icon and contextual deck sizes stay put. */
+:root{--ec-dock-icon-size:28px}
+#dock .cap.tabs a>.ec-icon,.explore-glyph{width:var(--ec-dock-icon-size);height:var(--ec-dock-icon-size)}
 #dock .cap.tabs :is(a,button){color:var(--nav-icon)}
 #dock .cap.tabs :is(a,button) .ec-icon{color:var(--nav-icon)}
 #dock .cap.tabs :is(a,button)[aria-current="page"] .ec-icon{color:var(--nav-icon-selected)}
@@ -7386,10 +7395,15 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 .magic-screen .magic-feed-controls>.directory-layout>button[aria-pressed=true],.notification-sheet .notify-actions>button[aria-pressed=true]{
   color:var(--text);background:var(--ec-tonal-control-active);
 }
-/* Settings uses the functional brand color; ordinary decklist/Library
-   view selectors retain their approved neutral paint. */
+/* Settings keeps its functional brand color; Library's moving pill is
+   styled by the shared browse selection rule below. Decklist paint is unchanged. */
 .settings-hub .settings-budget-options input[type=radio]:checked+span{
   background:var(--ec-state-info);color:var(--ec-state-info-ink);
+}
+/* Only the selected notification filter is blue. Keep the neutral track and
+   inactive choices; never recolor a sheet over the protected Deck Edit route. */
+body:not(:has(#listmain)) .notification-sheet .notify-actions>button[aria-pressed=true]{
+  background:var(--ec-brand-blue);color:var(--ec-brand-blue-ink);
 }
 /* Native invisible radios require a visible focus ring on their painted
    label. WebKit drops :focus-visible during keyboard arrow transfer even
@@ -7631,10 +7645,17 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 .cdsheet .cd-price .prc-r:has(> #cdtcgw:empty)>#cdprice,.cdsheet .cd-price .prc-r:has(> #cdtcgw > [hidden]:only-child)>#cdprice{margin-inline-start:-8px}
 .cdsheet .cd-price #cdfin{text-align:start}
 
-/* Unified sub-navigation (approved Option 1): one recessed dark track with a raised
-   matte-charcoal pill that slides to the active tab. Shared by Explore New Releases,
-   Card Directory categories and Commander Discovery browsing. Layout toggles, filter
-   chips and the bottom dock are intentionally untouched. */
+/* Shared functional selection paint: only the moving active pill changes to the
+   owner-approved EverCraft blue. Keep tracks, inactive ink, motion and artwork quiet.
+   Paint the indicator itself, not its route ancestors, to avoid inherited style
+   invalidation during WebKit redraws. Explicit browse scopes exclude Deck Edit,
+   including its separate option-sheet control, which retains neutral fallback. */
+:is(.magic-screen .magic-tabs,.directory-archive .directory-category-rail,
+  .decks-screen .library-layout-switch,.directory-archive .directory-layout,.magic-screen .directory-layout)>.ec-seg-indicator:not(#listmain *){
+  --ec-segment-fill:var(--ec-brand-blue);
+}
+/* Unified sub-navigation: a recessed dark track with one sliding active pill.
+   Shared by New Releases, Card Directory and Commander Discovery browsing. */
 :root :is(.magic-screen .cards-surface .cxbar .seg.magic-tabs,.directory-archive .seg.directory-tabs.directory-category-rail,.directory-archive .seg.commander-tabs.directory-category-rail){
   position:relative;isolation:isolate;display:grid;grid-auto-flow:column;gap:2px;width:100%;max-width:100%;min-width:0;
   box-sizing:border-box;margin:0;padding:4px;border:1px solid rgba(255,255,255,.08);border-radius:14px;
@@ -7656,7 +7677,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 }
 :root :is(.magic-screen .cards-surface .seg.magic-tabs,.directory-archive .directory-category-rail)>.ec-seg-indicator{
   position:absolute;left:0;top:0;z-index:-1;display:block;box-sizing:border-box;width:0;height:0;margin:0;padding:0;
-  border-radius:10px;background:#2a2a2a;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.55);
+  border-radius:10px;background:var(--ec-segment-fill,#2a2a2a);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.55);
   pointer-events:none;opacity:0;
   transition:transform 220ms cubic-bezier(.22,1,.36,1),width 220ms cubic-bezier(.22,1,.36,1),height 220ms cubic-bezier(.22,1,.36,1);
 }
@@ -7934,6 +7955,10 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   pointer-events:none;opacity:0;
   transition:transform 250ms ease,width 250ms ease,height 250ms ease;
 }
+/* Round the primary hit surfaces and the shared sliding selection together.
+   Preserve contextual selection geometry, ink, timing and controller. */
+#dock .cap.tabs>.cap-in>:is(a,button),
+#dock .cap.tabs>.cap-in>.ec-dock-indicator{border-radius:24px}
 #dock .cap>.cap-in>.ec-dock-indicator[data-ready="1"]{opacity:1}
 #dock .cap>.cap-in>.ec-dock-indicator[data-still="1"]{transition:none}
 #dock .cap>.cap-in:has(>.ec-dock-indicator[data-ready="1"])>a.on,
@@ -8014,7 +8039,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 }
 :root:root :is(.library-layout-switch,.directory-layout,.decklist-option-view)>.ec-seg-indicator{
   position:absolute;left:0;top:0;z-index:-1;display:block;box-sizing:border-box;width:0;height:0;margin:0;padding:0;
-  border-radius:10px;background:#2a2a2a;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.55);
+  border-radius:10px;background:var(--ec-segment-fill,#2a2a2a);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.55);
   pointer-events:none;opacity:0;
   transition:transform 220ms cubic-bezier(.22,1,.36,1),width 220ms cubic-bezier(.22,1,.36,1),height 220ms cubic-bezier(.22,1,.36,1);
 }
@@ -9107,7 +9132,8 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .deck-overview .overview-bracket-label { font-size:clamp(12px,3.7vw,16px);line-height:1.2;overflow-wrap:anywhere; }
 .deck-overview .overview-ratings .glass.br .why { display:flex;align-items:center;gap:2px;color:var(--muted);font-size:clamp(10px,2.7vw,12px);font-weight:500; }
 .deck-overview .overview-ratings .glass.br .why svg { width:11px;height:11px;flex:none; }
-.deck-overview .anbox:has(.overview-reanalyze) { grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:0;margin-top:0; }
+.deck-overview .lay-in > .anbox { margin-top:10px; }
+.deck-overview .anbox:has(.overview-reanalyze) { grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:0; }
 .deck-overview .anbox:has(.overview-reanalyze) .astl { margin:0;min-width:0;font-size:12px;color:var(--muted); }
 .deck-overview .anbox:has(.overview-reanalyze) > .credit { grid-column:1/-1; }
 .deck-overview .overview-reanalyze { width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:var(--ec-control-radius);background:transparent;color:var(--muted); }
@@ -9120,12 +9146,12 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 }
 .deck-overview .overview-snapshot h2 { margin-bottom:8px;font-size:17px;font-weight:650; }
 .deck-overview .overview-snapshot .overview-key-stats { gap:0; }
-.deck-overview .overview-key-stats > div { min-width:0;padding:2px 6px;border-radius:0;gap:3px; }
+.deck-overview .overview-key-stats > div { min-width:0;padding:3px 6px;border-radius:0;gap:4px;align-items:center;text-align:center; }
 .deck-overview .overview-key-stats > div + div { border-left:1px solid var(--overview-edge); }
-.deck-overview .overview-key-stats dd { display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:clamp(18px,5.6vw,25px);font-variant-numeric:tabular-nums; }
+.deck-overview .overview-key-stats dd { font-size:clamp(24px,6.2vw,30px);font-variant-numeric:tabular-nums; }
 .deck-overview .overview-key-stats dd svg { flex:none;width:17px;height:17px;color:var(--overview-titanium); }
 .deck-overview .overview-key-stats dd small { white-space:nowrap; }
-.deck-overview .overview-key-stats dt { font-size:12px; }
+.deck-overview .overview-key-stats dt { font-size:13px; }
 .deck-overview .overview-analytics { margin-top:9px;display:grid;grid-template-columns:minmax(0,1fr);gap:9px;align-items:stretch; }
 .deck-overview .overview-panel-heading {
   display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:24px;margin:0 0 8px;
@@ -9162,7 +9188,7 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 @media (max-width: 374px) {
   .deck-overview .overview-hero-identity:has(.lay-card:nth-child(2)) { grid-template-columns:minmax(0,1fr) 80px; }
   .deck-overview .overview-facts>.chip:not(button),.deck-overview .overview-facts>.infinite-combo-chip { padding-inline:6px; }
-  .deck-overview .overview-key-stats dt { font-size:11px; }
+  .deck-overview .overview-key-stats dt { font-size:12px; }
   .deck-overview .overview-ratings .glass .k {letter-spacing:.10em;}
   .deck-overview .overview-ratings .glass.br .row {gap:4px;}
   .deck-overview .overview-hero-identity { grid-template-columns:minmax(0,1fr) 50px; column-gap:5px;row-gap:2px; }

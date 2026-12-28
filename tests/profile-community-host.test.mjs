@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {connectInstalledProfileCommunity,attachInstalledProfileDecks} from '../installed-social/installed-ui/profile-community-host.mjs';
+import {connectInstalledProfileCommunity,attachInstalledProfileDecks,bindInstalledProfileDecks} from '../installed-social/installed-ui/profile-community-host.mjs';
 const id=n=>'41000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const peer=id(2),subject=id(1);
 const person={id:peer,relationship:'friend',discoverable:true};
@@ -108,4 +108,45 @@ test('document hidden immediately retires rows; resumed route rechecks the exact
   f.private();f.doc.hidden=false;f.doc.dispatchEvent(new Event('visibilitychange'));await tick();
   assert.equal(f.calls.filter(c=>c[0]==='feed').length,1);assert.doesNotMatch(f.text(),/Published 10/);}
  finally{c.dispose();}
+});
+
+test('already open profile remains absent until shared service connects, then mounts without a second navigation',async()=>{
+ const f=fixture();
+ const route=bindInstalledProfileDecks(f.options);
+ assert(route);assert.equal(f.container.children.length,0);assert.equal(f.calls.length,0);
+ const c=connectInstalledProfileCommunity(f.ports);
+ try{await tick();assert.match(f.text(),/Published 10/);
+  assert.deepEqual(f.calls.map(x=>x[0]),['profile','admission','feed']);
+  c.invalidate();await tick();assert.equal(f.container.children.length,1);
+  assert.equal(f.calls.filter(x=>x[0]==='feed').length,2);
+ }finally{route.dispose();c.dispose();}
+});
+test('unadmitted route intent never retains an aborted or private profile on later connection',async()=>{
+ const f=fixture(),b=fixture(),privateRoute=fixture();
+ assert.equal(bindInstalledProfileDecks({...privateRoute.options,profile:{...person,discoverable:false}}),null);
+ const old=bindInstalledProfileDecks(f.options),current=bindInstalledProfileDecks(b.options);
+ f.parent.abort();
+ const c=connectInstalledProfileCommunity(b.ports);
+ try{await tick();assert.equal(f.calls.length,0);assert.equal(f.container.children.length,0);
+  assert.equal(privateRoute.calls.length,0);assert.match(b.text(),/Published 10/);
+ }finally{old.dispose();current.dispose();c.dispose();}
+});
+test('disconnect immediately clears shelf, same-scope reconnect reauthorizes; new member generation cannot revive old route',async()=>{
+ const f=fixture(),route=bindInstalledProfileDecks(f.options),c=connectInstalledProfileCommunity(f.ports);
+ let next;
+ try{await tick();assert.match(f.text(),/Published 10/);
+  c.dispose();assert.equal(f.container.children.length,0);
+  next=connectInstalledProfileCommunity(f.ports);await tick();assert.match(f.text(),/Published 10/);
+  assert.equal(f.calls.filter(x=>x[0]==='feed').length,2);
+  next.dispose();f.switchAccount();next=connectInstalledProfileCommunity(f.ports);await tick();
+  assert.equal(f.container.children.length,0);assert.equal(f.calls.filter(x=>x[0]==='feed').length,2);
+ }finally{route.dispose();next?.dispose();c.dispose();}
+});
+test('route repaint or expired current-profile fence retires the pending connection before service admission',async()=>{
+ const f=fixture(),b=fixture(),old=bindInstalledProfileDecks(f.options),retired=bindInstalledProfileDecks(b.options);
+ old.dispose();b.retire();
+ const c=connectInstalledProfileCommunity(f.ports);
+ try{await tick();assert.equal(f.calls.length,0);assert.equal(b.calls.length,0);
+  assert.equal(f.container.children.length,0);assert.equal(b.container.children.length,0);
+ }finally{retired.dispose();c.dispose();}
 });

@@ -9,7 +9,7 @@
 #staging-friends .social-shell .social-profile .ec-profile-public-decks .ec-profile-public-decks-all,
 #staging-friends .social-shell .social-profile .ec-profile-public-decks .ec-profile-public-decks-retry{
   background:transparent;border:0;min-height:44px;padding:0 9px;border-radius:var(--ec-control-radius);
-  color:var(--ec-state-info);font-size:.875rem;font-weight:600;box-shadow:none;
+  color:var(--ec-state-info-text);font-size:.875rem;font-weight:600;box-shadow:none;
 }
 #staging-friends .ec-profile-public-decks-list{display:grid;gap:4px;margin:0;padding:0;list-style:none;min-width:0}
 #staging-friends .ec-profile-public-decks-list li{display:block;border:0;padding:0;min-width:0}
