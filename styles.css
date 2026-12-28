@@ -694,6 +694,14 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
 #dock .cap:not(.tabs)>.cap-in>a.home>img.dthumb{
   width:var(--ec-dock-icon-size);height:39px;
 }
+/* Deck workspace return link: preserve the dock's existing 28 × 39 art geometry and hit target. */
+#dock .cap:not(.tabs)>.cap-in>a.home{position:relative}
+#dock .cap:not(.tabs)>.cap-in>a.home>.dock-cover-fallback{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:var(--nav-icon)}
+#dock .cap:not(.tabs)>.cap-in>a.home>.dock-cover-fallback>svg{width:var(--ec-dock-icon-size);height:var(--ec-dock-icon-size)}
+#dock .cap:not(.tabs)>.cap-in>a.home>img.dthumb{visibility:hidden}
+#dock .cap:not(.tabs)>.cap-in>a.home[data-dock-cover-ready]>img.dthumb{visibility:visible}
+#dock .cap:not(.tabs)>.cap-in>a.home[data-dock-cover-ready]>.dock-cover-fallback{visibility:hidden}
+
 @media(max-width:360px){
   #dock .cap:not(.tabs)>.cap-in>a.home{flex-basis:44px}
 }
@@ -9703,11 +9711,3 @@ img[data-commander-full-card]{
 img.ec-card-scan-extra-clip{
   border-radius:var(--ec-card-scan-radius-x) / var(--ec-card-scan-radius-y);
 }
-
-/* Deck workspace return link: preserve the dock's existing 28 × 39 art geometry and hit target. */
-#dock .cap:not(.tabs)>.cap-in>a.home{position:relative}
-#dock .cap:not(.tabs)>.cap-in>a.home>.dock-cover-fallback{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:var(--nav-icon)}
-#dock .cap:not(.tabs)>.cap-in>a.home>.dock-cover-fallback>svg{width:var(--ec-dock-icon-size);height:var(--ec-dock-icon-size)}
-#dock .cap:not(.tabs)>.cap-in>a.home>img.dthumb{visibility:hidden}
-#dock .cap:not(.tabs)>.cap-in>a.home[data-dock-cover-ready]>img.dthumb{visibility:visible}
-#dock .cap:not(.tabs)>.cap-in>a.home[data-dock-cover-ready]>.dock-cover-fallback{visibility:hidden}
