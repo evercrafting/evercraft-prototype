@@ -750,7 +750,7 @@ function exactNativePreviewPNG(url,card,printing,back=false){
     if(!exactArtworkPrinting(id))return "";
     const local=url.replace(/^\.\//,"").split(/[?#]/)[0];
     if(local!=="img/upcoming/"+id+".webp"&&
-       !(id===card.sid&&local==="img/"+card.s+".webp"))return "";
+       !(id===card.sid&&["img/"+card.s+".webp","img/"+card.s+"-lg.webp"].includes(local)))return "";
     return "https://cards.scryfall.io/png/front/"+id[0]+"/"+id[1]+"/"+id+".png";
   }
   return "https://cards.scryfall.io/png/"+match[2]+"/"+match[3]+"/"+match[4]+"/"+match[5]+".png"+(match[6]||"");
@@ -17117,9 +17117,10 @@ function drainEnlargedSteps(view){
     if(commitEnlargedStep(view,view.queuedSteps.shift()))return;
   }
 }
-function stepEnlarged(view,step){
+function stepEnlarged(view,step,{reconnect=false}={}){
   if(view.phase==="closing"||view.phase==="leaving")return false;
   view.resolutionRequest=null;
+  const allowSkip=!reconnect&&view.retryStep===step;
   view.retryStep=null;
   if(view.phase==="entering"||view.slide||view.requestedIndex!=null||view.queuedSteps?.length){
     const backlog=view.queuedSteps ||= [];
@@ -17127,13 +17128,13 @@ function stepEnlarged(view,step){
     else if(backlog.length<8)backlog.push(step);
     return true;
   }
-  return commitEnlargedStep(view,step);
+  return commitEnlargedStep(view,step,allowSkip);
 }
 function enlargedNeighborIndex(view,step){
   const index=cardSequenceIndex(view.i,view.list?.length||0,step,!!view.circular);
   return index===view.i?-1:index;
 }
-function commitEnlargedStep(view,step){
+function commitEnlargedStep(view,step,allowSkip=false){
   var index=enlargedNeighborIndex(view,step);
   if(index<0||!view.list?.[index])return false;
   var next=enlargedNeighbor(view,index);
@@ -17163,6 +17164,18 @@ function commitEnlargedStep(view,step){
       if(view.dragging)view.afterDrag=show;
       else show();
     }else{
+      // One failed exact scan must not jail the carousel. First failure
+      // retains the last good card and can recover on reconnect. On a repeated
+      // deliberate swipe, move past just that unavailable face if the next
+      // exact bitmap is already decoded. No substitution or unbounded search.
+      const following=allowSkip&&enlargedNeighborIndex(view,step*2);
+      const alternate=following!==false&&following>=0&&following!==index&&view.neighbors?.get(following);
+      if(alternate?.decoded&&!view.dragging&&view.nativeLiftImage!==view.img){
+        view.neighbors.delete(index);
+        showEnlargedNeighbor(view,following,alternate,step,false);
+        enlargedStatus(view,"Skipped "+next.card.n+": artwork unavailable.");
+        return;
+      }
       view.requestedIndex=null;
       view.queuedSteps=[];
       view.neighbors.delete(index);
@@ -17180,7 +17193,7 @@ window.addEventListener("online",()=>{
     if(center&&!center.hi.classList.contains("on"))Dd(center,true);
   }
   if(!view||view.phase!=="open"||view.dragging||view.faceTurn||view.slide||view.requestedIndex!=null)return;
-  if(view.retryStep){stepEnlarged(view,view.retryStep);return}
+  if(view.retryStep){if(view.nativeLiftImage!==view.img)stepEnlarged(view,view.retryStep,{reconnect:true});return}
   if(view.back||view.s!==1||!view.preferredFront||view.preferredFront===view.front)return;
   queueEnlargedResolution(view,view.preferredFront);
 });
@@ -17239,7 +17252,7 @@ function showEnlargedNeighbor(view,index,next,direction,animate=true){
   if(image.naturalWidth&&image.naturalHeight)view.ar=image.naturalWidth/image.naturalHeight;
   view.neighbors.delete(index);
   view.i=index;
-  view.img=image;view.nativeLiftImage=null;
+  view.img=image;view.nativeLiftImage=null;view.nativeResizePending=false;
   view.c=next.card;
   view.printing=next.printing;
   view.lo=view.front=next.url;
@@ -17405,11 +17418,14 @@ function viewerAtmosphereBitmap(source,image){
     viewerAtmosphereCache.delete(viewerAtmosphereCache.keys().next().value);
   return result;
 }
-function setViewerAtmosphere(matte,source,image){
+function setViewerAtmosphere(matte,source,image,{sameFace=false}={}){
   if(!matte)return;
   // Hide first: a failed new texture never leaves the previous card’s tint.
   const layer=matte.querySelector(".lb-atmosphere");
   if(!layer||layer.__artSource===source)return;
+  // A decoded replacement of the same printing/face owns the current
+  // matte without re-sampling or replaying its entrance.
+  if(sameFace){if(layer.__artSource)layer.__artSource=source;return;}
   layer.__entrance?.cancel();layer.__entrance=null;
   layer.hidden=true;
   layer.__artSource=null;
@@ -17793,7 +17809,9 @@ function settleEnlargedNativePreview(view){
   if(old.isConnected===false)view.d.querySelector(".lb-stage").append(next);else old.replaceWith(next);
   view.img=next;view.lo=request.source;
   if(!view.back)view.front=request.source;
-  setViewerAtmosphere(view.d.querySelector(".lb-bg"),request.source,next);
+  // The PNG is another rendition of the SAME face. Keep the existing matte
+  // and its completed entrance; re-sampling would flash charcoal during save.
+  setViewerAtmosphere(view.d.querySelector(".lb-bg"),request.source,next,{sameFace:true});
 }
 function prepareEnlargedNativePreview(view,{retry=false}={}){
   if(typeof touchRouteMedia==="undefined"||!touchRouteMedia.matches||W!==view||view.finished)return;
@@ -18067,17 +18085,20 @@ for(const name of ["scroll","visibilitychange"])document.addEventListener(name,c
 document.addEventListener("contextmenu",event=>{
   if(event.target.closest?.(printingPreviewTargets))event.preventDefault();
 },true);
-window.addEventListener("resize",()=>{
+function resizeEnlargedView(){
   const view=W;
   if(!view)return;
   if(view.phase==="closing"){leaveSharedHistory(view,false);return;}
   if(view.phase==="entering")completeSharedEntry(view);
   const frame=Vr(view.ar);
+  if(view.f&&["x","y","w","h"].every(key=>frame[key]===view.f[key]))return;
+  if(view.nativeLiftImage===view.img){view.nativeResizePending=true;return;}
   view.f=frame;
   Object.assign(view.img.style,{left:frame.x+"px",top:frame.y+"px",width:frame.w+"px",height:frame.h+"px"});
   ro(view);
   Ze(view,false);
-});
+}
+window.addEventListener("resize",resizeEnlargedView);
 function Ze(view,animate){
   const img=view.img;
   const next=view.s===1&&!view.tx&&!view.ty?"none":"translate3d("+view.tx+"px,"+view.ty+"px,0) scale("+view.s+")";
@@ -18151,14 +18172,18 @@ function ro(e){if(e.s<=1){e.s=1,e.tx=0,e.ty=0;return}var t=(e.f.w*e.s-e.f.w)/2+4
   // Freeze the actual image (not just its URL) until a fresh completed touch
   // or a different card/face takes over. Never prevent the OS card actions.
   e.addEventListener("contextmenu",event=>{
-    if(event.target===t.img&&(event.isTrusted||t.dragging)){t.nativeLiftImage=t.img;t.resolutionRequest=null;}
+    if(event.target===t.img&&(event.isTrusted||t.dragging)){
+      if(s)s.nativeMenu=true;
+      t.nativeLiftImage=t.img;t.resolutionRequest=null;
+      t.requestedIndex=null;t.afterDrag=null;t.queuedSteps=[];
+    }
   });
   e.addEventListener("pointerdown",function(d){if(!closing&&t.phase!=="closing"&&t.phase!=="leaving"&&!d.target.closest(".lb-x,.lb-flip")){t.resolutionRequest=null;if(t.artSettle&&t.s===1){
   const visible=getComputedStyle(t.img).transform;
   const matrix=visible==="none"?null:new DOMMatrixReadOnly(visible);
   t.tx=matrix?.m41||0;t.ty=0;Ze(t,false);
 }n[d.pointerId]={x:d.clientX,y:d.clientY,t:performance.now()},l=!1,c={x:d.clientX,y:d.clientY,t:performance.now()};var f=Object.keys(n);t.dragging=true;if(f.length===2){if(t.phase==="entering")completeSharedEntry(t);pullMotion?.cancel();pullMotion=null;resetPull();e.classList.remove("is-card-pulling");if(s?.axis==="y")t.ty=0;clearEnlargedDragPreview(t);var p=n[f[0]],y=n[f[1]];a={d:Math.hypot(p.x-y.x,p.y-y.y)||1,s:t.s,cx:(p.x+y.x)/2,cy:(p.y+y.y)/2},r=null,s=null}else if(f.length===1&&t.s>1&&!(sharedReveal&&d.target.closest(".card-viewer-grip")))r={x:d.clientX,y:d.clientY,tx:t.tx,ty:t.ty};
-  else if(f.length===1)s={x:d.clientX,y:d.clientY,t:performance.now(),tx:t.tx,axis:null,paintedX:0,height:e.clientHeight,zoomedGrip:t.s>1,down:0,nativeCard:d.pointerType==="touch"&&d.target===t.img&&t.phase==="open"&&t.s===1&&!t.tx&&!t.ty&&!t.slide&&!t.faceTurn&&!t.artSettle&&t.requestedIndex==null&&!t.afterDrag?t.img:null,samples:[{y:d.clientY,now:performance.now()}]}}}),e.addEventListener("pointermove",function(d){if(n[d.pointerId]){n[d.pointerId]={x:d.clientX,y:d.clientY,t:performance.now()},c&&Math.hypot(d.clientX-c.x,d.clientY-c.y)>8&&(l=!0);var f=Object.keys(n);if(a&&f.length>=2){var p=n[f[0]],y=n[f[1]],v=Math.hypot(p.x-y.x,p.y-y.y),g=a.s*v/a.d;Jr(t,g,a.cx,a.cy),draw(),s=null}else if(r)t.tx=r.tx+d.clientX-r.x,t.ty=r.ty+d.clientY-r.y,ro(t),draw();else if(s&&(t.s===1||s.zoomedGrip)){var w=d.clientX-s.x,k=d.clientY-s.y;if(s.axis===null){
+  else if(f.length===1)s={x:d.clientX,y:d.clientY,t:performance.now(),tx:t.tx,axis:null,paintedX:0,height:e.clientHeight,zoomedGrip:t.s>1,down:0,nativeCard:d.pointerType==="touch"&&d.target===t.img&&t.phase==="open"&&t.s===1&&!t.tx&&!t.ty&&!t.slide&&!t.faceTurn&&!t.artSettle?t.img:null,samples:[{y:d.clientY,now:performance.now()}]}}}),e.addEventListener("pointermove",function(d){if(n[d.pointerId]){n[d.pointerId]={x:d.clientX,y:d.clientY,t:performance.now()},c&&Math.hypot(d.clientX-c.x,d.clientY-c.y)>8&&(l=!0);var f=Object.keys(n);if(a&&f.length>=2){var p=n[f[0]],y=n[f[1]],v=Math.hypot(p.x-y.x,p.y-y.y),g=a.s*v/a.d;Jr(t,g,a.cx,a.cy),draw(),s=null}else if(r)t.tx=r.tx+d.clientX-r.x,t.ty=r.ty+d.clientY-r.y,ro(t),draw();else if(s&&(t.s===1||s.zoomedGrip)){var w=d.clientX-s.x,k=d.clientY-s.y;if(s.axis===null){
   if(Math.max(Math.abs(w),Math.abs(k))<6)return;
   if(Math.abs(Math.abs(w)-Math.abs(k))<5)return;
   if(s.zoomedGrip&&(k<6||Math.abs(w)>k))return;
@@ -18193,9 +18218,10 @@ draw()}}});function u(d){if(!n[d.pointerId])return;flush();var f=n[d.pointerId],
       // Do not guess its timing: freeze the exact mounted face for every
       // canceled stationary card touch and every completed long press.
       const nativeHandoff=s?.nativeCard===t.img&&!s.axis&&!l&&
-        (d.type!=="pointerup"||performance.now()-s.t>=300);
+        (s.nativeMenu||d.type!=="pointerup"||performance.now()-s.t>=300);
       if(nativeHandoff){
         t.nativeLiftImage=t.img;t.resolutionRequest=null;
+        t.requestedIndex=null;t.afterDrag=null;t.queuedSteps=[];
         delete n[d.pointerId];a=null;r=null;s=null;
         // The OS is taking a snapshot. No transform reset, animation,
         // neighboring face, deferred bitmap swap or synthetic tap here.
@@ -18205,6 +18231,7 @@ draw()}}});function u(d){if(!n[d.pointerId])return;flush();var f=n[d.pointerId],
       if(d.type==="pointerup"&&t.nativeLiftImage===t.img&&s&&
         (s.axis||performance.now()-s.t<300)){
         t.nativeLiftImage=null;
+        if(t.nativeResizePending){t.nativeResizePending=false;queueMicrotask(()=>{if(W===t)resizeEnlargedView()});}
       }
       if(t.afterDrag){queueMicrotask(t.afterDrag);t.afterDrag=null}
       queueMicrotask(()=>{drainEnlargedSteps(t);settleEnlargedNativePreview(t)});
@@ -18247,7 +18274,7 @@ async function Gd(){
     const url=await decodedFaceArtwork(back?reverse:view.front,
       back?reverseFaceArtwork(card,printing,false):null);
     await animateCardTurn(view.img,current,()=>{
-      view.back=back;view.nativeLiftImage=null;
+      view.back=back;view.nativeLiftImage=null;view.nativeResizePending=false;
       updateFaceControl(button,reverse,back);
       view.lo=url;
       view.img.src=url;
