@@ -2,6 +2,25 @@ const assert=require('node:assert/strict');
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const {serveHomeScreen,useLocalLibrary}=require('../support/local-home-screen.cjs');
 const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs');
+const {readFileSync}=require('node:fs');
+const {gunzipSync}=require('node:zlib');
+const {createHash}=require('node:crypto');
+// The actual ranked catalogue deliberately ships without all printing art.
+// Supply synthetic printing transport for exact names, not synthetic ranking
+// or injected DOM state. Missing metadata must not leave the tested face hidden.
+const oracleByName=new Map(Array.from({length:6},(_,i)=>JSON.parse(gunzipSync(readFileSync(`upgrade-catalog-${i}.bin`)))).flat().map(card=>[card.name.toLowerCase(),card]));
+const printingById=new Map();
+function printingFor(name){
+ const card=oracleByName.get(String(name||'').toLowerCase());
+ if(!card)return null;
+ const hex=createHash('sha256').update('synergy-visual-parity-printing:'+card.oracle_id).digest('hex');
+ const id=`${hex.slice(0,8)}-${hex.slice(8,12)}-4${hex.slice(13,16)}-8${hex.slice(17,20)}-${hex.slice(20,32)}`;
+ if(printingById.has(id))return printingById.get(id);
+ const image_uris=Object.fromEntries(['small','normal','large','png'].map(size=>[size,`https://cards.scryfall.io/${size}/front/${id[0]}/${id[1]}/${id}.${size==='png'?'png':'jpg'}`]));
+ const row={...card,id,image_uris,object:'card',games:['paper'],finishes:['nonfoil'],set:'fdn',set_type:'core',lang:'en',collector_number:'1',digital:false,border_color:'black',released_at:'2024-11-15',legalities:{commander:card.legal_commander},prices:{usd:String(card.price??'')}};
+ printingById.set(id,row);
+ return row;
+}
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>name==='/index.html'?bytes.toString().replace(/<link\b(?=[^>]*\brel=["'](?:preconnect|dns-prefetch)["'])(?=[^>]*\bhref=["']https?:\/\/)[^>]*>/gi,''):bytes});
  const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
@@ -14,6 +33,17 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
    const url=new URL(route.request().url()),payload=fixture.routes.get(url.href);
    if(payload)return route.fulfill({body:payload,contentType:url.pathname.endsWith('/index.html')?'text/html':'application/json',headers:{'access-control-allow-origin':'*'}});
    if(url.origin===new URL(host.base).origin)return route.continue();
+   if(url.hostname==='api.scryfall.com'){
+    const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,accept'};
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+    if(url.pathname==='/cards/collection'){
+     const identifiers=route.request().postDataJSON().identifiers;
+     const rows=identifiers.map(item=>item.name?printingFor(item.name):printingById.get(item.id));
+     return route.fulfill({json:{object:'list',data:rows.filter(Boolean),not_found:identifiers.filter((_,i)=>!rows[i])},headers});
+    }
+    const row=url.pathname==='/cards/named'?printingFor(url.searchParams.get('exact')):printingById.get(url.pathname.split('/')[2]);
+    if(row)return route.fulfill({json:row,headers});
+   }
    if(route.request().resourceType()==='image')return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="745" height="1040"><rect width="745" height="1040" fill="#334455"/></svg>'});
    return route.fulfill({status:404,contentType:'application/json',body:'{}',headers:{'access-control-allow-origin':'*'}});
   });
