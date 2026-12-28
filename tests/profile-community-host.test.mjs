@@ -28,7 +28,7 @@ function fixture(){
   const find=(test,el=container)=>[...(test(el)?[el]:[]),...el.children.flatMap(c=>find(test,c))];
   const parent=new AbortController();let profile=person,current=true,generation=0,admitted=true,policyVersion='fixture',rows=page(deck(10),deck(11),deck(12),deck(13));
   let fetchDetail=async value=>deck(Number(value.slice(-12)));
-  const calls=[],opens=[];
+  const calls=[],opens=[],scopes=[];
   const options={container,profile:person,window:win,signal:parent.signal,isCurrent:()=>current,
     async readProfile(id,{signal}){calls.push(['profile',id,signal]);return profile;}};
   const client={
@@ -36,8 +36,8 @@ function fixture(){
     async feed(filters,{signal}){calls.push(['feed',filters,signal]);return rows;},
     async detail(id,opts){calls.push(['detail',id,opts.signal]);return fetchDetail(id,opts);}
   };
-  const ports={enabled:true,client,currentContext:()=>({state:'member',subject,generation}),openPublication:(id,scope)=>opens.push(['deck',id,scope.creatorId]),openCreator:id=>opens.push(['creator',id]),cardName:()=> 'Fixture commander'};
-  return {parent,win,doc,container,options,ports,calls,opens,buttons:()=>find(e=>e.tagName==='button'),text:()=>find(e=>e.textContent).map(e=>e.textContent).join(' '),
+  const ports={enabled:true,client,currentContext:()=>({state:'member',subject,generation}),openPublication:(id,scope)=>{scopes.push(scope);opens.push(['deck',id,scope.creatorId]);},openCreator:(id,scope)=>{scopes.push(scope);opens.push(['creator',id]);},cardName:()=> 'Fixture commander'};
+  return {parent,win,doc,container,options,ports,calls,opens,scopes,buttons:()=>find(e=>e.tagName==='button'),text:()=>find(e=>e.textContent).map(e=>e.textContent).join(' '),
     private(){profile={...person,discoverable:false}},public(){profile=person},switchAccount(){generation++},revoke(){admitted=false},restore(){admitted=true},
     withdraw(){rows=page()},republish(){const updated={...deck(10),revision:2,title:'Updated publication'};rows=page(updated,deck(11),deck(12),deck(13));fetchDetail=async()=>updated;},changePolicy(){policyVersion='updated';},detail(fn){fetchDetail=fn},retire(){current=false}};
 }
@@ -216,4 +216,45 @@ test('the existing shared admission owner may respond to profile demand without 
   f.parent.abort();assert.equal(f.container.children.length,0);
   await tick();assert.deepEqual(events,[false,true,false]);assert.equal(connection,null);
  }finally{route?.dispose();connection?.dispose();unsubscribe();}
+});
+
+test('profile hands the common destination a current exact-publication client and a fresh authorization fence',async()=>{
+ const f=fixture(),c=connectInstalledProfileCommunity(f.ports);
+ try{
+  attachInstalledProfileDecks(f.options);await tick();f.buttons()[1].click();await tick();
+  const scope=f.scopes[0];assert(scope);assert.equal(scope.creatorId,peer);
+  assert.equal(scope.publicationId,id(10));assert.equal(scope.revision,1);assert.equal(scope.isCurrent(),true);
+  assert.equal(scope.container,f.container);assert.equal(scope.signal.aborted,false);
+  const before=f.calls.length;
+  assert.equal((await scope.client.detail(id(10))).id,id(10));
+  assert.deepEqual(f.calls.slice(before).map(x=>x[0]),['profile','admission','detail']);
+  f.changePolicy();await assert.rejects(scope.client.detail(id(10)),{status:404});await tick();
+  assert.equal(scope.signal.aborted,true);assert.equal(scope.isCurrent(),false);
+  assert.match(f.text(),/Published 10/);
+ }finally{c.dispose();}
+});
+test('creator destination carries the profile filter through new common feed searches and aborts on route return',async()=>{
+ const f=fixture(),c=connectInstalledProfileCommunity(f.ports);
+ try{
+  attachInstalledProfileDecks(f.options);await tick();f.buttons()[0].click();await tick();
+  const scope=f.scopes[0];assert(scope);assert.equal(scope.publicationId,undefined);
+  const row=await scope.client.feed({query:'zombies',sort:'top'});
+  assert.equal(row.items[0].creator.id,peer);
+  assert.deepEqual(f.calls.at(-1)[1],{query:'zombies',sort:'top',creatorId:peer});
+  scope.returnToProfile();assert.equal(scope.signal.aborted,true);await tick();
+  await assert.rejects(scope.client.feed(),{name:'AbortError'});
+ }finally{c.dispose();}
+});
+test('superseded destination cannot read or return over the newer profile destination',async()=>{
+ const f=fixture(),c=connectInstalledProfileCommunity(f.ports);
+ try{
+  attachInstalledProfileDecks(f.options);await tick();
+  f.buttons()[1].click();await tick();const first=f.scopes[0];
+  f.buttons()[0].click();await tick();const second=f.scopes[1];
+  assert.equal(first.isCurrent(),false);assert.equal(first.signal.aborted,true);assert.equal(second.isCurrent(),true);
+  const before=f.calls.length;
+  await assert.rejects(first.client.detail(id(10)),{name:'AbortError'});
+  first.returnToProfile();assert.equal(f.calls.length,before);
+  await second.client.feed();assert.equal(second.isCurrent(),true);
+ }finally{c.dispose();}
 });

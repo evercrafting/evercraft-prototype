@@ -17,15 +17,15 @@ import {connectInstalledProfileCommunity,hasInstalledProfileCommunityDemand} fro
 window.fixtureProfileDemand=hasInstalledProfileCommunityDemand;
 const who=${JSON.stringify(who)},peer=${JSON.stringify(publicPeer)},id=n=>'41000000-0000-4000-8000-'+String(n).padStart(12,'0');
 let active=true, detailValid=true, revision=0;
-const market={reads:[],opens:[],admissions:0,withdraw(){active=false},restore(){active=true},denyDetail(){detailValid=false},nextGeneration(){revision++}};
+const market={reads:[],opens:[],scopes:[],admissions:0,withdraw(){active=false},restore(){active=true},denyDetail(){detailValid=false},nextGeneration(){revision++}};
 window.fixtureCommunity=market;
 const deck=n=>({id:id(n),creator:{id:peer.id,name:peer.display_name},format:'commander',revision:1,title:'Public deck '+n,commanders:[{printingId:id(8),oracleId:id(9),quantity:1,finish:'nonfoil'}]});
 window.fixtureConnect=()=>{window.fixtureProfileConnection=connectInstalledProfileCommunity({enabled:true,currentContext:()=>({state:'member',subject:who.id,generation:revision}),
   client:{async admission(){market.admissions++;return {status:'admitted',generation:id(99),policyVersion:'fixture'};},
     async feed(filters){market.reads.push(filters);return {items:active?[deck(11),deck(12),deck(13),deck(14)]:[],next:null};},
     async detail(publicationId){if(!detailValid||!active)throw Error('not found');return deck(Number(publicationId.slice(-12)));}},
-  openPublication:(p,scope)=>market.opens.push(['deck',p,scope.creatorId]),
-  openCreator:creator=>market.opens.push(['creator',creator]),
+  openPublication:(p,scope)=>{market.scopes.push(scope);market.opens.push(['deck',p,scope.creatorId]);},
+  openCreator:(creator,scope)=>{market.scopes.push(scope);market.opens.push(['creator',creator]);},
   cardName:()=> 'Fixture commander'
 });};
 `;
@@ -106,6 +106,21 @@ window.fixtureConnect=()=>{window.fixtureProfileConnection=connectInstalledProfi
    await profile.getByRole('button',{name:'View all'}).tap();
    await page.waitForFunction(()=>window.fixtureCommunity.opens.length===2);
    assert.deepEqual(await page.evaluate(()=>window.fixtureCommunity.opens[1]),['creator',publicPeer.id]);
+   // The actual installed caller hands the common destinations an exact
+   // profile lifetime and an authenticated creator-scoped client.
+   const scoped=await page.evaluate(async()=>{
+    const [direct,browse]=window.fixtureCommunity.scopes;
+    const before=window.fixtureCommunity.reads.length;
+    let retired=false;
+    try{await direct.client.detail(direct.publicationId);}catch{retired=true;}
+    const result=await browse.client.feed({query:'zombies',sort:'newest'});
+    return {retired,oldCurrent:direct.isCurrent(),newCurrent:browse.isCurrent(),
+      reads:window.fixtureCommunity.reads.length-before,filter:window.fixtureCommunity.reads.at(-1),
+      creators:result.items.map(x=>x.creator.id)};
+   });
+   assert.equal(scoped.retired,true);assert.equal(scoped.oldCurrent,false);assert.equal(scoped.newCurrent,true);
+   assert.equal(scoped.reads,1);assert.deepEqual(scoped.filter,{query:'zombies',sort:'newest',creatorId:publicPeer.id});
+   assert(scoped.creators.every(x=>x===publicPeer.id));
    // Withdrawal between the rendered row and a tap: detail denial hides it.
    await page.evaluate(()=>window.fixtureCommunity.withdraw());
    await deck.tap();
