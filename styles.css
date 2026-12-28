@@ -1642,7 +1642,8 @@ html:has(.adder){overscroll-behavior-x:none}
 
 /* Effects can extend past the dial and panel while controls stay in place. */
 .dial.analysis-summary{overflow:visible}
-.analysis-fire{position:absolute;left:-35%;top:-35%;width:170%;height:170%;pointer-events:none}
+.analysis-fire{position:absolute;left:-35%;top:-35%;width:170%;height:170%;pointer-events:none;visibility:hidden}
+.forge-live-render .analysis-fire{visibility:visible}
 .analysis-dial-number{text-shadow:0 2px 12px #000}
 
 .analysis-dial.score-dial-face, .overview-fire-ring.score-dial-face {
@@ -8976,6 +8977,11 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 #app>.bar.over:has(+main.deck-overview):not(.scrolled) {
   background: transparent !important;
   border-bottom-color: transparent;
+}
+/* The scrolled Overview header is already opaque. Do not switch a backdrop
+   sampling layer above animated content during a native scroll or return. */
+#app>.bar.over:has(+main.deck-overview) {
+  -webkit-backdrop-filter:none;backdrop-filter:none;
 }
 #app>.bar.over:has(+main.deck-overview) .bar-row { padding-inline: 9px; }
 #app>.bar.over:has(+main.deck-overview) [data-a="drawer"] { border-radius: 50%; background: rgba(var(--bg-rgb),.58); }
