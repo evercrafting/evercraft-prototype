@@ -153,11 +153,7 @@ const { commanderBrowserFixture } = require("../support/commander-policy-browser
     },top);
     const header=page.locator("#app>.bar");
     await setScroll(geometry.crossing);
-    await header.evaluate(node=>new Promise(resolve=>{
-      if(node.classList.contains("scrolled"))return resolve();
-      const observer=new MutationObserver(()=>{if(node.classList.contains("scrolled")){observer.disconnect();resolve()}});
-      observer.observe(node,{attributes:true,attributeFilter:["class"]});
-    }));
+    await page.waitForFunction(()=>document.querySelector("#app>.bar")?.classList.contains("scrolled"),null,{timeout:5000});
     await page.waitForTimeout(260);
     assert.equal(await header.evaluate(node=>(getComputedStyle(node).backdropFilter||getComputedStyle(node).webkitBackdropFilter)),"none","opaque Overview chrome must not sample animated content");
     const strip=await page.screenshot({clip:geometry.clip,animations:"allow"});
