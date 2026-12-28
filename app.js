@@ -3993,9 +3993,9 @@ let sharedTapPress=null,sharedTapTiming=null;
 const sharedTapReduced=matchMedia("(prefers-reduced-motion: reduce)");
 function sharedTapVisual(target){
   const control=target?.closest?.(sharedTapControl);
-  // Explicit exception for the card's three-dot action control, not the
-  // card or its artwork. It remains a floating menu trigger, but shares
-  // the interruptible 80/150ms whole-control tap feedback.
+  // The card action trigger owns the existing interruptible feedback. Deck
+  // Edit paints that feedback on its ellipsis alone; other contexts keep
+  // their existing whole-control feedback.
   if(control?.matches(".ec-card-quick-trigger:not(:disabled):not([aria-disabled=true])")&&
      !control.closest("[inert],[aria-disabled=true]"))return control;
   if(!control||control.closest(sharedTapExcluded)||control.matches(':disabled,[aria-disabled="true"],[aria-pressed],[aria-expanded],[aria-haspopup],[role="tab"],[role="switch"],[data-card],[data-cxpick],[data-cdp],[data-pid],[data-print],[data-dmore],[data-a="closesheet"],[data-a="closedrawer"],[data-a="cancel"],[data-a="signout"],[data-account-setting],[data-ec-motion-owned],[data-card-open],[data-directory-exact],[data-ec-native-callout],[aria-selected],[draggable="true"]'))return null;
@@ -4029,13 +4029,23 @@ function beginSharedTapPress(event){
     // A rapid repeat continues from the visible scale, rather than snapping.
     const priorStyle=previous?.face===face?getComputedStyle(face):null;
     const priorScale=priorStyle?.scale,priorOpacity=priorStyle?.opacity;
+    const glyphOnly=face.matches('.ec-card-quick-trigger[data-quick-from="decklist"]');
+    const priorGlyph=priorStyle?.getPropertyValue("--ec-dot-press-scale").trim();
     cancelSharedTapPress();
     const resting=getComputedStyle(face);
     const baseScale=resting.scale==="none"?"1":resting.scale;
     const baseOpacity=Number(resting.opacity);
     const scale=priorScale&&priorScale!=="none"?priorScale:baseScale;
     const opacity=priorOpacity??String(baseOpacity);
-    const animation=face.animate([
+    // The control still owns cancellation and rapid-repeat continuity, but
+    // the registered property is inherited only by its SVG: hit box, glass
+    // and surrounding card never move. Use a perceptible, restrained 12%
+    // glyph compression instead of scaling the entire 44px button by 3%.
+    const animation=face.animate(glyphOnly?[
+      {"--ec-dot-press-scale":priorGlyph||"1",offset:0,easing:timing.curve},
+      {"--ec-dot-press-scale":".88",offset:timing.press/duration,easing:timing.curve},
+      {"--ec-dot-press-scale":"1",offset:1}
+    ]:[
       {scale,opacity,offset:0,easing:timing.curve},
       {scale:timing.scale,opacity:String(baseOpacity*timing.opacity),offset:timing.press/duration,easing:timing.curve},
       {scale:baseScale,opacity:String(baseOpacity),offset:1}
@@ -6099,8 +6109,11 @@ function bindCommanderCoverFraming(root){
       img.removeAttribute("crossorigin");
       if(src)img.src=src;
     };
-    img.addEventListener("load",ready);
-    img.addEventListener("error",retryDisplay);
+    if(!img.ecCommanderFrameHandlers){
+      img.ecCommanderFrameHandlers=true;
+      img.addEventListener("load",ready);
+      img.addEventListener("error",retryDisplay);
+    }
     if(img.complete){if(img.naturalWidth)ready();else retryDisplay();}
   }
 }
@@ -27076,8 +27089,143 @@ function reconcileMountedLibrary(content,screen,nextScreen,oldHeader,nextHeader,
   }
   return true;
 }
+// Route remounts must not discard already decoded public card scans. This
+// bounded presentation pool is NOT a fetch cache, and never owns a live
+// overlay/image viewer, a private attachment, or a complete detached page.
+// The newly generated route always authorizes the exact source and identity.
+const routeArtworkSelector="img[data-exact-feed-art],img.cardimg[data-im],img[data-deck-decoration],img[data-commander-full-card]";
+const routeArtworkPool=new Map();
+let routeArtworkScope="",routeArtworkPixels=0;
+const routeArtworkLimit=48,routeArtworkPixelLimit=16000000;
+const routeArtworkVisitLimit=12,routeArtworkVisitPixels=4000000;
+function clearRouteArtwork(){
+  routeArtworkPool.clear();routeArtworkScope="";routeArtworkPixels=0;
+}
+function routeArtworkKey(image,scope){
+  const source=image.getAttribute("src");
+  // Only the existing public card scans. Never retain arbitrary uploaded,
+  // blob, inline, avatar, message, or account attachment sources.
+  if(!source||!/^(?:(?:\.\/)?img\/[a-z0-9][a-z0-9_./-]*\.(?:webp|png|jpg)|https:\/\/cards\.scryfall\.io\/(?:small|normal|large|png|art_crop)\/(?:front|back)\/[a-f0-9]\/[a-f0-9]\/[a-f0-9-]{36}\.(?:jpg|png))(?:\?[0-9]+)?$/i.test(source))return null;
+  if(image.hidden||source.includes("/../"))return null;
+  // Responsive resource selection is part of identity. Never reuse a tiny
+  // scan for a wider grid or carry a previous edition/face through a refresh.
+  const layer=image.parentElement?.closest("[data-commander-cover-deck]");
+  return JSON.stringify([scope,innerWidth,devicePixelRatio||1,
+    layer?.dataset.commanderCoverDeck||"",layer?.dataset.commanderCoverPresentation||"",
+    layer?.dataset.commanderCoverSurface||"",
+    ...["src","srcset","sizes","crossorigin","referrerpolicy","class","data-sid","data-import-printing",
+      "data-upgrade-printing","data-release-sid","data-release-key","data-directory-art",
+      "data-lbs","data-print-art","data-commander-frame","data-commander-surface",
+      "data-commander-crop","data-commander-nudge","data-commander-illustration-window","width","height"].map(attr=>image.getAttribute(attr))]);
+}
+function routeArtworkDecoded(image){
+  return image.complete&&image.naturalWidth>0&&image.naturalHeight>0&&!image.hidden;
+}
+function evictRouteArtwork(key){
+  const entry=routeArtworkPool.get(key);if(!entry)return;
+  routeArtworkPixels-=entry.pixels;routeArtworkPool.delete(key);
+}
+function keepRouteArtwork(image,scope){
+  if(!routeArtworkDecoded(image))return;
+  const key=routeArtworkKey(image,scope);
+  const pixels=image.naturalWidth*image.naturalHeight;
+  if(!key||pixels>routeArtworkPixelLimit)return;
+  // Put the newest decoded exact instance at the end of the bounded pool.
+  evictRouteArtwork(key);
+  routeArtworkPool.set(key,{image,pixels});routeArtworkPixels+=pixels;
+  while(routeArtworkPool.size>routeArtworkLimit||routeArtworkPixels>routeArtworkPixelLimit)
+    evictRouteArtwork(routeArtworkPool.keys().next().value);
+}
+function releaseRouteArtworkObservation(image){
+  retireCardArtTarget(image,true);
+  if(boundCommanderFrames.delete(image)&&image.commanderFrameResizeTarget){
+    commanderFrameResize?.unobserve(image.commanderFrameResizeTarget);
+    delete image.commanderFrameResizeTarget;
+  }
+}
+function replaceClassicArtworkContent(content,scope){
+  // Save only decoded nodes, never their removed parent tree. The newest
+  // route markup remains the source of labels, controls and authorization.
+  if(routeArtworkScope){
+    const images=Bt.querySelectorAll(routeArtworkSelector),visible=new Set();
+    // A bounded hit-test sample favors the actual restored scroll viewport
+    // rather than synchronously measuring every card in a long catalog.
+    if(document.elementsFromPoint){
+      for(const y of [.22,.45,.68,.85])for(const x of [.18,.50,.82]){
+        for(const node of document.elementsFromPoint(innerWidth*x,innerHeight*y)){
+          if(node.matches?.(routeArtworkSelector)&&Bt.contains(node))visible.add(node);
+        }
+      }
+    }
+    let retained=0,pixels=0;
+    for(const image of new Set([...visible,...images])){
+      if(!routeArtworkDecoded(image)||!routeArtworkKey(image,routeArtworkScope))continue;
+      const cost=image.naturalWidth*image.naturalHeight;
+      if(pixels+cost>routeArtworkVisitPixels)continue;
+      keepRouteArtwork(image,routeArtworkScope);pixels+=cost;
+      if(++retained>=routeArtworkVisitLimit)break;
+    }
+  }
+  for(const target of content.querySelectorAll(routeArtworkSelector)){
+    const key=routeArtworkKey(target,scope),entry=key&&routeArtworkPool.get(key);
+    if(!key)continue;
+    let image=entry?.image;
+    if(entry)evictRouteArtwork(key);
+    // A pool entry was detached from its old parent, so its previous
+    // commander-cover verification belongs to the saved key. Validate
+    // the exact live resource attributes again before adopting it.
+    if(image&&(!routeArtworkDecoded(image)||
+       image.getAttribute("src")!==target.getAttribute("src")||
+       image.getAttribute("srcset")!==target.getAttribute("srcset")||
+       image.getAttribute("sizes")!==target.getAttribute("sizes")||
+       image.isConnected&&!Bt.contains(image)))image=null;
+    if(!image&&!target.hasAttribute("srcset")&&!target.hasAttribute("data-commander-frame")){
+      const cached=cachedArtworkBitmap(target.getAttribute("src"));
+      if(cached&&cached.getAttribute("crossorigin")===target.getAttribute("crossorigin")&&
+         cached.getAttribute("referrerpolicy")===target.getAttribute("referrerpolicy")&&claimArtworkBitmap(cached))image=cached;
+    }
+    if(!image)continue;
+    // Keep exact decoded resource attributes untouched. New markup owns all
+    // current accessible/functional attributes; retain only the existing
+    // shared image error-listener binding, not a retired observer marker.
+    const preserved=["src","srcset","sizes","crossorigin","referrerpolicy","data-imbound","data-full-card-bound","data-full-card-ready",
+      "data-overview-full-card-bound"];
+    if(image.hasAttribute("data-commander-painted"))preserved.push("style","data-commander-painted");
+    for(const attr of [...image.attributes]){
+      if(preserved.includes(attr.name))continue;
+      if(!target.hasAttribute(attr.name))image.removeAttribute(attr.name);
+    }
+    for(const attr of target.attributes){
+      if(preserved.includes(attr.name)||["loading","decoding","fetchpriority"].includes(attr.name))continue;
+      if(image.getAttribute(attr.name)!==attr.value)image.setAttribute(attr.name,attr.value);
+    }
+    image.removeAttribute("data-warm-artwork");
+    // Stop a retired observation even if the same node returns before the
+    // MutationObserver sees detachment; the shared binder owns the new visit.
+    releaseRouteArtworkObservation(image);
+    target.replaceWith(image);
+  }
+  Bt.replaceChildren(content);
+  routeArtworkScope=scope;
+  // Dropping the old parent is essential: do not retain detached routes or
+  // their controls/listeners just to hold a decoded card.
+  for(const [key,{image}] of routeArtworkPool){
+    if(image.isConnected){evictRouteArtwork(key);continue;}
+    releaseRouteArtworkObservation(image);image.remove();
+  }
+}
 function mountClassicMarkup(markup){
   const route=illustratedDestination(M),old=Bt.querySelector("main.primary-five > .primary-five-banner");
+  const scope=M.base+":"+(M.id||"");
+  // Ordinary non-cinematic routes keep their original direct mount unless
+  // either screen actually contains eligible card artwork.
+  if(!old&&!primaryBanners[route]&&(Bt.querySelector(routeArtworkSelector)||
+     markup.includes('data-exact-feed-art')||markup.includes('data-im="1"')||
+     markup.includes('data-deck-decoration')||markup.includes('data-commander-full-card'))){
+    const template=document.createElement("template");template.innerHTML=markup;
+    replaceClassicArtworkContent(document.importNode(template.content,true),scope);return;
+  }
+  if(!old&&!primaryBanners[route])routeArtworkScope=scope;
   if(!old&&!primaryBanners[route]){Bt.innerHTML=markup;return}
   const template=document.createElement("template");template.innerHTML=markup;
   const content=document.importNode(template.content,true);
@@ -27111,8 +27259,8 @@ function mountClassicMarkup(markup){
   }
   if(!newLibrary||!reconcileMountedLibrary(content,oldLibrary,newLibrary,old,next,keepHeader)){
     if(newLibrary&&keepHeader)next.replaceWith(old);
-    Bt.replaceChildren(content);
-  }
+    replaceClassicArtworkContent(content,scope);
+  }else routeArtworkScope=scope;
   if(leadSelector&&!navigator.connection?.saveData){
     const mounted=Bt.querySelector(leadSelector),entry=surfaceArt.get("lead:"+route);
     if(mounted&&entry?.source!==mounted.getAttribute("src"))stageLeadCover(route);
@@ -28012,6 +28160,7 @@ function mountedAccountSettingsRoute(hash=location.hash){
   return match?.[1]||null;
 }
 function clearMountedAccountState(){
+  clearRouteArtwork();
   tabVisits.clear();routeVisits.clear();workspaceViews.clear();
   routeVisit=null;routeArrival=null;routeNativeDismiss=null;routeDismissReturn=null;routeBackPending=false;
   pendingPrimaryPaint=null;pendingExplorePaint=null;surfaceArtWarmKey=null;surfaceArt.delete("lead:home");surfaceArt.delete("lead:decks");cancelPrimaryEntrance();
