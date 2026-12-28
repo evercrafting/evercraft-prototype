@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(process.argv[2]);
-const base='https://joinevercraft.com/', app='https://evercrafting.github.io/evercraft-prototype/';
+const base='https://joinevercraft.com/', app='https://joinevercraft.com/';
 const headers=Object.fromEntries(fs.readFileSync(path.join(root,'_headers'),'utf8').trim().split('\n').slice(1).map(line=>{
   const i=line.indexOf(':');return [line.slice(0,i).trim(),line.slice(i+1).trim()];
 }));

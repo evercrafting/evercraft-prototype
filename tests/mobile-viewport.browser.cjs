@@ -68,7 +68,7 @@ async function main() {
 
       if (!only || only === "fonts") {
         await page.goto(base + "#/tools/stack");
-        assert.equal(await page.locator("#stkap").evaluate(el => getComputedStyle(el).fontSize), "16px");
+        assert.equal(await page.locator("#rqq").evaluate(el => getComputedStyle(el).fontSize), "16px");
         await page.goto(base + "#/play/gisa");
         await page.getByText("Trial swaps & notes", { exact: true }).tap();
         assert.equal(await page.locator("#ptnote").evaluate(el => getComputedStyle(el).fontSize), "16px");

@@ -30,7 +30,7 @@ const feed={...bundled,prints:rows};
     page.setDefaultTimeout(55000);
     await page.clock.setFixedTime(new Date("2026-12-13T18:00:00Z"));
     const checkGrid=async(list)=>{
-      assert.equal((await list.evaluate(e=>getComputedStyle(e).gridTemplateColumns)).split(" ").length,3);
+      assert.equal((await list.evaluate(e=>getComputedStyle(e).gridTemplateColumns)).split(" ").length,await list.evaluate(e=>e.closest(".directory-archive")?2:3));
       assert.equal(await list.locator(".directory-enlarge").count(),0);
       const art=list.locator("img").first();
       await art.evaluate(el=>el.scrollIntoView({block:"center"}));
@@ -52,16 +52,19 @@ const feed={...bundled,prints:rows};
     assert.ok(labelBoxes.every(label=>label.size>=44&&label.rects.length<=2));
     assert.ok(labelBoxes.slice(1).every((label,i)=>
       Math.min(...label.rects.map(r=>r.left))-Math.max(...labelBoxes[i].rects.map(r=>r.right))>=6));
-    assert.equal(await count(directory),12);
+    // Card Directory shows each card once: the 17 Sol Ring printings collapse to
+    // their lowest collector number, so there is no See all window here.
+    assert.equal(await count(directory),1);
+    // Grid tiles show only art, name and price; the set/collector line lives in List view and the viewer.
+    assert.equal(await directory.locator(".directory-print-id").count(),0);
+    assert.doesNotMatch(await directory.innerText(),/QA #\d/);
     await checkGrid(directory);
-    const offset=await page.locator(".directory-page").evaluate(el=>{el.scrollTop=250;return el.scrollTop;});
-    await page.getByRole("button",{name:"See all",exact:true}).evaluate(el=>el.click());
-    assert.equal(await count(directory),17);
-    assert.equal(await page.locator(".directory-page").evaluate(el=>el.scrollTop),offset);
+    assert.equal(await page.getByRole("button",{name:"See all",exact:true}).count(),0);
     assert.match(page.url(),/#\/cards$/);
     await page.getByRole("button",{name:"List view",exact:true}).evaluate(el=>el.click());
-    assert.equal(await count(directory),17);
+    assert.equal(await count(directory),1);
     assert.match(await directory.getAttribute("class"),/directory-list/);
+    assert.match(await directory.innerText(),/QA · #2/,"list view keeps the lowest collector number");
     await page.goto(server.base+"#/new/printings");
     const releases=page.locator(".magic-printing-results");
     await releases.locator(".directory-card").first().waitFor();
@@ -71,7 +74,8 @@ const feed={...bundled,prints:rows};
     await checkGrid(releases);
     if(process.env.EVERCRAFT_PRICE_SHOTS)await page.screenshot({path:path.join(process.env.EVERCRAFT_PRICE_SHOTS,engine+"-printing-parity.png")});
     const first=releases.locator('[data-magic-printing-exact="a1111111-1111-4111-8111-000000000001"]');
-    assert.match(await first.innerText(),/QA #1 · Foil/);
+    // See-all printing grid tiles stay clean: no set/collector line and no floating foil sparkle.
+    const firstText=await first.innerText();assert.doesNotMatch(firstText,/QA #\d/);assert.equal(await first.locator(".directory-print-id,.ec-card-print-sparkle").count(),0);
     const printingScroll=await first.evaluate(el=>{
       el.scrollIntoView({block:"center"});
       return el.closest("main").scrollTop;
@@ -107,7 +111,7 @@ const feed={...bundled,prints:rows};
     assert.match(page.url(),/#\/new\/printings$/);
     await page.goBack();
     await directory.locator(".directory-card").first().waitFor();
-    assert.equal(await count(directory),17);
+    assert.equal(await count(directory),1);
     assert.match(await directory.getAttribute("class"),/directory-grid/);
     assert.deepEqual(errors,[]);
     console.log(engine+": same-route See all, no scroll jump, shared full-card grid/list, exact overlay/enlargement, direct route and Back PASS");

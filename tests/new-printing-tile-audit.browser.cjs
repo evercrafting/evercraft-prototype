@@ -36,14 +36,17 @@ function quote(r){
      }
      const row=rows.find(a=>u.pathname.includes(a.id)||u.pathname.endsWith("/"+a.set+"/"+a.cn)||u.searchParams.get("q")?.includes(a.c.oid));
      if(!row)return r.abort();
-     if(r.request().resourceType()==="image")return r.fulfill({path:"img/"+row.slug+".webp",contentType:"image/webp"});
+     if(r.request().resourceType()==="image"){
+       // All synthetic printing IDs retain their own exact requested URLs.
+       // The border fixture serves geometry only, not a different real card.
+       return r.fulfill({contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680"><rect width="488" height="680" fill="#fff"/><rect x="20" y="20" width="448" height="640" fill="#184a60"/></svg>'});
+     }
      if(u.hostname==="api.scryfall.com")return r.fulfill({json:u.pathname==="/cards/search"?{object:"list",data:[quote(row)],has_more:false}:quote(row)});
      return r.abort();
     });
     const p=await ctx.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));p.setDefaultTimeout(14000);
     await p.clock.setFixedTime(new Date("2026-12-15T14:00:00Z"));
-    await p.goto(host.base+"#/new",{waitUntil:"domcontentloaded"});
-    await p.getByRole("link",{name:"See all new printings for your decks"}).tap();
+    await p.goto(host.base+"#/new/printings",{waitUntil:"domcontentloaded"});
     await p.waitForURL(/#\/new\/printings$/);
     const grid=p.locator(".magic-printing-results.directory-grid");
     await grid.waitFor();
@@ -56,18 +59,21 @@ function quote(r){
     const g=await items.evaluateAll(nodes=>nodes.map(el=>{
      const box=(selector)=>{const node=el.querySelector(selector);const {x,y,width,height,bottom}=node.getBoundingClientRect();return{x,y,width,height,bottom}};
      const img=el.querySelector("img");
-     return {tile:box(".directory-card-art"),title:box(".directory-card-name"),meta:box(".directory-print-id"),price:box(".directory-price"),
+     return {tile:box(".directory-card-art"),title:box(".directory-card-name"),price:box(".directory-price"),
+       clutter:el.querySelectorAll(".directory-print-id,.ec-card-print-sparkle,.directory-card-indicators").length,
        artFit:getComputedStyle(img).objectFit,outline:getComputedStyle(img).outlineWidth,src:img.src,aria:el.textContent};
     }));
     const [a,b,c,d,e]=g;
     const delta=(key)=>Math.max(...[a,b,c].map(x=>x[key].y))-Math.min(...[a,b,c].map(x=>x[key].y));
     const gap=d.tile.y-Math.max(a.price.bottom,b.price.bottom,c.price.bottom);
-    console.log(engine.name(),width,text+"%","spread art/title/meta/price",["tile","title","meta","price"].map(delta),"row gap",gap.toFixed(2));
+    console.log(engine.name(),width,text+"%","spread art/title/price",["tile","title","price"].map(delta),"row gap",gap.toFixed(2));
     assert(g.every(r=>r.artFit==="contain"&&r.outline==="0px"&&Math.abs(r.tile.width/r.tile.height-146/204)<.02&&r.src.includes("/a1111111-")));
     assert(Math.abs(d.tile.x-a.tile.x)<1&&Math.abs(e.tile.x-b.tile.x)<1&&Math.abs(d.tile.y-e.tile.y)<1);
-    assert.match(a.aria,/QAXY #2030714-2100-2142 · Foil/);
+    // Card Directory grid tiles show only art, name and price: no set/collector line, no floating foil sparkle.
+    assert(g.every(r=>r.clutter===0),"grid tiles carry no set/collector/finish line or floating sparkle");
+    assert.doesNotMatch(g.map(r=>r.aria).join("\n"),/QAXY #|QA #|Non-foil|Etched/);
     if(process.env.EC_PRINT_TILE_SHOTS)await grid.screenshot({path:process.env.EC_PRINT_TILE_SHOTS+"/"+(baseline?"before-":"after-")+engine.name()+"-"+width+"-"+text+".png"});
-    for(const k of ["tile","title","meta","price"])assert(delta(k)<1,"shared row "+k+" origin must align");
+    for(const k of ["tile","title","price"])assert(delta(k)<1,"shared row "+k+" origin must align");
     const tokenGap=await grid.evaluate(el=>parseFloat(getComputedStyle(el).rowGap));
     const rowChrome=await items.first().evaluate(el=>{
       const css=getComputedStyle(el.parentElement);

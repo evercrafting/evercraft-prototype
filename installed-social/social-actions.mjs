@@ -4,8 +4,8 @@ const sameKeys=(value,allowed)=>Object.keys(value).every(key=>allowed.includes(k
 const verbs=new Set(['send','accept','decline','cancel','remove']);
 const notice=new Set(['friend_request','friend_accepted','message','release']);
 const accents=new Set(['violet','ember','teal']);
-const readOnly=['friends.read','friends.ownCode','messages.list'];
-export const socialActions=new Set([...readOnly,'profile.read','friends.find','messages.thread','inbox.read','profile.update','friends.change','messages.send','messages.read','inbox.mark']);
+const readOnly=['friends.read','friends.ownCode','friends.blocks','messages.list'];
+export const socialActions=new Set([...readOnly,'profile.read','friends.find','messages.thread','inbox.read','profile.update','friends.change','friends.block','messages.send','messages.read','inbox.mark']);
 export function parseSocialAction(body){
   const {action}=body;
   if(!socialActions.has(action))return null;
@@ -45,6 +45,10 @@ export function parseSocialAction(body){
       return /^[0-9A-F]{12}$/.test(code)?{verb:body.verb,code}:null;
     }
     return id(body.peer)&&body.code===undefined?{verb:body.verb,peer:body.peer}:null;
+  }
+  if(action==='friends.block'){
+    if(!sameKeys(body,['action','peer','blocked'])||!id(body.peer)||typeof body.blocked!=='boolean')return null;
+    return {peer:body.peer,blocked:body.blocked};
   }
   if(action==='messages.send'){
     if(!sameKeys(body,['action','peer','id','body'])||!id(body.peer)||!id(body.id)||typeof body.body!=='string'||!body.body.trim()||body.body.length>2000)return null;

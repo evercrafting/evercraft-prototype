@@ -1,6 +1,10 @@
-import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=account-settings-session1-profile-polish1-semantic-states1-success-notice1';
+import {connectInstalledCommunityLifecycle} from '../../commander-intelligence/community-installed-host.mjs';
+import {mountCommunityDecks} from '../community-decks-ui.mjs';
+import {connectProfileCommunityFromSharedLifecycle,hasInstalledProfileCommunityDemand,observeInstalledProfileCommunityDemand} from '../installed-ui/profile-community-host.mjs';
+import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=account-settings-session1-profile-polish1-semantic-states1-success-notice1-syncsettings1';
 import {createAppAccount,routes} from './app-account.mjs?v=phone-signin1-profile-polish1';
-import {pagesClient} from '../pages-client.mjs?v=social-session-recovery1';
+import {pagesClient} from '../pages-client.mjs?v=social-session-recovery1-datamode1-shared-session1-reject2-community-discovery1';
+import {createAccountReleaseAdmission} from '../../account-sync/release-admission.mjs?v=retained-device-sync1';
 import {bindFeedbackPresentation,bindInstalledFeedback} from '../feedback-form.mjs?v=installed-feedback3-support-polish1-verified-success1';
 bindFeedbackPresentation(document);
 const appURL=location.origin==='https://joinevercraft.com'?'https://joinevercraft.com/':'https://evercrafting.github.io/evercraft-prototype/';
@@ -9,7 +13,9 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   const deadline=(url,options)=>{
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),new URL(url).pathname==='/account/feedback/submit'?45000:6500);
-    return fetch(url,{...options,signal:controller.signal}).finally(()=>clearTimeout(timer));
+    const upstream=options?.signal,abort=()=>controller.abort();
+    if(upstream?.aborted)abort();else upstream?.addEventListener('abort',abort,{once:true});
+    return fetch(url,{...options,signal:controller.signal}).finally(()=>{clearTimeout(timer);upstream?.removeEventListener('abort',abort);});
   };
   const client=pagesClient({browser:window,appURL,brokerURL,transport:deadline,authorizationURL:brokerURL,authorizationPath:'/auth/pages-social'});
   bindInstalledFeedback(document,client);
@@ -25,6 +31,64 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
     else if(/^#\/account-/.test(hash))window.dispatchEvent(new HashChangeEvent('hashchange'));
   }});
   window.EvercraftAccount=account;
+  const community=connectInstalledCommunityLifecycle({window,account,pagesClient:client,profile:{
+    hasDemand:hasInstalledProfileCommunityDemand,
+    observeDemand:observeInstalledProfileCommunityDemand,
+    connect:connectProfileCommunityFromSharedLifecycle,
+    presentation:()=>window.EvercraftCommunityPresentation?
+      {mountCommon:mountCommunityDecks,...window.EvercraftCommunityPresentation}:null
+  }});
+  Object.defineProperty(window,'EvercraftCommunityDeckVisibility',{value:community.prepareOwner,writable:false,configurable:false});
+  // The ordinary verified account receipt is the only activation authority.
+  // Collections has separate protected acceptance, independent of deck mode.
+  const collectionsReleaseReady=false;
+  async function awaitClassicPorts(){
+    if(window.EvercraftAccountSyncPorts)return;
+    await new Promise((resolve,reject)=>{
+      const ready=()=>{clearTimeout(timer);resolve();};
+      const timer=setTimeout(()=>{window.removeEventListener('evercraft:account-library-ports-ready',ready);reject(Error('Account shell unavailable'));},10000);
+      window.addEventListener('evercraft:account-library-ports-ready',ready,{once:true});
+    });
+    if(!window.EvercraftAccountSyncPorts)throw Error('Account shell unavailable');
+  }
+  // Read only the already-rendered device library shape; do not copy any
+  // deck to the account. Unknown/corrupt storage is not an empty library.
+  function deviceLibraryState(){
+    try{
+      const raw=localStorage.getItem('ec5');
+      if(raw===null)return 'empty';
+      const library=JSON.parse(raw);
+      if(!library||typeof library!=='object'||Array.isArray(library))return 'unknown';
+      if(library.decks===undefined)return 'empty';
+      if(!library.decks||typeof library.decks!=='object'||Array.isArray(library.decks))return 'unknown';
+      return Object.keys(library.decks).length?'present':'empty';
+    }catch{return 'unknown';}
+  }
+  const admission=createAccountReleaseAdmission({currentScope:()=>account.syncScope(),deviceLibraryState,
+    readMode:()=>client.verifiedAccountDataMode(),notify:status,
+    async isTransferred(scope){
+      const {verifiedDeviceTransfer}=await import('../../account-sync/installed-backup.mjs');
+      return verifiedDeviceTransfer({storage:window.localStorage,scope});
+    },
+    async retain(scope,isCurrent){
+      const {connectRetainedDeviceBackup}=await import('../../account-sync/installed-shell-bootstrap.mjs');
+      await awaitClassicPorts();
+      if(!isCurrent())throw Error('Account changed');
+      return connectRetainedDeviceBackup({account,client,window,isCurrent});
+    },
+    async activate(scope,isCurrent){
+      const {connectInstalledAccountSync}=await import('../../account-sync/installed-shell-bootstrap.mjs');
+      await awaitClassicPorts();
+      if(!isCurrent())throw Error('Account changed');
+      return connectInstalledAccountSync({enabled:true,collectionsEnabled:collectionsReleaseReady,account,client,window});
+    }
+  });
+  Object.defineProperty(window,'EvercraftAccountLibraryAdmission',{value:admission.deviceWritable,writable:false,configurable:false});
+  Object.defineProperty(window,'EvercraftAccountSyncProfileWrite',{get:admission.profileWriter,configurable:false});
+  window.addEventListener('evercraft:account-changed',()=>void admission.check());
+  // A foreground document already open when the protected cutover occurs
+  // joins the new mode without relying on a service-worker refresh.
+  setInterval(()=>{if(!document.hidden&&account.syncScope())void admission.check();},30000);
   addAccountSettingsUI({window,account,settings:createInstalledSettings(client)});
   function status(message){const box=document.querySelector('[data-auth-status]');if(box)box.textContent=message||'';}
   let discordEnabled=false;
@@ -52,6 +116,7 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   }
   const refresh=async()=>{
     const current=await account.getStatus({force:true});
+    void admission.check();
     unveil();
     if(current.state==='signed-in'&&(!location.hash||/^#\/signin(?:\?|$)/.test(location.hash)))location.hash=signInReturn();
     if(current.issue)status(current.issue);

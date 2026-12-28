@@ -556,6 +556,71 @@ class Compiler(unittest.TestCase):
             with self.assertRaises(art.ArtworkSourceError):
                 art_build([row], invalid)
 
+    def test_exact_publisher_card_entry_admits_a_reviewed_reprint_fail_closed(self):
+        gallery = "https://magic.wizards.com/en/products/commander-masters/card-image-gallery"
+        row = art_card(1, set="cmm", collector_number="685", promo=False,
+                       reprint=True, image_status="highres_scan")
+        review = dict(art_approval(), printing="cmm/685", scope="documented-first-party-cover",
+                      sourceRecordUrl="https://api.scryfall.com/cards/cmm/685",
+                      publisherEvidenceUrl=gallery,
+                      publisherEntryId="6eyjKkRLGVDwtoLUCuz9xk",
+                      publisherAssetUrl="https://media.wizards.com/2023/cmm/en_fixture.png",
+                      publisherCollectorNumber="685", publisherArtist="Fixture Artist",
+                      publisherEvidenceKind="contentful-official-card-image",
+                      publisherAssetContentType="image/png", publisherAssetBytes=123456,
+                      publisherAssetSha256="8" * 64, publisherAssetWidth=744,
+                      publisherAssetHeight=1039)
+        policy = dict(art_registry(), reviewedAssets=[review], firstPartyBatches={"cmm": {
+            "publisherEvidenceUrl": gallery, "basis": "wizards-fan-content-policy"}})
+        self.assertEqual(list(art_build([row], policy)["printings"]), [row["id"]])
+        webp = dict(review, publisherAssetContentType="image/webp",
+                    publisherAssetUrl="https://media.wizards.com/2025/tdm/en_fixture.webp")
+        self.assertEqual(list(art_build([row], dict(policy, reviewedAssets=[webp]))["printings"]),
+                         [row["id"]])
+        for field, value in (
+            ("publisherEntryId", None), ("publisherCollectorNumber", "686"),
+            ("publisherArtist", "Different Artist"), ("publisherAssetUrl", "https://evil.invalid/card.png"),
+            ("publisherAssetSha256", "unverified"), ("publisherAssetBytes", 0),
+            ("publisherAssetWidth", True),
+        ):
+            changed = dict(review, **{field: value})
+            with self.subTest(field=field), self.assertRaises(art.ArtworkSourceError):
+                art_build([row], dict(policy, reviewedAssets=[changed]))
+
+    def test_bounded_supplemental_gallery_requires_exact_card_asset_evidence(self):
+        base_gallery = "https://magic.wizards.com/en/news/card-image-gallery/dominaria-united"
+        variant_gallery = base_gallery + "-variants"
+        row = art_card(1, set="dmu", collector_number="287", promo=False,
+                       reprint=False, image_status="highres_scan")
+        review = dict(art_approval(), printing="dmu/287", scope="documented-first-party-cover",
+                      sourceRecordUrl="https://api.scryfall.com/cards/dmu/287",
+                      publisherEvidenceUrl=variant_gallery,
+                      publisherAssetUrl="https://media.wizards.com/2022/dmu/en_fixture.png",
+                      publisherCollectorNumber="287", publisherArtist="Fixture Artist",
+                      publisherEvidenceKind="official-gallery-card-image",
+                      publisherAssetContentType="image/png", publisherAssetBytes=123456,
+                      publisherAssetSha256="9" * 64, publisherAssetWidth=265,
+                      publisherAssetHeight=370, publisherVisualNcc=0.82)
+        batch = {"publisherEvidenceUrl": base_gallery,
+                 "publisherEvidenceUrls": [base_gallery, variant_gallery],
+                 "basis": "wizards-fan-content-policy"}
+        policy = dict(art_registry(), reviewedAssets=[review], firstPartyBatches={"dmu": batch})
+        self.assertEqual(list(art_build([row], policy)["printings"]), [row["id"]])
+        for field, value in (("publisherEvidenceUrl", base_gallery + "-promos"),
+                             ("publisherCollectorNumber", "328"),
+                             ("publisherArtist", "Different Artist"),
+                             ("publisherVisualNcc", 0.69),
+                             ("publisherVisualNcc", True)):
+            changed = dict(review, **{field: value})
+            with self.subTest(field=field, value=value), self.assertRaises(art.ArtworkSourceError):
+                art_build([row], dict(policy, reviewedAssets=[changed]))
+        for urls in ([variant_gallery, base_gallery],
+                     [base_gallery, variant_gallery, variant_gallery],
+                     [base_gallery] * 5):
+            changed = dict(batch, publisherEvidenceUrls=urls)
+            with self.subTest(urls=urls), self.assertRaises(art.ArtworkSourceError):
+                art_build([row], dict(policy, firstPartyBatches={"dmu": changed}))
+
     def test_current_art_field_and_legacy_crop_preserve_exact_reviewed_bindings(self):
         exact = art_card(1)
         alias = art_card(2)
@@ -636,7 +701,7 @@ class Compiler(unittest.TestCase):
         self.assertEqual(manifest["unavailable"], {art_identifier(i):"missing" for i in (2,3,4)})
         self.assertEqual(diagnostics, {"sourceRows":4,"unusableEvidence":{
             "front":1, "language":1, "oracle":1, "set":1}, "exactFullCardFrontEvidence":0,
-            "missingFullCardFrontEvidence":4, "heldByReason":{}})
+            "missingFullCardFrontEvidence":4, "heldByReason":{}, "exactProviderFallbacks":0})
 
     def test_provider_crossover_tags_hold_even_a_matching_illustration(self):
         diagnostics = {}
@@ -674,6 +739,185 @@ class Compiler(unittest.TestCase):
         for rows in ([art_card(1)], [art_card(1), art_card(2, illustration=201)]):
             with self.assertRaisesRegex(art.ArtworkSourceError, "binding missing or changed"):
                 art_build(rows, prior=[previous])
+
+    def test_exact_printed_frame_correction_only_retires_named_prior_descriptor(self):
+        original = art_card(1)
+        alias = art_card(2)
+        retained = art_card(3, illustration=299)
+        rows = [original, alias, retained]
+        good = art_approval(3, illustration=299)
+        previous = art_build(rows, art_registry(good))
+        key = art.asset_key(original["oracle_id"], original["illustration_id"])
+        correction = dict(sourcePrintId=original["id"], printing="cmm/123",
+                          asset=previous["assets"][key], reason="printed-frame")
+        policy = dict(art_registry(), reviewedAssets=[good], visualRejectedAssets=[correction])
+        result = art_build(rows, policy, prior=[previous])
+        self.assertEqual(set(result["printings"]), {retained["id"]})
+        self.assertEqual(result["coverage"]["unreviewed"], 2)
+        self.assertEqual(art_build(rows, policy, prior=[result, previous]), result)
+        with self.assertRaisesRegex(art.ArtworkSourceError, "existing artwork asset changed"):
+            art_build(rows, dict(policy, visualRejectedAssets=[]), prior=[previous])
+        altered = dict(correction, asset=dict(correction["asset"], sha256="8" * 64))
+        with self.assertRaisesRegex(art.ArtworkSourceError, "does not match"):
+            art_build(rows, dict(policy, visualRejectedAssets=[altered]), prior=[previous])
+        with self.assertRaisesRegex(art.ArtworkSourceError, "Conflicting visual"):
+            art_build(rows, dict(art_registry(good), visualRejectedAssets=[correction]), prior=[previous])
+        with self.assertRaisesRegex(art.ArtworkSourceError, "binding missing or changed"):
+            art_build([original, alias, retained, art_card(4, illustration=201)],
+                      policy, prior=[dict(previous, printings={
+                          **previous["printings"], art_identifier(4):previous["printings"][retained["id"]]})])
+
+    def test_distinct_foil_correction_preserves_source_and_only_retires_reviewed_alias(self):
+        source = art_card(1)
+        alias = art_card(2, set="dft", collector_number="427")
+        ordinary = art_card(3)
+        previous = art_build([source, alias, ordinary])
+        key = previous["printings"][source["id"]]
+        correction = dict(printingId=alias["id"], printing="dft/427", assetKey=key,
+                          sourcePrintId=source["id"], sourceSha256=previous["assets"][key]["sha256"],
+                          selectedArtSha256="8" * 64, selectedArtUrl=art_rendition(alias["id"]),
+                          reason="firstplacefoil-color-treatment")
+        gold = dict(alias, promo_types=["firstplacefoil"])
+        future = art_card(4, promo_types=["firstplacefoil"])
+        policy = dict(art_registry(), visualRejectedBindings=[correction])
+        rows = [source, gold, ordinary, future]
+        result = art_build(rows, policy, prior=[previous])
+        self.assertEqual(result["assets"], previous["assets"])
+        self.assertEqual(result["printings"], {source["id"]: key, ordinary["id"]: key})
+        self.assertEqual(result["coverage"]["unreviewed"], 2)
+        self.assertEqual(result["unavailable"], {})
+        self.assertEqual(art_build(rows, policy, prior=[result, previous]), result)
+        with self.assertRaisesRegex(art.ArtworkSourceError, "binding missing or changed"):
+            art_build(rows, prior=[previous])
+        for bad in (dict(correction, sourceSha256="9" * 64),
+                    dict(correction, selectedArtSha256=correction["sourceSha256"]),
+                    dict(correction, sourcePrintId=ordinary["id"]),
+                    dict(correction, assetKey="different"),
+                    dict(correction, selectedArtUrl=art_rendition(ordinary["id"])),
+                    dict(correction, printingId=source["id"])):
+            with self.assertRaises(art.ArtworkSourceError):
+                art_build(rows, dict(policy, visualRejectedBindings=[bad]), prior=[previous])
+        with self.assertRaisesRegex(art.ArtworkSourceError, "Conflicting visual binding"):
+            art_build(rows, dict(policy, visualRejectedBindings=[correction, correction]), prior=[previous])
+        for changed in (alias, dict(gold, collector_number="428"), dict(gold, illustration_id=art_identifier(999))):
+            with self.assertRaisesRegex(art.ArtworkSourceError, "Corrected binding"):
+                art_build([source, changed, ordinary], policy, prior=[previous])
+        with self.assertRaisesRegex(art.ArtworkSourceError, "roster incomplete"):
+            art_build([source, ordinary], policy, prior=[previous])
+        # A correction is not a blanket waiver for unrelated removed aliases.
+        with self.assertRaisesRegex(art.ArtworkSourceError, "binding missing or changed"):
+            art_build([source, gold, dict(ordinary, illustration_id=art_identifier(998))], policy, prior=[previous])
+
+    def test_reviewed_distinct_treatment_uses_only_exact_printing_key(self):
+        source = art_card(1)
+        ordinary = art_card(3)
+        former_alias = art_card(2, set="dft", collector_number="427")
+        gold = dict(former_alias, promo_types=["firstplacefoil"], image_status="highres_scan",
+                    promo=False, reprint=False)
+        previous = art_build([source, former_alias, ordinary])
+        key = previous["printings"][source["id"]]
+        url = art_rendition(gold["id"])
+        correction = dict(printingId=gold["id"], printing="dft/427", assetKey=key,
+                          sourcePrintId=source["id"], sourceSha256="7" * 64,
+                          selectedArtSha256="8" * 64, selectedArtUrl=url,
+                          reason="firstplacefoil-color-treatment")
+        safe_policy = dict(art_registry(), visualRejectedBindings=[correction])
+        fallback = art_build([source, gold, ordinary], safe_policy, prior=[previous])
+        page = "https://magic.wizards.com/en/products/aetherdrift/card-image-gallery"
+        reviewed_gold = dict(art_approval(2), sourceUrl=url, sha256="8" * 64, contentType="image/jpeg",
+                             printing="dft/427", scope="documented-first-party-cover",
+                             sourceRecordUrl="https://api.scryfall.com/cards/dft/427",
+                             publisherEvidenceUrl=page, publisherCollectorNumber="427",
+                             publisherArtist="Fixture Artist", publisherEvidenceKind="contentful-official-card-image",
+                             publisherEntryId="6eyjKkRLGVDwtoLUCuz9xk", publisherAssetUrl="https://media.wizards.com/dft/test.png",
+                             publisherAssetContentType="image/png", publisherAssetBytes=1100,
+                             publisherAssetWidth=744, publisherAssetHeight=1039, publisherAssetSha256="9" * 64,
+                             exactTreatment="firstplacefoil")
+        policy = dict(safe_policy, reviewedAssets=[art_approval(), reviewed_gold],
+                      firstPartyBatches={"dft":{"publisherEvidenceUrl":page,"basis":"wizards-fan-content-policy"}})
+        rows = [source, gold, ordinary, art_card(4, promo_types=["firstplacefoil"])]
+        result = art_build(rows, policy, prior=[previous, fallback])
+        exact_key = art.exact_treatment_key(gold["oracle_id"], gold["illustration_id"], gold["id"])
+        self.assertEqual(result["printings"], {source["id"]:key,ordinary["id"]:key,gold["id"]:exact_key})
+        self.assertEqual(result["assets"][exact_key]["sha256"], "8" * 64)
+        self.assertEqual(result["assets"][key], previous["assets"][key])
+        self.assertEqual(result["coverage"]["uniqueIllustrations"], 1)
+        self.assertEqual(art_build(rows, policy, prior=[result]), result)
+        for bad in (dict(reviewed_gold, sha256="6" * 64),
+                    dict(reviewed_gold, exactTreatment="unknown"),
+                    dict(reviewed_gold, publisherArtist="Unknown"),
+                    dict(reviewed_gold, scope="existing-public-cover-approved")):
+            with self.assertRaises(art.ArtworkSourceError):
+                art_build(rows, dict(policy, reviewedAssets=[art_approval(), bad]), prior=[previous])
+        with self.assertRaisesRegex(art.ArtworkSourceError, "no longer matches exact"):
+            art_build([source, dict(gold, promo_types=[]), ordinary], policy)
+        wrong_prior = dict(result, printings=dict(result["printings"], **{art_identifier(4): exact_key}))
+        with self.assertRaisesRegex(art.ArtworkSourceError, "binding missing or changed"):
+            art_build(rows, policy, prior=[wrong_prior])
+
+    def test_exact_archival_gatherer_record_names_multiverse_without_blanket_permission(self):
+        card = art_card(1, set="leg", set_name="Legends", collector_number="271", multiverse_ids=[1694],
+                        image_status="highres_scan", promo=False, reprint=False)
+        resource = "A" * 64
+        gatherer = dict(art_approval(), name="Gisa Test", printing="leg/271",
+                        scope="documented-first-party-gatherer-cover",
+                        sourceRecordUrl="https://api.scryfall.com/cards/leg/271",
+                        approvalEvidenceUrl="https://company.wizards.com/en/legal/fancontentpolicy",
+                        publisherEvidenceUrl="https://gatherer.wizards.com/LE/en-us/0/gisa-test",
+                        publisherMultiverseId=1694, publisherResourceId=resource,
+                        publisherAssetUrl="https://gatherer-static.wizards.com/Cards/medium/"+resource+".webp",
+                        publisherAssetBytes=2200,
+                        publisherAssetSha256="8" * 64, publisherAssetWidth=370,
+                        publisherAssetHeight=515, publisherVisualNcc=0.95)
+        policy = dict(art_registry(), reviewedAssets=[gatherer])
+        result = art_build([card, art_card(2)], policy)
+        self.assertEqual(result["coverage"]["approvedExact"], 1)
+        self.assertEqual(result["coverage"]["approvedIdentical"], 1)
+        self.assertEqual(art_build([card, art_card(2)], policy, prior=[result]), result)
+        for changes in ({"publisherMultiverseId":1695}, {"publisherResourceId":"F"*64},
+                        {"publisherAssetUrl":"https://media.wizards.com/unknown.webp"},
+                        {"artist":"Other"}, {"name":"Other"}, {"publisherVisualNcc":.81},
+                        {"publisherEvidenceUrl":"https://evil.invalid/LE/en-us/0/gisa-test"},
+                        {"approvalEvidenceUrl":None}, {"exactTreatment":"firstplacefoil"}):
+            bad = dict(policy, reviewedAssets=[dict(gatherer, **changes)])
+            with self.subTest(changes=changes), self.assertRaises(art.ArtworkSourceError):
+                art_build([card], bad)
+        # Publisher canonical URL strips possessive punctuation, but exact card
+        # names and multiverse IDs still must match verbatim.
+        possessive = "Gisa's Test"
+        possessive_review = dict(gatherer, name=possessive, commanderSlug="gisa-s-test",
+                                 publisherEvidenceUrl="https://gatherer.wizards.com/LE/en-us/0/gisas-test")
+        possessive_card = dict(card, name=possessive)
+        possessive_policy = dict(policy, reviewedAssets=[possessive_review])
+        self.assertEqual(art_build([possessive_card], possessive_policy)["coverage"]["approvedExact"], 1)
+        with self.assertRaises(art.ArtworkSourceError):
+            art_build([dict(possessive_card, name="Gisas Test")], possessive_policy)
+        accented = "Márton Test"
+        accented_review = dict(gatherer, name=accented, commanderSlug="ma-rton-test",
+                               publisherEvidenceUrl="https://gatherer.wizards.com/LE/en-us/0/m%C3%A1rton-test")
+        accented_card = dict(card, name=accented)
+        self.assertEqual(art_build([accented_card], dict(policy, reviewedAssets=[accented_review]))[
+            "coverage"]["approvedExact"], 1)
+        variant_card = dict(card, set="pls", set_name="Planeshift", collector_number="107",
+                            multiverse_ids=[25614])
+        variant_review = dict(gatherer, printing="pls/107",
+                              sourceRecordUrl="https://api.scryfall.com/cards/pls/107",
+                              publisherEvidenceUrl="https://gatherer.wizards.com/PS/en-us/107a/gisa-test",
+                              publisherMultiverseId=25614, publisherCardNumberVariant="107a")
+        self.assertEqual(art_build([variant_card], dict(policy, reviewedAssets=[variant_review]))[
+            "coverage"]["approvedExact"], 1)
+        with self.assertRaises(art.ArtworkSourceError):
+            art_build([variant_card], dict(policy, reviewedAssets=[
+                dict(variant_review, publisherCardNumberVariant="108a")]))
+        with self.assertRaises(art.ArtworkSourceError):
+            art_build([dict(card, multiverse_ids=[999])], policy)
+        with self.assertRaises(art.ArtworkSourceError):
+            art_build([dict(card, set_name="Not Legends")], policy)
+        with self.assertRaises(art.ArtworkSourceError):
+            art_build([dict(card, set="sld")], dict(policy, reviewedAssets=[
+                dict(gatherer, printing="sld/271", sourceRecordUrl="https://api.scryfall.com/cards/sld/271")]))
+        with self.assertRaises(art.ArtworkSourceError):
+            art_build([card], dict(policy, heldSetCodes=["leg"]))
 
     def test_declining_roster_cannot_silently_replace_manifest(self):
         previous = art_build([art_card(1), art_card(2, illustration=299)])
@@ -822,12 +1066,20 @@ class Publisher(unittest.TestCase):
         self.assertIn("if: github.ref == 'refs/heads/main'", workflow)
         self.assertIn("add -A -- releases.json catalog.json catalog", workflow)
         self.assertIn("environment: evercraft-card-data-publisher", workflow)
+        self.assertIn("tests/commander-artwork-framing-publisher.test.py --require-decoder", workflow)
+        self.assertIn("EVERCRAFT_FRAMING_DECODER_READY=0", workflow)
+        self.assertNotIn("continue-on-error", workflow)
         env = {"GITHUB_ACTIONS":"true", "GITHUB_REPOSITORY":"evercrafting/evercraft-prototype",
                "GITHUB_REF":"refs/heads/main", "GITHUB_EVENT_NAME":"schedule",
                "EVENT":"schedule", "SCHEDULE":"51 12 * * *"}
         self.assertTrue(sync.scheduled_commander_artwork(env))
+        self.assertTrue(sync.scheduled_commander_framing(env))
+        self.assertTrue(sync.scheduled_commander_framing({**env, "SCHEDULE":"7,37 * * * *"}))
+        self.assertTrue(sync.scheduled_commander_framing({**env, "GITHUB_EVENT_NAME":"push", "EVENT":"push", "SCHEDULE":""}))
+        self.assertFalse(sync.scheduled_commander_framing({**env, "GITHUB_EVENT_NAME":"workflow_dispatch", "EVENT":"workflow_dispatch"}))
         for field in env:
             self.assertFalse(sync.scheduled_commander_artwork({**env, field:"different"}))
+            self.assertFalse(sync.scheduled_commander_framing({**env, field:"different"}))
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp)
             current = art_card(1, reprint=True, finishes=["nonfoil"], scryfall_uri="https://scryfall.com/card/test",

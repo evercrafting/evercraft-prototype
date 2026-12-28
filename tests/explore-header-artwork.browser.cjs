@@ -37,8 +37,8 @@ const widths=[
     });
     const asset=new URL(shape.asset);
     assert.match(asset.pathname,new RegExp('/'+file+'-(888|1290|1674)\\.webp$'));
-    assert.equal(shape.fit,'contain');
-    assert(Math.abs(shape.w/shape.h-1.5)<.008);
+    if(file==='uncharted-seas'){assert.equal(shape.fit,'contain');assert(Math.abs(shape.w/shape.h-1.5)<.008);}
+    else{assert.equal(shape.fit,'cover');const expected=viewport.width<650?Math.max(210,Math.min(360,viewport.width*.55)):Math.max(280,Math.min(360,viewport.width*.31));assert(Math.abs(shape.h-expected)<1.5);}
     assert(shape.top>=0&&shape.left>=-1&&shape.left+shape.w<=viewport.width+1);
     const response=await page.request.get(asset.href,{headers:{'cache-control':'no-cache'}});
     assert(response.ok());
@@ -49,23 +49,16 @@ const widths=[
    }
    await page.goto(site.base+'#/new',{waitUntil:'domcontentloaded'});
    const banner=page.locator('.primary-five-banner img');
-   await artwork(banner,'voyager');
+   await artwork(banner,'cosmic-vortex-painted');
    const open=page.getByRole('button',{name:'Explore',exact:true}), dialog=page.getByRole('dialog',{name:'Explore',exact:true});
-   if(!base)await page.evaluate(()=>{
-     const node=document.createElement('aside');node.id='ec-move-notice';node.textContent='Existing address notice';
-     Object.assign(node.style,{position:'fixed',bottom:'92px',left:'12px',right:'12px',height:'124px',zIndex:'2147483000'});
-     document.body.append(node);
-   });
-   const notice=page.locator('#ec-move-notice');
-   const expectNotice=!base||root.hostname==='joinevercraft.com';
-   if(expectNotice)await notice.waitFor({state:'visible'});
+   const notice=page.locator('#ec-move-notice');assert.equal(await notice.count(),0);
    await open.click();
    await artwork(dialog.locator('.explore-art'),'uncharted-seas',100);
-   if(expectNotice)assert(!(await notice.isVisible()),'only the active chooser must hide the notice');
+   assert.equal(await notice.count(),0);
    await page.keyboard.press('Escape');
    await dialog.waitFor({state:'detached'});
    assert(await open.evaluate(el=>document.activeElement===el));
-   if(expectNotice)await notice.waitFor({state:'visible'});
+   assert.equal(await notice.count(),0);
    await page.goto(site.base+'#/home');
    await page.locator('#home-title').waitFor();
    await artwork(banner,'mountain-kingdom');
@@ -75,7 +68,11 @@ const widths=[
    const title=dialog.getByRole('heading',{name:'Explore',exact:true});
    assert.match(await title.evaluate(t=>getComputedStyle(t).fontFamily),/Inter/i);
    const choices=dialog.getByRole('link');
-   assert.equal(await choices.count(),2);
+   assert.equal(await choices.count(),4);
+   for(const name of ['New Releases','Commander Discovery','Grimoire','Inbox'])await dialog.getByRole('link',{name,exact:true}).locator('img').evaluate(async img=>{await img.decode();if(img.naturalWidth!==320||img.naturalHeight!==320)throw Error('Square artwork did not decode');});
+   const inbox=dialog.getByRole('link',{name:'Inbox',exact:true});assert.equal(await inbox.getAttribute('href'),null);assert.equal(await inbox.getAttribute('aria-disabled'),'true');
+   const preview=dialog.getByRole('link',{name:'Grimoire',exact:true});assert.equal(await preview.getAttribute('href'),null);assert.equal(await preview.getAttribute('aria-disabled'),'true');
+   await preview.locator('img').evaluate(async img=>{await img.decode();if(img.naturalWidth!==320)throw Error("Grimoire artwork did not decode");});
    const exit=dialog.getByRole('button',{name:'Close Explore'});
    const exitRect=await exit.boundingBox();
    for(const choice of await choices.all()){
@@ -93,7 +90,7 @@ const widths=[
    await open.click();
    await dialog.getByRole('link',{name:'New Releases',exact:true}).click();
    await dialog.waitFor({state:'detached'});
-   await artwork(banner,'voyager');
+   await artwork(banner,'cosmic-vortex-painted');
    console.log('PASS',engine,label,viewport.width,viewport.height,shape.asset,shape.w+'×'+shape.h);
    await ctx.close();
   }

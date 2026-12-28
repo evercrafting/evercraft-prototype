@@ -11,7 +11,6 @@ const origins=["https://joinevercraft.com/","https://evercrafting.github.io/ever
   const cmd="ghoulcaller-gisa",deck={id:"originqa",name:"Private synthetic deck",kind:"built",cmd:[cmd],pr:{},cards:{[cmd]:1,swamp:99},status:"draft",runs:[],notes:[],tests:[],newAt:{},visibility:"private"};
   await useLocalLibrary(ctx,"QA",{decks:{originqa:deck}});
   await ctx.addInitScript(()=>{
-   localStorage.setItem("evercraft:move:v1:notice-dismissed",String(Date.now()));
    window.cameraRequests=[];
    Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:{enumerateDevices:async()=>[],getUserMedia:async()=>{window.cameraRequests.push(location.origin);throw new DOMException("QA denied","NotAllowedError")}}});
   });
@@ -34,20 +33,15 @@ const origins=["https://joinevercraft.com/","https://evercrafting.github.io/ever
   await camera.tap();
   const scanner=page.getByRole("dialog",{name:"Scan a card"});
   await scanner.waitFor();
-  if(base===origins[1]){
-   assert.equal(await page.evaluate(()=>cameraRequests.length),0);
-   const move=scanner.getByRole("link",{name:"Move to EverCraft"});
-   assert.equal(await move.getAttribute("href"),"./move/");
-   assert.equal(await move.getAttribute("target"),"_blank");
-   await scanner.getByRole("button",{name:"Continue here"}).tap();
-  }else assert.equal(await scanner.getByRole("link",{name:"Move to EverCraft"}).count(),0);
+  assert.equal(await scanner.getByRole("link",{name:"Move to EverCraft"}).count(),0);
+  assert.equal(await scanner.getByRole("button",{name:"Continue here"}).count(),0);
   await scanner.getByText("Camera access was blocked.",{exact:true}).waitFor();
   assert.deepEqual(await page.evaluate(()=>cameraRequests),[new URL(base).origin]);
   await scanner.getByRole("button",{name:"Close scanner"}).tap();
   await scanner.waitFor({state:"detached"});
   assert.equal(await page.evaluate(()=>localStorage.ec5),before,"no account/deck data migration or save");
   assert.equal(page.url(),base+"#/list/originqa");
-  console.log(engine,base,"correct origin behavior, explicit legacy choice, denial, unchanged storage PASS");
+  console.log(engine,base,"correct origin behavior, direct camera permission on both domains, denial, unchanged storage PASS");
   await ctx.unrouteAll({behavior:"wait"});
   await ctx.close();
  }}finally{await browser.close();await host.close()}

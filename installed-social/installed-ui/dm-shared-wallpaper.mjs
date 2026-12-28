@@ -122,7 +122,7 @@ export function mountSharedWallpaper({menu,canvas,peer,group,request,signal,enab
   doc.addEventListener('visibilitychange',foreground,{signal:at});
   const close=()=>{life.abort();env.clearInterval(timer);reset();section.remove();signal?.removeEventListener('abort',close);};
   signal?.addEventListener('abort',close,{once:true});
-  pick.addEventListener('click',()=>input.click(),{signal:at});
+  pick.addEventListener('click',()=>{if(!env.EvercraftAttachmentSource?.(pick,input))input.click();},{signal:at});
   input.addEventListener('change',async()=>{
     const f=input.files?.[0];input.value='';if(!f)return;
     const seq=++generation;reset();state.textContent='Preparing photo…';

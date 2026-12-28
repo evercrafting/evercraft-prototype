@@ -42,6 +42,6 @@ test("recognize only playable land options and format actual quantities",()=>{
   assert.equal(result.mdfc,3);
   assert.equal(result.eff,6);
   assert.equal(result.transform.join(),"Transform");
-  assert.equal(runtime.landCompositionText(result,{compact:true,includeTotal:true}),"3 + 3 MDFCs = 6");
-  assert.equal(runtime.landCompositionText({lands:1,mdfc:1,eff:2}),"1 land + 1 MDFC");
+  assert.equal(runtime.landCompositionText(result,{compact:true,includeTotal:true}),"6 including MDFCs");
+  assert.equal(runtime.landCompositionText({lands:1,mdfc:1,eff:2}),"Including 1 MDFC");
 });

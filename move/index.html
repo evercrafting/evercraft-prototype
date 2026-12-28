@@ -2,65 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#101214">
-<meta name="color-scheme" content="dark">
-<title>Move your EverCraft decks</title>
-<link rel="icon" href="../brand/evercraft-icon-small-ivory.svg" type="image/svg+xml">
-<style>
-:root{color-scheme:dark;--bg:#101214;--panel:#181b1f;--line:#2a2f35;--text:#f3efe7;--muted:#b9c0c7;--accent:#d9473b}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--text);font:16px/1.5 Georgia,"Iowan Old Style","Times New Roman",serif;display:flex;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 20px 40px}
-main{width:100%;max-width:30rem}
-h1{font-size:1.6rem;line-height:1.2;margin:8px 0 6px;font-weight:600}
-p,li{color:var(--muted);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:.98rem}
-.summary{border-left:3px solid var(--accent);padding:10px 14px;margin:18px 0;background:var(--panel);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-button,a.btn{display:block;width:100%;min-height:48px;margin:10px 0;padding:12px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:600 1rem system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;text-decoration:none;cursor:pointer}
-button.primary,a.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-button:disabled{opacity:.5;cursor:default}
-textarea{width:100%;min-height:7rem;margin:8px 0;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0b0d0f;color:var(--text);font:13px/1.4 ui-monospace,Menlo,monospace}
-ol{padding-left:1.2rem}
-[hidden]{display:none!important}
-#status{min-height:1.5em;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-.fine{font-size:.85rem}
-</style>
-<script src="../vendor/lz-string-1.5.0.min.js?v=1"></script>
-<script src="move.js?v=1" defer></script>
+<meta name="theme-color" content="#101010">
+<meta http-equiv="refresh" content="0;url=../">
+<title>EverCraft</title>
+<style>body{background:#101010;color:#f3efe7;font:16px system-ui,sans-serif}a{color:#f3efe7}</style>
 </head>
-<body>
-<main>
-  <h1 id="title">Move your EverCraft decks</h1>
-  <p id="lead">Checking this browser…</p>
-  <div class="summary" id="summary" hidden></div>
-
-  <section id="export" hidden>
-    <button class="primary" type="button" id="go">Move to joinevercraft.com</button>
-    <button type="button" id="copy">Copy transfer code</button>
-    <button type="button" id="download">Download a backup file</button>
-    <div id="ios" hidden>
-      <p><b>On an iPhone or iPad Home Screen app:</b></p>
-      <ol>
-        <li>Tap <b>Copy transfer code</b>.</li>
-        <li>Open <b>joinevercraft.com</b> in Safari, tap Share, then <b>Add to Home Screen</b>.</li>
-        <li>Open the new EverCraft app and tap <b>Bring my decks</b>, then <b>Paste transfer code</b>.</li>
-      </ol>
-    </div>
-    <p class="fine">Nothing is deleted here. Your decks stay at this address until you remove them yourself.</p>
-  </section>
-
-  <section id="import" hidden>
-    <button class="primary" type="button" id="confirm" hidden>Bring these decks into EverCraft</button>
-    <button type="button" id="paste">Paste transfer code</button>
-    <textarea id="code" placeholder="Or paste the transfer code here" aria-label="Transfer code" spellcheck="false" autocomplete="off"></textarea>
-    <button type="button" id="usecode">Use this code</button>
-    <label class="btn" for="file" style="display:block">Choose a backup file<input id="file" type="file" accept="application/json,.json" hidden></label>
-    <p class="fine">Decks already on this device are never replaced. If the same deck exists in both places, both copies are kept.</p>
-  </section>
-
-  <p id="status" role="status" aria-live="polite"></p>
-  <a class="btn" id="open" href="../#/home" hidden>Open EverCraft</a>
-</main>
-</body>
+<body><a href="../">Open EverCraft</a></body>
 </html>

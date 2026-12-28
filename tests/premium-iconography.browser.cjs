@@ -47,7 +47,7 @@ const gauge=["m12 14 4-4","M3.34 19a10 10 0 1 1 17.32 0"];
             el.getAttribute("viewBox"),el.getAttribute("aria-hidden")];
         });
         const forge=arts.length===3;
-        assert.deepEqual(values,[24,24,forge?"4.5px":"1.85px","round","round",
+        assert.deepEqual(values,[28,28,forge?"4.5px":"1.85px","round","round",
           arts.length?"rgb(157, 169, 181)":"rgb(248, 244, 235)","0s",forge?"0 0 64 64":"0 0 24 24","true"]);
         if(forge){
           assert.equal(await glyph.locator("path").getAttribute("d"),forgePath);
@@ -104,7 +104,7 @@ const gauge=["m12 14 4-4","M3.34 19a10 10 0 1 1 17.32 0"];
       await nav("Home").click();
       await page.getByRole("button",{name:"Open menu"}).click();
       const drawer=page.locator(".drawer");
-      for(const [label,count] of [["New Deck",0],["Share EverCraft",3],["Ask a Rules Question",0],["Sign Out",0]]){
+      for(const [label,count] of [["New Deck",0],["Share EverCraft",3],["Rules & Interactions",0],["Sign Out",0]]){
         assert.equal(await drawer.getByText(label,{exact:true}).locator("..").locator("svg.ec-icon").first().locator("circle").count(),count);
       }
       const menu=page.getByRole("button",{name:"Open menu"});

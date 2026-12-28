@@ -20,7 +20,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
   const open=async()=>{await p.goto(host.base+"#/tools");await p.getByRole("heading",{name:"Forge",exact:true}).waitFor()};
   await open();
   const hub=p.locator(".tools-hub"),tiles=hub.locator(".tools-tile");
-  assert.equal(await tiles.count(),3);
+  assert.equal(await tiles.count(),2);
   const numbers=await hub.evaluate(el=>{
    const art=el.querySelector(".tools-original-art img");
    return {inner:el.clientHeight,scroll:el.scrollHeight,overflow:el.scrollWidth-el.clientWidth,
@@ -35,8 +35,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
   if(process.env.EVERCRAFT_TOOLS_SHOTS&&width===390)await p.screenshot({path:process.env.EVERCRAFT_TOOLS_SHOTS+"/"+(wk?"webkit":"chromium")+".png"});
   for(const [label,path,selector] of [
    ["Card Price Scanner","scan","#scango"],
-   ["Ask a Rules Question","ask","textarea.rq"],
-   ["Build the Stack","stack",".tool-workspace-stack #rbody"],
+   ["Rules & Interactions","ask","textarea.rq"],
   ]){
    await hub.getByRole("link",{name:label,exact:true}).tap();
    await p.waitForURL("**/#/tools/"+path);

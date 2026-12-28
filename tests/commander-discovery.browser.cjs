@@ -69,7 +69,7 @@ async function verify(base,engine,width){
     await page.waitForURL(url=>url.hash==="#/cards/commanders?view=for-you");
     assert.equal(await page.getByRole("button",{name:"Popular",exact:true}).count(),0);
     assert.equal(await page.getByRole("button",{name:"Trending",exact:true}).count(),0);
-    await page.getByRole("button",{name:"Hidden Gems",exact:true}).waitFor();
+    await page.getByRole("button",{name:"Focused",exact:true}).waitFor();
     const search=page.getByRole("searchbox",{name:"Find a commander"});
     await search.waitFor();
     await page.locator(".commander-cards [data-key]").first().waitFor();
@@ -90,12 +90,12 @@ async function verify(base,engine,width){
     await feedback.waitFor({state:"detached"});
     assert.equal(await page.locator('.commander-cards [data-key="'+hiddenKey+'"]').count(),1);
 
-    await page.getByRole("button",{name:"Hidden Gems",exact:true}).tap();
-    await page.locator(".commander-results").getByRole("heading",{name:"Hidden Gems",exact:true}).waitFor();
+    await page.getByRole("button",{name:"Focused",exact:true}).tap();
+    await page.locator(".commander-results").getByRole("heading",{name:"Focused mechanics",exact:true}).waitFor();
     await page.locator(".commander-cards").getByText("Fixture Relickeeper",{exact:true}).waitFor();
     assert.equal(await page.locator(".commander-cards").getByText("Kaalia of the Vast",{exact:true}).count(),0);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
-    await page.getByRole("button",{name:"High Potential",exact:true}).tap();
+    await page.getByRole("button",{name:"Build-around",exact:true}).tap();
     await search.fill("Kaalia of the Vast");
     const kaalia=page.locator('.commander-cards [data-key="e71c8c39-3fbb-4a42-9cf6-b3224f5a56fc"] img');
     await kaalia.waitFor();
@@ -143,11 +143,12 @@ async function verify(base,engine,width){
     await build.tap();
     await page.getByRole("heading",{name:"Build from scratch"}).waitFor();
     const scratch=page.locator(".scratch-builder");
-    assert.equal(await scratch.locator(".ec-pull-row").count(),0,"Non-swipable deck builder does not inherit dismissible chrome");
+    assert.equal(await scratch.locator(".ec-pull-row").count(),1,"The approved swipe-enabled deck builder retains one grip");
+    assert.equal(await scratch.locator(".ec-pull-row").getAttribute("aria-hidden"),"true");
     assert(await scratch.locator(".scratch-head").evaluate(header=>{
       const title=header.querySelector("h3,h2").getBoundingClientRect(), close=header.querySelector("button").getBoundingClientRect();
       return close.left>title.left&&close.bottom>title.top&&close.top<title.bottom;
-    }),"Scratch title and close stay on the legacy header row");
+    }),"Scratch title and close stay aligned below the shared grip");
     assert.equal(await page.locator(".scratch-builder .ndc b").innerText(),"Test Scout");
     assert.deepEqual(await page.evaluate(()=>Object.keys(JSON.parse(localStorage.ec5).decks).sort()),savedBefore);
     await page.locator(".scratch-builder").getByRole("button",{name:"Close",exact:true}).tap();
@@ -155,7 +156,8 @@ async function verify(base,engine,width){
     if(process.env.EVERCRAFT_COMMANDER_SHOTS)await page.screenshot({path:process.env.EVERCRAFT_COMMANDER_SHOTS+"/"+engine.name()+"-"+width+".png"});
     await page.getByRole("navigation",{name:"Discovery mode"}).getByRole("link",{name:"Cards",exact:true}).tap();
     await page.getByRole("searchbox",{name:"Find your next card"}).waitFor();
-    await page.getByRole("navigation",{name:"Discovery mode"}).getByRole("link",{name:"Commanders",exact:true}).tap();
+    assert.equal(await page.locator('.discovery-route-nav, .directory-discovery-modes, a[href="#/cards/commanders"]').count(),0,"Card Directory omits Commander Discovery");
+    await page.evaluate(()=>{location.hash="#/cards/commanders"});
     await search.waitFor();
     // A discovery mode switch is ephemeral; restore meaningful routes in the route-visits suite.
     await search.fill("Test");
@@ -189,9 +191,9 @@ async function verify(base,engine,width){
     await search.clear();
     assert.equal(await page.getByLabel("Commander eligibility",{exact:true}).count(),0,"advanced filters must not be a permanent row");
     await page.waitForFunction(()=>{
-      const bar=document.querySelector(".commander-toolbar");
-      const tabs=bar?.querySelector(".commander-tabs")?.getBoundingClientRect(),view=bar?.querySelector("[data-commander-layout]")?.getBoundingClientRect();
-      return tabs&&view&&Math.abs(tabs.top+tabs.height/2-view.top-view.height/2)<5&&view.height>=44&&view.left>=tabs.right;
+      const bar=document.querySelector(".commander-toolbar"),heading=document.querySelector(".archive-result-heading");
+      const tabs=bar?.querySelector(".commander-tabs")?.getBoundingClientRect(),view=heading?.querySelector("[data-commander-layout]")?.getBoundingClientRect(),label=heading?.querySelector("h2")?.getBoundingClientRect();
+      return tabs&&view&&label&&view.top>=tabs.bottom-1&&view.height>=44&&view.left>=label.right-1&&view.right<=innerWidth+1;
     });
     await pickEligibility("Preview");
     await page.getByRole("button",{name:"New",exact:true}).tap();

@@ -36,14 +36,15 @@ test("the release catalog matches the pinned rights atoms without treating basel
   assert.equal(Object.keys(catalog.printings).length,catalog.coverage.approvedExact+catalog.coverage.approvedIdentical);
   assert(catalog.coverage.approvedExact>6);
   for(const row of registry.reviewedAssets){
-    const key=row.oracleId+":front:"+row.illustrationId;
+    const key=row.oracleId+":front:"+row.illustrationId+(row.exactTreatment?":print:"+row.sourcePrintId:"");
     assert.equal(catalog.printings[row.sourcePrintId],key);
     assert.equal(catalog.assets[key].artist,row.artist);
     assert.equal(catalog.assets[key].sha256,row.sha256);
     if(row.scope!=="documented-first-party-cover")continue;
     const set=row.printing.split("/")[0];
-    assert.equal(registry.firstPartyBatches[set].publisherEvidenceUrl,row.publisherEvidenceUrl);
-    assert.equal(registry.firstPartyBatches[set].basis,"wizards-fan-content-policy");
+    const batch=registry.firstPartyBatches[set];
+    assert((batch.publisherEvidenceUrls||[batch.publisherEvidenceUrl]).includes(row.publisherEvidenceUrl));
+    assert.equal(batch.basis,"wizards-fan-content-policy");
     assert.equal(row.copyright,"© Wizards of the Coast LLC");
   }
   for(const row of registry.heldExamples)assert(!catalog.printings[row.printingId]);
@@ -65,7 +66,9 @@ for(const [slug,oid,base,artist,illustration,variants] of reprints){
     assert.match(result.source,new RegExp(base));
     assert(!result.source.includes(id));
     assert.equal(result.artist,artist);
-    assert.match(runtime.commanderCoverCaption(result,deck),/© Wizards of the Coast LLC/);
+    const caption=runtime.commanderCoverCaption(result,deck);
+    assert.match(caption,new RegExp(">Art by "+artist.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"</span>"));
+    assert.match(caption,new RegExp('data-full-attribution="Art by '+artist.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+' · © Wizards of the Coast LLC"'));
     assert.equal(runtime.exactDeckCardPreview(card,print).source,artUrl(id,"normal"));
     assert.equal(print.finish,"foil");
     assert.equal(JSON.stringify(deck),snapshot,"saved cover and selected printing are unchanged");
@@ -82,21 +85,37 @@ for(const [slug,oid,base,artist,illustration,variants] of reprints){
     ])assert.equal(runtime.reviewedCommanderIllustration(card,denied),null);
   });
 }
-test("different same-Oracle art, licensed crossover artwork, and missing print IDs remain labeled fallback",()=>{
+test("licensed exact crossover art uses its own direct provider crop, never a reviewed alias",()=>{
   for(const [slug,id] of [
-    ["kaalia-of-the-vast","20094a0c-ea67-4c62-811a-5225f70d41f4"],
     ["giada-font-of-hope","89e2d714-2070-434a-9a81-276e72594e06"],
     ["skithiryx-the-blight-dragon","c47d09a5-a6d2-4bc2-bf65-b32e3c897c49"],
-    ["ghoulcaller-gisa","779e3944-4342-4151-9963-87e8d41fd2ff"],
-    ["adeline-resplendent-cathar","0b9579d8-bc8f-4d74-bfc1-dcdd42568f79"],
-    ["adeline-resplendent-cathar","9c5743e9-7fae-483a-b591-496afdd905f2"]
+    ["adeline-resplendent-cathar","0b9579d8-bc8f-4d74-bfc1-dcdd42568f79"]
   ]){
     const card=cards.get(slug);
     const deck={cmd:[slug],pr:{[slug]:{id,art:artUrl(id)}}};
-    assert.equal(runtime.deckCommanderCoverPresentation(deck),null);
-    assert.match(runtime.commanderCoverCaption(null,deck),/Matching commander artwork (unavailable|has not been approved)/);
+    const direct=runtime.deckCommanderCoverPresentation(deck);
+    assert.equal(direct.source,artUrl(id));
+    assert.equal(direct.licensed,true);
+    assert.equal(direct.artist,catalog.providerFallbacks[id].artist);
+    assert.equal(runtime.reviewedCommanderIllustration(card,deck.pr[slug]),null);
+    assert.match(runtime.commanderCoverCaption(direct,deck),/respective rights holders/);
     assert.equal(runtime.reviewedCommanderIllustration(card,{art:artUrl(card.sid)}),null);
   }
+});
+
+test("verified Double Feature Adeline uses its exact monochrome artwork, never the ordinary-color alias",()=>{
+  const slug="adeline-resplendent-cathar";
+  const id="9c5743e9-7fae-483a-b591-496afdd905f2";
+  const card=cards.get(slug);
+  const deck={cmd:[slug],pr:{[slug]:{id,art:artUrl(id)}}};
+  const result=runtime.deckCommanderCoverPresentation(deck);
+  assert.equal(result?.sourcePrintId,id);
+  assert.equal(result?.illustrationId,"a9cc5386-b22a-419f-8f60-79d8c3cda965");
+  assert.equal(result?.sha256,"c246249d23d08ed15a97287115a4eceb8668da024b1148044317c1921b9f96be");
+  assert.equal(result?.artist,"Bryan Sola");
+  assert.notEqual(result?.sourcePrintId,card.sid);
+  assert.match(runtime.commanderCoverCaption(result,deck),/Art by Bryan Sola/);
+  assert.equal(runtime.reviewedCommanderIllustration(card,{art:artUrl(id)}),null);
 });
 
 test("a localized catalog base does not suppress a separately selected reviewed English printing",()=>{
@@ -145,4 +164,45 @@ test("full-card fallback requires an exact selected print and never trusts a sup
   d.pr[slug].oracle_id="wrong";assert.equal(runtime.exactCommanderFullCard(d,"tile"),null);
   d.pr[slug]={normal:artUrl(root,"normal")};assert.equal(runtime.exactCommanderFullCard(d,"tile"),null);
   delete d.pr[slug];assert.equal(runtime.exactCommanderFullCard(d,"tile").source,artUrl(root,"normal"));
+});
+
+test("corrected first-place foil selections use their own exact treatment and keep exact complete-card fallback",()=>{
+  assert.equal(registry.visualRejectedBindings.length,30);
+  for(const row of registry.visualRejectedBindings){
+    const source=registry.reviewedAssets.find(r=>r.sourcePrintId===row.sourcePrintId);
+    const slug=source.commanderSlug;
+    const card={s:slug,sid:source.sourcePrintId,oid:source.oracleId,set:"dft",lang:"en"};
+    cards.set(slug,card);
+    const print={id:row.printingId,set:"dft",lang:"en",finish:"foil",
+      illustration_id:source.illustrationId,normal:artUrl(row.sourcePrintId,"normal")};
+    const deck={cmd:[slug],pr:{[slug]:print}};
+    assert.equal(runtime.deckCommanderCoverPresentation(deck).source,row.selectedArtUrl,row.printing);
+    for(const surface of ["tile","overview","decklist","recent","discovery"]){
+      assert.equal(runtime.exactCommanderFullCard(deck,surface).source,
+        artUrl(row.printingId,["recent","discovery"].includes(surface)?"small":"normal"),row.printing);
+    }
+    assert.equal(runtime.exactDeckCardPreview(card,print).source,artUrl(row.printingId,"normal"));
+    assert.equal(runtime.reviewedCommanderIllustration(card,{id:row.sourcePrintId,set:"dft"}).source,source.sourceUrl);
+    assert.equal(print.finish,"foil");
+  }
+});
+
+
+test("Commander Collection Black displays each exact reviewed original front and retains full-card foil",()=>{
+  for(const [slug,id,oid,illustration,artist] of [
+    ["liliana-heretical-healer","d8b718d8-fca3-4b3e-9448-6067c8656a9a","b96a8ad2-3d86-459b-a34f-19c9dc07c3c4","f64241a6-66b1-472f-be34-b0ecaa93d9d9","Bastien L. Deharme"],
+    ["ghoulcaller-gisa","779e3944-4342-4151-9963-87e8d41fd2ff","0dd894cb-1968-471c-af08-ea7ec5ce8428","e6051299-666b-4e5b-b58c-125235afa370","Aaron J. Riley"]
+  ]){
+    const card={s:slug,sid:id,oid,lang:"en",set:"cc2"};
+    const print={id,set:"cc2",lang:"en",illustration_id:illustration,artist:"untrusted stored artist",art:artUrl(id,"art").replace(".jpg",".webp"),normal:artUrl(id,"normal"),finish:"foil"};
+    const source=runtime.reviewedCommanderIllustration(card,print);
+    assert.equal(source.sourcePrintId,id);
+    assert.equal(source.source,print.art);
+    assert.equal(source.artist,artist);
+    assert.equal(source.rights,"© Wizards of the Coast LLC");
+    assert.equal(runtime.exactDeckCardPreview(card,print).source,print.normal);
+    assert.equal(print.finish,"foil");
+    assert.equal(runtime.reviewedCommanderIllustration(card,{...print,illustration_id:"3bf559f0-8cfa-48a1-973c-7a8f3c67d4b0"}),null);
+    assert.equal(runtime.reviewedCommanderIllustration(card,{...print,art:artUrl(id,"art_crop","back")}),null);
+  }
 });

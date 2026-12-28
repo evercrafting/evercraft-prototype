@@ -19,9 +19,10 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
    await page.getByRole("button",{name:"Analyze deck",exact:true}).click();
    const panel=page.locator("#analysis-plan"), grid=panel.locator(".analysis-metrics").first();
    await grid.waitFor();
+   assert.deepEqual(await page.locator(".analysis-bracket").evaluate(e=>{const s=getComputedStyle(e);return [s.backgroundColor,s.borderTopColor,s.borderTopLeftRadius]}),["rgb(31, 31, 31)","rgba(0, 0, 0, 0)","12px"]);
    assert.equal(await grid.locator(".analysis-metric").count(),6);
    assert.match(await grid.innerText(),/Targeted interaction/);assert.match(await grid.innerText(),/Disruption & Stax/);
-   assert.match(await panel.locator("#anlands").innerText(),/\d+ lands \+ \d+ MDFCs?/);
+   assert.match(await panel.locator("#anlands").innerText(),/\d+ effective lands/i);
    assert.match(await panel.locator(".analysis-opening").innerText(),/[\d.]+% chance of opening with 0–1 land options.\s+Seven cards, before mulligans./);
    const shape=await grid.evaluate(el=>{
     const styles=getComputedStyle(el),cells=[...el.children],dims=cells.map(x=>x.getBoundingClientRect());
@@ -57,7 +58,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
    assert.equal(await sheet.locator(".sheet-scroll").evaluate(n=>n.scrollTop),offset);
    await sheet.getByRole("button",{name:"Close breakdown"}).click();
    assert.equal(await dashboard.evaluate(el=>el.scrollTop),position);
-   await panel.getByRole("button",{name:/effective lands.*lands \+/i}).click();
+   await panel.getByRole("button",{name:/effective lands/i}).click();
    await page.getByRole("dialog",{name:"Effective lands"}).getByRole("button",{name:"Close breakdown"}).click();
    await panel.getByRole("button",{name:"More composition metrics"}).click();
    const more=page.getByRole("dialog",{name:"More composition metrics"});

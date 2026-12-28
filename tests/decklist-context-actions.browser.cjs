@@ -26,10 +26,10 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   const main=page.locator("#listmain"), card=main.locator("#decklist-results .gc>.open").first();
   await card.waitFor();
   assert.equal(await main.locator("#decklist-results .pchg,#decklist-results .pl3").count(),0);
-  const priceNotes=main.locator(".decklist-price-notes span");
-  await priceNotes.nth(1).waitFor();
-  const priceBounds=await priceNotes.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
-  assert(priceBounds.every((box,index)=>!index||box.top>=priceBounds[index-1].bottom-0.5),"Distinct price notes cannot overlap");
+  const price=main.locator("#decklist-stats div").filter({has:main.getByText("Est. deck value",{exact:true})});
+  await price.getByText("Est. deck value",{exact:true}).waitFor();
+  assert.equal(await price.locator("dd").count(),1,"price summary has one estimate, never coverage notes");
+  assert.equal(await main.locator(".decklist-price-notes").count(),0);
   await main.locator("#deck-search-mode").selectOption("find");
   const toolbar=main.locator(".trow"),find=main.getByRole("searchbox",{name:"Find in Deck"});
   const organize=main.getByRole("button",{name:"Decklist options",exact:true});
@@ -113,6 +113,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   await page.keyboard.press("Escape");
   await page.locator(".viewer").waitFor({state:"hidden"});
   await organize.tap();await options.getByRole("button",{name:"List",exact:true}).tap();
+  await options.getByRole("button",{name:"Close",exact:true}).click();
   await options.waitFor({state:"detached"});
   await main.locator('xpath=self::*[@data-decklist-layout="list"]').waitFor();
   assert.equal(await main.locator("#decklist-results .grid").first().evaluate(x=>getComputedStyle(x).gridTemplateColumns.split(" ").length),1);
@@ -138,10 +139,10 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   assert((await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.protect))?.includes("sol-ring"));
   await organize.tap();
   await options.getByRole("group",{name:"Sort by"}).getByRole("button",{name:"Recently added",exact:true}).tap();
-  await organize.tap();
   await options.getByRole("group",{name:"Sort by"}).getByRole("button",{name:"Recently added",exact:true,pressed:true}).waitFor();
   await options.getByRole("group",{name:"Group by"}).getByRole("button",{name:"Mana value",exact:true}).tap();
   await main.locator('[id="sec-mv-2"]').waitFor();
+  await options.getByRole("button",{name:"Close",exact:true}).click();await options.waitFor({state:"detached"});
   await organize.tap();await page.getByRole("button",{name:"Ungrouped",exact:true}).tap();
   const mainDeck=main.locator("#sec-all");
   await mainDeck.waitFor();

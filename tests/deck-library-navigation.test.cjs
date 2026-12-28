@@ -36,7 +36,18 @@ test("identity change clears retained private query and window, including mounte
  f.field.value="fixture";
  f.run("syncDeckLibraryIdentity(2)");
  assert.equal(f.run("wt.q"),"");assert.equal(f.run("wt.limit"),24);assert.equal(f.field.value,"");assert.equal(f.rendered(),1);
- assert.match(source,/evercraft:account-changed[^\n]*\n\s*syncDeckLibraryIdentity\(/);
+ assert.match(source,/evercraft:account-changed[^\n]*\n\s*if\(accountShellDocument\)\{renderMountedAccountLibrary\(\);return;\}\s*syncDeckLibraryIdentity\(/);
+ // Mounted private account documents have a separate lifecycle; no retained
+ // search or render from the guest/device library may cross seal/withdraw.
+ {
+   const clear=source.slice(source.indexOf("function clearMountedAccountState()"),source.indexOf("function mountedAccountRoute()"));
+   assert.match(clear,/wt\.q="";wt\.limit=deckLibraryBatchSize;/);
+   assert.match(clear,/Bt\.replaceChildren\(\)/);
+   assert.match(source,/seal\(\)\{\s*if\(accountShellDocument\)[\s\S]*?clearMountedAccountState\(\);/);
+   const withdraw=source.slice(source.lastIndexOf("withdraw(){"),source.lastIndexOf("withdraw(){")+1400);
+   assert.match(withdraw,/state="retired"/);
+   assert.match(withdraw,/clearMountedAccountState\(\);renderMountedAccountLibrary\(\);/);
+ }
 });
 
 test("a Library arrival guard corrects delayed native replay but yields to the next input",()=>{
