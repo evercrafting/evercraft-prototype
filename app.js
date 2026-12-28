@@ -4656,7 +4656,18 @@ function replaceDockItems(rail,html){
   for(const child of [...rail.children])if(!child.classList.contains("ec-dock-indicator"))child.remove();
   rail.insertAdjacentHTML("beforeend",html);
 }
-var ri="";function Tn(e){if(accountShellDocument&&(!accountShellDocument.editor||!["editing","saving"].includes(accountShellDocument.editor.phase))&&!(accountShellDocument.state==="ready"&&accountShellDocument.primary===M.base)){hideMountedAccountDock();return}if(M.base==="import"&&importUnderlay?.screen?.isConnected)return;var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();replaceDockItems(i,'<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]||n==="upgrades"&&v[0]==="synergy"?"on":"")+'"'+(n===v[0]||n==="upgrades"&&v[0]==="synergy"?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join("")),document.getElementById("capnav").className="cap"}else if(r){replaceDockItems(i,ac.map(function(v){
+// Keep the exact commander art when available; a native broken-image glyph is never a navigation icon.
+function bindDeckDockCover(root){
+  const image=root.querySelector("#dockthumb");
+  if(!image)return;
+  const link=image.closest("a.home");
+  if(!link)return;
+  const update=()=>link.toggleAttribute("data-dock-cover-ready",image.complete&&image.naturalWidth>0);
+  image.addEventListener("load",update);
+  image.addEventListener("error",update);
+  update();
+}
+var ri="";function Tn(e){if(accountShellDocument&&(!accountShellDocument.editor||!["editing","saving"].includes(accountShellDocument.editor.phase))&&!(accountShellDocument.state==="ready"&&accountShellDocument.primary===M.base)){hideMountedAccountDock();return}if(M.base==="import"&&importUnderlay?.screen?.isConnected)return;var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();replaceDockItems(i,'<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"><span class="dock-cover-fallback" aria-hidden="true">'+m.decks+'</span></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]||n==="upgrades"&&v[0]==="synergy"?"on":"")+'"'+(n===v[0]||n==="upgrades"&&v[0]==="synergy"?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join("")),bindDeckDockCover(i),document.getElementById("capnav").className="cap"}else if(r){replaceDockItems(i,ac.map(function(v){
   var current=c===v[0];
   return v[0]==="explore"?'<button type="button" class="explore-toggle'+(current?' on':'')+'" data-a="explore" aria-label="Explore" aria-haspopup="dialog" aria-expanded="'+(explorePanel?.phase==="open")+'"'+(current?' aria-current="page"':'')+'>'+exploreGlyph()+'<span>Explore</span></button>':
     '<a href="#/'+v[0]+'" class="'+(current?"on":"")+'"'+(current?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>";
