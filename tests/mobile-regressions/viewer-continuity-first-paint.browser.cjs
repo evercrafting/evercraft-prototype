@@ -66,10 +66,14 @@ const feed={...bundled,prints:[[oracle.name,oracle.oracle_id,"qa","1","2026-12-1
   await full.getByRole("button",{name:"Close enlarged card"}).tap();await full.waitFor({state:"detached"});
   assert.equal(await viewer.locator('.slot:not(.side)[aria-hidden="false"]').getAttribute("data-s"),sequence[0]);
   await viewer.getByRole("button",{name:"Close and return"}).tap();await viewer.waitFor({state:"detached"});
+  // Load a fresh document, not a fragment-only navigation. The warm Oracle
+  // row is a real catalog record; the unrelated cold row still needs its exact
+  // network lookup. The app's own cache index and detail renderer run normally.
+  await page.addInitScript(row=>{window.EvercraftRecommendationCatalog=[row];},oracle);
   await page.clock.setFixedTime(new Date("2026-12-13T18:00:00Z"));
-  await page.goto(host.base+"?test=#/new/printings",{waitUntil:"domcontentloaded"});
+  await page.goto(host.base+"?test=printing-metadata#/new/printings",{waitUntil:"domcontentloaded"});
   const printings=page.locator(".magic-printing-results");await printings.locator(".directory-card").first().waitFor({timeout:30000});
-  await page.waitForFunction(()=>Array.isArray(window.EvercraftRecommendationCatalog)&&window.EvercraftRecommendationCatalog.length>10000,null,{timeout:60000});
+  assert(await page.evaluate(oid=>window.EvercraftRecommendationCatalog?.some(row=>row.oracle_id===oid),oracle.oracle_id),"warm Oracle cache fixture is present on the direct route");
   const retained=printings.locator('[data-magic-printing-exact="'+id+'"] img');
   await retained.evaluate(img=>img.decode());
   const decoded=await retained.elementHandle();

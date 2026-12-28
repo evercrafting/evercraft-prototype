@@ -45,7 +45,7 @@ const raw=r=>({id:r.oracle_id,oracle_id:r.oracle_id,name:r.name,type_line:r.type
     });
     const page=await ctx.newPage();page.setDefaultTimeout(30000);const errors=[];page.on("pageerror",e=>errors.push(e.message));
     await page.goto(server.base+"#/cards/commanders",{waitUntil:"domcontentloaded"});
-    const button=page.getByRole("button",{name:/Explore categories/});
+    const button=page.getByRole("button",{name:/Explore mechanics & strategies/});
     await button.tap();
     const dialog=page.getByRole("dialog",{name:"Explore categories"});
     await dialog.waitFor();
@@ -70,6 +70,15 @@ const raw=r=>({id:r.oracle_id,oracle_id:r.oracle_id,name:r.name,type_line:r.type
     let found=false;for(const name of expected)if(await results.getByText(name,{exact:true}).count()){found=true;break}
     assert(found,"Expected at least one real admitted catalog result: "+JSON.stringify({expected,names}));
     assert.equal(await results.getByText("Gandalf the White",{exact:true}).count(),0);
+    // Color changes must narrow the selected category, not silently drop it.
+    const dial=page.locator(".commander-mana-dial");
+    const narrowed=page.waitForRequest(r=>{const url=new URL(r.url());const q=url.searchParams.get("q")||"";return url.hostname==="api.scryfall.com"&&q.includes("oracleid:")&&q.includes("id>=w")});
+    await dial.getByRole("button",{name:"White",exact:true}).tap();await narrowed;
+    await results.getByRole("heading",{name:"Time Lord commanders",exact:true}).waitFor();
+    assert.equal(await dial.getByRole("button",{name:"White",exact:true}).getAttribute("aria-pressed"),"true");
+    await dial.getByRole("button",{name:"Reset",exact:true}).tap();
+    await page.waitForFunction(()=>document.querySelector("#cres")?.getAttribute("aria-busy")==="false");
+    await results.getByRole("heading",{name:"Time Lord commanders",exact:true}).waitFor();
     await results.getByRole("button",{name:"Explore categories",exact:true}).tap();
     await dialog.waitFor();
     await dialog.getByRole("button",{name:"Mechanics",exact:true}).tap();
@@ -86,7 +95,7 @@ const raw=r=>({id:r.oracle_id,oracle_id:r.oracle_id,name:r.name,type_line:r.type
     await dialog.waitFor({state:"detached"});
     assert(await results.getByRole("button",{name:"Explore categories",exact:true}).evaluate(e=>e===document.activeElement));
     await page.locator('.commander-tabs [data-commander-tab="discover"]').tap();
-    await page.getByRole("button",{name:/Explore categories/}).waitFor();
+    await page.getByRole("button",{name:/Explore mechanics & strategies/}).waitFor();
     await page.goto(server.base+"#/cards",{waitUntil:"domcontentloaded"});
     await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
     assert.equal(await page.locator("[data-commander-facets]").count(),0);

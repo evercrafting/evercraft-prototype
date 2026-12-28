@@ -47,7 +47,7 @@ const rows=[
    page.on("requestfailed",request=>{if(request.url().includes("api.scryfall.com"))failed.push([request.url(),request.failure()?.errorText])});
    page.setDefaultTimeout(30000);
    await page.goto(host.base+"#/cards/commanders",{waitUntil:"domcontentloaded"});
-   const panel=page.locator(".commander-journey");
+   const panel=page.locator("#cres .commander-journey");
    // Capture the actual mobile render of these deterministic synthetic QA rows.
    // These screenshots validate layout, not real artwork identity.
    async function visual(name){
@@ -57,17 +57,19 @@ const rows=[
     chunks.forEach((data,i)=>console.log("COMMANDER_JOURNEY_VISUAL "+name+" "+(wk?"webkit":"chromium")+" "+i+"/"+chunks.length+" "+data));
    }
    await panel.getByRole("heading",{name:"Find your commander",exact:true}).waitFor();
-   try{await panel.getByRole("heading",{name:"Create your army",exact:true}).waitFor();}
+   try{await panel.getByRole("heading",{name:"Featured commanders",exact:true}).waitFor();await panel.locator('.journey-art-hero').waitFor();}
    catch(error){console.error("Commander journey fixture evidence",JSON.stringify({requested,failed,errors,panel:await panel.innerText().catch(()=>"")}));throw error;}
-   await panel.getByRole("heading",{name:"Multiply your tokens",exact:true}).waitFor();
-   await panel.getByRole("heading",{name:"Get rewarded for tokens",exact:true}).waitFor();
    assert.equal(await panel.getByText("Path Fixture Ineligible",{exact:true}).count(),0);
-   await panel.getByRole("heading",{name:"Other token engines",exact:true}).waitFor();
+   assert.equal(await panel.getByRole("heading",{name:"Create your army",exact:true}).count(),0,"Tokens are contextual, not the default landing");
    assert.equal(await panel.locator('.journey-art img[src*="/art_crop/"]').count(),5);
-   const firstScreen=await page.evaluate(()=>{const banner=document.querySelector('.directory-hero'),feature=document.querySelector('.journey-art-hero'),dock=document.querySelector('#dock');return {banner:banner.getBoundingClientRect().height,art:feature.getBoundingClientRect().toJSON(),dock:dock?.getBoundingClientRect().top||innerHeight,width:innerWidth}});
-   assert(firstScreen.banner<=70&&firstScreen.art.top>=0&&firstScreen.art.bottom<=firstScreen.dock,JSON.stringify(firstScreen));
-   assert(await panel.locator('.journey-art-hero').first().evaluate(el=>{const b=el.getBoundingClientRect();return b.width>b.height&&b.width<=innerWidth&&getComputedStyle(el).overflow==="hidden"}));
-   await visual("paths");
+   const firstScreen=await page.evaluate(()=>{const banner=document.querySelector('.directory-hero'),feature=document.querySelector('#cres .journey-art-hero'),dial=document.querySelector('.commander-mana-dial'),search=document.querySelector('#cq'),dock=document.querySelector('#dock');return {banner:banner.getBoundingClientRect().height,art:feature.getBoundingClientRect().toJSON(),dial:dial.getBoundingClientRect().toJSON(),search:search.getBoundingClientRect().top,dock:dock?.getBoundingClientRect().top||innerHeight,width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth+1}});
+   assert(firstScreen.banner<=70&&firstScreen.search<firstScreen.dial.top&&firstScreen.dial.bottom<=firstScreen.art.top&&!firstScreen.overflow,JSON.stringify(firstScreen));
+   await visual("landing");
+   // The owner explicitly moved the six-symbol dial above cinematic art.
+   // Verify the art fully clears the persistent dock when scrolled into view.
+   await panel.locator('.journey-art-hero').first().evaluate(el=>{const main=el.closest('main'),b=el.getBoundingClientRect(),dock=document.querySelector('#dock')?.getBoundingClientRect().top||innerHeight;main.scrollTop+=b.top-Math.max(80,(dock-b.height)/2)});
+   assert(await panel.locator('.journey-art-hero').first().evaluate(el=>{const b=el.getBoundingClientRect(),dock=document.querySelector('#dock')?.getBoundingClientRect().top||innerHeight;return b.top>=0&&b.bottom<=dock+1&&b.width>b.height&&b.width<=innerWidth&&getComputedStyle(el).overflow==="hidden"}));
+   await visual("featured");
    await panel.getByRole("button",{name:"Save Path Fixture Maker to shortlist"}).tap();
    await panel.getByRole("button",{name:"Save Path Fixture Multiplier to shortlist"}).tap();
    await panel.getByRole("button",{name:"Compare shortlist"}).tap();
@@ -82,16 +84,28 @@ const rows=[
    await panel.getByRole("button",{name:"Build a deck with Path Fixture Maker"}).waitFor();
    await panel.getByRole("button",{name:"Build a deck with Path Fixture Multiplier"}).waitFor();
    await panel.getByRole("button",{name:"Continue discovery"}).last().tap();
-   await panel.getByRole("button",{name:"Doublers",exact:true}).tap();
-   await panel.getByRole("heading",{name:"Multiply your tokens",exact:true}).waitFor();
-   assert.equal(await panel.getByRole("heading",{name:"Create your army",exact:true}).count(),0);
-   await panel.getByRole("button",{name:"Explore Path Fixture Multiplier"}).tap();
+   // The strategy remains available after explicit selection in the single
+   // consolidated advanced filter. Keep coverage for every original role.
+   await page.getByRole("button",{name:/^Advanced filters/}).tap();
+   await page.locator(".directory-filter-form [name=role]").selectOption("Tokens");
+   await page.locator(".directory-filter-form").getByRole("button",{name:"Apply filters",exact:true}).tap();
+   const paths=page.locator(".commander-pathfinder");
+   await paths.getByRole("heading",{name:"Token makers",exact:true}).waitFor();
+   await paths.getByRole("heading",{name:"Token multipliers",exact:true}).waitFor();
+   await paths.getByRole("heading",{name:"Token payoffs",exact:true}).waitFor();
+   assert.equal(await page.locator("#cres").getByText("Path Fixture Ineligible",{exact:true}).count(),0);
+   await visual("strategy-paths");
+   await paths.getByRole("button",{name:"Token multipliers",exact:true}).tap();
+   await paths.getByRole("heading",{name:"Token multipliers",exact:true}).waitFor();
+   await page.waitForFunction(()=>document.querySelector("#cres")?.getAttribute("aria-busy")==="false");
+   assert.equal(await paths.getByRole("heading",{name:"Token makers",exact:true}).count(),0);
+   await paths.getByRole("button",{name:"Explore Path Fixture Multiplier"}).tap();
    const detail=page.locator(".cdsheet");
    await detail.getByText("Path Fixture Multiplier",{exact:true}).first().waitFor();
    await detail.getByRole("button",{name:"Close card detail"}).tap();
    await detail.waitFor({state:"detached"});
-   assert.equal(await panel.getByRole("button",{name:"Doublers",exact:true}).getAttribute("aria-pressed"),"true");
-   const geo=await panel.evaluate(el=>({width:innerWidth,scroll:document.documentElement.scrollWidth,end:el.getBoundingClientRect().right,taps:[...el.querySelectorAll("[aria-pressed]")].map(b=>b.getBoundingClientRect().height)}));
+   assert.equal(await paths.getByRole("button",{name:"Token multipliers",exact:true}).getAttribute("aria-pressed"),"true");
+   const geo=await paths.evaluate(el=>({width:innerWidth,scroll:document.documentElement.scrollWidth,end:el.getBoundingClientRect().right,taps:[...el.querySelectorAll("[aria-pressed]")].map(b=>b.getBoundingClientRect().height)}));
    assert(geo.scroll<=geo.width+1&&geo.end<=geo.width+1&&geo.taps.every(h=>h>=44),JSON.stringify(geo));
    await page.goto(host.base+"#/cards",{waitUntil:"domcontentloaded"});
    await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
