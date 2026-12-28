@@ -15767,9 +15767,9 @@ function Xt(){
     ue()?.evidence?.candidates?.[card.n]:null;
   // Current manual analysis owns the roles. The viewer is a compact aid,
   // not a second copy of the saved analysis/synergy explanation.
-  const roleMarkup=intelligence?viewerDeckRolePills(intelligence):
-    candidate?'<div class="why"><h3>Why It Fits</h3><p>'+o(candidate)+'</p>'+(discovery?synergyEvidenceMarkup(discovery,card.n):"")+'</div>':"";
-  setViewerDetailPart(parts,"role",roleMarkup+(L.ctx?.synergyProvisional?'<p class="credit">Commander legality has not been verified; this is a read-only mechanical match.</p>':""));
+  const provisionalMarkup=L.ctx?.synergyProvisional?'<p class="credit">Commander legality has not been verified; this is a read-only mechanical match.</p>':"";
+  setViewerDetailPart(parts,"role",intelligence?viewerDeckRolePills(intelligence)+provisionalMarkup:
+    (candidate?'<div class="why"><h3>Why It Fits</h3><p>'+o(candidate)+'</p>'+(discovery?synergyEvidenceMarkup(discovery,card.n):"")+'</div>':"")+provisionalMarkup);
   const issues=Sn(card);
   setViewerDetailPart(parts,"warning",issues.length?'<p class="warn">'+o(issues.join(". "))+".</p>":"");
   setViewerDetailPart(parts,"actions",!["list","deck"].includes(M.base)&&!readOnly&&inDeck&&!commander&&count>0?'<button class="printbtn rm" data-a="remove" data-s="'+card.s+'">'+m.trash+
