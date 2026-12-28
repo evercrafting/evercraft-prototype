@@ -6,15 +6,18 @@ const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cj
 const engine=process.env.EVERCRAFT_QA_ENGINE;
 assert(["chromium","webkit"].includes(engine));
 const printing=(id,set,cn,usd)=>({id,set,cn,usd,finish:"nonfoil"});
-const base={kind:"sample",cmd:["ghoulcaller-gisa"],cards:{"ghoulcaller-gisa":1,swamp:98,"sol-ring":1},status:"complete",newAt:{},tests:[],runs:[],notes:[],target:3};
+const base={kind:"custom",cmd:["ghoulcaller-gisa"],cards:{"ghoulcaller-gisa":1,swamp:98,"sol-ring":1},status:"complete",newAt:{},tests:[],runs:[],notes:[],target:3};
 const make=(id,name,opened,price)=>({...base,id,name,opened,created:opened,edited:opened,pr:{
  "ghoulcaller-gisa":printing("27d0aea0-a793-48ab-9954-01d8c1255841","c14","24",1.70),
  swamp:printing("7ad2116a-1b40-4ebc-a817-709a5e82b6a4","mdd","296",14),
  "sol-ring":price===112?printing("1abcafa9-0f27-482f-95a9-24520f0106b8","fic","359",price):
   printing("5100970e-f6bf-4cda-9c23-b8f29691db38","cmm","396",price)
 }});
-const decks={gisa:make("gisa","Zulu QA",30,112),alpha:make("alpha","Alpha QA",10,5),middle:make("middle","Middle QA",20,5)};
-const pins=["gisa","alpha","middle"];
+// Seed all four of the application’s built-in IDs so its real local-library
+// bootstrap cannot append unpinned demo decks. Each is a fully pinned custom
+// deck with no automatic sample analysis or synthetic mutation of the app.
+const decks={gisa:make("gisa","Zulu QA",30,112),gandalf:make("gandalf","Alpha QA",10,5),mdfc:make("mdfc","Middle QA",20,5),kaalia:make("kaalia","Omega QA",5,5)};
+const pins=["gisa","gandalf","mdfc","kaalia"];
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());let browser;
  try{
@@ -36,10 +39,10 @@ const pins=["gisa","alpha","middle"];
     const errors=[];page.on("pageerror",e=>errors.push(e.message));
     await page.goto(host.base+"#/decks");
     const sort=page.locator("#dsort-trigger"),covers=page.locator("#dlist>.library-cover");
-    await sort.waitFor();assert.equal(await covers.count(),3);
+    await sort.waitFor();assert.equal(await covers.count(),4);
     const order=()=>covers.evaluateAll(nodes=>nodes.map(n=>n.id));
     const unchanged=await page.evaluate(()=>JSON.stringify({decks:JSON.parse(localStorage.ec5).decks,pins:JSON.parse(localStorage.ec5).pins}));
-    assert.deepEqual(await order(),["dt-gisa","dt-middle","dt-alpha"]);
+    assert.deepEqual(await order(),["dt-gisa","dt-mdfc","dt-gandalf","dt-kaalia"]);
     await page.evaluate(()=>{
      window.sortCovers=[...document.querySelectorAll("#dlist>.library-cover")];
      window.sortArtwork=window.sortCovers.map(n=>n.querySelector(".deck-tile-art"));
@@ -64,20 +67,20 @@ const pins=["gisa","alpha","middle"];
      if(checkMotion)assert.equal(state.moving,motion==="no-preference","position movement respects reduce motion");
      assert.deepEqual(await order(),expected);
     }
-    await choose("Name",["dt-alpha","dt-middle","dt-gisa"],true);
-    await choose("Last opened",["dt-gisa","dt-middle","dt-alpha"],true);
+    await choose("Name",["dt-gandalf","dt-mdfc","dt-kaalia","dt-gisa"],true);
+    await choose("Last opened",["dt-gisa","dt-mdfc","dt-gandalf","dt-kaalia"],true);
     // Change the actual displayed mode, not the sort/animation implementation.
     await page.getByRole("button",{name:"List view",exact:true}).tap();
-    await choose("Name",["dt-alpha","dt-middle","dt-gisa"],true);
-    await choose("Last opened",["dt-gisa","dt-middle","dt-alpha"],true);
+    await choose("Name",["dt-gandalf","dt-mdfc","dt-kaalia","dt-gisa"],true);
+    await choose("Last opened",["dt-gisa","dt-mdfc","dt-gandalf","dt-kaalia"],true);
     // Equal/unavailable brackets sort deterministically even when all decks
     // are pinned; verified/current/historical numeric ordering is checked
     // independently by library-sort-values.test.cjs.
-    await choose("Bracket",["dt-alpha","dt-middle","dt-gisa"]);
-    await choose("Price",["dt-gisa","dt-alpha","dt-middle"]);
+    await choose("Bracket",["dt-kaalia","dt-gandalf","dt-mdfc","dt-gisa"]);
+    await choose("Price",["dt-gisa","dt-kaalia","dt-gandalf","dt-mdfc"]);
     assert.equal(await page.evaluate(()=>JSON.stringify({decks:JSON.parse(localStorage.ec5).decks,pins:JSON.parse(localStorage.ec5).pins})),unchanged);
     const search=page.getByRole("searchbox",{name:"Search decks"});
-    await search.fill("Alpha");assert.deepEqual(await order(),["dt-alpha"]);await search.fill("");
+    await search.fill("Alpha");assert.deepEqual(await order(),["dt-gandalf"]);await search.fill("");
     await page.goto(host.base+"#/list/gisa");
     const dot=page.getByRole("button",{name:"Card actions for Sol Ring",exact:true}).first();
     await dot.scrollIntoViewIfNeeded();
