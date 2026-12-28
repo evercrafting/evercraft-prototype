@@ -12,7 +12,10 @@ const server=http.createServer((req,res)=>{
 });
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
- const browser=await ({chromium,webkit}[engine]).launch({headless:true,...process.env.EVERCRAFT_CHROMIUM_EXECUTABLE&&engine==='chromium'?{executablePath:process.env.EVERCRAFT_CHROMIUM_EXECUTABLE,args:['--no-sandbox']}:{}});
+ // The protected registry supplies the pinned Chromium binary as EVERCRAFT_QA_CHROMIUM.
+ // Preserve the standalone fixture's legacy executable override for local callers.
+ const executable=process.env.EVERCRAFT_QA_CHROMIUM||process.env.EVERCRAFT_CHROMIUM_EXECUTABLE;
+ const browser=await ({chromium,webkit}[engine]).launch({headless:true,...(engine==='chromium'&&executable?{executablePath:executable,args:['--no-sandbox']}:{})});
  try{
   for(const width of [320,390]){
    const profile=engine==='webkit'?devices['iPhone 13']:devices['Pixel 7'];
