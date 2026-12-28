@@ -32,3 +32,12 @@ test("Server order remains authoritative; saved state updates only after an exac
  assert.deepEqual(route.snapshot().publications,[]);
  route.dispose();
 });
+test("Unified public text search routes through broker matching while color and exact style stay authoritative",async()=>{
+ const requests=[];
+ const route=createCommanderCommunityRoute({admission:()=>({status:"admitted",generation:"g"}),currentContext:()=>({state:"guest",subject:null,generation:1}),client:{feed:async p=>{requests.push(p);return {items:[deck],next:null}}}});
+ assert(await route.apply({query:"Published fixture",communityText:true,identity:"W",mode:"exact"}));
+ assert.deepEqual(requests.at(-1),{sort:"newest",query:"Published fixture",colors:["W"]});
+ assert(await route.apply({query:"Tokens",communityText:true,strategySearch:true,strategy:"tokens"}));
+ assert.deepEqual(requests.at(-1),{sort:"newest",strategy:"tokens"});
+ route.dispose();
+});

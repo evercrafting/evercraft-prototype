@@ -102,9 +102,13 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
   }
   function publicationPreview(deck,featured,configuration){
     const signature=JSON.stringify([deck.id,deck.revision,deck.commanders,deck.title,deck.colorIdentity,deck.creator,deck.analysis,deck.budget,deck.viewer,featured,configuration]);
-    if(previews.has(signature))return previews.get(signature);
-    const card=el("article","community-deck-preview"+(featured?" is-featured":""));
     const artKey=JSON.stringify([deck.id,deck.revision,deck.commanders]);
+    if(previews.has(signature)){
+      const cached=previews.get(signature),frame=previewArts.get(artKey);
+      if(frame&&frame.parentElement!==cached)cached.prepend(frame);
+      return cached;
+    }
+    const card=el("article","community-deck-preview"+(featured?" is-featured":""));
     let frame=previewArts.get(artKey);
     if(!frame){frame=art(deck.commanders);previewArts.set(artKey,frame);if(previewArts.size>28)previewArts.delete(previewArts.keys().next().value);}
     card.append(frame);

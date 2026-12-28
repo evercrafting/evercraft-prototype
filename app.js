@@ -8841,7 +8841,7 @@ function qc(){
     commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";
     history.replaceState({...history.state,commanderForYouEntry:true},"");
   }
-  return ae(commanders?{back:"#/cards",title:"Commander Discovery",hideMenu:true}:{})+'<main class="screen cards-page directory-page primary-five directory-archive" data-archive-mode="'+(commanders?"commanders":"cards")+'">'+primaryArtwork(commanders?"commanders":"cards","directory-hero",'<div class="primary-banner-caption archive-title">'+(commanders?'<span class="commander-hero-eyebrow" data-illustrated-subtitle>Community Decks</span>':"")+'<h1 id="cards-title">'+(commanders?"Commander Discovery":"Card Directory")+'</h1></div>')+
+  return ae(commanders?{back:"#/cards",title:"Commander Discovery",hideMenu:true,right:'<button type="button" class="ib ec-floating-control" data-a="commander-public-saved" aria-label="Saved Decks">'+commanderJourneyIcons.save+'</button>'}:{})+'<main class="screen cards-page directory-page primary-five directory-archive" data-archive-mode="'+(commanders?"commanders":"cards")+'">'+primaryArtwork(commanders?"commanders":"cards","directory-hero",'<div class="primary-banner-caption archive-title">'+(commanders?'<span class="commander-hero-eyebrow" data-illustrated-subtitle>Community Decks</span>':"")+'<h1 id="cards-title">'+(commanders?"Commander Discovery":"Card Directory")+'</h1></div>')+
     '<div class="sec cards-surface directory-surface"><section class="directory-masthead archive-masthead" aria-labelledby="cards-title">'+
     '<div class="directory-search archive-search"><label class="search big">'+m.search+'<span class="vh">'+o(placeholder)+'</span><input id="cq" type="search" placeholder="'+o(placeholder)+'" value="'+o(commanders?commanderBrowse.query:Et.q)+
     '" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
@@ -19409,6 +19409,13 @@ function commanderBrowseLinks(){
   return '<nav class="discovery-route-nav" aria-label="Discovery mode">'+
     '<a href="#/cards" aria-label="Cards">'+m.next+'<span>Card Directory</span></a></nav>';
 }
+I["commander-public-saved"]=function(){
+  if(M.base!=="cards"||M.id!=="commanders")return;
+  const slot=document.querySelector("[data-commander-community-slot]");
+  if(!slot||slot.hidden)return;
+  slot.querySelector('[data-community-action="feed:saved"]')?.click();
+  slot.scrollIntoView({block:"start",behavior:"auto"});
+};
 function commanderOfflineReference(context){
   // This exact printing is the shipped artwork reference, not a saved deck, rank or recommendation.
   const bundled=N.cards["kaalia-of-the-vast"];
@@ -28695,6 +28702,7 @@ function mountedBrowseAllows(mounted,node){
     return route==="cards"&&M.id==="commanders"&&slot?.communityMounted===true&&slot.communityDiscussionAllows?.(node)===true;
   }
   if(href&&node.closest?.("#app main,.cdsheet")&&/^(?:https:\/\/|\.\/privacy\.html|privacy\.html)/.test(href)&&node.matches("a"))return true;
+  if(route==="cards"&&M.id==="commanders"&&node.closest?.("#app>.bar")&&node.matches?.("button[data-a='commander-public-saved']"))return true;
   if(node.closest?.("#app main")){
     if(["cards","new","home"].includes(route)&&node.matches?.("button[data-cxpick],button[data-a='commander-discover-detail'],button[data-a='directory-detail-enlarge']"))return true;
     if(route==="cards"&&M.id==="commanders"&&node.closest('.directory-archive[data-archive-mode="commanders"]')&&

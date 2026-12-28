@@ -146,7 +146,7 @@ test('Explore applies scoped native iOS callout and drag suppression without cha
  }
 });
 
-test('the exact soft-champagne glyph set is cached and rendered as decorative artwork',()=>{
+test('the exact EverCraft Silver White glyph set is cached and rendered as decorative artwork',()=>{
  const app=readFileSync(join(__dirname,'../app.js'),'utf8');
  const assets=Array.from(runInNewContext(source+'\nArray.from(SHELL)',{self:{addEventListener(){}}}));
  const paths=["img/explore/champagne-new-releases-v1.svg","img/explore/champagne-commander-discovery-v1.svg","img/explore/champagne-grimoire-v1.svg","img/explore/champagne-inbox-v1.svg"];
@@ -156,7 +156,7 @@ test('the exact soft-champagne glyph set is cached and rendered as decorative ar
   assert.equal(assets.filter(v=>v===path).length,1);
   assert(app.includes('title:"'+titles[i]+'",icon:\'<img class="explore-destination-art" src="'+path+'"'));
   assert(app.includes('src="'+path+'" width="320" height="320" alt="" decoding="async" draggable="false"'));
-  assert.match(svg,/width="320" height="320" viewBox="0 0 80 80" fill="none" stroke="#EDE3D0" stroke-width="2.25"/);
+  assert.match(svg,/width="320" height="320" viewBox="0 0 80 80" fill="none" stroke="#ECECEE" stroke-width="2.25"/);
   assert.doesNotMatch(svg,/<(?:image|script|foreignObject|filter)\b|\bhref=/i);
   assert(bytes.length<1024,'compact local vector');
  }
