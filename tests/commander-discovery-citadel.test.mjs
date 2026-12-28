@@ -41,3 +41,12 @@ test("Unified public text search routes through broker matching while color and 
  assert.deepEqual(requests.at(-1),{sort:"newest",strategy:"tokens"});
  route.dispose();
 });
+test("Returning from a selected commander group with the identical feed filters restores the whole deck feed",async()=>{
+ const second={...deck,id:id(7),commanders:[{...deck.commanders[0],oracleId:id(8),printingId:id(10)}]};
+ const route=createCommanderCommunityRoute({admission:()=>({status:"admitted",generation:"g"}),currentContext:()=>({state:"guest",subject:null,generation:1}),client:{feed:async params=>({items:params.commanderId?[deck]:[deck,second],next:null})}});
+ assert(await route.apply({}));
+ const configuration=route.snapshot().groups[0].configuration;
+ assert(await route.openCommander(configuration));assert.equal(route.snapshot().configuration,configuration);
+ assert(await route.apply({}));assert.equal(route.snapshot().configuration,null);assert.equal(route.snapshot().publications.length,2);
+ route.dispose();
+});

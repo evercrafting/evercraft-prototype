@@ -155,7 +155,7 @@ export function createCommanderCommunityRoute({client,admission,currentContext,a
     let selected;
     try{selected=parentSelection(input);}catch{unavailable("invalid-filter");return Promise.resolve(false);}
     const nextSignature=JSON.stringify(selected);
-    if(now&&nextSignature===signature&&["loading","current"].includes(status)&&view==="feed")return flight||Promise.resolve(true);
+    if(now&&nextSignature===signature&&["loading","current"].includes(status)&&view==="feed"&&configuration===null)return flight||Promise.resolve(true);
     clear();selection=selected;signature=nextSignature;configuration=null;view="feed";
     if(!now){status="unavailable";notify();return Promise.resolve(false);}
     if(selected.searchStatus==="unsupported-strategy"){status="unsupported-strategy";notify();return Promise.resolve(false);}

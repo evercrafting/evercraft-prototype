@@ -8,8 +8,14 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
   if(enabled!==true)return null;
   if(!root?.ownerDocument||!client||typeof admission!=="function"||typeof currentContext!=="function")throw TypeError("Missing community host ports");
   const doc=root.ownerDocument;
+  let renderCount=0;
   let disposed=false,route,selected=[],visible=4,lastFilter=null,shownConfiguration=null,budgetUpdate=null,feedMode="for-you",parentFilters={},styleFilter=null,styleLimit=12;
-  const previews=new Map(),previewArts=new Map();
+  const previews=new Map(),previewArts=new Map(),styleArts=new Map(),observedStyles=new Set();
+  const clearPresentation=()=>{previews.clear();previewArts.clear();styleArts.clear();observedStyles.clear();};
+  const remember=(cache,key,create,max)=>{
+    let node=cache.get(key);if(node){cache.delete(key);cache.set(key,node);return node;}
+    node=create();cache.set(key,node);if(cache.size>max)cache.delete(cache.keys().next().value);return node;
+  };
   const el=(tag,cls,text)=>{
     const node=doc.createElement(tag);
     if(cls)node.className=cls;
@@ -37,15 +43,15 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
     const fields=[deck.creator?.name,deck.budget?usd.format(deck.budget.cents/100)+" · "+deck.budget.asOf:null,deck.analysis?.bracket!=null?"Bracket floor "+deck.analysis.bracket:null,...strategies(deck)];
     return fields.filter(Boolean).join(" · ");
   };
-  const art=commanders=>{
+  const art=(commanders,{eager=false}={})=>{
     const frame=el("div","journey-art");
     if(typeof renderArtwork==="function"){
       // Host's reviewed exact-print resolver owns the image source, crop,
       // resolution and attribution; no alternate printing or AI artwork.
-      try{renderArtwork(frame,commanders.map(({printingId,oracleId,finish})=>({printingId,oracleId,finish})));}catch{}
+      try{renderArtwork(frame,commanders.map(({printingId,oracleId,finish})=>({printingId,oracleId,finish})),{eager});}catch{}
     }
     const caption=el("div","journey-art-caption"),heading=el("strong","",names(commanders));caption.append(heading);frame.append(caption);
-    if(typeof resolveCard==="function")void Promise.all(commanders.map(async card=>{try{return name(card,"")||(await resolveCard(card.printingId,card.oracleId))?.name||"Commander unavailable";}catch{return "Commander unavailable";}})).then(labels=>{if(!disposed&&heading.isConnected)heading.textContent=labels.join(" + ");});
+    if(typeof resolveCard==="function")void Promise.all(commanders.map(async card=>{try{return name(card,"")||(await resolveCard(card.printingId,card.oracleId))?.name||"Commander unavailable";}catch{return "Commander unavailable";}})).then(labels=>{if(!disposed)heading.textContent=labels.join(" + ");});
     return frame;
   };
   function roster(deck){
@@ -104,18 +110,17 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
     const signature=JSON.stringify([deck.id,deck.revision,deck.commanders,deck.title,deck.colorIdentity,deck.creator,deck.analysis,deck.budget,deck.viewer,featured,configuration]);
     const artKey=JSON.stringify([deck.id,deck.revision,deck.commanders]);
     if(previews.has(signature)){
-      const cached=previews.get(signature),frame=previewArts.get(artKey);
-      if(frame&&frame.parentElement!==cached)cached.prepend(frame);
+      const cached=previews.get(signature),frame=remember(previewArts,artKey,()=>art(deck.commanders,{eager:true}),28);
+      if(frame.parentElement!==cached){cached.querySelector(":scope > .journey-art")?.remove();cached.prepend(frame);}
       return cached;
     }
     const card=el("article","community-deck-preview"+(featured?" is-featured":""));
-    let frame=previewArts.get(artKey);
-    if(!frame){frame=art(deck.commanders);previewArts.set(artKey,frame);if(previewArts.size>28)previewArts.delete(previewArts.keys().next().value);}
+    const frame=remember(previewArts,artKey,()=>art(deck.commanders,{eager:true}),28);
     card.append(frame);
     const copy=el("div","community-deck-copy");
     const title=action(deck.title,()=>void route.inspect(deck.id),"detail:"+deck.id,"community-deck-title");
     const commander=el("span","community-deck-name",names(deck.commanders));
-    if(typeof resolveCard==="function")void Promise.all(deck.commanders.map(async ref=>{try{return name(ref,"")||(await resolveCard(ref.printingId,ref.oracleId))?.name||"Commander unavailable";}catch{return "Commander unavailable";}})).then(labels=>{if(!disposed&&commander.isConnected)commander.textContent=labels.join(" + ");});
+    if(typeof resolveCard==="function")void Promise.all(deck.commanders.map(async ref=>{try{return name(ref,"")||(await resolveCard(ref.printingId,ref.oracleId))?.name||"Commander unavailable";}catch{return "Commander unavailable";}})).then(labels=>{if(!disposed)commander.textContent=labels.join(" + ");});
     copy.append(title,commander,mana(deck.colorIdentity),el("span","community-deck-name",deck.creator?.name||""));
     const stats=el("div","community-deck-stats");
     for(const label of [...strategies(deck),deck.analysis?.bracket!=null?"Bracket floor "+deck.analysis.bracket:null,deck.budget?usd.format(deck.budget.cents/100):null].filter(Boolean))stats.append(el("span","",label));
@@ -129,17 +134,24 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
   }
   function applyFeed(){
     const next={...parentFilters,...(feedMode==="trending"?{sort:"top"}:{}),...(styleFilter&&!parentFilters.strategy?{strategy:styleFilter}:{})};
-    selected=[];visible=4;return route.apply(next).then(result=>{if(!disposed)render(route.snapshot());return result;});
+    selected=[];visible=4;const before=renderCount;return route.apply(next).then(result=>{if(!disposed&&before===renderCount)render(route.snapshot());return result;});
+  }
+  function selectFeed(id){
+    if(!["for-you","trending","new","saved"].includes(id)||disposed)return Promise.resolve(false);
+    const snapshot=route.snapshot();
+    if(feedMode===id&&snapshot.view==="feed"&&!snapshot.configuration)return Promise.resolve(true);
+    feedMode=id;styleFilter=null;return applyFeed();
   }
   function feedTabs(snapshot){
     const rail=el("div","community-feed-tabs");rail.setAttribute("role","group");rail.setAttribute("aria-label","Community Decks feed");
     for(const [id,label] of [["for-you","For You"],["trending","Trending"],["new","New"],["saved","Saved"]]){
-      const btn=action(label,()=>{if(feedMode===id)return;feedMode=id;styleFilter=null;void applyFeed();},"feed:"+id,"");
+      const btn=action(label,()=>void selectFeed(id),"feed:"+id,"");
       btn.setAttribute("aria-pressed",String(feedMode===id));rail.append(btn);
     }return rail;
   }
   function styleRail(snapshot){
-    const tags=snapshot.facets.strategyIds;
+    for(const id of snapshot.facets.strategyIds)if(observedStyles.size<250)observedStyles.add(id);
+    const tags=[...observedStyles];
     const catalog=Array.isArray(styleChoices)?styleChoices.filter(row=>row&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(row.id)&&typeof row.label==="string").slice(0,200):[];
     if(snapshot.status==="unavailable"||parentFilters.strategy||parentFilters.unsupportedStrategy)return null;
     if(!tags.length&&!styleFilter&&!catalog.length)return null;
@@ -152,7 +164,10 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
       const btn=action("",()=>{styleFilter=styleFilter===id?null:id;void applyFeed();},"style:"+id,"community-style-card");
       btn.setAttribute("aria-label",label);
       const sample=snapshot.publications.find(deck=>deck.analysis?.strategyIds?.includes(id));
-      if(sample&&rail.childElementCount<8)btn.append(art(sample.commanders));
+      if(sample&&rail.childElementCount<8){
+        const key=JSON.stringify([id,sample.commanders]);
+        btn.append(remember(styleArts,key,()=>art(sample.commanders),24));
+      }
       btn.append(el("span","community-style-label",label));
       btn.setAttribute("aria-pressed",String(id===styleFilter));rail.append(btn);
     }
@@ -221,14 +236,15 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
   doc.defaultView?.addEventListener?.("offline",onPriceChange);
   function render(snapshot){
     if(disposed)return;
-    budgetUpdate=null;
-    if(shownConfiguration!==snapshot.configuration){shownConfiguration=snapshot.configuration;visible=4;selected=[];previews.clear();previewArts.clear();}
-    if(snapshot.status==="unavailable"){previews.clear();previewArts.clear();styleLimit=12;}
+    renderCount++;budgetUpdate=null;
+    if(shownConfiguration!==snapshot.configuration){shownConfiguration=snapshot.configuration;visible=4;selected=[];}
+    if(snapshot.status==="unavailable"){clearPresentation();styleLimit=12;}
     const valid=new Set(snapshot.groups.flatMap(group=>group.publications.map(row=>row.id)));
     selected=selected.filter(id=>valid.has(id));
     // Restore only the same action, never a different button, after an
     // asynchronous page change replaces the small contained shelf.
     const active=root.contains(doc.activeElement)?doc.activeElement.dataset?.communityAction:null;
+    const styleScroll=root.querySelector(".community-style-rail")?.scrollLeft||0;
     const body=el("div","journey-community-browser");
     
     const state=el("p","journey-community-state");state.setAttribute("role","status");state.setAttribute("aria-live","polite");
@@ -300,6 +316,7 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
     // Remove empty status text from layout, while retaining the region.
     state.hidden=!state.textContent;
     root.replaceChildren(body);updateCompareButtons();
+    const styleRailNode=body.querySelector(".community-style-rail");if(styleRailNode&&styleScroll)styleRailNode.scrollLeft=styleScroll;
     if(active)for(const button of root.querySelectorAll("[data-community-action]"))if(button.dataset.communityAction===active&&!button.disabled){button.focus({preventScroll:true});break;}
   }
   route=createCommanderCommunityRoute({client,admission,currentContext,accountEvents,onChange:render});
@@ -307,10 +324,12 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
   return Object.freeze({
     update(filters={}){
       const signature=JSON.stringify(filters);
-      if(signature!==lastFilter){lastFilter=signature;parentFilters=filters;styleFilter=null;selected=[];visible=4;previews.clear();previewArts.clear();}
+      if(signature!==lastFilter){lastFilter=signature;parentFilters=filters;styleFilter=null;selected=[];visible=4;}
       return route.apply({...filters,...(feedMode==="trending"?{sort:"top"}:{})});
     },
-    invalidate(){selected=[];lastFilter=null;previews.clear();previewArts.clear();route.invalidate();},
-    dispose(){disposed=true;previews.clear();previewArts.clear();budgetUpdate=null;priceEvents?.removeEventListener?.("evercraft:commander-public-price-changed",onPriceChange);doc.defaultView?.removeEventListener?.("offline",onPriceChange);route.dispose();root.replaceChildren();}
+    selectFeed,
+    hasVerifiedMatches(){const snapshot=route.snapshot();return snapshot.status==="current"&&(snapshot.publications.length>0||snapshot.hasMore);},
+    invalidate(){selected=[];lastFilter=null;clearPresentation();route.invalidate();},
+    dispose(){disposed=true;clearPresentation();budgetUpdate=null;priceEvents?.removeEventListener?.("evercraft:commander-public-price-changed",onPriceChange);doc.defaultView?.removeEventListener?.("offline",onPriceChange);route.dispose();root.replaceChildren();}
   });
 }

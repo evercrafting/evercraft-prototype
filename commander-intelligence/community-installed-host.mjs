@@ -35,6 +35,7 @@ export function connectInstalledCommanderCommunity({enabled=false,window,client,
     if(slot){
       slot.communityMounted=false;
       delete slot.communityDiscussionAllows;
+      delete slot.communitySelectFeed;
       const root=slot.querySelector(".journey-community");
       if(root)fallback(root);
       slot.hidden=!slot.communitySelection?.showFallback;
@@ -67,6 +68,7 @@ export function connectInstalledCommanderCommunity({enabled=false,window,client,
       }
       view=mountCommanderCommunityView({enabled:true,root,client,admission,currentContext,accountEvents:window,cardName:name,resolveCard:owner.resolvePublicCard,renderArtwork:art,
         openPublishedDeck:openPublishedDeck||(discussion?(id=>discussion?.open(id)):undefined),strategyLabel:strategyLabel||owner.communityStrategyLabel,styleChoices:owner.communityStyleChoices,readQuote:owner.readPublicPrintingQuote,priceEvents:owner});
+      slot.communitySelectFeed=id=>view?.selectFeed(id);
     }
     let strategy;
     try{if(selection.strategyLabel&&typeof (strategyId||owner.communityStrategyId)==="function")strategy=(strategyId||owner.communityStrategyId)(selection.strategyLabel);}catch{}
@@ -86,15 +88,19 @@ export function connectInstalledCommanderCommunity({enabled=false,window,client,
     const ticket=search;
     // Synchronously retire the previous result before waiting for a changed
     // catalog search. No stale cards, query or private local data are shown.
-    if(parent.query&&!parent.communityText&&!parent.unsupportedStrategy){
-      await view.update(parent);
-      if(!isCurrent(ticket,owner,scope))return;
-      if(typeof owner.resolvePublicSearch!=="function")return;
+    if(parent.query&&!parent.strategySearch&&!parent.unsupportedStrategy&&typeof owner.resolvePublicSearch==="function"){
+      // Preserve the existing literal commander-catalog search (without the
+      // selected combined deck identity). The broker separately searches deck
+      // titles, commander names, and Oracle text, so a missing catalog match
+      // cannot exclude otherwise valid deck-title matches. A catalog-based
+      // retry is useful only after a successful empty broker search.
+      void view.update({...parent,communityText:false});
       let resolved;
-      try{resolved=await owner.resolvePublicSearch(parent.query,{signal:ticket.signal});}
-      catch{return;}
+      try{resolved=await owner.resolvePublicSearch(parent.query,{signal:ticket.signal});}catch{}
       if(!isCurrent(ticket,owner,scope))return;
-      await view.update({...parent,publicSearch:resolved});
+      const direct=await view.update(parent);
+      if(!isCurrent(ticket,owner,scope)||!direct||view.hasVerifiedMatches())return;
+      if(resolved?.oracleIds?.length)await view.update({...parent,communityText:false,publicSearch:resolved});
     }else await view.update(parent);
   }
   const onSelection=event=>{if(event.target===routeSlot())void apply();};

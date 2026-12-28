@@ -30,7 +30,12 @@ function bracketReceipts(rows){
     Number.isFinite(v.score)&&v.score>=0&&v.score<=100&&Number.isInteger(v.ordinal)&&v.ordinal>=1&&v.ordinal<=5&&
     /^[a-f0-9]{64}$/.test(v.artifactSha256??"")&&typeof v.lastVerifiedAt==="string"&&Number.isFinite(Date.parse(v.lastVerifiedAt))&&
     (v.playProfileKey===null||typeof v.playProfileKey==="string"&&v.playProfileKey.length<=16000))
-    .map(({deckId,at,key,score,ordinal,artifactSha256,lastVerifiedAt,playProfileKey})=>({deckId,at,key,score,ordinal,artifactSha256,lastVerifiedAt,playProfileKey}));
+    .map(({deckId,at,key,score,ordinal,artifactSha256,lastVerifiedAt,playProfileKey,gameChangerCount,gameChangerIds})=>{
+      const membership=Number.isInteger(gameChangerCount)&&gameChangerCount>=0&&gameChangerCount<=100?
+        {gameChangerCount,...(Array.isArray(gameChangerIds)&&gameChangerIds.length===gameChangerCount&&new Set(gameChangerIds).size===gameChangerCount&&
+          gameChangerIds.every(id=>typeof id==="string"&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))?{gameChangerIds:[...gameChangerIds]}:{})}:{};
+      return {deckId,at,key,score,ordinal,artifactSha256,lastVerifiedAt,playProfileKey,...membership};
+    });
 }
 function commanderShortlist(rows){
   const unique=new Map();
