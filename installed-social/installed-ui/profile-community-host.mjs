@@ -20,6 +20,37 @@ const verifiedPublicProfile=(profile,peer)=>uid(profile?.id)===peer&&profile?.di
 let installed=null;
 const active=new Set();
 const profileRoutes=new Set();
+const demandObservers=new Set();
+let demandQueued=false;
+// The shared service owner may include this boolean in its existing route
+// admission predicate. It exposes no peer/account identifier, creates no
+// transport, and cannot grant authorization or start a publication read.
+export function hasInstalledProfileCommunityDemand(){
+  for(const route of profileRoutes)if(route.current())return true;
+  return false;
+}
+export function observeInstalledProfileCommunityDemand(onChange){
+  if(typeof onChange!=='function')throw TypeError('Missing profile demand observer');
+  let previous;
+  const notify=()=>{
+    const next=hasInstalledProfileCommunityDemand();
+    if(next===previous)return;
+    previous=next;try{onChange(next);}catch{/* observer cannot break Social */}
+  };
+  demandObservers.add(notify);notify();
+  return ()=>demandObservers.delete(notify);
+}
+function queueDemandChanged(){
+  if(demandQueued||!demandObservers.size)return;
+  demandQueued=true;
+  // Coalesce a synchronous profile repaint (dispose/rebind). Actual shelf
+  // teardown and the current-demand predicate remain synchronous.
+  queueMicrotask(()=>{
+    demandQueued=false;
+    for(const notify of [...demandObservers])if(demandObservers.has(notify))notify();
+  });
+}
+
 // This registration is an internal composition port, not an authorization
 // switch. The same existing verified transport still performs every read.
 export function connectInstalledProfileCommunity({enabled=false,client,currentContext,openPublication,openCreator,renderArtwork,cardName}={}){
@@ -149,7 +180,7 @@ export function bindInstalledProfileDecks(options={}){
   function dispose(){
     if(disposed)return;
     disposed=true;detach();profileRoutes.delete(route);
-    signal.removeEventListener('abort',dispose);
+    signal.removeEventListener('abort',dispose);queueDemandChanged();
   }
   function reconcile(){
     if(!routeCurrent()){dispose();return;}
@@ -166,9 +197,9 @@ export function bindInstalledProfileDecks(options={}){
     attachedOwner=owner;
     attached=attachInstalledProfileDecks(options);
   }
-  const route=Object.freeze({reconcile,dispose});
+  const route=Object.freeze({reconcile,dispose,current:routeCurrent});
   profileRoutes.add(route);
   signal.addEventListener('abort',dispose,{once:true});
-  reconcile();
+  reconcile();queueDemandChanged();
   return Object.freeze({dispose});
 }

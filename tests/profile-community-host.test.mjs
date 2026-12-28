@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {connectInstalledProfileCommunity,attachInstalledProfileDecks,bindInstalledProfileDecks} from '../installed-social/installed-ui/profile-community-host.mjs';
+import {connectInstalledProfileCommunity,attachInstalledProfileDecks,bindInstalledProfileDecks,hasInstalledProfileCommunityDemand,observeInstalledProfileCommunityDemand} from '../installed-social/installed-ui/profile-community-host.mjs';
 const id=n=>'41000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const peer=id(2),subject=id(1);
 const person={id:peer,relationship:'friend',discoverable:true};
@@ -170,4 +170,50 @@ test('policy change without generation change requires a fresh admitted preview 
   assert.equal(f.calls.filter(x=>x[0]==='feed').length,2);
   f.buttons()[1].click();await tick();assert.deepEqual(f.opens,[['deck',id(10),peer]]);
  }finally{c.dispose();}
+});
+
+test('boolean demand only covers current public profile routes; no secondary transport or private route read',async()=>{
+ const a=fixture(),b=fixture(),privateRoute=fixture(),events=[];
+ const unsubscribe=observeInstalledProfileCommunityDemand(value=>events.push(value));
+ let first,second;
+ try{
+  assert.deepEqual(events,[false]);assert.equal(hasInstalledProfileCommunityDemand(),false);
+  assert.equal(bindInstalledProfileDecks({...privateRoute.options,profile:{...person,discoverable:false}}),null);
+  await tick();assert.deepEqual(events,[false]);
+  first=bindInstalledProfileDecks(a.options);assert.equal(hasInstalledProfileCommunityDemand(),true);
+  await tick();assert.deepEqual(events,[false,true]);
+  second=bindInstalledProfileDecks(b.options);await tick();assert.deepEqual(events,[false,true]);
+  a.parent.abort();await tick();assert.deepEqual(events,[false,true]);
+  b.retire();assert.equal(hasInstalledProfileCommunityDemand(),false);
+  second.dispose();await tick();assert.deepEqual(events,[false,true,false]);
+  assert.equal(a.calls.length+b.calls.length+privateRoute.calls.length,0);
+ }finally{first?.dispose();second?.dispose();unsubscribe();}
+});
+test('same-turn profile repaint coalesces demand while the old route is immediately retired',async()=>{
+ const a=fixture(),b=fixture(),events=[],unsubscribe=observeInstalledProfileCommunityDemand(value=>events.push(value));
+ let old,next;
+ try{
+  old=bindInstalledProfileDecks(a.options);await tick();
+  assert.deepEqual(events,[false,true]);
+  old.dispose();assert.equal(hasInstalledProfileCommunityDemand(),false);
+  next=bindInstalledProfileDecks(b.options);assert.equal(hasInstalledProfileCommunityDemand(),true);
+  await tick();assert.deepEqual(events,[false,true]);
+  unsubscribe();next.dispose();await tick();assert.deepEqual(events,[false,true]);
+ }finally{old?.dispose();next?.dispose();unsubscribe();}
+});
+test('the existing shared admission owner may respond to profile demand without opening Commander first',async()=>{
+ const f=fixture(),events=[];let connection,route;
+ const unsubscribe=observeInstalledProfileCommunityDemand(demand=>{
+  events.push(demand);
+  if(demand)connection=connectInstalledProfileCommunity(f.ports);
+  else{connection?.dispose();connection=null;}
+ });
+ try{
+  route=bindInstalledProfileDecks(f.options);
+  assert.equal(f.calls.length,0);await tick();
+  assert.match(f.text(),/Published 10/);
+  assert.deepEqual(f.calls.map(x=>x[0]),['profile','admission','feed']);
+  f.parent.abort();assert.equal(f.container.children.length,0);
+  await tick();assert.deepEqual(events,[false,true,false]);assert.equal(connection,null);
+ }finally{route?.dispose();connection?.dispose();unsubscribe();}
 });

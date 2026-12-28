@@ -13,7 +13,8 @@ const root=process.cwd();
 const id=n=>'41000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const types={'.html':'text/html','.css':'text/css','.mjs':'text/javascript','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
 const fixtureModule=({who,publicPeer})=>`
-import {connectInstalledProfileCommunity} from './installed-social/installed-ui/profile-community-host.mjs';
+import {connectInstalledProfileCommunity,hasInstalledProfileCommunityDemand} from './installed-social/installed-ui/profile-community-host.mjs';
+window.fixtureProfileDemand=hasInstalledProfileCommunityDemand;
 const who=${JSON.stringify(who)},peer=${JSON.stringify(publicPeer)},id=n=>'41000000-0000-4000-8000-'+String(n).padStart(12,'0');
 let active=true, detailValid=true, revision=0;
 const market={reads:[],opens:[],admissions:0,withdraw(){active=false},restore(){active=true},denyDetail(){detailValid=false},nextGeneration(){revision++}};
@@ -80,11 +81,13 @@ window.fixtureConnect=()=>{window.fixtureProfileConnection=connectInstalledProfi
    const screen=page.locator('#staging-friends[open]'),profile=screen.locator('.social-player-profile');
    await screen.getByRole('button',{name:'Private player',exact:true}).tap();
    await profile.getByRole('heading',{name:'Private player',exact:true}).waitFor();
+   assert.equal(await page.evaluate(()=>window.fixtureProfileDemand()),false);
    assert.equal(await profile.getByText('Public decks',{exact:true}).count(),0);
    assert.equal(await page.evaluate(()=>window.fixtureCommunity.reads.length),0);
    await screen.getByRole('button',{name:'Back to Friends',exact:true}).tap();
    await screen.getByRole('button',{name:'Public player',exact:true}).tap();
    await profile.getByRole('heading',{name:'Public player',exact:true}).waitFor();
+   await page.waitForFunction(()=>window.fixtureProfileDemand()===true);
    assert.equal(await profile.getByText('Public decks',{exact:true}).count(),0);
    assert.equal(await page.evaluate(()=>window.fixtureCommunity.reads.length),0);
    // Service admission may arrive after the already open profile.
