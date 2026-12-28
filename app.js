@@ -3944,6 +3944,11 @@ let sharedTapPress=null,sharedTapTiming=null;
 const sharedTapReduced=matchMedia("(prefers-reduced-motion: reduce)");
 function sharedTapVisual(target){
   const control=target?.closest?.(sharedTapControl);
+  // Explicit exception for the card's three-dot action control, not the
+  // card or its artwork. It remains a floating menu trigger, but shares
+  // the interruptible 80/150ms whole-control tap feedback.
+  if(control?.matches(".ec-card-quick-trigger:not(:disabled):not([aria-disabled=true])")&&
+     !control.closest("[inert],[aria-disabled=true]"))return control;
   if(!control||control.closest(sharedTapExcluded)||control.matches(':disabled,[aria-disabled="true"],[aria-pressed],[aria-expanded],[aria-haspopup],[role="tab"],[role="switch"],[data-card],[data-cxpick],[data-cdp],[data-pid],[data-print],[data-dmore],[data-a="closesheet"],[data-a="closedrawer"],[data-a="cancel"],[data-a="signout"],[data-account-setting],[data-ec-motion-owned],[data-card-open],[data-directory-exact],[data-ec-native-callout],[aria-selected],[draggable="true"]'))return null;
   if(control.matches(".recent-deck"))return control;
   if(control.matches(".dt-hit"))return control.closest(".dtile");
@@ -6105,7 +6110,7 @@ function deckTileAssessmentMarkup(deck,run=ue(deck),status=deckTileAssessmentSta
     '<span class="chip" data-deck-score><b class="n">'+run.score.toFixed(1)+'</b> EverCraft Score</span>';
 }
 function refreshDeckTileAssessments(){
-  if(M.base==="decks"&&wt.sort==="bracket")renderDeckLibraryResults({preserveWindow:true});
+  if(M.base==="decks"&&wt.sort==="bracket")renderDeckLibraryResults({preserveWindow:true,reorder:true});
   for(const tile of Bt.querySelectorAll(".dtile[id^=dt-]")){
     const deck=h.decks[tile.id.slice(3)],meta=tile.querySelector(".dt-meta");
     if(!deck||!meta||meta.querySelector(".draft"))continue;
@@ -6471,10 +6476,28 @@ function gc(){
   const query=wt.q.trim().toLowerCase();
   let decks=Object.values(h.decks);
   if(query)decks=decks.filter(deck=>(deck.name+" "+(deck.kind==="showcase"?deck.cmdName:Ae(deck).join(" "))).toLowerCase().includes(query));
-  const numericKey={opened:deck=>deck.opened||0,price:si,bracket:deck=>commanderLibraryOrdinal(deck)??0}[wt.sort];
-  if(!numericKey)return decks.sort((a,b)=>a.name.localeCompare(b.name)||(a.created||0)-(b.created||0));
+  const tie=(a,b)=>(a.created||0)-(b.created||0)||a.id.localeCompare(b.id);
+  const numericKey={opened:deck=>deck.opened||0,price:deckLibraryPriceSortValue,bracket:deckLibraryBracketSortValue}[wt.sort];
+  if(!numericKey)return decks.sort((a,b)=>a.name.localeCompare(b.name)||tie(a,b));
   const values=new Map(decks.map(deck=>[deck,numericKey(deck)]));
-  return decks.sort((a,b)=>values.get(b)-values.get(a)||(a.created||0)-(b.created||0));
+  return decks.sort((a,b)=>{
+    const first=values.get(a),second=values.get(b);
+    // Unknown is not zero: real prices/brackets precede unavailable values.
+    return (Number.isFinite(first)?Number.isFinite(second)?second-first:-1:Number.isFinite(second)?1:0)||tie(a,b);
+  });
+}
+function deckLibraryBracketSortValue(deck){
+  const run=ue(deck);
+  // Use the exact same assessed value as the tile, including a last-verified
+  // receipt while the policy loads. Never analyze or invent a missing bracket.
+  if(!Number.isFinite(run?.score)||!deckCoverState(deck).complete||deckTileAssessmentStatus(deck,run)!=="current")return null;
+  return commanderLibraryOrdinal(deck,run)??commanderHistoricalBracket(deck,run)?.ordinal??null;
+}
+function deckLibraryPriceSortValue(deck){
+  if(deck.kind==="showcase")return Number.isFinite(deck.price)?deck.price:null;
+  if(!deckCoverState(deck).complete)return null;
+  const summary=deckCoverMarketSnapshot(deck,false);
+  return summary?.priced&&Number.isFinite(summary.usd)?summary.usd:null;
 }
 // The approved cinematic gallery is the default on every device. An explicit
 // in-session choice takes precedence. Layout is a
@@ -6508,13 +6531,11 @@ function syncDeckLibraryResultCount(rows){
   if(count){count.textContent=deckLibraryResultCount(rows);count.classList.toggle("is-total",!wt.q.trim()&&rows.decks.length<=wt.limit);}
 }
 function deckLibraryRows(){
-  const remaining=new Map(gc().map(deck=>[deck.id,deck]));
-  const pinned=[];
-  for(const id of h.pins){
-    const deck=remaining.get(id);
-    if(deck){pinned.push(deck);remaining.delete(id)}
-  }
-  return {decks:[...pinned,...remaining.values()],pinned:pinned.length,latest:Mn()};
+  // Pinning controls the group, not an override of the active sort order.
+  // In particular, a fully pinned Library must still respond to every sort.
+  const pins=new Set(h.pins),pinned=[],remaining=[];
+  for(const deck of gc())(pins.has(deck.id)?pinned:remaining).push(deck);
+  return {decks:[...pinned,...remaining],pinned:pinned.length,latest:Mn()};
 }
 function kr(rows=deckLibraryRows(),start=0){
   if(!rows.decks.length)return '<p class="ec-empty-state ec-empty-state--message">No deck matches “'+o(wt.q)+'”.</p>';
@@ -6528,20 +6549,89 @@ function deckLibraryMore(rows){
   const remaining=rows.decks.length-wt.limit;
   return remaining>0?'<button type="button" class="btn wide" data-a="deck-library-more">Show more decks ('+remaining+' remaining)</button>':"";
 }
-function renderDeckLibraryResults({preserveWindow=false}={}){
+const deckLibrarySortAnimations=new WeakMap();
+function reconcileSortedDeckLibrary(list,rows,ordered,mounted){
+  const screen=list.closest("main.screen");
+  const motion=screen&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const viewport=motion?screen.getBoundingClientRect():null;
+  const before=new Map(),existing=new Map(mounted.map(node=>[node.id,node]));
+  const visible=rect=>viewport&&rect.bottom>viewport.top&&rect.top<viewport.bottom&&
+    rect.right>viewport.left&&rect.left<viewport.right;
+  // Snapshot the currently painted positions, including interrupted sorts,
+  // then commit real DOM/focus/order immediately (no animation-end gate).
+  for(const node of mounted){
+    if(motion)before.set(node,node.getBoundingClientRect());
+    deckLibrarySortAnimations.get(node)?.cancel();
+    deckLibrarySortAnimations.delete(node);
+  }
+  const divider=list.querySelector(":scope > .vh2"),wanted=[],added=[];
+  const template=document.createElement("template");
+  ordered.forEach((deck,index)=>{
+    if(rows.pinned&&index===rows.pinned){
+      const heading=divider||document.createElement("h2");
+      heading.className="vh2";heading.textContent="All decks";wanted.push(heading);
+    }
+    let node=existing.get("dt-"+deck.id);
+    if(!node){
+      template.innerHTML=ca(deck,{lastOpened:deck.id===rows.latest,library:true,priority:index===0?"high":index<3?"auto":""});
+      node=template.content.firstElementChild;added.push(node);
+    }
+    wanted.push(node);
+  });
+  const keep=new Set(wanted);
+  const focused=document.activeElement;
+  let membershipChanged=added.length>0;
+  for(const node of [...list.children])if(!keep.has(node)){
+    if(node.classList.contains("library-cover"))membershipChanged=true;
+    node.remove();
+  }
+  wanted.forEach((node,index)=>{
+    const anchor=list.children[index]||null;
+    if(anchor!==node){
+      if(node.parentElement===list&&typeof list.moveBefore==="function")list.moveBefore(node,anchor);
+      else list.insertBefore(node,anchor);
+    }
+  });
+  if(focused?.isConnected&&list.contains(focused)&&document.activeElement!==focused)focused.focus({preventScroll:true});
+  if(membershipChanged){Qa(list);bindDeckCoverPrices();}
+  if(!motion)return;
+  const style=getComputedStyle(list),duration=parseFloat(style.getPropertyValue("--ec-motion-menu"))||220,
+    easing=style.getPropertyValue("--ec-motion-curve").trim()||"ease-out";
+  for(const node of wanted){
+    if(!node.classList.contains("library-cover")||!node.animate)continue;
+    const final=node.getBoundingClientRect(),start=before.get(node);
+    if(!visible(final)&&!visible(start||final))continue;
+    const dx=start?start.left-final.left:0,dy=start?start.top-final.top:0;
+    // Only nearby covers travel. Distant/page-boundary entries settle in
+    // place instead of flying through other decks or across the viewport.
+    const nearby=start&&Math.abs(dx)<=viewport.width&&Math.abs(dy)<=viewport.height;
+    if(nearby&&Math.abs(dx)<.5&&Math.abs(dy)<.5)continue;
+    if(!nearby&&!visible(final))continue;
+    const frames=nearby?[{transform:"translate3d("+dx+"px,"+dy+"px,0)"},{transform:"translate3d(0,0,0)"}]:
+      [{opacity:.78},{opacity:1}];
+    const animation=node.animate(frames,{duration,easing});
+    deckLibrarySortAnimations.set(node,animation);
+    animation.finished.then(()=>{if(deckLibrarySortAnimations.get(node)===animation)deckLibrarySortAnimations.delete(node);},()=>{});
+  }
+}
+function renderDeckLibraryResults({preserveWindow=false,reorder=false}={}){
   if(!preserveWindow)wt.limit=deckLibraryBatchSize;
   const rows=deckLibraryRows();
   const list=document.getElementById("dlist");
+  if(!list)return;
   const ordered=rows.decks.slice(0,wt.limit);
   const mounted=[...list.querySelectorAll(":scope > .library-cover")];
   const same=ordered.length>0&&mounted.length===ordered.length&&
     ordered.every((deck,index)=>mounted[index].id==="dt-"+deck.id);
   // Typing more of an already-matched name must not rebuild or decode the
-  // same first page of covers. A changed, sorted or empty result still renders.
+  // same first page of covers. Sort commits retain existing decoded nodes.
   if(!same){
-    list.innerHTML=kr(rows);
-    Qa(list);
-    bindDeckCoverPrices();
+    if(reorder&&ordered.length)reconcileSortedDeckLibrary(list,rows,ordered,mounted);
+    else{
+      list.innerHTML=kr(rows);
+      Qa(list);
+      bindDeckCoverPrices();
+    }
   }
   syncDeckLibraryResultCount(rows);
   const more=document.getElementById("deck-library-more"),next=deckLibraryMore(rows);
@@ -16237,14 +16327,16 @@ function updateRenderedCoverMarkets(){
   // Native scrolling owns the interaction thread. Do not calculate or queue
   // market summaries that cannot be displayed until the scroll has settled.
   if(performance.now()<deckCoverScrollUntil)return;
+  let valueChanged=false;
   for(const node of nearDeckCoverPrices){
     const deck=h.decks[node.dataset.deckCoverValue];
     if(!node.isConnected||!deck){nearDeckCoverPrices.delete(node);continue}
     const summary=deckCoverMarketSnapshot(deck,true);
     const amount=summary?deckMarketAmount(summary):"—",label=deckCoverMarketLabel(summary);
-    if(node.textContent!==amount)node.textContent=amount;
+    if(node.textContent!==amount){node.textContent=amount;valueChanged=true;}
     if(node.title!==label){node.title=label;node.setAttribute("aria-label",label)}
   }
+  if(valueChanged&&M.base==="decks"&&wt.sort==="price")renderDeckLibraryResults({preserveWindow:true,reorder:true});
 }
 function overviewMarketMarkup(deck){
   const summary=deckMarketSummary(deck);
@@ -27144,7 +27236,7 @@ function bindProfileMedia(preview){
     };
   });
 }
-function _u(){const quick=document.getElementById("deck-quick-query");if(quick)bindDecklistQuickAdd(quick);var t=document.getElementById("dq");t&&(t.oninput=function(){wt.q=t.value,renderDeckLibraryResults()});var n=document.getElementById("dsort");n&&n.addEventListener("change",function(){wt.sort=n.value,renderDeckLibraryResults()});bindInstantPicker(n);bindInstantPicker(document.getElementById("deck-search-mode"));var a=document.getElementById("cq");if(a){
+function _u(){const quick=document.getElementById("deck-quick-query");if(quick)bindDecklistQuickAdd(quick);var t=document.getElementById("dq");t&&(t.oninput=function(){wt.q=t.value,renderDeckLibraryResults()});var n=document.getElementById("dsort");n&&n.addEventListener("change",function(){wt.sort=n.value,renderDeckLibraryResults({reorder:true})});bindInstantPicker(n);bindInstantPicker(document.getElementById("deck-search-mode"));var a=document.getElementById("cq");if(a){
   var results=document.getElementById("cres");
   if(M.base==="new"){
     var route=M.id;
