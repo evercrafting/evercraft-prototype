@@ -45,32 +45,45 @@ const { commanderBrowserFixture } = require("../support/commander-policy-browser
     const overview = page.locator(".overview-fire-ring");
     const analysis = page.locator(".analysis-dial");
     async function moving(ring, number) {
-      // The real route can replace its initial DOM while saved policy/card
-      // data hydrate. Reacquire only the non-interactive setup scroll; never
-      // replay navigation or a pixel/score assertion on a different mount.
+      // Saved-data hydration can replace the initial ring even during the
+      // screenshot API's own scroll. Reacquire only a proven detached setup
+      // node, before the first reference image exists. Never retry a motion
+      // assertion, switch the measured mount, or replay navigation.
       const selector=number==="#ovrating"?".overview-fire-ring":".analysis-dial";
-      await page.waitForFunction(({selector,number})=>{
-        const node=document.querySelector(selector);
-        if(!node?.isConnected||!node.querySelector(number))return false;
-        if(window.scoreSetupNode!==node){
-          window.scoreSetupNode=node;
-          node.scrollIntoView({block:"center",behavior:"instant"});
-          return false;
+      const route=page.url();
+      let mounted,before;
+      for(let attempt=0;attempt<3;attempt++){
+        await page.waitForFunction(({selector,number})=>{
+          const node=document.querySelector(selector);
+          if(!node?.isConnected||!node.querySelector(number))return false;
+          if(window.scoreSetupNode!==node){
+            window.scoreSetupNode=node;
+            node.scrollIntoView({block:"center",behavior:"instant"});
+            return false;
+          }
+          const r=node.getBoundingClientRect();
+          const painted=node.classList.contains("forge-live-render")||node.classList.contains("forge-vector-burn");
+          return painted&&node.isConnected&&r.width>0&&r.height>0&&r.top>=0&&r.bottom<=innerHeight;
+        },{selector,number},{polling:"raf",timeout:10000});
+        mounted=await ring.elementHandle();
+        try{
+          assert.equal(await mounted.evaluate((node,number)=>node.querySelector(number)?.textContent,number),saved,"saved score does not replay");
+          before=await mounted.screenshot({animations:"allow"});
+          break;
+        }catch(error){
+          const detached=!(await mounted.evaluate(node=>node.isConnected));
+          if(attempt===2||page.url()!==route||!detached||!String(error.message).includes("Element is not attached to the DOM"))throw error;
+          console.log(engine+" Score setup ring detached before reference capture; reacquire current route");
         }
-        const r=node.getBoundingClientRect();
-        return node.isConnected&&r.width>0&&r.height>0&&r.top>=0&&r.bottom<=innerHeight;
-      },{selector,number},{polling:"raf",timeout:10000});
-      await ring.locator(number).waitFor();
-      assert.equal(await ring.locator(number).textContent(), saved, "saved score does not replay");
-      await page.waitForFunction(selector => {
-        const node=document.querySelector(selector);
-        return node?.classList.contains("forge-live-render") || node?.classList.contains("forge-vector-burn");
-      }, number==="#ovrating"?".overview-fire-ring":".analysis-dial");
-      const before=await ring.screenshot({animations:"allow"});
+      }
+      assert.ok(before,"captured real reference image");
+      assert.ok(await mounted.evaluate(node=>node.isConnected),"reference ring remains mounted");
       let changed=false;
       for(let i=0;i<4&&!changed;i++){
         await page.waitForTimeout(180);
-        changed=!(await ring.screenshot({animations:"allow"})).equals(before);
+        assert.equal(page.url(),route,"motion measurement must stay on the same route");
+        assert.ok(await mounted.evaluate(node=>node.isConnected),"motion measurement must stay on the same ring");
+        changed=!(await mounted.screenshot({animations:"allow"})).equals(before);
       }
       assert.ok(changed, "the actually presented score fire must change, not merely report draw calls");
     }
