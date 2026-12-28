@@ -75,7 +75,7 @@ export function connectInstalledProfileCommunity({enabled=false,client,currentCo
 
 // Called only by the actual confirmed Social profile route, with its own
 // request and account-generation fence. No host is inserted when disabled.
-export function attachInstalledProfileDecks({container,profile,readProfile,signal,isCurrent,window}={}){
+export function attachInstalledProfileDecks({container,profile,readProfile,signal,isCurrent,window,navigation}={}){
   const owner=installed,peer=uid(profile?.id);
   if(!owner||!peer||!verifiedPublicProfile(profile,peer)||!container?.ownerDocument||
     !window||!signal||signal.aborted||typeof readProfile!=='function'||typeof isCurrent!=='function')return null;
@@ -131,14 +131,14 @@ export function attachInstalledProfileDecks({container,profile,readProfile,signa
     destinationController?.abort();
     const destination=destinationController=new AbortController();
     const isCurrent=()=>checked(ticket,run)&&destinationSerial===serial&&!destination.signal.aborted;
-    const returnToProfile=()=>{if(isCurrent())void refresh();};
+    const returnToProfile=()=>isCurrent()?refresh():Promise.resolve();
     const client=createProfileCommunityDestinationClient({client:owner.client,creatorId:peer,
       ...(kind==='deck'?{publicationId:value,revision}:{}),signal:destination.signal,isCurrent,
       authorize:async request=>Boolean(await authorize(ticket,run,admitted,request)),
       onAccessLost:returnToProfile});
     if(!client)return null;
     return Object.freeze({creatorId:peer,...(kind==='deck'?{publicationId:value,revision}:{}),
-      client,container,host,signal:destination.signal,isCurrent,returnToProfile});
+      client,container,host,navigation,signal:destination.signal,isCurrent,returnToProfile});
   }
   async function navigate(kind,value,ticket,run,admitted,revision){
     if(navigating||!checked(ticket,run))return;
@@ -181,6 +181,7 @@ export function attachInstalledProfileDecks({container,profile,readProfile,signa
         openPublication:(value,revision)=>void navigate('deck',value,ticket,run,admitted,revision),
         openCreator:value=>void navigate('creator',value,ticket,run,admitted),
         renderArtwork:owner.renderArtwork,cardName:owner.cardName,onRetry:refresh});
+      await mounted?.ready;
     }catch{/* closed/unavailable stays hidden; no fallback or private reads */}
   }
   const binding=Object.freeze({refresh,dispose,isActive:current});

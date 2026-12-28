@@ -115,9 +115,12 @@ export function mountProfilePublicDecks({host,enabled=false,client,creatorId,sig
     section.setAttribute('aria-label','Public decks');
     const header=el('header','ec-profile-public-decks-head');
     header.append(el('h3',null,'Public decks'));
-    if(view.hasMore)header.append(button('btn ec-profile-public-decks-all','View all',()=>{
-      if(stillPainted()&&reader.canBrowse())openCreator(creatorId);
-    }));
+    if(view.hasMore){
+      const all=button('btn ec-profile-public-decks-all','View all',()=>{
+        if(stillPainted()&&reader.canBrowse())openCreator(creatorId);
+      });
+      all.setAttribute('data-ec-profile-view-all','');header.append(all);
+    }
     section.append(header);
     host.append(section);
     if(view.status==='ready'){
@@ -132,6 +135,7 @@ export function mountProfilePublicDecks({host,enabled=false,client,creatorId,sig
           const publicationId=reader.publicDeck(item.id,item.revision);
           if(publicationId)openPublication(publicationId,item.revision);
         });
+        entry.setAttribute('data-ec-profile-publication',item.id);
         let art;
         if(typeof renderArtwork==='function'){
           art=el('span','ec-profile-public-deck-art');
@@ -161,6 +165,6 @@ export function mountProfilePublicDecks({host,enabled=false,client,creatorId,sig
   }
   reader=createProfileDeckPreviewReader({enabled,client,creatorId,signal,isCurrent,onState:render});
   if(!reader){if(activeMounts.get(host)===slot)activeMounts.delete(host);return null;}
-  void reader.refresh();
-  return Object.freeze({refresh:reader.refresh,dispose:reader.dispose});
+  const ready=reader.refresh();
+  return Object.freeze({refresh:reader.refresh,dispose:reader.dispose,ready});
 }

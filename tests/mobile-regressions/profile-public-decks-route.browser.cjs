@@ -16,16 +16,33 @@ const fixtureModule=({who,publicPeer})=>`
 import {connectInstalledProfileCommunity,hasInstalledProfileCommunityDemand} from './installed-social/installed-ui/profile-community-host.mjs';
 window.fixtureProfileDemand=hasInstalledProfileCommunityDemand;
 const who=${JSON.stringify(who)},peer=${JSON.stringify(publicPeer)},id=n=>'41000000-0000-4000-8000-'+String(n).padStart(12,'0');
-let active=true, detailValid=true, revision=0;
-const market={reads:[],opens:[],scopes:[],admissions:0,withdraw(){active=false},restore(){active=true},denyDetail(){detailValid=false},nextGeneration(){revision++}};
+let active=true, detailValid=true, revision=0, useNavigation=false;
+const market={reads:[],opens:[],scopes:[],admissions:0,withdraw(){active=false},restore(){active=true},denyDetail(){detailValid=false},nextGeneration(){revision++},enableNavigation(){useNavigation=true}};
 window.fixtureCommunity=market;
 const deck=n=>({id:id(n),creator:{id:peer.id,name:peer.display_name},format:'commander',revision:1,title:'Public deck '+n,commanders:[{printingId:id(8),oracleId:id(9),quantity:1,finish:'nonfoil'}]});
+// Exercise the actual installed Social history/header/scrollport with an
+// injected common-view test port. The real common UI is independently
+// composed after its owning PR lands; no fake surface is live.
+function mountFixtureCommon({root,client,initialPublicationId,signal}){
+ const panel=document.createElement('section');panel.setAttribute('aria-label','Fixture common deck view');root.append(panel);
+ const label=document.createElement('h3');panel.append(label);
+ void (initialPublicationId?client.detail(initialPublicationId):client.feed({sort:'newest'})).then(data=>{
+   if(!signal.aborted)label.textContent=initialPublicationId?data.title:data.items[0]?.title||'No decks';
+ }).catch(()=>{});
+ return {dispose(){root.replaceChildren();}};
+}
+function openFixtureDestination(scope){
+ if(!useNavigation)return;
+ scope.navigation.open(scope,{mountCommon:mountFixtureCommon,
+   currentContext:()=>({state:'member',subject:who.id,generation:revision}),
+   admission:()=>({status:'admitted',generation:id(99),policyVersion:'fixture'})});
+}
 window.fixtureConnect=()=>{window.fixtureProfileConnection=connectInstalledProfileCommunity({enabled:true,currentContext:()=>({state:'member',subject:who.id,generation:revision}),
   client:{async admission(){market.admissions++;return {status:'admitted',generation:id(99),policyVersion:'fixture'};},
     async feed(filters){market.reads.push(filters);return {items:active?[deck(11),deck(12),deck(13),deck(14)]:[],next:null};},
     async detail(publicationId){if(!detailValid||!active)throw Error('not found');return deck(Number(publicationId.slice(-12)));}},
-  openPublication:(p,scope)=>{market.scopes.push(scope);market.opens.push(['deck',p,scope.creatorId]);},
-  openCreator:(creator,scope)=>{market.scopes.push(scope);market.opens.push(['creator',creator]);},
+  openPublication:(p,scope)=>{market.scopes.push(scope);market.opens.push(['deck',p,scope.creatorId]);openFixtureDestination(scope);},
+  openCreator:(creator,scope)=>{market.scopes.push(scope);market.opens.push(['creator',creator]);openFixtureDestination(scope);},
   cardName:()=> 'Fixture commander'
 });};
 `;
@@ -134,6 +151,26 @@ window.fixtureConnect=()=>{window.fixtureProfileConnection=connectInstalledProfi
    await profile.getByText('Public decks',{exact:true}).waitFor({state:'hidden'});
    assert.equal(await profile.getByText('Public deck 11').count(),0);
    peerVisible=true;await page.evaluate(()=>window.fixtureProfileConnection.invalidate());await deck.waitFor();
+   // Use the actual ordinary Social header Back and browser Back on an
+   // admitted injected common view. The hidden profile never owns a second
+   // scrollport; restore fresh exact row focus at the original scroll.
+   await page.evaluate(()=>window.fixtureCommunity.enableNavigation());
+   await deck.tap();
+   const common=screen.getByRole('region',{name:'Fixture common deck view'});
+   await common.getByRole('heading',{name:'Public deck 11'}).waitFor();
+   await profile.waitFor({state:'hidden'});
+   assert.equal(await screen.locator('.social-scrollbox').count(),1);
+   assert(await page.evaluate(()=>Boolean(history.state?.evercraftProfileDeckDestination)));
+   await screen.getByRole('button',{name:'Back to Profile',exact:true}).tap();
+   await common.waitFor({state:'detached'});await deck.waitFor();
+   await page.waitForFunction(id=>!history.state?.evercraftProfileDeckDestination&&
+     document.activeElement?.getAttribute('data-ec-profile-publication')===id,id(11));
+   await profile.getByRole('button',{name:'View all'}).tap();
+   await common.getByRole('heading',{name:'Public deck 11'}).waitFor();
+   await page.evaluate(()=>history.back());
+   await common.waitFor({state:'detached'});await deck.waitFor();
+   await page.waitForFunction(()=>!history.state?.evercraftProfileDeckDestination&&
+     document.activeElement?.hasAttribute('data-ec-profile-view-all'));
    const reads=await page.evaluate(()=>window.fixtureCommunity.reads.length);
    await page.evaluate(()=>{window.fixtureCommunity.nextGeneration();window.dispatchEvent(new Event('evercraft:account-changed'));});
    await profile.getByText('Public decks',{exact:true}).waitFor({state:'hidden'});

@@ -23,6 +23,7 @@ import { bindConversationAvatar } from './conversation-avatar.mjs';
 import { bindListAvatars, threadAvatarRevalidator } from './list-avatars.mjs';
 import { mountPeerAvatarShare } from './peer-avatar-share.mjs?v=photo-editor2';
 import { bindInstalledProfileDecks } from './profile-community-host.mjs';
+import { createProfileCommunityNavigation } from './profile-community-navigation.mjs';
 import { installedVoiceReleased, installedGroupDmReleased, installedGroupMediaReleased, installedDmMediaReleased, installedPeerAvatarReleased, installedSharedWallpaperReleased } from './group-dm-release.mjs?v=messaging2-media-voice1-enabled1';
 (() => {
   const appURL = location.origin === 'https://joinevercraft.com' ? 'https://joinevercraft.com/' : 'https://evercrafting.github.io/evercraft-prototype/';
@@ -118,7 +119,7 @@ import { installedVoiceReleased, installedGroupDmReleased, installedGroupMediaRe
   const profilePanelMarker = 'evercraftSocialProfilePanel';
   const messageDrafts = new Map(), readingPositions=new Map();
   let linkedMessageTrail=false, messageNextView=null;
-  let friendReturn = null, profileTrail = null;
+  let friendReturn = null, profileTrail = null, profileDeckNavigation = null;
   const panelFor = detail => detail?.fromAlert || detail?.panel==='requests' ? 'requests' :
     detail?.panel==='request-settings' ? 'request-settings' :
     detail?.panel==='blocked' ? 'blocked' :
@@ -496,6 +497,13 @@ import { installedVoiceReleased, installedGroupDmReleased, installedGroupMediaRe
     if (!profile || (peer && profile.id!==peer)) { intro('profile', 'empty', 'No profile details are available here.'); return; }
     const card = node('section', null, content, { class: 'social-card social-profile social-player-profile','aria-labelledby':'social-profile-name' });
     let profileDecks;
+    const initialAccount=accountSnapshot();
+    const navigation=createProfileCommunityNavigation({window,scrollport:scrollbox,headerBack:exitButton,
+      headerTitle:title,signal:viewing.signal,isProfileCurrent:()=>request===viewing&&dialog.open&&
+        currentView==='profile'&&!viewing.signal.aborted&&card.isConnected&&initialAccount?.state==='signed-in'&&
+        accountSnapshot()?.state==='signed-in'&&accountSnapshot()?.generation===initialAccount.generation});
+    profileDeckNavigation=navigation;
+    viewing.signal.addEventListener('abort',()=>{if(profileDeckNavigation===navigation)profileDeckNavigation=null;},{once:true});
     function paint(person,confirmation=''){
       if(viewing.signal.aborted||request!==viewing)return;
       const hadFocus=card.contains(document.activeElement);
@@ -545,7 +553,7 @@ import { installedVoiceReleased, installedGroupDmReleased, installedGroupMediaRe
       // The existing exact profile.read remains the creator/visibility proof.
       if(!peer||coverage.peerProfile){
         const account=accountSnapshot();
-        profileDecks=bindInstalledProfileDecks({container:card,profile:person,window,
+        profileDecks=bindInstalledProfileDecks({container:card,profile:person,window,navigation,
           signal:viewing.signal,isCurrent:()=>request===viewing&&!viewing.signal.aborted&&
             account?.state==='signed-in'&&accountSnapshot()?.state==='signed-in'&&
             accountSnapshot()?.generation===account.generation,
@@ -2430,6 +2438,7 @@ import { installedVoiceReleased, installedGroupDmReleased, installedGroupMediaRe
     }).catch(()=>{});
   }
   function exitCurrent(){
+    if(currentView==='profile'&&profileDeckNavigation?.back())return;
     if(currentView==='profile'&&currentProfileTrail()){
       if(history.state?.[profilePanelMarker])history.back();
       else returnToProfileList();
