@@ -12,6 +12,7 @@ function parentSelection(input={}){
   const identity=input.identity??"",mode=input.mode==="commander-exact"||input.mode==="exact"?"exact":"contains";
   const canonical=communityFeedParams({identity,bracket:input.bracket,strategy:input.strategy,budgetMaxCents:input.budgetMaxCents});
   const filters={identity:identity==="C"?"C":canonical.colors?.join("")??"",mode};
+  if(input.sort==="top")filters.sort="top";
   if(canonical.budgetMaxCents!=null)filters.budgetMaxCents=canonical.budgetMaxCents;
   if(input.bracket!=null)filters.bracket=input.bracket;
   if(input.strategy!=null)filters.strategy=input.strategy;
@@ -35,7 +36,9 @@ function parentSelection(input={}){
     return {filters,query,searchStatus:"unavailable"};
   // Literal ability searches must not be sent as a deck-title query.
   const search=input.publicSearch;
-  if(query&&(!search||search.query!==query||!addMembership(search)))return {filters,query,searchStatus:"unavailable"};
+  if(query&&input.communityText===true){
+    if(!input.strategySearch)filters.query=query;
+  }else if(query&&(!search||search.query!==query||!addMembership(search)))return {filters,query,searchStatus:"unavailable"};
   if(ids!==null){
     filters.matchingOracleIds=ids;
     if(ids.length===1)filters.commanderId=ids[0];
@@ -100,6 +103,7 @@ export function createCommanderCommunityRoute({client,admission,currentContext,a
     return {
       status,view,configuration,query:selection.query,searchStatus:selection.searchStatus,
       groups:status==="unavailable"?[]:groupCommunityDecks(rows),
+      publications:status==="unavailable"?[]:rows.slice(),
       facets:observedFacets(rows),hasMore:next!==null&&!limited,limited,
       detail,comparison,error,
       // This contract carries no verified deck prices; do not filter or
@@ -170,6 +174,19 @@ export function createCommanderCommunityRoute({client,admission,currentContext,a
     return load();
   }
   function find(id){return rows.find(row=>key(row.id)===key(id));}
+  const saving=new Set();
+  async function toggleSaved(id){
+    const scope=reconcileAuthority(),row=find(id),context=currentContext?.();
+    if(!scope||disposed||context?.state!=="member"||!row||typeof row.viewer?.saved!=="boolean"||saving.has(id)||typeof client.react!=="function")return false;
+    const enabled=!row.viewer.saved,atEpoch=epoch;
+    saving.add(id);
+    try{
+      const receipt=await client.react({publicationId:row.id,kind:"save",enabled});
+      if(disposed||scope!==authority()||epoch!==atEpoch||find(id)!==row||receipt?.enabled!==enabled)return false;
+      rows=rows.map(deck=>deck===row?{...deck,viewer:{...deck.viewer,saved:enabled}}:deck);
+      notify();return true;
+    }catch{return false;}finally{saving.delete(id);}
+  }
   async function inspect(publicationId){
     if(!reconcileAuthority()||disposed)return false;
     const row=find(publicationId);
@@ -198,7 +215,7 @@ export function createCommanderCommunityRoute({client,admission,currentContext,a
   const invalidate=()=>{clear();bound=null;signature="";configuration=null;view="feed";status="unavailable";notify();};
   accountEvents?.addEventListener?.("evercraft:account-changed",invalidate);
   return Object.freeze({
-    apply,openCommander,back,inspect,compare,returnToFeed,snapshot,invalidate,
+    apply,openCommander,back,inspect,compare,returnToFeed,snapshot,invalidate,toggleSaved,
     more:()=>reconcileAuthority()&&view==="feed"&&next&&!limited?load(next):Promise.resolve(false),
     // The capability owner calls invalidate on withdrawal/admission change.
     // The account listener clears the current surface synchronously.

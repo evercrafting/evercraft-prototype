@@ -6876,7 +6876,7 @@ document.addEventListener("pointerdown",event=>{
     Zn([cover,deckCommanderImage(deck)],true);
   }
 },{passive:true});
-const primaryBanners=Object.freeze({home:"mountain-kingdom",new:"cosmic-vortex-painted",cards:"forgotten-realm",commanders:"uncharted-seas",decks:"golden-athenaeum",tools:"dwarven-citadel"});
+const primaryBanners=Object.freeze({home:"mountain-kingdom",new:"cosmic-vortex-painted",cards:"forgotten-realm",commanders:"moonlit-citadel",decks:"golden-athenaeum",tools:"dwarven-citadel"});
 const primaryBannerSizes="(min-width:900px) 720px, (min-width:480px) 480px, 100vw";
 const primaryBannerPath=(route,width)=>"img/primary-3x2/"+primaryBanners[route]+"-"+width+".webp";
 const primaryBannerSrcset=route=>[888,1290,1674].map(width=>primaryBannerPath(route,width)+" "+width+"w").join(", ");
@@ -6927,8 +6927,8 @@ function primaryRendition(route){
   return [888,1290,1674].find(width=>width>=pixels)||1674;
 }
 function stagePrimaryBanner(route,priority="low"){
-  const art=route==="explore"?"commanders":route;
-  return stageSurfaceArt("banner:"+route,primaryBannerPath(art,primaryRendition(route)),{fallback:primaryBannerPath(art,888),priority});
+  const path=width=>route==="explore"?"img/primary-3x2/uncharted-seas-"+width+".webp":primaryBannerPath(route,width);
+  return stageSurfaceArt("banner:"+route,path(primaryRendition(route)),{fallback:path(888),priority});
 }
 function prewarmPrimaryBanner(route){return stagePrimaryBanner(route).ready}
 function stageLeadCover(route,priority="low"){
@@ -8834,21 +8834,21 @@ function Ir(){
   });
 }var Et={q:""};
 function qc(){
-  const commanders=M.id==="commanders",placeholder=commanders?"Find a commander":"Find your next card";
+  const commanders=M.id==="commanders",placeholder=commanders?"Search commanders, decks, or styles":"Find your next card";
   if(commanders&&M.q.view==="for-you"&&!history.state?.commanderForYouEntry){
     commanderBrowse.facet=null;commanderBrowse.pathRole="";commanderBrowse.tab="for-you";commanderBrowse.query="";commanderBrowse.scroll=0;
     // This explicit Home entry opens released leads, not stale Preview/Pair filters.
     commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";
     history.replaceState({...history.state,commanderForYouEntry:true},"");
   }
-  return ae(commanders?{back:"#/cards",title:"Commander Discovery",hideMenu:true}:{})+'<main class="screen cards-page directory-page primary-five directory-archive" data-archive-mode="'+(commanders?"commanders":"cards")+'">'+primaryArtwork(commanders?"commanders":"cards","directory-hero",'<div class="primary-banner-caption archive-title"><h1 id="cards-title">'+(commanders?"Commander Discovery":"Card Directory")+'</h1></div>')+
+  return ae(commanders?{back:"#/cards",title:"Commander Discovery",hideMenu:true}:{})+'<main class="screen cards-page directory-page primary-five directory-archive" data-archive-mode="'+(commanders?"commanders":"cards")+'">'+primaryArtwork(commanders?"commanders":"cards","directory-hero",'<div class="primary-banner-caption archive-title">'+(commanders?'<span class="commander-hero-eyebrow" data-illustrated-subtitle>Community Decks</span>':"")+'<h1 id="cards-title">'+(commanders?"Commander Discovery":"Card Directory")+'</h1></div>')+
     '<div class="sec cards-surface directory-surface"><section class="directory-masthead archive-masthead" aria-labelledby="cards-title">'+
     '<div class="directory-search archive-search"><label class="search big">'+m.search+'<span class="vh">'+o(placeholder)+'</span><input id="cq" type="search" placeholder="'+o(placeholder)+'" value="'+o(commanders?commanderBrowse.query:Et.q)+
     '" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
     '<button type="button" class="directory-filter-button" data-a="cxfilter" aria-label="Advanced filters" aria-haspopup="dialog">'+directoryFilterButton()+'</button></div>'+
-    (commanders?commanderManaDialMarkup():"")+commanderBrowseLinks()+'</section>'+
-    (commanders?'<section class="commander-community-slot commander-journey journey-discovery" data-commander-community-slot hidden><div class="journey-community"><h2>Community decks</h2><p>Public deck discovery is not available yet. Your unpublished decks stay private.</p></div></section>':"")+
-    '<div id="cres" class="cres archive-content"></div></div>'+'</main>';
+    commanderBrowseLinks()+'</section>'+
+    (commanders?'<section class="commander-community-slot commander-journey journey-discovery" data-commander-community-slot hidden><div class="journey-community"><h2>Community Decks</h2><p>Public deck discovery is not available yet. Your unpublished decks stay private.</p></div></section>':"")+
+    (commanders?commanderManaDialMarkup():"")+'<div id="cres" class="cres archive-content"></div></div>'+'</main>';
 }
 function directoryPreviewNotice(card,feed){
   // Release reminders belong to the exact preview, not a released alternate printing.
@@ -19375,7 +19375,7 @@ function commanderDialPip(color){
   return '<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#mana-pip-'+color+'"/></svg>';
 }
 function commanderManaDialMarkup(){
-  return '<section class="commander-mana-dial" aria-labelledby="commander-mana-title"><div class="commander-mana-heading"><h2 id="commander-mana-title">Color identity</h2><button type="button" data-dial-reset>Reset</button></div>'+
+  return '<section class="commander-mana-dial" aria-labelledby="commander-mana-title"><div class="commander-mana-heading"><h2 id="commander-mana-title">Color Identity</h2><button type="button" data-dial-reset>Reset</button></div>'+
     '<div class="commander-mana-wheel" role="group" aria-label="Choose mana colors"><div class="commander-mana-ring" aria-hidden="true"></div>'+
     ["W","U","B","R","G","C"].map((color,i)=>'<button type="button" class="commander-mana-pip" style="--dial-x:'+([50,85,85,50,15,15][i])+'%;--dial-y:'+([10,30,70,90,70,30][i])+'%" data-dial-color="'+color+'" aria-label="'+o(directoryLabels[color])+'" aria-pressed="false">'+commanderDialPip(color)+'</button>').join("")+
     '<div class="commander-mana-center"><span class="commander-mana-selected" aria-hidden="true"></span><strong data-dial-label aria-live="polite">Any identity</strong></div></div>'+
@@ -19828,7 +19828,8 @@ function bindCommanderBrowse(input,results){
     communitySlot.resolvePublicCard=presentation.resolveCard;
     communitySlot.renderCommunityArtwork=presentation.renderArtwork;
     communitySlot.communityStrategyId=label=>Object.hasOwn(commanderThemes,label)?label.toLowerCase().replace(/[^a-z0-9]+/g,"-"):null;
-    communitySlot.communityStrategyLabel=id=>/^[a-z0-9][a-z0-9-]{0,63}$/.test(id)?id.replace(/-/g," ").replace(/^./,c=>c.toUpperCase()):null;
+    communitySlot.communityStyleChoices=Object.keys(commanderThemes).map(label=>({id:communitySlot.communityStrategyId(label),label})).filter(row=>row.id);
+    communitySlot.communityStrategyLabel=id=>/^[a-z0-9][a-z0-9-]{0,63}$/.test(id)?id.replace(/-/g," ").replace(/\b[a-z]/g,c=>c.toUpperCase()):null;
   }
 
   let communitySignature="";

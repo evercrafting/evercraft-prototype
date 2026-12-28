@@ -8,7 +8,7 @@ const validContext=context=>context&&Number.isSafeInteger(context.generation)&&c
   (context.state==="guest"&&context.subject===null||context.state==="member"&&UUID.test(context.subject||""));
 const fallback=root=>{
   const doc=root.ownerDocument,h=doc.createElement("h2"),p=doc.createElement("p");
-  h.textContent="Community decks";p.textContent="Public deck discovery is not available yet. Your unpublished decks stay private.";
+  h.textContent="Community Decks";p.textContent="Public deck discovery is not available yet. Your unpublished decks stay private.";
   root.replaceChildren(h,p);
 };
 // Only the service owner supplies the admitted receipt (including revocation),
@@ -66,13 +66,18 @@ export function connectInstalledCommanderCommunity({enabled=false,window,client,
         slot.communityDiscussionAllows=node=>discussion?.allows(node)===true;
       }
       view=mountCommanderCommunityView({enabled:true,root,client,admission,currentContext,accountEvents:window,cardName:name,resolveCard:owner.resolvePublicCard,renderArtwork:art,
-        openPublishedDeck:openPublishedDeck||(discussion?(id=>discussion?.open(id)):undefined),strategyLabel:strategyLabel||owner.communityStrategyLabel,readQuote:owner.readPublicPrintingQuote,priceEvents:owner});
+        openPublishedDeck:openPublishedDeck||(discussion?(id=>discussion?.open(id)):undefined),strategyLabel:strategyLabel||owner.communityStrategyLabel,styleChoices:owner.communityStyleChoices,readQuote:owner.readPublicPrintingQuote,priceEvents:owner});
     }
     let strategy;
     try{if(selection.strategyLabel&&typeof (strategyId||owner.communityStrategyId)==="function")strategy=(strategyId||owner.communityStrategyId)(selection.strategyLabel);}catch{}
-    const parent={identity:selection.identity||"",mode:selection.mode||"contains",query:selection.query||"",
+    const directQuery=String(selection.query||"").trim();
+    // The existing verified broker query explicitly searches published title,
+    // commander name and Oracle text. A recognized style is its exact server tag.
+    const styleSearch=!strategy&&directQuery&&owner.communityStyleChoices?.find(row=>row.label.toLowerCase()===directQuery.toLowerCase()||row.id===directQuery.toLowerCase());
+    const parent={identity:selection.identity||"",mode:selection.mode||"contains",query:directQuery,
+      ...(directQuery?{communityText:true}:{}),...(styleSearch?{strategySearch:true}:{}),
       ...(selection.catalogFacet?{catalogFacet:selection.catalogFacet}:{}),...(Number.isInteger(selection.bracket)?{bracket:selection.bracket}:{}),...(selection.setup?{setup:selection.setup}:{}),...(Number.isInteger(selection.budgetMaxCents)?{budgetMaxCents:selection.budgetMaxCents}:{}),
-      ...(strategy?{strategy}:selection.strategyLabel?{unsupportedStrategy:true}:{})};
+      ...(strategy?{strategy}:selection.strategyLabel?{unsupportedStrategy:true}:styleSearch?{strategy:styleSearch.id}:{})};
     const key=JSON.stringify([scope,parent]);
     if(!force&&key===signature)return;
     discussion?.close();
@@ -81,7 +86,7 @@ export function connectInstalledCommanderCommunity({enabled=false,window,client,
     const ticket=search;
     // Synchronously retire the previous result before waiting for a changed
     // catalog search. No stale cards, query or private local data are shown.
-    if(parent.query&&!parent.unsupportedStrategy){
+    if(parent.query&&!parent.communityText&&!parent.unsupportedStrategy){
       await view.update(parent);
       if(!isCurrent(ticket,owner,scope))return;
       if(typeof owner.resolvePublicSearch!=="function")return;
