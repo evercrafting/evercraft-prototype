@@ -2,6 +2,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const {blinking}=require('./synthetic-gif.cjs');
+const {loadNotificationTargets,cssRgb}=require('./support/visual-targets.cjs');
+const selectedColor=cssRgb(loadNotificationTargets().selectedColor);
 const id=n=>'40000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const today=new Date();today.setUTCHours(15,0,0,0);
 const origin='https://evercrafting.github.io',prefix='/evercraft-prototype/',home=origin+prefix;
@@ -80,7 +82,7 @@ async function verify(device,engine,options){
  await dm.getByText('7 unread messages').waitFor();
  assert.equal(await dm.count(),1);
  const skin=await panel.locator('.notify-actions').evaluate(el=>({track:getComputedStyle(el).backgroundColor,buttons:[...el.querySelectorAll('button')].map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {w:r.width,h:r.height,bg:s.backgroundColor,border:s.borderTopWidth,selected:e.getAttribute('aria-pressed')==='true'}})}));
- assert.equal(skin.track,'rgb(31, 31, 31)');assert(skin.buttons.every(b=>b.w>=64&&b.h>=44&&b.border==='0px'&&b.bg===(b.selected?'rgb(62, 106, 225)':'rgba(0, 0, 0, 0)')),JSON.stringify(skin));
+ assert.equal(skin.track,'rgb(31, 31, 31)');assert(skin.buttons.every(b=>b.w>=64&&b.h>=44&&b.border==='0px'&&b.bg===(b.selected?selectedColor:'rgba(0, 0, 0, 0)')),JSON.stringify(skin));
  assert.equal(await dm.evaluate(e=>getComputedStyle(e).borderBottomColor),'rgba(0, 0, 0, 0)');
  assert.equal(await dm.locator('time').getAttribute('datetime'),alerts[0].visible_at);
  assert.equal(await dm.evaluate(e=>e.closest('[data-note-group]').dataset.noteGroup),'today');
