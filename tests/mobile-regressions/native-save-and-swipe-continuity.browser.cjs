@@ -50,7 +50,9 @@ const gisa="44d7906e-8a89-4644-acb5-46fbe97ab39f",liliana="cb28d217-795e-4320-a0
   await page.evaluate(async()=>{
    const v=window.__ec.LB(),matte=v.d.querySelector(".lb-atmosphere");
    await Promise.all(matte.getAnimations().map(a=>a.finished.catch(()=>{})));
-   window.beforeNative={img:v.img,src:v.img.currentSrc,matte,artSource:matte.__artSource,entrance:matte.__entrance,transform:v.img.style.transform,index:v.i};
+   window.beforeNative={img:v.img,src:v.img.currentSrc,matte,artSource:matte.__artSource,draws:0,entrance:matte.__entrance,transform:v.img.style.transform,index:v.i};
+   const draw=CanvasRenderingContext2D.prototype.drawImage;
+   CanvasRenderingContext2D.prototype.drawImage=function(...args){if(this.canvas===matte)window.beforeNative.draws++;return draw.apply(this,args)};
    const prior=v.neighbors.get(v.list.length-1);
    prior.decoded=false;prior.ready=new Promise(r=>window.completePendingNeighbor=()=>{prior.decoded=true;r(true)});
   });
@@ -83,7 +85,7 @@ const gisa="44d7906e-8a89-4644-acb5-46fbe97ab39f",liliana="cb28d217-795e-4320-a0
   await page.waitForFunction(()=>window.__ec.LB().img.naturalWidth===745);
   assert.deepEqual(await page.evaluate(()=>{
    const v=window.__ec.LB(),b=window.beforeNative;
-   return {exact:v.img.currentSrc.includes("/png/")&&v.img.currentSrc.includes(v.c.sid),tint:b.matte.__artSource===b.artSource,entrance:b.matte.__entrance===b.entrance,visible:!b.matte.hidden,images:v.d.querySelectorAll(".lb-img").length};
+   return {exact:v.img.currentSrc.includes("/png/")&&v.img.currentSrc.includes(v.c.sid),tint:b.draws===0&&b.matte.__artSource===v.lo,entrance:b.matte.__entrance===b.entrance,visible:!b.matte.hidden,images:v.d.querySelectorAll(".lb-img").length};
   }),{exact:true,tint:true,entrance:true,visible:true,images:1});
   // First unavailable exact printing remains retryable; long-term outage cannot
   // trap a deliberate repeated swipe if the next exact face is already ready.

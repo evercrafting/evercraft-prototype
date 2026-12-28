@@ -17399,11 +17399,14 @@ function viewerAtmosphereBitmap(source,image){
     viewerAtmosphereCache.delete(viewerAtmosphereCache.keys().next().value);
   return result;
 }
-function setViewerAtmosphere(matte,source,image){
+function setViewerAtmosphere(matte,source,image,{sameFace=false}={}){
   if(!matte)return;
   // Hide first: a failed new texture never leaves the previous card’s tint.
   const layer=matte.querySelector(".lb-atmosphere");
   if(!layer||layer.__artSource===source)return;
+  // A decoded replacement of the same printing/face owns the current
+  // matte without re-sampling or replaying its entrance.
+  if(sameFace){if(layer.__artSource)layer.__artSource=source;return;}
   layer.__entrance?.cancel();layer.__entrance=null;
   layer.hidden=true;
   layer.__artSource=null;
@@ -17789,6 +17792,7 @@ function settleEnlargedNativePreview(view){
   if(!view.back)view.front=request.source;
   // The PNG is another rendition of the SAME face. Keep the existing matte
   // and its completed entrance; re-sampling would flash charcoal during save.
+  setViewerAtmosphere(view.d.querySelector(".lb-bg"),request.source,next,{sameFace:true});
 }
 function prepareEnlargedNativePreview(view,{retry=false}={}){
   if(typeof touchRouteMedia==="undefined"||!touchRouteMedia.matches||W!==view||view.finished)return;
