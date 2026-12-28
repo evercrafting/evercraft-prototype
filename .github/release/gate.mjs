@@ -12,6 +12,7 @@ import {wakeAfterFailure} from './gate-handoff.mjs';
 import {verifiedLiveBaseline,WAIT_LIVE} from './live-baseline.mjs';
 import {waitForOtherHeadChecks} from './head-checks.mjs';
 import {ownerRevertIntent,exactOwnerRevert} from './owner-revert.mjs';
+import {ownerReleaseIntent,ownerExplicitHold} from './release-intent.mjs';
 import {fileURLToPath} from 'node:url';
 import {reconcileGeneratedShell,pushReconciledHead} from './generated-shell-merge.mjs';
 const repo=process.env.GITHUB_REPOSITORY,token=process.env.GH_TOKEN,pr=Number(process.env.PR);
@@ -39,26 +40,33 @@ let head=null;
 const status=async(state,d)=>{if(head)await api('repos/'+repo+'/statuses/'+head,{method:'POST',body:JSON.stringify({state,context:CONTEXT,description:gateReceipt(process.env.TESTED_MAIN,d),target_url:process.env.RUN_URL})});};
 const hold=async(why,state='failure')=>{
   console.log('HOLD: '+why);await status(state,why);
-  if(head&&state==='failure')await wakeAfterFailure({api,repo,runId:process.env.RUN_ID});
+  // Every terminal decision frees the existing lane. The successor sweep
+  // waits for this exact run to finish and cannot release the held candidate.
+  if(head)await wakeAfterFailure({api,repo,runId:process.env.RUN_ID});
   process.exit(state==='failure'?1:0);
 };
-const redispatch=()=>api('repos/'+repo+'/actions/workflows/release-gate.yml/dispatches',{method:'POST',body:JSON.stringify({ref:'main',inputs:{pr:String(pr)}})});
+// Re-evaluation uses the same serialized dispatcher as every other admission.
+// The predecessor must finish first: a direct gate dispatch can race the
+// sweep and create expensive competing exact-base runs.
+const redispatch=()=>wakeAfterFailure({api,repo,runId:process.env.RUN_ID});
 async function main(){
   if(!Number.isSafeInteger(pr)||pr<=0)throw Error('bad PR');
   let p=await api('repos/'+repo+'/pulls/'+pr);
   // A superseded run must never leave a receipt on the new, untested head.
-  if(process.env.TESTED_HEAD!==p.head.sha){console.log('Head moved after tests; leaving new head untouched');return;}
+  if(process.env.TESTED_HEAD!==p.head.sha){console.log('Head moved after tests; leaving new head untouched');await redispatch();return;}
   head=p.head.sha;
   const worker=p.user?.id===WORKER_BOT&&p.user?.type==='Bot';
   const emergency=ownerRevertIntent(p,repo);
   const rollback=emergency||/^release\/rollback-[0-9a-f]{12}$/.test(p.head.ref)&&/^Roll back [0-9a-f]{12}$/.test(p.title);
-  const optedIn=worker||rollback||!!p.auto_merge;
+  const ownerReady=ownerReleaseIntent(p,repo);
+  const optedIn=worker||rollback||!!p.auto_merge||ownerReady;
   console.log('PR #'+pr+' head '+head+' by '+p.user.login+(worker?' (Dot worker App)':'')+' '+p.head.ref+' -> '+p.base.ref);
   if(p.state!=='open')return hold('PR is not open','error');
   if(p.base.ref!=='main')return hold('gate covers main only','error');
   if(p.head.repo?.full_name!==repo)return hold('head must be a branch of this repository');
   if(pr===504||p.head.ref.startsWith('qa/'))return hold('QA class (#504, qa/*) is never released');
   if(p.draft&&!worker)return hold('draft: mark ready for review to release','pending');
+  if(ownerExplicitHold(p,repo))return hold('explicit owner PR hold: mark release intent when ready','pending');
   await status('pending','checking policy, tests and other checks');
   const files=await changedPaths(api,repo,pr,p.changed_files);
   const sens=sensitivePaths(files);
@@ -92,9 +100,9 @@ async function main(){
     // main or deploys. A fresh gate tests the new full merge commit.
     const fresh=await api('repos/'+repo+'/pulls/'+pr);
     const latestMain=(await api('repos/'+repo+'/git/ref/heads/main')).object.sha;
-    if(fresh.state!=='open'||fresh.draft||fresh.base.ref!=='main'||fresh.head.repo?.full_name!==repo||
+    if(fresh.state!=='open'||fresh.draft||ownerExplicitHold(fresh,repo)||fresh.base.ref!=='main'||fresh.head.repo?.full_name!==repo||
        fresh.head.ref!==p.head.ref||fresh.head.sha!==head||latestMain!==currentMain||
-       !(worker||rollback||fresh.auto_merge)){
+       !(worker||rollback||fresh.auto_merge||ownerReleaseIntent(fresh,repo))){
       await status('pending','candidate moved; re-evaluating');await redispatch();return;
     }
     await status('pending','reconciled generated shell; new exact-head checks required');
@@ -118,6 +126,12 @@ async function main(){
     await redispatch();return;
   }
   if(mainNow!==process.env.TESTED_MAIN){console.log('main moved during evaluation; re-running');await status('pending','main moved; re-evaluating');await redispatch();return;}
+  // A known mandatory failure is terminal: do not hold the global writer
+  // for up to 30 minutes polling another check that cannot make it releasable.
+  const std=Object.fromEntries((process.env.STD_RESULTS||'').split(/\s+/).filter(Boolean).map(x=>x.split('=')));
+  const stdBad=STD_REQUIRED.filter(k=>std[k]!=='success');
+  if(stdBad.length)return hold('standard checks did not pass on this exact head: '+stdBad.map(k=>k+'='+(std[k]||'missing')).join(', '),stdBad.every(k=>std[k]==='skipped'||!std[k])?'pending':'failure');
+  console.log('standard checks passed on '+head+': '+STD_REQUIRED.join(', '));
   const otherChecks=await waitForOtherHeadChecks({api,repo,head,runId:process.env.RUN_ID,
     isCurrent:async()=>{
       const [fresh,ref]=await Promise.all([api('repos/'+repo+'/pulls/'+pr),api('repos/'+repo+'/git/ref/heads/main')]);
@@ -125,15 +139,11 @@ async function main(){
     }});
   if(otherChecks.stale){
     const fresh=await api('repos/'+repo+'/pulls/'+pr);
-    if(fresh.state!=='open'||fresh.base.ref!=='main'||fresh.head.sha!==head){console.log('Candidate superseded while waiting; new head untouched');return;}
+    if(fresh.state!=='open'||fresh.base.ref!=='main'||fresh.head.sha!==head){console.log('Candidate superseded while waiting; new head untouched');await redispatch();return;}
     if(emergency)return hold('Owner Revert is stale; main moved. No automatic retry.');
     await status('pending','main moved; re-evaluating');await redispatch();return;
   }
   if(!otherChecks.ok)return hold(otherChecks.reason);
-  const std=Object.fromEntries((process.env.STD_RESULTS||'').split(/\s+/).filter(Boolean).map(x=>x.split('=')));
-  const stdBad=STD_REQUIRED.filter(k=>std[k]!=='success');
-  if(stdBad.length)return hold('standard checks did not pass on this exact head: '+stdBad.map(k=>k+'='+(std[k]||'missing')).join(', '),stdBad.every(k=>std[k]==='skipped'||!std[k])?'pending':'failure');
-  console.log('standard checks passed on '+head+': '+STD_REQUIRED.join(', '));
   // The owner decision is evaluated only after the actual checks and exact
   // main alignment. A failed or skipped protected job cannot authorize it.
   // Re-runs are intentionally refused: dispatch a fresh run for a fresh decision.
@@ -151,7 +161,7 @@ async function main(){
     console.log('Native exact-run owner approval verified for '+sens.length+' sensitive paths');
   }
   p=await api('repos/'+repo+'/pulls/'+pr);
-  if(p.head.sha!==head||p.state!=='open'||p.base.ref!=='main'||p.draft&&!worker)return hold('PR changed during evaluation','pending');
+  if(p.head.sha!==head||p.state!=='open'||p.base.ref!=='main'||p.draft&&!worker||ownerExplicitHold(p,repo))return hold('PR changed during evaluation','pending');
   if(sens.length&&(await api('repos/'+repo+'/git/ref/heads/main')).object.sha!==mainNow){await status('pending','main changed after owner review; fresh evaluation required');await redispatch();return;}
   // Do not accept a second ordinary deployment until the exact preceding Pages build is actually verified.
   // Only the owner's exact inverse of the latest verified Pages predecessor can recover a broken live baseline.
@@ -169,7 +179,9 @@ async function main(){
       body:'Automated release gate passed on '+head+' merged with main '+mainNow+': same-repository head, '+(sens.length?'native owner-reviewed sensitive paths':'no sensitive paths')+', no conflicts, no unit-suite regressions, standard checks (rules, calibration, contributions, role evidence, mobile iPhone 13 and Pixel 7) passed on this head, no other check failed. Run: '+process.env.RUN_URL})});
     console.log('APPROVED '+head);
   }
-  if(!worker&&!rollback){
+  // Use the existing protected merge API for a ready owner-backed PR that
+  // has no native auto-merge toggle. Never merge a draft or explicit hold.
+  if(!worker&&!rollback&&(!ownerReleaseIntent(p,repo)||p.auto_merge)){
     // Keep the existing native auto-merge mechanism. Wait briefly for its actual
     // transition so the next queue admission sees the new main, not an old base.
     for(let i=0;i<12;i++){
@@ -184,7 +196,12 @@ async function main(){
   }
   let merged=null;
   for(let i=0;i<12&&!merged;i++){
-    try{merged=await api('repos/'+repo+'/pulls/'+pr+'/merge',{method:'PUT',body:JSON.stringify({sha:head,merge_method:'squash',
+    try{
+      const fresh=await api('repos/'+repo+'/pulls/'+pr);
+      const current=(await api('repos/'+repo+'/git/ref/heads/main')).object.sha;
+      if(fresh.head.sha!==head||fresh.state!=='open'||fresh.draft||current!==mainNow||(!worker&&!rollback&&!ownerReleaseIntent(fresh,repo)))
+        return hold('release intent or exact candidate changed before merge','pending');
+      merged=await api('repos/'+repo+'/pulls/'+pr+'/merge',{method:'PUT',body:JSON.stringify({sha:head,merge_method:'squash',
       commit_title:p.title+' (#'+pr+')',commit_message:'Released by the automated release gate. Author: '+p.user.login+'. Run: '+process.env.RUN_URL})});}
     catch(e){console.log('merge not yet accepted: '+e.message.slice(0,120));await sleep(10000);}
   }
