@@ -54,12 +54,12 @@ function queueDemandChanged(){
 
 // This registration is an internal composition port, not an authorization
 // switch. The same existing verified transport still performs every read.
-export function connectInstalledProfileCommunity({enabled=false,client,currentContext,openPublication,openCreator,renderArtwork,cardName,resolveCard}={}){
+export function connectInstalledProfileCommunity({enabled=false,client,currentContext,admission,openPublication,openCreator,renderArtwork,cardName,resolveCard}={}){
   if(enabled!==true||typeof currentContext!=='function'||typeof client?.admission!=='function'||
     typeof client.feed!=='function'||typeof client.detail!=='function'||
     typeof openPublication!=='function'||typeof openCreator!=='function')return null;
   installed?.dispose();
-  const owner={client,currentContext,openPublication,openCreator,renderArtwork,cardName,resolveCard,
+  const owner={client,currentContext,admission,openPublication,openCreator,renderArtwork,cardName,resolveCard,
     dispose(){if(installed!==owner)return;installed=null;for(const item of [...active])item.dispose();}};
   installed=owner;
   // Admission can finish after a player has already opened their profile.
@@ -71,6 +71,59 @@ export function connectInstalledProfileCommunity({enabled=false,client,currentCo
     for(const item of [...active])item.refresh();
     for(const route of [...profileRoutes])route.reconcile();
   },dispose:owner.dispose});
+}
+
+/**
+ * The existing shared Community lifecycle calls this registration only with
+ * its already-admitted client, current verified member and canonical receipt.
+ * Reuse one common UI and the same exact public-print presentation ports.
+ * This does not probe admissions, obtain credentials, construct a client or
+ * initialize a second service. Profile route demand and actual profile reads
+ * still belong to the existing modules above/below.
+ */
+export function connectProfileCommunityFromSharedLifecycle({enabled=false,client,currentContext,admission,
+  mountCommon,cardName,resolveCard,renderArtwork,copyPublicDeck,sharePublication}={}){
+  if(enabled!==true||typeof currentContext!=='function'||typeof admission!=='function'||
+    typeof mountCommon!=='function'||typeof cardName!=='function'||typeof resolveCard!=='function'||
+    typeof renderArtwork!=='function'||typeof client?.admission!=='function'||typeof client.feed!=='function'||
+    typeof client.detail!=='function')return null;
+  let initialMember,initialAdmission,retired=false;
+  try{initialMember=memberKey(currentContext());initialAdmission=admissionKey(admission());}catch{return null;}
+  if(!initialMember||!initialAdmission)return null;
+  function authority(){
+    if(retired)return null;
+    try{
+      const context=currentContext(),receipt=admission();
+      return memberKey(context)===initialMember&&admissionKey(receipt)===initialAdmission?{context,receipt}:null;
+    }catch{return null;}
+  }
+  const verifiedContext=()=>authority()?.context??null;
+  const verifiedReceipt=()=>authority()?.receipt??null;
+  const presentation=Object.freeze({mountCommon,currentContext:verifiedContext,admission:verifiedReceipt,
+    cardName,resolveCard,renderArtwork,copyPublicDeck,sharePublication});
+  function openScope(creator,scope,publication){
+    if(!authority()||!uid(creator)||uid(scope?.creatorId)!==uid(creator)||!scope?.isCurrent?.()||
+      !scope.client||scope.client===client||typeof scope.navigation?.open!=='function')return false;
+    if(publication!==undefined){
+      if(!uid(publication)||uid(scope.publicationId)!==uid(publication)||
+        !Number.isSafeInteger(scope.revision)||scope.revision<1)return false;
+    }else if(scope.publicationId!==undefined)return false;
+    const opened=scope.navigation.open(scope,presentation);
+    if(!opened&&scope.isCurrent())void scope.returnToProfile();
+    return opened;
+  }
+  const installedConnection=connectInstalledProfileCommunity({enabled:true,client,currentContext:verifiedContext,
+    admission:verifiedReceipt,cardName,resolveCard,renderArtwork,
+    openPublication:(publication,scope)=>openScope(scope?.creatorId,scope,publication),
+    openCreator:(creator,scope)=>openScope(creator,scope)});
+  if(!installedConnection)return null;
+  function dispose(){if(retired)return;retired=true;installedConnection.dispose();}
+  return Object.freeze({dispose,invalidate(){
+    // The lifecycle replaces a changed member/receipt rather than silently
+    // borrowing its previous authorized profile or destination scope.
+    if(!authority()){dispose();return false;}
+    installedConnection.invalidate();return true;
+  }});
 }
 
 // Called only by the actual confirmed Social profile route, with its own
@@ -119,7 +172,8 @@ export function attachInstalledProfileDecks({container,profile,readProfile,signa
         (person.relationship==='self')!==(peer===uid(owner.currentContext()?.subject)))return null;
       const receipt=await owner.client.admission({signal});
       const key=admissionKey(receipt);
-      return check()&&key&&(!expectedAdmission||key===expectedAdmission)?key:null;
+      const shared=typeof owner.admission==='function'?admissionKey(owner.admission()):key;
+      return check()&&key&&key===shared&&(!expectedAdmission||key===expectedAdmission)?key:null;
     }finally{
       if(joined){ticket.signal.removeEventListener('abort',abort);requestSignal.removeEventListener('abort',abort);}
     }

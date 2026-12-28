@@ -13,11 +13,11 @@ const root=process.cwd();
 const id=n=>'41000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const types={'.html':'text/html','.css':'text/css','.mjs':'text/javascript','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
 const fixtureModule=({who,publicPeer})=>`
-import {connectInstalledProfileCommunity,hasInstalledProfileCommunityDemand} from './installed-social/installed-ui/profile-community-host.mjs';
+import {connectInstalledProfileCommunity,connectProfileCommunityFromSharedLifecycle,hasInstalledProfileCommunityDemand} from './installed-social/installed-ui/profile-community-host.mjs';
 window.fixtureProfileDemand=hasInstalledProfileCommunityDemand;
 const who=${JSON.stringify(who)},peer=${JSON.stringify(publicPeer)},id=n=>'41000000-0000-4000-8000-'+String(n).padStart(12,'0');
-let active=true, detailValid=true, revision=0, useNavigation=false;
-const market={reads:[],opens:[],scopes:[],admissions:0,withdraw(){active=false},restore(){active=true},denyDetail(){detailValid=false},nextGeneration(){revision++},enableNavigation(){useNavigation=true}};
+let active=true, detailValid=true, revision=0;
+const market={reads:[],opens:[],scopes:[],admissions:0,withdraw(){active=false},restore(){active=true},denyDetail(){detailValid=false},nextGeneration(){revision++}};
 window.fixtureCommunity=market;
 const commander={printingId:id(8),oracleId:id(9),quantity:1,finish:'nonfoil'};
 const partner={printingId:id(18),oracleId:id(19),quantity:1,finish:'foil'};
@@ -43,20 +43,23 @@ function mountFixtureCommon({root,client,initialPublicationId,signal}){
  }).catch(()=>{});
  return {dispose(){root.replaceChildren();}};
 }
-function openFixtureDestination(scope){
- if(!useNavigation)return;
- scope.navigation.open(scope,{mountCommon:mountFixtureCommon,
-   currentContext:()=>({state:'member',subject:who.id,generation:revision}),
-   admission:()=>({status:'admitted',generation:id(99),policyVersion:'fixture'})});
-}
-window.fixtureConnect=()=>{window.fixtureProfileConnection=connectInstalledProfileCommunity({enabled:true,currentContext:()=>({state:'member',subject:who.id,generation:revision}),
-  client:{async admission(){market.admissions++;return {status:'admitted',generation:id(99),policyVersion:'fixture'};},
+const currentContext=()=>({state:'member',subject:who.id,generation:revision});
+const admission=()=>({status:'admitted',generation:id(99),policyVersion:'fixture'});
+const client={async admission(){market.admissions++;return admission();},
     async feed(filters){market.reads.push(filters);return {items:active?[deck(11),deck(12),deck(13),deck(14)]:[],next:null};},
-    async detail(publicationId){if(!detailValid||!active)throw Error('not found');return deck(Number(publicationId.slice(-12)));}},
-  openPublication:(p,scope)=>{market.scopes.push(scope);market.opens.push(['deck',p,scope.creatorId]);openFixtureDestination(scope);},
-  openCreator:(creator,scope)=>{market.scopes.push(scope);market.opens.push(['creator',creator]);openFixtureDestination(scope);},
+    async detail(publicationId){if(!detailValid||!active)throw Error('not found');return deck(Number(publicationId.slice(-12)));}};
+window.fixtureConnect=()=>{window.fixtureProfileConnection=connectInstalledProfileCommunity({enabled:true,currentContext,client,
+  openPublication:(p,scope)=>{market.scopes.push(scope);market.opens.push(['deck',p,scope.creatorId]);},
+  openCreator:(creator,scope)=>{market.scopes.push(scope);market.opens.push(['creator',creator]);},
   cardName,resolveCard,renderArtwork
 });};
+// Replace only the test registration. The actual profile route remains
+// mounted, and the final shared-lifecycle bridge uses the same client.
+window.fixtureConnectShared=()=>{
+ window.fixtureProfileConnection?.dispose();
+ window.fixtureProfileConnection=connectProfileCommunityFromSharedLifecycle({enabled:true,client,currentContext,admission,
+  mountCommon:mountFixtureCommon,cardName,resolveCard,renderArtwork});
+};
 `;
 (async()=>{
  const browser=await (engine==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking']}));
@@ -175,8 +178,8 @@ window.fixtureConnect=()=>{window.fixtureProfileConnection=connectInstalledProfi
    // Use the actual ordinary Social header Back and browser Back on an
    // admitted injected common view. The hidden profile never owns a second
    // scrollport; restore fresh exact row focus at the original scroll.
-   await page.evaluate(()=>window.fixtureCommunity.enableNavigation());
-   await deck.tap();
+   await page.evaluate(()=>window.fixtureConnectShared());
+   await deck.waitFor();await deck.tap();
    const common=screen.getByRole('region',{name:'Fixture common deck view'});
    await common.getByRole('heading',{name:'Public deck 11'}).waitFor();
    await profile.waitFor({state:'hidden'});

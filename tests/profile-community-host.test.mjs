@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {connectInstalledProfileCommunity,attachInstalledProfileDecks,bindInstalledProfileDecks,hasInstalledProfileCommunityDemand,observeInstalledProfileCommunityDemand} from '../installed-social/installed-ui/profile-community-host.mjs';
+import {connectProfileCommunityFromSharedLifecycle,connectInstalledProfileCommunity,attachInstalledProfileDecks,bindInstalledProfileDecks,hasInstalledProfileCommunityDemand,observeInstalledProfileCommunityDemand} from '../installed-social/installed-ui/profile-community-host.mjs';
 const id=n=>'41000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const peer=id(2),subject=id(1);
 const person={id:peer,relationship:'friend',discoverable:true};
@@ -257,4 +257,71 @@ test('superseded destination cannot read or return over the newer profile destin
   first.returnToProfile();assert.equal(f.calls.length,before);
   await second.client.feed();assert.equal(second.isCurrent(),true);
  }finally{c.dispose();}
+});
+
+function sharedLifecycleFixture(f){
+ let receipt={status:'admitted',generation:id(99),policyVersion:'fixture'},mounts=[];
+ const mountCommon=()=>{throw Error('The admitted navigation owns the common mount');};
+ const cardName=()=> 'Exact fixture commander',resolveCard=async()=>({name:'Exact fixture commander'}),renderArtwork=()=>{};
+ const ports={enabled:true,client:f.ports.client,currentContext:f.ports.currentContext,admission:()=>receipt,
+   mountCommon,cardName,resolveCard,renderArtwork};
+ const navigation={open(scope,presentation){mounts.push({scope,presentation});return true;}};
+ return {ports,navigation,mounts,changeReceipt(value){receipt=value;}};
+}
+test('shared lifecycle registration requires the existing admitted member, client and complete presentation; no independent demand or probe',async()=>{
+ const f=fixture(),shared=sharedLifecycleFixture(f);
+ assert.equal(connectProfileCommunityFromSharedLifecycle({...shared.ports,enabled:false}),null);
+ assert.equal(connectProfileCommunityFromSharedLifecycle({...shared.ports,admission:()=>null}),null);
+ assert.equal(connectProfileCommunityFromSharedLifecycle({...shared.ports,currentContext:()=>({state:'guest',subject:null,generation:0})}),null);
+ assert.equal(connectProfileCommunityFromSharedLifecycle({...shared.ports,resolveCard:undefined}),null);
+ const connection=connectProfileCommunityFromSharedLifecycle(shared.ports);assert(connection);
+ try{await tick();assert.equal(f.calls.length,0);assert.equal(f.container.children.length,0);}
+ finally{connection.dispose();}
+});
+test('one shared lifecycle registration supplies actual profile navigation with common UI and exact existing presentation',async()=>{
+ const f=fixture(),shared=sharedLifecycleFixture(f);
+ const route=bindInstalledProfileDecks({...f.options,navigation:shared.navigation});
+ assert.equal(f.calls.length,0);
+ const connection=connectProfileCommunityFromSharedLifecycle(shared.ports);
+ try{
+  await tick();assert.match(f.text(),/Published 10/);
+  f.buttons()[1].click();await tick();
+  const direct=shared.mounts[0];assert(direct);assert.equal(direct.scope.publicationId,id(10));
+  assert.equal(direct.scope.revision,1);assert.equal(direct.scope.creatorId,peer);
+  assert.notEqual(direct.scope.client,f.ports.client);
+  assert.equal(direct.presentation.mountCommon,shared.ports.mountCommon);
+  assert.equal(direct.presentation.cardName,shared.ports.cardName);
+  assert.equal(direct.presentation.resolveCard,shared.ports.resolveCard);
+  assert.equal(direct.presentation.renderArtwork,shared.ports.renderArtwork);
+  assert.deepEqual(direct.presentation.admission(),shared.ports.admission());
+  assert.equal((await direct.scope.client.detail(id(10))).id,id(10));
+  f.buttons()[0].click();await tick();const browse=shared.mounts[1];assert(browse);
+  assert.equal(direct.scope.signal.aborted,true);assert.equal(browse.scope.publicationId,undefined);
+  await browse.scope.client.feed({query:'tokens',sort:'newest'});
+  assert.deepEqual(f.calls.at(-1)[1],{query:'tokens',sort:'newest',creatorId:peer});
+ }finally{route.dispose();connection.dispose();}
+});
+test('fresh profile admission must agree with the exact receipt admitted by the shared lifecycle',async()=>{
+ const f=fixture(),shared=sharedLifecycleFixture(f);f.changePolicy();
+ const route=bindInstalledProfileDecks({...f.options,navigation:shared.navigation});
+ const connection=connectProfileCommunityFromSharedLifecycle(shared.ports);
+ try{await tick();assert.deepEqual(f.calls.map(c=>c[0]),['profile','admission']);
+  assert.doesNotMatch(f.text(),/Published 10/);assert.equal(shared.mounts.length,0);
+  shared.changeReceipt({status:'admitted',generation:id(99),policyVersion:'updated'});
+  assert.equal(connection.invalidate(),false);assert.equal(f.container.children.length,0);
+  const next=connectProfileCommunityFromSharedLifecycle(shared.ports);
+  try{await tick();assert.match(f.text(),/Published 10/);}
+  finally{next.dispose();}
+ }finally{route.dispose();connection.dispose();}
+});
+test('changed shared authority retires the profile and active scoped destination synchronously without opening a competing client',async()=>{
+ const f=fixture(),shared=sharedLifecycleFixture(f),route=bindInstalledProfileDecks({...f.options,navigation:shared.navigation});
+ const connection=connectProfileCommunityFromSharedLifecycle(shared.ports);
+ try{await tick();f.buttons()[1].click();await tick();const scope=shared.mounts[0].scope;
+  shared.changeReceipt({status:'unavailable'});
+  assert.equal(connection.invalidate(),false);assert.equal(scope.signal.aborted,true);
+  assert.equal(f.container.children.length,0);
+  const calls=f.calls.length;await assert.rejects(scope.client.detail(id(10)),{name:'AbortError'});
+  assert.equal(f.calls.length,calls);assert.equal(shared.mounts.length,1);
+ }finally{route.dispose();connection.dispose();}
 });
