@@ -34,7 +34,7 @@ const feed={...bundled,prints:[[oracle.name,oracle.oracle_id,"qa","1","2026-12-1
   // Move using the visible ordinary carousel, not injected controller state.
   let index=await page.evaluate(()=>window.__ec.V.i);
   for(let i=0;i<index;i++)await page.keyboard.press("ArrowLeft");
-  await page.waitForFunction(()=>window.__ec.V.i===0&&document.querySelector('.slot:not(.side)[aria-hidden="false"] img.hi.on')?.naturalWidth);
+  await page.waitForFunction(()=>window.__ec.V.i===0&&!window.__ec.V.slide&&!document.querySelector('.viewer.decklist-shared-transition')&&document.querySelector('.slot:not(.side)[aria-hidden="false"] img.hi.on')?.naturalWidth);
   const sequence=await page.evaluate(()=>window.__ec.V.list.map(card=>card.s));
   assert(sequence.length>2);
   await center.tap({force:true});
@@ -75,7 +75,7 @@ const feed={...bundled,prints:[[oracle.name,oracle.oracle_id,"qa","1","2026-12-1
   const decoded=await retained.elementHandle();
   await page.evaluate(()=>window.__ec.refreshBrowseFeed());
   assert(await decoded.evaluate(img=>img.isConnected&&img.complete&&img.naturalWidth>0),"same-feed refresh retains the decoded exact artwork node");
-  for(const [printing,type] of [[id,oracle.type_line],[coldId,coldType]]){
+  for(const [printing,type,mana] of [[id,oracle.type_line,oracle.mana_cost],[coldId,coldType,"{3}"]]){
    const tile=printings.locator('[data-magic-printing-exact="'+printing+'"]');
    await tile.scrollIntoViewIfNeeded();
    await page.evaluate(()=>{
@@ -83,14 +83,16 @@ const feed={...bundled,prints:[[oracle.name,oracle.oracle_id,"qa","1","2026-12-1
     const observer=new MutationObserver(()=>{
      const panel=document.querySelector(".cdsheet .card-detail-panel");
      if(!panel)return;
-     window.firstDetailIdentity=panel.querySelector(".tl2")?.textContent||"";
+     const line=panel.querySelector(".tl2");
+     window.firstDetailIdentity={text:line?.textContent||"",mana:line?.querySelector(".mana")?.getAttribute("aria-label")||""};
      observer.disconnect();
     });
     observer.observe(document.body,{subtree:true,childList:true});
    });
    await tile.tap();
    const detail=page.locator(".cdsheet.directory-card-detail");await detail.waitFor();
-   assert.match(await page.evaluate(()=>window.firstDetailIdentity),new RegExp(type.replace(/[.*+?^$()|[\]\\]/g,"\\$&")),"type must exist in the first mounted detail frame");
+   const first=await page.evaluate(()=>window.firstDetailIdentity);assert.equal(first.mana,mana||"","mana symbols exist in the first mounted detail frame");
+   assert.match(first.text,new RegExp(type.replace(/[.*+?^$()|[\]\\]/g,"\\$&")),"type must exist in the first mounted detail frame");
    const initial=await detail.locator(".tl2").textContent();
    await page.waitForTimeout(750);
    assert.equal(await detail.locator(".tl2").textContent(),initial,"printing lookup never adds or displaces white identity text");

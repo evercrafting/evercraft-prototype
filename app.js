@@ -16596,6 +16596,7 @@ var cardArtObserver=typeof IntersectionObserver==="function"?new IntersectionObs
 },{rootMargin:"150% 0px"}):null;
 function warmDiscoveryDetailIdentity(card,urgent=false){
   if(!card?.oid||!exactArtworkPrinting(card.sid)||detailOracleIdentity(card).tl)return Promise.resolve();
+  if(!urgent&&recommendationCatalogRequest)return recommendationCatalogRequest.then(()=>warmDiscoveryDetailIdentity(card));
   if(detailIdentityRequests.has(card.oid))return detailIdentityRequests.get(card.oid);
   if(detailIdentityRequests.size>=2&&!urgent)return Promise.resolve();
   const promise=Ee("https://api.scryfall.com/cards/"+card.sid).then(row=>{
@@ -19912,15 +19913,35 @@ function replaceBrowseMarkupPreservingArtwork(root,markup){
     const printing=image.dataset.releaseSid||image.dataset.releaseKey||image.dataset.directoryArt;
     return printing&&source?"exact|"+printing+"|"+(image.dataset.releaseKey||"")+"|"+source+"|"+srcset+"|"+(image.getAttribute("sizes")||""):"";
   };
-  const decoded=new Map();
+  const decoded=new Map(),synergyDecoded=new Map(),used=new Set();
   for(const image of root.querySelectorAll(selector)){
     const id=key(image);
     if(!id||!image.complete||!image.naturalWidth||image.hidden)continue;
     const entries=decoded.get(id)||[];entries.push(image);decoded.set(id,entries);
+    const name=image.closest("[data-synergy-name]")?.dataset.synergyName;
+    if(name){const rows=synergyDecoded.get(name)||[];rows.push(image);synergyDecoded.set(name,rows);}
   }
   for(const image of template.content.querySelectorAll(selector)){
-    const id=key(image),old=decoded.get(id)?.shift();
+    const id=key(image);
+    let old=decoded.get(id)?.find(node=>!used.has(node));
+    // A decoded Synergy card can outlive the bounded speculative image cache.
+    // Reuse that DOM-owned face only if the current exact printing still
+    // authorizes its source; a different edition must take its own path.
+    if(!old&&image.hidden&&image.classList.contains("synergy-row-art")){
+      const row=image.closest("[data-synergy-name]"),name=row?.dataset.synergyName;
+      if(synergyDecoded.has(name)){
+        const card=synergyCard(name),list=!!row.closest(".directory-list");
+        const sources=list?synergyThumbnailSources(card):synergyArtSources(card);
+        old=synergyDecoded.get(name).find(node=>!used.has(node)&&sources.includes(node.getAttribute("src")));
+        if(old){
+          image.hidden=false;
+          const placeholder=row.querySelector(".magic-preview-art-placeholder");
+          if(placeholder)placeholder.hidden=true;
+        }
+      }
+    }
     if(!old||image.hidden)continue;
+    used.add(old);
     // Attributes describing current density and semantics belong to the
     // new tile, but never rewrite an unchanged src/srcset/sizes.
     for(const attr of image.attributes)

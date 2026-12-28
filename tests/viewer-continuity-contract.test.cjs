@@ -34,3 +34,29 @@ test("ETB shortening is display-only, retaining the original role key",()=>{
  const result=s.options({role:"Enter-the-battlefield abilities"});
  assert.match(result,/value="Enter-the-battlefield abilities" selected>ETB abilities · 23/);
 });
+
+test("browse refresh owns the decoded DOM node only for the current exact printing, even after speculative cache eviction",()=>{
+ const source="/exact-card.jpg",other="/other-card.jpg";
+ function tile(name,list=false){const placeholder={hidden:false};return {dataset:{synergyName:name},closest:q=>list&&q===".directory-list"?{}:null,querySelector:()=>placeholder,placeholder}}
+ function img({id,src=source,owner=null,hidden=false,complete=true}={}){
+  const attrs=new Map(src?[["src",src]]:[]),writes=[];
+  const el={dataset:id?{releaseSid:id,releaseKey:id}:{},complete,naturalWidth:complete?488:0,hidden,classList:{contains:c=>!!owner&&c==="synergy-row-art"},
+   getAttribute:k=>attrs.get(k)||null,setAttribute:(k,v)=>{writes.push(k);attrs.set(k,v)},closest:()=>owner,
+   get attributes(){return [...attrs].map(([name,value])=>({name,value}))},replaceWith(node){el.replaced=node},writes};
+  return el;
+ }
+ const oldExact=img({id:"printing-a"}),same=img({id:"printing-a"}),different=img({id:"printing-b"});
+ const oldOwner=tile("Same card"),newOwner=tile("Same card"),wrongOwner=tile("Changed printing");
+ const oldSynergy=img({owner:oldOwner}),coldSame=img({owner:newOwner,src:"",hidden:true});
+ const oldWrong=img({owner:wrongOwner}),coldWrong=img({owner:tile("Changed printing"),src:"",hidden:true});
+ const originals=[oldExact,oldSynergy,oldWrong],fresh=[same,different,coldSame,coldWrong];
+ let committed=false;
+ const template={content:{querySelectorAll:()=>fresh},set innerHTML(v){assert.equal(v,"new results")}};
+ const root={querySelector:()=>oldExact,querySelectorAll:()=>originals,replaceChildren(content){assert.equal(content,template.content);committed=true}};
+ const s={document:{createElement:()=>template},synergyCard:name=>({name}),synergyArtSources:card=>card.name==="Same card"?[source]:[other],synergyThumbnailSources:()=>[]};
+ runInNewContext(take("function replaceBrowseMarkupPreservingArtwork(","function directoryPrintingArtwork(")+"\nthis.replace=replaceBrowseMarkupPreservingArtwork;",s);
+ s.replace(root,"new results");assert(committed);
+ assert.equal(same.replaced,oldExact);assert(!different.replaced,"different printing cannot borrow a decoded node");
+ assert.equal(coldSame.replaced,oldSynergy);assert.equal(newOwner.placeholder.hidden,true);assert(!coldWrong.replaced);
+ assert(!oldExact.writes.includes("src")&&!oldSynergy.writes.includes("src"),"retained decoded node never restarts its image request");
+});
