@@ -136,3 +136,28 @@ test('protected gate approves and merges exact ready owner candidate without tog
     }
   }
 });
+
+test('cold-raster calibration reacquisition is bounded and never retries product assertions or lowers strict controls',async()=>{
+  const {runCardDensity,transientCalibrationOnly}=await import('./support/card-density-calibration-retry.cjs');
+  const evidence={cold:{count:329160,mean:0.005933284724753919,changed:0,exactChanged:1953,exactBounds:[2,81,249,226]},
+    header:{left:0,top:0,right:390,bottom:55},protectedTop:0,sheetPaintContained:true};
+  const failure=e=>({status:1,stdout:'all preceding journeys PASS',stderr:'AssertionError [ERR_ASSERTION]: cold raster drift is not confined to the separately measured header outside the sheet/artwork: '+JSON.stringify(e)+'\n    at validateSheetRasterControls (/root/tests/support/sheet-raster-controls.cjs:10:3)\n    at sheetOcclusion (/root/tests/card-browse-density.browser.cjs:243:33)'});
+  assert(transientCalibrationOnly(failure(evidence)));
+  const bad=[
+    {...evidence,cold:{...evidence.cold,changed:1}},
+    {...evidence,cold:{...evidence.cold,mean:.2}},
+    {...evidence,cold:{...evidence.cold,exactChanged:10000}},
+    {...evidence,sheetPaintContained:false}
+  ];
+  for(const x of bad)assert(!transientCalibrationOnly(failure(x)));
+  for(const x of [{...failure(evidence),status:0},{...failure(evidence),signal:'SIGTERM'},{...failure(evidence),error:Error('timeout')},
+    {...failure(evidence),stdout:'DENSITY_OFFLINE_PAGEERROR'}, {...failure(evidence),stderr:'AssertionError [ERR_ASSERTION]: Expected values to be strictly equal: 1 !== 2'},
+    {...failure(evidence),stderr:failure(evidence).stderr+'\nAssertionError [ERR_ASSERTION]: actual product defect'}])assert(!transientCalibrationOnly(x));
+  const successes={status:0,stdout:'strict complete pass',stderr:''};
+  for(const [sequence,expected,calls] of [[[failure(evidence),successes],0,2],[[failure(evidence),failure(evidence)],1,2],[[failure(bad[0]),successes],1,1]]){
+    let count=0;const logs=[];const stream={write:message=>logs.push(message)};
+    const r=runCardDensity('chromium',{spawn:(_exe,args,opts)=>{assert.deepEqual(args,['tests/card-browse-density.browser.cjs','chromium']);assert.equal(opts.timeout,120000);return sequence[count++]},stdout:stream,stderr:stream,log:m=>logs.push(m)});
+    assert.equal(r.status,expected);assert.equal(count,calls);assert(logs.some(x=>x.includes('AssertionError')));
+  }
+  assert.deepEqual(sensitivePaths([{filename:'tests/support/card-density-calibration-retry.cjs',status:'modified'}]),['tests/support/card-density-calibration-retry.cjs']);
+});

@@ -44,6 +44,7 @@ const LIVE_REGRESSION_CONTRACTS=new Set([
   'tests/sensitive-release-approval.test.mjs',
   'tests/card-chrome-handoff.test.cjs',
   'tests/support/sheet-raster-controls.cjs',
+  'tests/support/card-density-calibration-retry.cjs',
   'tests/sheet-raster-controls.test.cjs',
 ]);
 // Only the exact, non-executable PR description template can receive routine
