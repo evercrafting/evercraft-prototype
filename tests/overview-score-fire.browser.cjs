@@ -20,10 +20,13 @@ async function main() {
     await context.route("**/*", route => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.fulfill({ status: 404, headers: { "access-control-allow-origin": "*" } }));
     await context.addInitScript(() => {
       window.overviewDraws = 0;
-      const original = window.WebGLRenderingContext?.prototype.drawArrays;
-      if (original) window.WebGLRenderingContext.prototype.drawArrays = function (...args) {
-        if (this.canvas.closest(".overview-fire-ring")) window.overviewDraws++;
-        return original.apply(this, args);
+      const original = CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage = function (source,...args) {
+        if(this.canvas.matches(".analysis-fire")&&source.matches?.(".analysis-fire-source")){
+          window.lastFireSource=source;
+          if(this.canvas.closest(".overview-fire-ring"))window.overviewDraws++;
+        }
+        return original.call(this,source,...args);
       };
     });
     const page = await context.newPage();
@@ -48,7 +51,7 @@ async function main() {
     if (runtime === "webgl") {
       const draws = await page.evaluate(() => window.overviewDraws);
       await page.waitForFunction(before => window.overviewDraws >= before + 3, draws);
-      await ring.locator("canvas").evaluate(canvas => { window.overviewCanvas = canvas; });
+      await ring.locator("canvas").evaluate(canvas => { window.overviewCanvas = canvas; window.overviewSource=window.lastFireSource; });
     } else {
       assert.ok(await ring.evaluate(node => {
         const glow = node.querySelector(".forge-bloom");
@@ -62,13 +65,13 @@ async function main() {
     await page.locator("#anrating").waitFor();
     assert.equal(await page.locator("#anrating").textContent(), analyzed);
     assert.equal(await page.locator(".overview-fire-ring").count(), 0);
-    if (runtime === "webgl") assert.equal(await page.locator(".analysis-dial canvas").evaluate(canvas => canvas === window.overviewCanvas), true);
+    if (runtime === "webgl") assert.equal(await page.locator(".analysis-dial canvas").evaluate(canvas => canvas !== window.overviewCanvas && window.lastFireSource===window.overviewSource && !window.overviewSource.isConnected), true);
     await page.goBack();
     await value.scrollIntoViewIfNeeded();
     await ring.locator("canvas").waitFor({state:"attached"});
     assert.equal(await value.textContent(), analyzed);
     if (runtime === "webgl") {
-      assert.ok(await ring.locator("canvas").evaluate(canvas => canvas === window.overviewCanvas));
+      assert.ok(await ring.locator("canvas").evaluate(canvas => canvas !== window.overviewCanvas && window.lastFireSource===window.overviewSource && !window.overviewSource.isConnected));
       const draws = await page.evaluate(() => window.overviewDraws);
       await page.waitForFunction(before => window.overviewDraws > before, draws);
     }
