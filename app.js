@@ -7550,10 +7550,10 @@ function setDiscoveryFilterPrefs(filters){if(M.id==="commanders")h.prefs.command
 function directoryActiveFilterCount(){
   const clean=cleanDirectoryFilters(discoveryFilterPrefs());
   let count=0;
-  if(clean.colors)count+=1;
+  if(clean.colors&&M.id!=="commanders")count+=1;
   if(clean.effects)count+=clean.effects.split(",").length;
   for(const key of ["type","mv","rarity","price","sort","format","set"])if(clean[key])count+=1;
-  if(M.id==="commanders")count+=Object.keys(commanderFilters).filter(key=>commanderBrowse[key]).length;
+  if(M.id==="commanders"){count+=Object.keys(commanderFilters).filter(key=>commanderBrowse[key]).length;if(document.querySelector("[data-commander-community-slot]")?.communityMounted===true)count+=Number(!!commanderBrowse.communityBracket)+Number(!!commanderBrowse.communitySetup)+Number(!!commanderBrowse.communityBudget);}
   return count;
 }
 function directoryFilterButton(){
@@ -7561,6 +7561,7 @@ function directoryFilterButton(){
   return directoryIcon("filters")+(count?'<span class="directory-filter-count" aria-hidden="true">'+count+'</span>':"");
 }
 function directorySyncFilterButton(){
+  if(M.id==="commanders")syncCommanderManaDial();
   const button=document.querySelector("button[data-a=cxfilter]");
   if(!button)return;
   const count=directoryActiveFilterCount();
@@ -7646,6 +7647,7 @@ function directoryEffectFilters(selected){
 }
 I.cxfilter=function(){
   const filters=cleanDirectoryFilters(discoveryFilterPrefs()), commander=M.id==="commanders";
+  const community=commander&&document.querySelector("[data-commander-community-slot]")?.communityMounted===true;
   const select=(key,title,format=value=>value[0].toUpperCase()+value.slice(1))=>'<label>'+title+'<select name="'+key+
     '">'+directoryFilters[key].map(value=>'<option value="'+o(value)+'"'+(value===(filters[key]||"")?" selected":"")+'>'+o(value?format(value):"Any")+'</option>').join("")+'</select></label>';
   const sortSelect='<label>Sort by<select name="sort">'+directorySortOptions.map(option=>'<option value="'+o(option.id)+'"'+
@@ -7656,14 +7658,19 @@ I.cxfilter=function(){
       options.map(value=>'<option value="'+o(value)+'"'+(value===commanderBrowse[key]?' selected':'')+'>'+o(value)+'</option>').join("")+'</select></label>';
   };
   le('<div class="pk-head"><div><h3>Advanced filters</h3><small>'+(commander?"Narrow your commander search.":"Find the most popular cards by color, theme, and budget.")+'</small></div><button class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
-    '<form class="directory-filter-form">'+directoryColorFilters(filters.colors||"",filters.colorMode||"exact",commander)+
+    '<form class="directory-filter-form">'+(commander?"":directoryColorFilters(filters.colors||"",filters.colorMode||"exact",false))+
     (commander?commanderSelect("role"):directoryEffectFilters(filters.effects||""))+
+    (community?'<label>Verified bracket floor<select name="communityBracket" aria-label="Verified bracket floor"><option value="">Any</option>'+
+      Array.from({length:5},(_,i)=>'<option value="'+(i+1)+'"'+(commanderBrowse.communityBracket===String(i+1)?' selected':'')+'>Floor '+(i+1)+'</option>').join("")+'</select></label>'+
+      '<label>Community commander setup<select name="communitySetup" aria-label="Community commander setup">'+[["","Any"],["solo","One commander"],["pair","Two commanders"]].map(([v,label])=>'<option value="'+v+'"'+(commanderBrowse.communitySetup===v?' selected':'')+'>'+label+'</option>').join("")+'</select></label>'+
+      '<label>Community deck budget<select name="communityBudget" aria-label="Community deck budget">'+[["","Any"],["5000","Under $50"],["10000","Under $100"],["25000","Under $250"],["50000","Under $500"],["100000","Under $1,000"]].map(([v,label])=>'<option value="'+v+'"'+(commanderBrowse.communityBudget===v?' selected':'')+'>'+label+'</option>').join("")+'</select></label>':"")+
     (commander?"":sortSelect)+
     select("type","Card type")+select("mv","Mana value",value=>value)+
-    select("price","USD budget",value=>"Under $"+value)+
+    select("price",commander?"Commander card price":"USD budget",value=>"Under $"+value)+
     select("rarity","Rarity")+
     (commander?"":'<label class="directory-format-toggle"><input type="checkbox" name="commanderOnly" value="1"'+(filters.format==="all"?"":' checked')+'><span><b>Commander Legal</b><small>Show only Commander-legal paper cards</small></span></label>')+
-    '<p class="directory-filter-budget-note">Budget uses Scryfall’s USD nonfoil prices.</p>'+
+    '<p class="directory-filter-budget-note">'+(commander?'Card price is for the commander printing, not the full deck.':'Budget uses Scryfall’s USD nonfoil prices.')+'</p>'+
+    (community?'<p class="directory-filter-budget-note">Deck budget uses current exact USD prices for all 100 cards, including commander(s). Unpriced decks are excluded when selected.</p>':"")+
     '<details class="directory-extra-filters"'+(filters.set||(commander&&(commanderBrowse.age||commanderBrowse.eligibility))?' open':'')+'>'+
     '<summary>More filters '+m.down+'</summary><div>'+
     '<label>Set code <input name="set" value="'+o(filters.set||"")+'" placeholder="e.g. MH1" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" pattern="[a-zA-Z0-9]{2,8}"></label>'+
@@ -7680,8 +7687,8 @@ I.cxfilter=function(){
     const pips=data.getAll("colorPip");
     const effects=data.getAll("effect");
     const raw={
-      colors:normalizeDirectoryColors(pips),
-      colorMode:String(data.get("colorMode")||"exact"),
+      colors:commander?(cleanDirectoryFilters(discoveryFilterPrefs()).colors||""):normalizeDirectoryColors(pips),
+      colorMode:commander?(cleanDirectoryFilters(discoveryFilterPrefs()).colorMode||"includes"):String(data.get("colorMode")||"exact"),
       effects:normalizeDirectoryEffects(effects),
       type:String(data.get("type")||""),
       mv:String(data.get("mv")||""),
@@ -7692,7 +7699,7 @@ I.cxfilter=function(){
       set:String(data.get("set")||"").trim().toLowerCase(),
       currency:String(data.get("currency")||"USD")
     };
-    if(commander)for(const key of Object.keys(commanderFilters))raw[key]=String(data.get(key)||"");
+    if(commander)for(const key of [...Object.keys(commanderFilters),"communityBracket","communitySetup","communityBudget"])raw[key]=String(data.get(key)||"");
     return raw;
   };
   const refresh=()=>{
@@ -7704,12 +7711,15 @@ I.cxfilter=function(){
         "Matches exact color identity (e.g. W = mono-white, W+B = Orzhov only).";
     }
     const chips=[];
-    if(values.colors)chips.push({key:"colors",val:values.colors,name:directoryColorComboLabel(values.colors,values.colorMode)});
+    if(values.colors&&!commander)chips.push({key:"colors",val:values.colors,name:directoryColorComboLabel(values.colors,values.colorMode)});
     if(values.effects)for(const id of values.effects.split(","))chips.push({key:"effect",val:id,name:directoryFilterLabel("effect",id)});
     for(const key of ["type","mv","rarity","price","set"])if(values[key])chips.push({key,val:values[key],name:directoryFilterLabel(key,values[key],values)});
     if(values.sort&&values.sort!=="popular")chips.push({key:"sort",val:values.sort,name:directoryFilterLabel("sort",values.sort)});
     if(values.format==="all")chips.push({key:"format",val:"all",name:directoryFilterLabel("format","all")});
     if(commander)for(const key of Object.keys(commanderFilters))if(values[key])chips.push({key,val:values[key],name:directoryFilterLabel(key,values[key])});
+    if(community&&values.communityBracket)chips.push({key:"communityBracket",val:values.communityBracket,name:"Floor "+values.communityBracket});
+    if(community&&values.communityBudget)chips.push({key:"communityBudget",val:values.communityBudget,name:"Deck under $"+Number(values.communityBudget)/100});
+    if(community&&values.communitySetup)chips.push({key:"communitySetup",val:values.communitySetup,name:values.communitySetup==="solo"?"One commander":"Two commanders"});
     selected.hidden=!chips.length;
     selected.innerHTML=chips.map(chip=>'<button type="button" class="chip" data-directory-filter-clear="'+o(chip.key)+'" data-directory-filter-val="'+o(chip.val)+'" aria-label="'+o("Clear "+chip.name)+'">'+o(chip.name)+' '+m.x+'</button>').join("");
   };
@@ -7754,7 +7764,7 @@ I.cxfilter=function(){
   };
   form.querySelector("[data-directory-reset]").onclick=()=>{
     clear("colors");clear("effect");clear("sort");clear("format");
-    for(const key of ["type","mv","rarity","price","set",...(commander?Object.keys(commanderFilters):[])])clear(key);
+    for(const key of ["type","mv","rarity","price","set",...(commander?[...Object.keys(commanderFilters),"communityBracket","communitySetup","communityBudget"]:[])])clear(key);
     refresh();
   };
   selected.addEventListener("click",event=>{
@@ -7774,6 +7784,9 @@ I.cxfilter=function(){
       const previousRole=commanderBrowse.role;
       for(const [key,options] of Object.entries(commanderFilters))commanderBrowse[key]=options.slice(1).includes(values[key])?values[key]:"";
       if(previousRole!==commanderBrowse.role)commanderBrowse.pathRole="";
+      commanderBrowse.communityBracket=community&&/^[1-5]$/.test(values.communityBracket)?values.communityBracket:"";
+      commanderBrowse.communityBudget=community&&["5000","10000","25000","50000","100000"].includes(values.communityBudget)?values.communityBudget:"";
+      commanderBrowse.communitySetup=community&&["solo","pair"].includes(values.communitySetup)?values.communitySetup:"";
     }
     h.prefs.cxCurrency=values.currency==="EUR"?"EUR":"USD";
     persistDeviceLocalState();
@@ -8650,7 +8663,8 @@ function qc(){
     '<div class="directory-search archive-search"><label class="search big">'+m.search+'<span class="vh">'+o(placeholder)+'</span><input id="cq" type="search" placeholder="'+o(placeholder)+'" value="'+o(commanders?commanderBrowse.query:Et.q)+
     '" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
     '<button type="button" class="directory-filter-button" data-a="cxfilter" aria-label="Advanced filters" aria-haspopup="dialog">'+directoryFilterButton()+'</button></div>'+
-    commanderBrowseLinks()+'</section>'+
+    (commanders?commanderManaDialMarkup():"")+commanderBrowseLinks()+'</section>'+
+    (commanders?'<section class="commander-community-slot commander-journey journey-discovery" data-commander-community-slot hidden><div class="journey-community"><h2>Community decks</h2><p>Public deck discovery is not available yet. Your unpublished decks stay private.</p></div></section>':"")+
     '<div id="cres" class="cres archive-content"></div></div>'+'</main>';
 }
 function directoryPreviewNotice(card,feed){
@@ -15920,6 +15934,22 @@ function resolvePrice(subject,{refresh=true,estimate=true,onRefresh}={}){
   if(estimate&&legacy!=null&&key)return {amount:legacy,currency:"USD",kind:"saved",label:"Saved estimate"};
   return null;
 }
+// Commander Discovery uses the existing public quote queue, with stricter
+// identity and freshness requirements than ordinary estimated deck value.
+function readCommanderPublicQuote(ref,{refresh=false}={}){
+  const {printingId,oracleId,finish}=ref||{},base={printingId,oracleId,finish};
+  const unavailable=()=>({...base,status:"unavailable"});
+  if(!priceUUID.test(printingId||"")||!priceUUID.test(oracleId||"")||!Object.hasOwn(Ne,finish))return unavailable();
+  const record=priceQuotes.get(printingId);
+  if(record&&(record.id!==printingId||record.oracle!==oracleId||record.paper!==true||!Object.hasOwn(record.markets||{},finish)))return unavailable();
+  const online=navigator.onLine!==false;
+  const quote=resolvePrice({id:printingId,oracle:oracleId,finish},{refresh:refresh&&online,estimate:false});
+  if(record&&quote?.currency==="USD"&&quote.kind==="market"&&priceAge(record.checkedAt)<priceFreshFor){
+    const cents=Math.round(quote.amount*100);
+    if(Number.isSafeInteger(cents)&&cents>0)return {...base,status:"current",currency:"USD",cents};
+  }
+  return online&&pricePending.has(printingId)?{...base,status:"pending"}:unavailable();
+}
 function priceStillChecking(subject){
   const key=exactPriceKey(subject),record=key&&priceQuotes.get(key);
   if(!key)return false;
@@ -16190,6 +16220,10 @@ async function fetchPrices(){
       try{localStorage.setItem(priceStoreKey,JSON.stringify([...priceQuotes].slice(-900).concat([...priceRelated].slice(-100).map(([id,row])=>["oracle:"+id,row]))))}catch(error){}
     }
     quoteUI();
+    // Only an admitted, mounted Commander shelf receives completion events;
+    // nothing is dispatched during idle quote UI refreshes.
+    const communitySlot=document.querySelector("[data-commander-community-slot]");
+    if(communitySlot?.communityMounted)communitySlot.dispatchEvent(new Event("evercraft:commander-public-price-changed"));
     planPriceRequests(Math.max(180,In.lock-Date.now()));
   }
 }
@@ -18726,7 +18760,7 @@ function updateHomeCardFeed(){
     Qa(region);
   }
 }
-const commanderBrowse={tab:"discover",query:"",scroll:0,role:"",age:"",eligibility:"",facet:null,pathRole:"",exact:new Map()};
+const commanderBrowse={tab:"discover",query:"",scroll:0,role:"",age:"",eligibility:"",communityBracket:"",communitySetup:"",communityBudget:"",facet:null,pathRole:"",exact:new Map()};
 const commanderSamples=[
   ["gandalf-the-white","Flash and legendary permanents"],["kaalia-of-the-vast","Angels, Demons and Dragons"],
   ["ghoulcaller-gisa","Zombies and sacrifice"],["adeline-resplendent-cathar","Attack and grow a Human army"],
@@ -18958,6 +18992,46 @@ function commanderLabel(row){
   if(row.eligibility==="optional-pair")return "Commander · pairing optional";
   return row.potential?.evidence[0]?.label||row.roles[0]||"Commander";
 }
+// Commander identity is the canonical shared browse filter. Colorless is an
+// exclusive empty identity, never a sixth color in a multicolor selection.
+function commanderDialToggle(current,color){
+  const identity=normalizeDirectoryColors(current);
+  if(!["W","U","B","R","G","C"].includes(color))return identity;
+  if(color==="C")return identity==="C"?"":"C";
+  return normalizeDirectoryColors(identity==="C"?color:identity.includes(color)?identity.replace(color,""):identity+color);
+}
+function commanderDialPip(color){
+  return '<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#mana-pip-'+color+'"/></svg>';
+}
+function commanderManaDialMarkup(){
+  return '<section class="commander-mana-dial" aria-labelledby="commander-mana-title"><div class="commander-mana-heading"><h2 id="commander-mana-title">Color identity</h2><button type="button" data-dial-reset>Reset</button></div>'+
+    '<div class="commander-mana-wheel" role="group" aria-label="Choose mana colors"><div class="commander-mana-ring" aria-hidden="true"></div>'+
+    ["W","U","B","R","G","C"].map((color,i)=>'<button type="button" class="commander-mana-pip" style="--dial-x:'+([50,85,85,50,15,15][i])+'%;--dial-y:'+([10,30,70,90,70,30][i])+'%" data-dial-color="'+color+'" aria-label="'+o(directoryLabels[color])+'" aria-pressed="false">'+commanderDialPip(color)+'</button>').join("")+
+    '<div class="commander-mana-center"><span class="commander-mana-selected" aria-hidden="true"></span><strong data-dial-label aria-live="polite">Any identity</strong></div></div>'+
+    '<div class="commander-mana-mode" role="group" aria-label="Color identity match"><button type="button" data-dial-mode="includes" aria-pressed="true">Contains</button><button type="button" data-dial-mode="commander-exact" aria-pressed="false">Exact identity</button></div></section>';
+}
+function syncCommanderManaDial(){
+  const dial=document.querySelector(".commander-mana-dial");
+  if(!dial)return;
+  const filters=cleanDirectoryFilters(discoveryFilterPrefs()),colors=filters.colors||"";
+  const mode=colors==="C"?(commanderBrowse.dialMode||"includes"):colors?(filters.colorMode==="commander-exact"?"commander-exact":"includes"):(commanderBrowse.dialMode||"includes");
+  for(const button of dial.querySelectorAll("[data-dial-color]"))button.setAttribute("aria-pressed",String(colors.includes(button.dataset.dialColor)));
+  for(const button of dial.querySelectorAll("[data-dial-mode]"))button.setAttribute("aria-pressed",String(button.dataset.dialMode===mode));
+  const label=dial.querySelector("[data-dial-label]"),pips=dial.querySelector(".commander-mana-selected");
+  const text=colors?directoryColorComboLabel(colors):"Any identity";
+  if(label.textContent!==text)label.textContent=text;
+  if(pips.dataset.identity!==colors){pips.dataset.identity=colors;pips.innerHTML=[...colors].map(commanderDialPip).join("");}
+}
+function commanderSearchTerm(query){
+  // Treat the input as literal text, never as a free-form provider expression.
+  const text=String(query||"").replace(/[\x00-\x1f\x7f"\\]/g," ").trim().slice(0,160);
+  return text?'(name:"'+text+'" or o:"'+text+'")':"";
+}
+function commanderSearchMatches(card,query){
+  const text=String(query||"").trim().toLowerCase();
+  if(!text)return true;
+  return [card.n,card.ot,...(card.faces||[]).flatMap(face=>[face.n,face.ot])].some(value=>String(value||"").toLowerCase().includes(text));
+}
 function commanderBrowseLinks(){
   const mode=M.id==="commanders";
   if(!mode)return "";
@@ -19010,9 +19084,29 @@ function commanderDetailsAction(card){
   const evidence=row?.potential.evidence||[];
   const reason=evidence.length?evidence.map(({label,clause})=>label+": "+clause).join(". "):
     row?.roles?.length?"Card text supports these strategies: "+row.roles.join(", ")+".":"No supported build-around strength identified.";
-  return '<p class="credit">'+o(reason)+'</p>'+button+
+  const saved=!!commanderBrowse.journey?.saved?.has(card.sid);
+  const shortlist=exactArtworkPrinting(card.sid)?'<button type="button" class="btn" data-a="commander-shortlist-save" data-key="'+o(commanderDetailKey(card))+'" aria-pressed="'+saved+'">'+(saved?"Remove from shortlist":"Save to shortlist")+'</button>':"";
+  const community=document.querySelector("[data-commander-community-slot]")?.communityMounted===true&&exactArtworkPrinting(card.oid)?'<button type="button" class="btn" data-a="commander-community-search" data-key="'+o(commanderDetailKey(card))+'">Explore public builds</button>':"";
+  return '<p class="credit">'+o(reason)+'</p>'+button+shortlist+community+
     (keys.length?'<button type="button" class="link" data-a="commander-discovery-feedback">'+(hidden?"Show in discovery again":"Hide from discovery")+'</button>':"");
 }
+I["commander-community-search"]=function(data){
+  const card=commanderBrowse.exact.get(data.key),input=document.getElementById("cq"),slot=document.querySelector("[data-commander-community-slot]");
+  if(!card||!input||slot?.communityMounted!==true)return;
+  K();input.value=card.n;input.dispatchEvent(new Event("input",{bubbles:true}));
+  requestAnimationFrame(()=>{if(slot.isConnected)slot.scrollIntoView({block:"nearest",behavior:"auto"});});
+};
+I["commander-shortlist-save"]=function(data,button){
+  const root=document.getElementById("cres");
+  if(M.id!=="commanders"||!root||!button?.closest(".cdsheet"))return;
+  const detail={key:data.key,changed:false};
+  root.dispatchEvent(new CustomEvent("commander-shortlist-save",{detail}));
+  if(detail.changed){
+    const saved=commanderBrowse.journey?.saved?.has(data.key);
+    button.setAttribute("aria-pressed",String(!!saved));
+    button.textContent=saved?"Remove from shortlist":"Save to shortlist";
+  }
+};
 function commanderFeedbackKeys(card){
   return [...new Set([...commanderIdentityKeys(card),...commanderIdentityKeys(q?.c)])].filter(k=>!k.startsWith("print:"));
 }
@@ -19047,11 +19141,20 @@ I["commander-build"]=function(data){
   if(inDetail&&q.p&&!chosen)return;
   if(chosen)card=chosen.card;
   if(!["solo","optional-pair"].includes(commanderEligibility(card))||!yt(card))return;
+  const mounted=accountShellDocument;
+  if(mounted&&(mounted.state!=="ready"||!mounted.guard()||mounted.editor||mounted.operation||M.id!=="commanders"))return;
   te[card.s]=card;
   K(false);
-  Fc();
+  if(mounted){
+    const op={opener:null,sheet:null,kind:"scratch",loading:false,committing:false,id:null};
+    mounted.operation=op;
+    Fc(false,{mounted,op});
+  }else Fc();
+  // A retained draft remains authoritative. Never silently replace its roster.
+  if(Z.cmd.length){if(Z.cmd.some(existing=>existing.oid===card.oid))return;A("An unfinished deck is already open. Finish it or remove its commander first.",false);return;}
   if(chosen)Z.printings={[card.s]:chosen.print};
   _c(card.s);
+  if(mounted)restrictMountedAccountControls();
 };
 function commanderMatchesFilters(card,filters){
   const type=String(card.tl||"").split("—")[0].toLowerCase();
@@ -19248,12 +19351,12 @@ function commanderJourneyMarkup(rows,state,busy,missing){
   const {strategy,colors,role,editing,view,saved,pairs}=state;
   const defs=commanderPathRoles[strategy]||[];
   const canonical=n=>String(n).replace(/[’]/g,"'").toLowerCase();
-  const ordered=[...rows].sort((a,b)=>{
+  const ordered=strategy==="Tokens"&&colors==="W"?[...rows].sort((a,b)=>{
     const rank=c=>{const i=commanderJourneyNames.findIndex(n=>canonical(n)===canonical(c.n));return i<0?999:i};
     return rank(a.card)-rank(b.card);
-  });
+  }):rows;
   const cards=ordered.filter(r=>["solo","optional-pair"].includes(r.eligibility)&&exactArtworkPrinting(r.card.sid));
-  const selection=cards.filter(r=>commanderMatchesFilters(r.card,colors?{colors,colorMode:"commander-exact"}:{}));
+  const selection=cards.filter(r=>commanderMatchesFilters(r.card,colors?{colors,colorMode:state.colorMode||"commander-exact"}:{}));
   const colorLabel=colors?directoryColorComboLabel(colors)+(colors==="C"?"":" only"):"Any color identity";
   const button=(action,label,extra="")=>'<button type="button" data-journey="'+action+'" '+extra+'>'+label+'</button>';
   const detail=(card,label)=>'<button type="button" class="journey-detail" data-a="commander-discover-detail" data-key="'+o(commanderDetailKey(card))+'" data-commander-illustration="true" aria-label="Explore '+o(card.n)+'">'+label+'</button>';
@@ -19273,6 +19376,27 @@ function commanderJourneyMarkup(rows,state,busy,missing){
     return '<section class="commander-journey"><div class="journey-top"><h1>Legal pairings</h1>'+button("discover","Back to discovery")+'</div>'+
       (state.pairBusy?status("Checking legal partners…"):pairs.length?pairs.map(([a,b,rule])=>'<article class="journey-pair"><h2>'+o(rule.label)+'</h2><div class="journey-mini-grid"><div>'+art(a,"")+detail(a,"See commander")+'</div><div>'+art(b,"")+detail(b,"See partner")+'</div></div></article>').join(""):status("No verified pairings found for this selection."))+button("discover","Continue discovery",'class="journey-wide"')+'</section>';
   }
+  if(!strategy){
+    const featured=selection.slice(0,5);
+    const feature=featured[0],others=featured.slice(1);
+    const recent=(state.recent||[]).filter(r=>!featured.some(f=>f.card.oid===r.card.oid)&&exactArtworkPrinting(r.card.sid)).slice(0,2);
+    return '<section class="commander-journey journey-discovery" aria-label="Commander discovery">'+heading+
+      '<section class="journey-role-section"><div class="journey-section-heading"><h2>Featured commanders</h2>'+button("all-results","<span>Browse all commanders</span>"+m.next,'data-commander-tab="all"')+'</div>'+
+      (feature?'<article class="journey-feature">'+art(feature.card,feature.offlineReference?"Offline card reference":feature.potential?.evidence?.[0]?.label||feature.roles?.[0]||"Commander",true)+
+      (feature.card.artist?'<small class="journey-credit">Art by '+o(feature.card.artist)+'</small>':"")+
+      '<p>'+o(feature.offlineReference?"Live catalog unavailable. Showing a packaged card reference.":feature.potential?.evidence?.[0]?.clause||commanderOracleText(feature.card).slice(0,300))+'</p>'+detail(feature.card,"See commander "+m.next)+'</article>':
+      status(busy?"Finding commanders…":missing?"Commander catalog unavailable.":"No commanders match this selection."))+
+      (!feature&&missing?button("retry","Retry",'class="journey-wide"'):"")+
+      (others.length?'<div class="journey-mini-grid">'+others.map(r=>'<article>'+art(r.card,"")+(r.card.artist?'<small class="journey-credit">Art by '+o(r.card.artist)+'</small>':"")+
+      '<p>'+o(r.potential?.evidence?.[0]?.label||r.roles?.[0]||"Commander")+'</p>'+detail(r.card,"See commander")+'</article>').join("")+'</div>':"")+'</section>'+
+      (recent.length?'<section class="journey-role-section"><h2>Recently released</h2><div class="journey-mini-grid">'+recent.map(r=>'<article>'+art(r.card,"")+(r.card.artist?'<small class="journey-credit">Art by '+o(r.card.artist)+'</small>':"")+detail(r.card,"See commander")+'</article>').join("")+'</div></section>':"")+
+      '<div class="journey-more"><button type="button" class="journey-wide" data-commander-facets>Explore mechanics &amp; strategies '+m.next+'</button>'+
+      button("pairs","Explore legal pairings "+m.next,'class="journey-wide"')+
+      '<button type="button" class="journey-wide" data-commander-tab="new">All new commanders '+m.next+'</button></div>'+
+      '<div class="commander-world">'+discoveryStrategyPaths(true)+'</div>'+
+      '<details class="journey-catalog-options"><summary>More discovery options</summary><button type="button" class="journey-wide" data-commander-tab="for-you">Build-around</button><button type="button" class="journey-wide" data-commander-tab="hidden-gems">Focused</button></details>'+
+      '<p class="commander-rules">'+commanderRules+'</p></section>';
+  }
   const select=(id,label,items,value)=>'<label>'+label+'<select data-journey-field="'+id+'">'+items.map(([key,name])=>'<option value="'+o(key)+'"'+(value===key?" selected":"")+'>'+o(name)+'</option>').join("")+'</select></label>';
   const titles={makers:"Create your army",doublers:"Multiply your tokens",payoffs:"Get rewarded for tokens"};
   const roleNames={makers:"Token makers",doublers:"Doublers",payoffs:"Token payoffs"};
@@ -19291,7 +19415,7 @@ function commanderJourneyMarkup(rows,state,busy,missing){
   }).join("");
   return '<section class="commander-journey" aria-label="Commander discovery paths">'+heading+
     '<div class="journey-context"><strong>'+o(colorLabel+" · "+strategy)+'</strong>'+button("edit","Edit",'aria-expanded="'+editing+'"')+'</div>'+
-    (editing?'<div class="journey-edit">'+select("colors","Color identity",[["","Any color identity"],...commanderColorIdentities().map(c=>[c,directoryColorComboLabel(c)])],colors)+select("strategy","Strategy",Object.keys(commanderPathRoles).map(s=>[s,s]),strategy)+button("apply","Apply",'class="journey-wide"')+'</div>':"")+
+    (editing?'<div class="journey-edit">'+select("strategy","Strategy",Object.keys(commanderPathRoles).map(s=>[s,s]),strategy)+button("apply","Apply",'class="journey-wide"')+'</div>':"")+
     '<span class="journey-role-label">Commander roles</span><div class="journey-role-rail" role="group" aria-label="Discovery roles">'+[["","All"],...defs.map(([id,label])=>[id,strategy==="Tokens"?roleNames[id]||label:label])].map(([id,label])=>button("role",o(label),'data-journey-role="'+o(id)+'" aria-pressed="'+(role===id)+'"')).join("")+'</div>'+
     (groups||status(busy?"Finding commanders…":missing?"Commander catalog unavailable. Retry discovery.":"No verified commanders match this role."))+
     (!groups&&missing?button("retry","Retry",'class="journey-wide"'):"")+(role?button("all-results","Browse all matches",'class="journey-wide"'):"")+
@@ -19303,7 +19427,71 @@ function bindCommanderBrowse(input,results){
   const signature=()=>JSON.stringify([commanderBrowse.tab,input.value.trim(),commanderBrowse.role,commanderBrowse.age,
     commanderBrowse.eligibility,commanderBrowse.pathRole,cleanDirectoryFilters(discoveryFilterPrefs()),commanderBrowse.facet&&[commanderBrowse.facet.group,commanderBrowse.facet.key,commanderBrowse.facet.preview,commanderBrowse.facet.page]]);
   const screen=results.closest(".directory-page");
-  const journey=commanderBrowse.journey||(commanderBrowse.journey={strategy:"Tokens",colors:"W",role:"",editing:false,view:"discover",saved:commanderJourneyShortlistRefs(h.prefs.commanderDiscoveryShortlist),shortlistBusy:false,pairs:[],pairBusy:false,cache:[],signature:""});
+  const communitySlot=screen.querySelector("[data-commander-community-slot]");
+  // A capability-specific host can mount the stable sibling of #cres.
+  // Normal catalog rerenders cannot replace it or reset an open comparison.
+  // Only public search parameters and verified public catalog IDs cross this
+  // read-only port. It cannot authorize the service or publish a deck.
+  async function resolveCommunityPublicSearch(query,{signal}={}){
+    const ids=new Set();
+    let more=false;
+    // Combined commander identities belong to the published pair, not the
+    // individual catalog card: resolve the query before applying the dial.
+    for(let n=1;n<=5;n++){
+      if(signal?.aborted||!results.isConnected)throw Error("Commander route changed");
+      const rows=await vi(commanderSearchTerm(query),"(is:commander or t:background) f:commander","name",{page:n,full:true,signal});
+      if(signal?.aborted||!results.isConnected)throw Error("Commander route changed");
+      for(const card of rows)if(exactArtworkPrinting(card.oid)&&commanderSearchMatches(card,query)&&
+        ["solo","optional-pair","pair"].includes(commanderEligibility({...card,legal:card.directoryLegality||"unverified"})))ids.add(card.oid.toLowerCase());
+      more=!!rows.catalogMore;
+      if(!more||ids.size>=5000)break;
+    }
+    return {query,status:more?"partial":"current",oracleIds:[...ids].slice(0,5000)};
+  }
+  if(communitySlot)communitySlot.resolvePublicSearch=resolveCommunityPublicSearch;
+  if(communitySlot)communitySlot.readPublicPrintingQuote=readCommanderPublicQuote;
+  if(communitySlot){
+    const records=new Map(),requests=new Map();
+    const publicKey=(printing,oracle)=>printing+":"+oracle;
+    communitySlot.communityCardName=(printing,oracle)=>records.get(publicKey(printing,oracle))?.name||
+      commanderBrowse.exact.get(printing)?.oid===oracle&&commanderBrowse.exact.get(printing)?.n||"";
+    communitySlot.resolvePublicCard=async(printing,oracle)=>{
+      if(!exactArtworkPrinting(printing)||!exactArtworkPrinting(oracle))return null;
+      const key=publicKey(printing,oracle);
+      if(records.has(key))return records.get(key);
+      if(!requests.has(key))requests.set(key,Ee("https://api.scryfall.com/cards/"+printing).then(raw=>{
+        if(raw?.id!==printing||raw?.oracle_id!==oracle||!isPaperPrinting(raw))return null;
+        const record={name:raw.name};if(records.size>=500)records.delete(records.keys().next().value);records.set(key,record);return record;
+      }).catch(()=>null).finally(()=>requests.delete(key)));
+      return requests.get(key);
+    };
+    communitySlot.renderCommunityArtwork=(frame,refs)=>{
+      for(const ref of refs){
+        if(!exactArtworkPrinting(ref.printingId)||!exactArtworkPrinting(ref.oracleId))continue;
+        const image=document.createElement("img");image.src=We(ref.printingId,"art_crop");image.alt="";image.decoding="async";image.loading="lazy";image.draggable=false;frame.append(image);
+      }
+      if(refs.length===2)frame.classList.add("journey-community-pair-art");
+    };
+    communitySlot.communityStrategyId=label=>Object.hasOwn(commanderThemes,label)?label.toLowerCase().replace(/[^a-z0-9]+/g,"-"):null;
+    communitySlot.communityStrategyLabel=id=>/^[a-z0-9][a-z0-9-]{0,63}$/.test(id)?id.replace(/-/g," ").replace(/^./,c=>c.toUpperCase()):null;
+  }
+
+  let communitySignature="";
+  function syncCommunitySelection(query,filters,isDiscovery){
+    if(!communitySlot)return;
+    const facet=commanderBrowse.facet;
+    const visible=journey.view==="discover"&&!facet?.preview&&commanderBrowse.eligibility!=="Preview"&&commanderBrowse.age!=="Upcoming";
+    const membership=facet&&!facet.preview?(facet.explorer.communityMembership?.(facet)||{status:"unavailable",oracleIds:[]}):null;
+    const selection={visible,showFallback:visible&&isDiscovery,query:query.trim(),
+      identity:filters.colors||"",mode:filters.colorMode||"contains",
+      strategyLabel:commanderBrowse.role||"",catalogFacet:membership?{group:facet.group,key:facet.key,...membership}:null,bracket:/^[1-5]$/.test(commanderBrowse.communityBracket)?Number(commanderBrowse.communityBracket):null,setup:commanderBrowse.communitySetup||"",budgetMaxCents:commanderBrowse.communityBudget?Number(commanderBrowse.communityBudget):null,catalogOnlyFilters:Object.keys(filters).filter(k=>!["colors","colorMode"].includes(k))};
+    const signature=JSON.stringify(selection);
+    communitySlot.hidden=!visible||(!communitySlot.communityMounted&&!selection.showFallback);
+    if(signature===communitySignature)return;
+    communitySignature=signature;communitySlot.communitySelection=Object.freeze(selection);
+    communitySlot.dispatchEvent(new CustomEvent("evercraft:commander-community-selection",{bubbles:true}));
+  }
+  const journey=commanderBrowse.journey||(commanderBrowse.journey={strategy:"",colors:"",role:"",editing:false,view:"discover",saved:commanderJourneyShortlistRefs(h.prefs.commanderDiscoveryShortlist),shortlistBusy:false,pairs:[],pairBusy:false,cache:[],signature:""});
   let journeyRequest,shortlistRequest,journeyBusy=false,journeyMissing=false,shortlistOpened=false;
   // A previous mounted route can still be awaiting a catalogue response. Only
   // settled, nonempty data is reusable; a newly mounted route owns its request.
@@ -19381,9 +19569,9 @@ function bindCommanderBrowse(input,results){
     journeyRequest?.abort();journeyRequest=new AbortController();
     const signal=journeyRequest.signal;journey.signature="";journey.pairBusy=true;journey.pairs=[];
     render(lastPool,lastMissing);
-    const colors=journey.colors?{colors:journey.colors,colorMode:"commander-exact"}:{};
+    const colors=journey.colors?{colors:journey.colors,colorMode:journey.colorMode||"commander-exact"}:{};
     try{
-      const terms=["is:commander","f:commander",'(keyword:partner or o:"choose a background" or o:"friends forever" or o:"doctor’s companion")',directoryFilterTerms(journey.colors?{colors:journey.colors,colorMode:"within"}:{},{commander:true})].filter(Boolean).join(" ");
+      const terms=["is:commander","f:commander",'(keyword:partner or o:"choose a background" or o:"friends forever" or o:"doctor’s companion")',directoryFilterTerms(journey.colors&&(journey.colors==="C"||journey.colorMode==="commander-exact")?{colors:journey.colors,colorMode:"within"}:{},{commander:true})].filter(Boolean).join(" ");
       const raw=await vi("",terms,"name",{full:true,signal});
       const candidates=raw.map(c=>({...c,legal:c.directoryLegality||"unverified"})).filter(c=>commanderEligibility(c)==="optional-pair"&&Fs(c));
       for(const a of candidates.slice(0,8)){
@@ -19407,7 +19595,7 @@ function bindCommanderBrowse(input,results){
   if(commanderBrowse.scroll)requestAnimationFrame(()=>screen.isConnected&&(screen.scrollTop=commanderBrowse.scroll));
   screen.addEventListener("scroll",()=>{if(screen.isConnected)commanderBrowse.scroll=screen.scrollTop},{passive:true});
   const tabs={discover:"Discover","for-you":"Build-around","hidden-gems":"Focused",new:"New",all:"All"};
-  const archiveCategories=()=>'<div class="commander-toolbar archive-category-strip"><div class="seg commander-tabs directory-category-rail" role="group" aria-label="Commander browsing">'+
+  const archiveCategories=()=>'<div class="commander-toolbar archive-category-strip"><button type="button" class="journey-catalog-shortlist" data-journey="shortlist">Your shortlist</button><div class="seg commander-tabs directory-category-rail" role="group" aria-label="Commander browsing">'+
     Object.entries(tabs).map(([value,label])=>'<button type="button" data-commander-tab="'+value+'" aria-pressed="'+(commanderBrowse.tab===value)+'">'+label+'</button>').join("")+'</div></div>';
   const archiveLayout=()=>directoryBrowseLayout(true);
   let lastWarm="";
@@ -19422,10 +19610,10 @@ function bindCommanderBrowse(input,results){
       previous?.dataset.commanderColor?'[data-commander-color="'+CSS.escape(previous.dataset.commanderColor)+'"]':
       previous?.dataset.key?'[data-key="'+CSS.escape(previous.dataset.key)+'"]':null;
     const query=input.value.trim().toLowerCase(),filters=cleanDirectoryFilters(discoveryFilterPrefs());
-    const strategyPath=!query&&commanderBrowse.tab==="all"&&!commanderBrowse.facet&&commanderPathRoles[commanderBrowse.role]?commanderBrowse.role:"";
+    const strategyPath=!query&&["all","discover"].includes(commanderBrowse.tab)&&!commanderBrowse.facet&&commanderPathRoles[commanderBrowse.role]?commanderBrowse.role:"";
     const pathRole=strategyPath&&commanderPathRole(strategyPath,commanderBrowse.pathRole)?commanderBrowse.pathRole:"";
     const facet=commanderBrowse.facet,selected=facet?.explorer.select(facet),facetIds=selected?new Set(selected.oracleIds):null;
-    const candidates=pool.filter(card=>(!facetIds||facetIds.has(String(card.oid||"").toLowerCase()))&&(!query||String(card.n).toLowerCase().includes(query))&&commanderMatchesFilters(card,filters));
+    const candidates=pool.filter(card=>(!facetIds||facetIds.has(String(card.oid||"").toLowerCase()))&&commanderSearchMatches(card,query)&&commanderMatchesFilters(card,filters));
     const context=commanderDeckContext();
     let available=commanderBrowseRows(candidates,{context,sort:commanderBrowse.tab,excludeUsed:!query&&["for-you","hidden-gems"].includes(commanderBrowse.tab)}).filter(({card,eligibility,roles})=>{
       if(commanderBrowse.role&&!roles.includes(commanderBrowse.role)&&!commanderPathEvidence(card,commanderBrowse.role).length)return false;
@@ -19449,29 +19637,37 @@ function bindCommanderBrowse(input,results){
     const cardList=items=>'<ul class="directory-results commander-cards '+(list?"directory-list":"directory-grid")+'">'+
       items.map((row,index)=>directoryCard(row.card,list,[],index,null,false,{commander:row})).join("")+'</ul>';
     const category=(items,label)=>items.length?'<section class="commander-release-group"><h3>'+label+'</h3>'+cardList(items)+'</section>':"";
-    const isDiscovery=commanderBrowse.tab==="discover"&&!query&&!commanderBrowse.role&&!commanderBrowse.age&&!commanderBrowse.eligibility&&!Object.keys(filters).length;
-    if(isDiscovery){
+    const isDiscovery=commanderBrowse.tab==="discover"&&!query&&!commanderBrowse.role&&!commanderBrowse.age&&!commanderBrowse.eligibility&&Object.keys(filters).every(k=>["colors","colorMode"].includes(k));
+    syncCommunitySelection(input.value,filters,isDiscovery);
+    if(journey.view!=="discover"||isDiscovery){
       const neutral={used:new Set(),mainboard:new Set(),themes:new Set(),tribes:new Set(),colors:new Set()};
-      // The public landing uses only the fetched public catalogue and confirmed first releases.
-      // Saved decks, starter cards and the private device cache are not editorial inputs.
+      journey.colors=filters.colors||"";journey.colorMode=filters.colorMode||"includes";
       const firstReleases=G&&!G.error?xa().filter(card=>card.status==="released"):[];
-      const curated=commanderDiscoveryRows([...cache,...firstReleases],neutral,firstReleases),recent=curated.recent,lead=curated.buildAround;
-      // In the offline error state only, retain a verified packaged card reference so the shared viewer remains usable.
-      // An unfiltered legal-commander search cannot legitimately be empty. The shared
-      // adapter normalizes a provider 404 into an empty page; distinguish that
-      // settled miss from the initial loading render without changing other routes.
+      const curated=commanderDiscoveryRows([...cache,...firstReleases],neutral,firstReleases);
+      const lead=curated.buildAround.filter(row=>commanderMatchesFilters(row.card,filters));
       const unavailable=missing||(!busy&&!cache.length);
       const offlineReference=unavailable&&!lead.length?commanderOfflineReference(neutral):null;
+      const publicRows=commanderBrowseRows(cache.filter(card=>commanderMatchesFilters(card,filters)),{context:neutral,sort:"all",excludeUsed:false});
+      if(!busy&&!filters.colors&&offlineReference&&!publicRows.length)publicRows.push({...offlineReference,offlineReference:true});
+      journey.recent=curated.recent.filter(row=>commanderMatchesFilters(row.card,filters));
+      // Prefer breadth across the observed evidence facets, then stable name order.
+      // No popularity proxy or device/private data enters this set.
+      const featured=[],seen=new Set();
+      for(const row of publicRows){
+        if(!["solo","optional-pair"].includes(row.eligibility)||!exactArtworkPrinting(row.card.sid))continue;
+        const facet=row.roles?.[0]||row.potential?.evidence?.[0]?.axis||"other";
+        if(!seen.has(facet)){featured.push(row);seen.add(facet)}
+        if(featured.length>=5)break;
+      }
+      for(const row of publicRows)if(featured.length<5&&!featured.includes(row)&&["solo","optional-pair"].includes(row.eligibility)&&exactArtworkPrinting(row.card.sid))featured.push(row);
       screen.classList.add("commander-journey-root");
-      const journeyRows=commanderBrowseRows(journey.cache.length?journey.cache:!journeyBusy&&!journey.role?cache:[],{context:neutral,sort:"all",excludeUsed:false});
-      directoryReplaceResults(results,commanderJourneyMarkup(journeyRows,journey,journeyBusy||busy,journeyMissing)+
-        (journey.view==="discover"?'<div class="journey-archive">'+commanderLandingMarkup({lead,recent,layout:archiveLayout(),cardList,missing:unavailable,offlineReference})+'</div>':""));
+      screen.classList.toggle("commander-journey-alternate",journey.view!=="discover");
+      directoryReplaceResults(results,commanderJourneyMarkup(featured,journey,busy,missing||(!busy&&!cache.length&&!filters.colors)));
       if(journey.view==="shortlist"&&!shortlistOpened)queueMicrotask(()=>{if(journeyCurrent()&&journey.view==="shortlist"&&!shortlistOpened)void loadShortlist()});
-      if(journey.view==="discover"&&!journey.signature&&!journeyBusy)queueMicrotask(()=>{if(results.isConnected&&screen.classList.contains("commander-journey-root")&&journey.view==="discover"&&!journey.signature)loadJourney()});
       if(focusSelector)results.querySelector(focusSelector)?.focus({preventScroll:true});
       return;
     }
-    screen.classList.remove("commander-journey-root");
+    screen.classList.remove("commander-journey-root","commander-journey-alternate");
     // Editorial examples are only from the current public response, never
     // from saved decks, starter decks or the device card cache.
     const publicPrints=new Set(cache.map(card=>card.sid).filter(Boolean));
@@ -19510,6 +19706,7 @@ function bindCommanderBrowse(input,results){
     clearTimeout(timer);request?.abort();
     if(!append){limit=24;page=1;cache=[];more=false;capped=false;commanderBrowse.pageState=null}
     const query=input.value.trim(), filters=cleanDirectoryFilters(discoveryFilterPrefs());
+    syncCommunitySelection(query,filters,commanderBrowse.tab==="discover"&&!query&&!commanderBrowse.role&&!commanderBrowse.age&&!commanderBrowse.eligibility&&Object.keys(filters).every(k=>["colors","colorMode"].includes(k)));
     const facet=commanderBrowse.facet;
     if(facet){
       const selected=facet.explorer.select(facet),ids=new Set(selected.oracleIds);
@@ -19528,14 +19725,14 @@ function bindCommanderBrowse(input,results){
     const fromDay=recency?new Date(todayReleaseDay()-90*releaseDayMs).toISOString().slice(0,10):"";
     const terms=[commanderBrowse.eligibility==="Pair only"?"t:background":"(is:commander or t:background)","f:commander",
       recency&&"is:firstprint date>="+fromDay,
-      (!query&&commanderBrowse.tab==="all"&&commanderPathRole(commanderBrowse.role,commanderBrowse.pathRole)?.[2])||
+      (!query&&["all","discover"].includes(commanderBrowse.tab)&&commanderPathRole(commanderBrowse.role,commanderBrowse.pathRole)?.[2])||
       (commanderBrowse.role==="Tokens"?"o:token":discoveryStrategies.find(item=>item.role===commanderBrowse.role)?.query),directoryFilterTerms(filters,{commander:true})].filter(Boolean).join(" ");
-    const merged=()=>commanderBrowse.tab==="for-you"&&!query?[...local(),...cache]:[...cache,...local()];
+    const merged=()=>commanderBrowse.tab==="for-you"&&!query?[...local(),...cache]:commanderBrowse.tab==="discover"||query?[...cache]:[...cache,...local()];
     busy=true;results.setAttribute("aria-busy","true");
     if(!delay||!results.querySelector(".directory-results"))render(merged());
     const load=()=>{
       request=new AbortController();
-      return vi(query,terms,recency?"released":"name",{page,full:true,signal:request.signal}).then(cards=>{
+      return vi(commanderSearchTerm(query),terms,recency?"released":"name",{page,full:true,signal:request.signal}).then(cards=>{
       if(!results.isConnected||mine!==revision)return;
       cache=cache.concat(cards.map(card=>({...card,legal:card.directoryLegality||"unverified"})));
       more=cards.catalogMore&&page<5;capped=cards.catalogMore&&page>=5;
@@ -19556,8 +19753,14 @@ function bindCommanderBrowse(input,results){
     else if(lastPool){render(lastPool,lastMissing);remember();}
   },()=>{clearTimeout(timer);request?.abort();journeyRequest?.abort();shortlistRequest?.abort();journey.shortlistBusy=false;if(journeyBusy){journey.signature="";journeyBusy=false}});
   Et.refresh=update;
+  Et.refreshCommanderPolicy=()=>{if(results.isConnected&&lastPool){render(lastPool,lastMissing);remember();}};
   results.addEventListener("commander-preferences-change",()=>{if(lastPool){render(lastPool,lastMissing);remember();}});
-  input.addEventListener("input",()=>{commanderBrowse.facet=null;commanderBrowse.pathRole="";commanderBrowse.query=input.value;commanderBrowse.scroll=0;screen.scrollTop=0;update(130)});
+  results.addEventListener("commander-shortlist-save",event=>{
+    if(!event.detail||!saveShortlist(event.detail.key))return;
+    event.detail.changed=true;
+    if(lastPool)render(lastPool,lastMissing);
+  });
+  input.addEventListener("input",()=>{commanderBrowse.facet=null;commanderBrowse.pathRole="";journey.view="discover";commanderBrowse.query=input.value;commanderBrowse.scroll=0;screen.scrollTop=0;update(130)});
   results.addEventListener("click",event=>{
     const control=event.target.closest("[data-journey]");
     if(control){
@@ -19569,7 +19772,7 @@ function bindCommanderBrowse(input,results){
       }
       if(action==="edit"){journey.editing=!journey.editing;rerender();return;}
       if(action==="apply"){
-        const colors=results.querySelector('[data-journey-field="colors"]')?.value||"";
+        const colors=cleanDirectoryFilters(discoveryFilterPrefs()).colors||"";
         const strategy=results.querySelector('[data-journey-field="strategy"]')?.value;
         if(!Object.hasOwn(commanderPathRoles,strategy)||colors&&!commanderColorIdentities().includes(colors))return;
         Object.assign(journey,{colors,strategy,role:"",editing:false});loadJourney(true);return;
@@ -19579,16 +19782,16 @@ function bindCommanderBrowse(input,results){
         if(role&&!commanderPathRole(journey.strategy,role))return;
         journey.role=role;loadJourney(true);return;
       }
-      if(action==="retry"){loadJourney(true);return;}
+      if(action==="retry"){if(journey.strategy)loadJourney(true);else update();return;}
       if(action==="all-results"){
         commanderBrowse.tab="all";commanderBrowse.role=journey.strategy;commanderBrowse.pathRole=journey.role;commanderBrowse.facet=null;
-        setDiscoveryFilterPrefs(journey.colors?{colors:journey.colors,colorMode:"commander-exact"}:{});persistDeviceLocalState();directorySyncFilterButton();
+        setDiscoveryFilterPrefs(cleanDirectoryFilters(discoveryFilterPrefs()));persistDeviceLocalState();directorySyncFilterButton();
         commanderBrowse.scroll=0;screen.scrollTop=0;update();return;
       }
       if(action==="shortlist"){journeyRequest?.abort();if(journeyBusy)journey.signature="";journeyBusy=false;journey.view="shortlist";screen.scrollTop=0;void loadShortlist();return;}
       if(action==="retry-shortlist"){void loadShortlist();return;}
       if(action==="pairs"){shortlistRequest?.abort();journey.view="pairs";screen.scrollTop=0;loadPairs();return;}
-      if(action==="discover"){shortlistRequest?.abort();journeyRequest?.abort();journeyBusy=false;journey.view="discover";screen.scrollTop=0;loadJourney(true);return;}
+      if(action==="discover"){shortlistRequest?.abort();journeyRequest?.abort();journeyBusy=false;journey.view="discover";screen.scrollTop=0;rerender();return;}
       return;
     }
     const path=event.target.closest("[data-commander-path-role]");
@@ -19601,7 +19804,7 @@ function bindCommanderBrowse(input,results){
     const picker=event.target.closest("[data-commander-facets]"),facetPage=event.target.closest("[data-commander-facet-page]"),retry=event.target.closest("[data-commander-facet-retry]");
     if(picker){openCommanderFacetExplorer(picker,facet=>{
       commanderBrowse.facet=facet;commanderBrowse.pathRole="";commanderBrowse.tab="all";commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";commanderBrowse.query="";input.value="";
-      commanderBrowse.scroll=0;screen.scrollTop=0;setDiscoveryFilterPrefs({});persistDeviceLocalState();directorySyncFilterButton();update();
+      commanderBrowse.scroll=0;screen.scrollTop=0;directorySyncFilterButton();update();
       results.querySelector("[data-commander-facets]")?.focus({preventScroll:true});
     });return}
     if(retry&&commanderBrowse.facet){update();return}
@@ -19617,7 +19820,7 @@ function bindCommanderBrowse(input,results){
       commanderBrowse.facet=null;commanderBrowse.pathRole="";commanderBrowse.tab="all";commanderBrowse.role=role;commanderBrowse.scroll=0;screen.scrollTop=0;directorySyncFilterButton();update();
       results.querySelector('[data-commander-tab="all"]')?.focus({preventScroll:true});return}
     if(tab){const key=tab.dataset.commanderTab;if(!Object.hasOwn(tabs,key))return;
-      commanderBrowse.facet=null;commanderBrowse.pathRole="";commanderBrowse.tab=key;commanderBrowse.scroll=0;screen.scrollTop=0;if(key==="discover"){commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";input.value="";commanderBrowse.query="";setDiscoveryFilterPrefs({});persistDeviceLocalState();}
+      commanderBrowse.facet=null;commanderBrowse.pathRole="";commanderBrowse.tab=key;commanderBrowse.scroll=0;screen.scrollTop=0;if(key==="discover"){commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";commanderBrowse.communityBracket="";commanderBrowse.communitySetup="";commanderBrowse.communityBudget="";input.value="";commanderBrowse.query="";setDiscoveryFilterPrefs({});persistDeviceLocalState();}
       directorySyncFilterButton();update();results.querySelector('[data-commander-tab="'+key+'"]')?.focus({preventScroll:true})}
     if(layout){
       const mode=layout.dataset.commanderLayout;
@@ -19636,6 +19839,25 @@ function bindCommanderBrowse(input,results){
     setDiscoveryFilterPrefs({colors,colorMode:"commander-exact"});persistDeviceLocalState();directorySyncFilterButton();update();
     results.querySelector('[data-commander-tab="all"]')?.focus({preventScroll:true});
   });
+  const dial=screen.querySelector(".commander-mana-dial");
+  dial?.addEventListener("click",event=>{
+    const control=event.target.closest("[data-dial-color],[data-dial-mode],[data-dial-reset]");
+    if(!control)return;
+    const next={...cleanDirectoryFilters(discoveryFilterPrefs())};
+    let colors=next.colors||"";
+    let mode=colors&&colors!=="C"?(next.colorMode==="commander-exact"?"commander-exact":"includes"):(commanderBrowse.dialMode||"includes");
+    if(control.hasAttribute("data-dial-reset")){colors="";mode="includes"}
+    else if(control.dataset.dialColor)colors=commanderDialToggle(colors,control.dataset.dialColor);
+    else if(control.dataset.dialMode)mode=control.dataset.dialMode;
+    commanderBrowse.dialMode=mode;
+    delete next.colors;delete next.colorMode;
+    if(colors){next.colors=colors;if(colors!=="C"&&mode==="commander-exact")next.colorMode=mode;}
+    if(JSON.stringify(next)===JSON.stringify(cleanDirectoryFilters(discoveryFilterPrefs()))){syncCommanderManaDial();return}
+    setDiscoveryFilterPrefs(next);persistDeviceLocalState();
+    if(commanderBrowse.facet)commanderBrowse.facet.page=1;
+    commanderBrowse.pathRole="";journey.view="discover";
+    directorySyncFilterButton();update(100);
+  });
   directorySyncFilterButton();
   const saved=commanderBrowse.pageState;
   if(saved?.signature===signature()&&Date.now()-saved.at<5*60*1000){
@@ -19643,7 +19865,7 @@ function bindCommanderBrowse(input,results){
     busy=false;results.setAttribute("aria-busy","false");
     const facet=commanderBrowse.facet,selected=facet?.explorer.select(facet),ids=selected?new Set(selected.oracleIds):null;
     const localCards=facet?(facet.preview&&G&&!G.error?xa().filter(card=>card.preview&&ids.has(String(card.oid||"").toLowerCase())):[]):local();
-    render(commanderBrowse.tab==="for-you"&&!input.value.trim()?[...localCards,...cache]:[...cache,...localCards]);
+    render(commanderBrowse.tab==="for-you"&&!input.value.trim()?[...localCards,...cache]:commanderBrowse.tab==="discover"||input.value.trim()?[...cache]:[...cache,...localCards]);
   }else update();
 }
 function homeDiscoverCommanders(){
@@ -27602,7 +27824,50 @@ function accountDeckOptions(mounted,op,id){
     '<button type="button" class="printbtn" data-account-op="pin">'+m.pin+'<span><b>'+(pinned?'Unpin':'Pin to top')+'</b></span></button>'+
     '<button type="button" class="printbtn" data-account-op="export"><span><b>Export decklist</b></span>'+m.next+'</button>'+
     '<button type="button" class="printbtn" data-account-op="history"><span><b>Recovery history</b></span>'+m.next+'</button>'+
+    (deck.kind!=="showcase"&&exactArtworkPrinting(id)&&typeof window.EvercraftCommunityDeckVisibility==="function"?'<button type="button" class="printbtn" data-account-op="community"><span><b>Public discovery</b></span>'+m.next+'</button>':"")+
     '<div class="menu-div" role="separator"></div><button type="button" class="printbtn danger" data-account-op="delete">'+m.trash+'<span><b>Delete deck</b></span></button></div>');
+}
+async function prepareAccountCommunity(mounted,op){
+  if(!accountOperationActive(mounted,op)||op.loading||op.committing||!exactArtworkPrinting(op.id))return;
+  op.kind="community";op.loading=true;
+  accountOperationSheet(mounted,op,"Public discovery",'<p class="mut">Checking the exact saved cloud version…</p>');
+  try{
+    const selected=await window.EvercraftCommunityDeckVisibility(op.id);
+    if(!accountOperationActive(mounted,op)||!op.sheet?.isConnected)return;
+    op.community=selected;op.loading=false;
+    accountOperationSheet(mounted,op,"Public discovery",
+      '<p class="mut">'+(selected.active?"A public version is available to other players.":"This deck is not published through Community Discovery.")+'</p>'+
+      '<p class="mut">Share only this confirmed saved version, with its complete decklist, commander, title, public description and creator name. Private notes and unpublished edits remain private.</p>'+
+      '<label class="fld"><span>Public description (optional)</span><textarea maxlength="4000" data-account-community-description></textarea></label>'+
+      '<button type="button" class="btn ec-action ec-action--primary" data-account-op="community-publish">'+(selected.active?"Review and publish update":"Review and publish deck")+'</button>'+
+      (selected.active?'<button type="button" class="btn" data-account-op="community-withdraw">Review withdrawal</button>':""));
+  }catch{if(accountOperationActive(mounted,op)){op.loading=false;accountOperationStatus(op,"Public discovery could not verify this saved deck. Your private deck has not changed.");restrictMountedAccountControls();}}
+}
+function confirmAccountCommunity(mounted,op,kind){
+  if(!accountOperationActive(mounted,op)||op.kind!=="community"||!op.community||op.committing)return;
+  if(kind==="withdraw"&&!op.community.active)return;
+  op.communityDescription=op.sheet.querySelector("[data-account-community-description]")?.value||"";
+  op.communityAction=kind;
+  accountOperationSheet(mounted,op,kind==="publish"?"Publish saved version?":"Withdraw public deck?",
+    '<p class="mut">'+(kind==="publish"?"Make the exact selected 100-card saved version publicly discoverable? This does not share private notes or later edits.":"Remove this publication from Community Discovery? Your private saved deck remains unchanged.")+'</p>'+
+    '<div class="acts"><button type="button" class="btn ec-action ec-action--secondary" data-account-op="community">Cancel</button><button type="button" class="btn ec-action ec-action--primary" data-account-op="community-confirm">'+(kind==="publish"?"Publish publicly":"Withdraw public deck")+'</button></div>');
+}
+async function commitAccountCommunity(mounted,op){
+  if(!accountOperationActive(mounted,op)||!op.community||!["publish","withdraw"].includes(op.communityAction)||op.committing)return;
+  op.committing=true;restrictMountedAccountControls();
+  const publish=op.communityAction==="publish";
+  try{
+    await (publish?op.community.publish({confirmed:true,description:op.communityDescription}):op.community.withdraw({confirmed:true}));
+    if(!accountOperationActive(mounted,op))return;
+    op.committing=false;op.community=null;op.communityAction=null;
+    if(!op.sheet?.isConnected){mounted.operation=null;return;}
+    accountOperationSheet(mounted,op,"Public discovery",'<p class="mut" role="status">'+(publish?"Deck published publicly.":"Public deck withdrawn. Your saved deck is still private.")+'</p><button type="button" class="btn" data-account-op="close">Done</button>');
+  }catch(error){
+    if(!accountOperationActive(mounted,op))return;
+    op.committing=false;
+    accountOperationStatus(op,error?.code==="profile_not_public"?"Your profile must be public before publishing.":error?.code==="incomplete_deck"?"The saved deck needs a complete legal 100-card Commander list.":error?.status===409?"The saved version changed. Close and review the current version.":"Could not confirm the request. Retry the same request or close and check its public status.");
+    restrictMountedAccountControls();
+  }
 }
 function accountHistoryDate(value){
   return value?new Date(value).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}):"";
@@ -27842,6 +28107,9 @@ function handleAccountOperation(mounted,button){
     op.kind="export";Zc(op.id);op.sheet=document.querySelector(".deck-export-sheet");restrictMountedAccountControls();return;
   }
   if(["rename","pin","delete"].includes(action)){void prepareAccountOperation(mounted,op,action);return;}
+  if(action==="community"){void prepareAccountCommunity(mounted,op);return;}
+  if(action==="community-publish"||action==="community-withdraw"){confirmAccountCommunity(mounted,op,action==="community-publish"?"publish":"withdraw");return;}
+  if(action==="community-confirm"){void commitAccountCommunity(mounted,op);return;}
   if(action==="history"){void loadAccountHistory(mounted,op,op.id);return;}
   if(action==="more-history"){if(op.next)void loadAccountHistory(mounted,op,op.id,true);return;}
   if(action==="deleted-history"){
@@ -27869,15 +28137,25 @@ function mountedDiscoveryPickerAllows(mounted,node){
 function mountedBrowseAllows(mounted,node){
   const route=mounted.primary,href=node.getAttribute?.("href");
   if(!["home","cards","new","ask","scan","guide","help"].includes(route))return false;
+  if(node.closest?.("[data-ec-community-discussion-outlet]")){
+    const slot=node.closest("[data-commander-community-slot]");
+    return route==="cards"&&M.id==="commanders"&&slot?.communityMounted===true&&slot.communityDiscussionAllows?.(node)===true;
+  }
   if(href&&node.closest?.("#app main,.cdsheet")&&/^(?:https:\/\/|\.\/privacy\.html|privacy\.html)/.test(href)&&node.matches("a"))return true;
   if(node.closest?.("#app main")){
     if(["cards","new","home"].includes(route)&&node.matches?.("button[data-cxpick],button[data-a='commander-discover-detail'],button[data-a='directory-detail-enlarge']"))return true;
+    if(route==="cards"&&M.id==="commanders"&&node.closest('.directory-archive[data-archive-mode="commanders"]')&&
+      node.matches?.("button[data-dial-color],button[data-dial-mode],button[data-dial-reset],button[data-journey],button[data-a='commander-build'],button[data-commander-facets],button[data-commander-facet-page],button[data-commander-facet-retry],button[data-commander-path-role]"))return true;
+    if(route==="cards"&&M.id==="commanders"&&node.closest("[data-commander-community-slot]")?.communityMounted===true&&node.matches?.("button[data-community-action],summary"))return true;
     if(route==="cards"&&node.closest(".directory-page")&&node.matches?.("#cq,label,summary,button[data-a='cxfilter'],button[data-a='cxv'],button[data-a='cxfits'],button[data-a='cxfitmanage'],button[data-a='cxlayout'],select[data-directory-grid-density],select#directory-result-sort[data-directory-sort],button[data-a='cxallcatalog'],button[data-a='cxstrategy'],button[data-a='cxallprint'],button[data-a='cxsearchfocus'],button[data-a='cxretry'],button[data-a='cxclear'],button[data-a='cxclearfilters'],button[data-a='cxshowall'],button[data-commander-tab],button[data-commander-layout],button[data-commander-strategy],button[data-commander-color],button.browse-continue[data-a='cxmore'],button.browse-continue[data-a='cxsearchmore'],button.browse-continue[data-a='commander-read-more'],button.browse-continue[data-a='magic-feed-page']"))return true;
     if(route==="new"&&node.closest(".magic-screen")&&node.matches?.("#cq,label,summary,button[data-a='magic-clear-search'],button[data-a='magic-printing-layout'],button[data-a='magic-preview-layout'],button[data-a='magic-preview-set'],button[data-a='magic-reminder-remove'],button[data-a='printing-fits'],button.browse-continue[data-a='cxmore'],button.browse-continue[data-a='cxsearchmore'],button.browse-continue[data-a='commander-read-more'],button.browse-continue[data-a='magic-feed-page'],input[data-alert],input[data-release-reminders-setting],button[data-a='phone-notification-test']"))return true;
     if(route==="ask"&&node.closest(".forge-interactions")&&node.matches?.("#rqq,#rup,label,summary,button[data-a='rask'],button[data-a='rdel'],button[data-a='rrul'],button[data-a='scan'][data-m='attach']"))return true;
     if(route==="scan"&&node.closest(".tool-workspace-scan")&&node.matches?.("#rq,#rup,label,button[data-a='scan'][data-m='detail'],button[data-a='rpick'],button[data-a='reopen-price-check']"))return true;
     if(["guide","help"].includes(route)&&node.matches?.("summary"))return true;
   }
+  if(route==="cards"&&M.id==="commanders"&&node.closest?.(".commander-facet-sheet")&&
+    node.matches?.("button[data-facet-group],button[data-facet-row],button[data-facet-page],input#commander-facet-search,button[data-a='closesheet']"))return true;
+  if(route==="cards"&&M.id==="commanders"&&node.closest?.(".cdsheet")&&node.matches?.("button[data-a='commander-shortlist-save'],button[data-a='commander-build'],button[data-a='commander-community-search']"))return true;
   if(route==="cards"&&node.closest?.(".directory-filter-sheet")&&node.matches?.("form.directory-filter-form,input,select,label,summary,button[data-directory-filter-clear],button[data-directory-reset],button[type=submit],button[data-a='closesheet']"))return true;
   if(route==="cards"&&node.closest?.(".fit-deck-sheet")&&node.matches?.("button[data-a='cxfitdeck'],button[data-a='cxfitall'],button[data-a='closesheet'],#fit-deck-search,label"))return true;
   if(["home","cards","new","scan"].includes(route)&&node.closest?.(".cdsheet")&&node.matches?.("button[data-cdp],button[data-cdf],summary,button[data-a='closesheet'],button[data-a='askcard'],button[data-a='directory-detail-enlarge'],button[data-a='commander-discovery-feedback'],button[data-a='card-release-toggle'],button[data-a='confirm-camera-printing'],button[data-a='save-price-check'],button[data-a='cdtargets']"))return true;
@@ -27947,7 +28225,7 @@ function accountEditorControls(node){
       return node.matches?.("#ptext,summary,[data-a='pimport'],[data-a='ppaste'],[data-a='ppreview'],[data-a='pedit'],[data-a='psave'],[data-a='psample'],[data-pcmd],[data-precon]")===true;
     }
     if(node.matches?.("[data-account-op='close']"))return true;
-    return !op.loading&&!op.committing&&!!node.matches?.("[data-account-op],[data-account-deck-name]");
+    return !op.loading&&!op.committing&&!!node.matches?.("[data-account-op],[data-account-deck-name],[data-account-community-description]");
   }
   if(mounted.settings==="deck")return !!node.closest?.("[data-account-preference-panel]")||node.matches?.("a[href='#/settings/account']")===true;
   if(mounted.settings==="account")return node.matches?.("a[href='#/profile/edit?from=settings-account']")===true||!!node.closest?.("[data-account-deck-copy]")||!!node.closest?.("[data-account-profile-summary]")&&node.matches?.("[data-account-profile-input],[data-account-profile-action],label")===true||node.matches?.("a[href='#/decks'],a[href='#/settings/deck'],[data-a='signout']")===true||!!settingsDeletionSheet?.sheet?.contains(node)&&node.matches?.("[data-a='closesheet']")===true;
@@ -28654,6 +28932,10 @@ const reconcileCommanderPolicy=()=>refreshCommanderRuntime().then(()=>{
   if(key===commanderRenderedPolicyKey)return;
   commanderRenderedPolicyKey=key;
   if(!accountShellDocument&&["home","decks"].includes(M.base))refreshDeckTileAssessments();
+  // The current Commander route owns a stable dial and public comparison.
+  // Refresh its existing catalog reader after a policy receipt, rather than
+  // discarding the mounted public shelf and restarting the entire screen.
+  else if(M.base==="cards"&&M.id==="commanders"&&document.querySelector("[data-commander-community-slot]")&&Et.refreshCommanderPolicy)Et.refreshCommanderPolicy();
   else if(["deck","list","analysis","upgrades","guide","cards","home","decks"].includes(M.base))H(true);
 }).catch(()=>{}).finally(scheduleCommanderRefresh);
 void reconcileCommanderPolicy();

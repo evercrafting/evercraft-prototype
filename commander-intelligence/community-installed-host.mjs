@@ -1,0 +1,188 @@
+// Installed Commander route composition. The ordinary protected account
+// bootstrap owns a real admitted service receipt and explicit account context;
+// this module cannot mint either. No DOM/global/query/storage flag admits it.
+import {mountCommanderCommunityView} from "./community-view.mjs";
+import {connectCommunityDiscussionOutlet} from "../installed-social/community-discussion-outlet.mjs";
+const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const validContext=context=>context&&Number.isSafeInteger(context.generation)&&context.generation>=0&&
+  (context.state==="guest"&&context.subject===null||context.state==="member"&&UUID.test(context.subject||""));
+const fallback=root=>{
+  const doc=root.ownerDocument,h=doc.createElement("h2"),p=doc.createElement("p");
+  h.textContent="Community decks";p.textContent="Public deck discovery is not available yet. Your unpublished decks stay private.";
+  root.replaceChildren(h,p);
+};
+// Only the service owner supplies the admitted receipt (including revocation),
+// the exact #787 client produced by the existing pages client, verified
+// account context, and approved exact-print/artwork/public detail callbacks.
+export function connectInstalledCommanderCommunity({enabled=false,window,client,admission,currentContext,cardName,renderArtwork,openPublishedDeck,strategyLabel,strategyId}={}){
+  if(enabled!==true)return null;
+  const doc=window?.document,app=doc?.getElementById("app");
+  if(!app||!client||typeof admission!=="function"||typeof currentContext!=="function")throw TypeError("Missing verified installed community ports");
+  let disposed=false,slot=null,view=null,discussion=null,search=null,signature="",bound=null;
+  const authority=()=>{
+    try{
+      const a=admission(),s=currentContext();
+      if(a?.status!=="admitted"||typeof a.generation!=="string"||!a.generation||!validContext(s))return null;
+      return JSON.stringify([a.generation,a.policyVersion??null,s.state,s.subject,s.generation]);
+    }catch{return null;}
+  };
+  const routeSlot=()=>window.location.hash.split("?")[0]==="#/cards/commanders"?
+    app.querySelector('main.directory-archive[data-archive-mode="commanders"] > .directory-surface > [data-commander-community-slot]'):null;
+  function unmount(){
+    search?.abort();search=null;signature="";bound=null;
+    discussion?.dispose();discussion=null;
+    view?.dispose();view=null;
+    if(slot){
+      slot.communityMounted=false;
+      delete slot.communityDiscussionAllows;
+      const root=slot.querySelector(".journey-community");
+      if(root)fallback(root);
+      slot.hidden=!slot.communitySelection?.showFallback;
+    }
+    slot=null;
+  }
+  function isCurrent(ticket,owner,scope){return !disposed&&ticket===search&&!ticket.signal.aborted&&slot===owner&&slot.isConnected&&routeSlot()===slot&&authority()===scope;}
+  async function apply(force=false){
+    if(disposed)return;
+    const owner=routeSlot(),scope=authority(),selection=owner?.communitySelection;
+    if(owner!==slot||scope!==bound||!selection?.visible){unmount();}
+    if(!owner||!selection?.visible||!scope)return;
+    const root=owner.querySelector(".journey-community");
+    if(!root)return;
+    if(!view){
+      // Stable native slot; catalog grid replacement does not dispose the
+      // selected public deck/comparison or duplicate the parent filters.
+      slot=owner;bound=scope;slot.communityMounted=true;slot.hidden=false;
+      const name=cardName||owner.communityCardName,art=renderArtwork||owner.renderCommunityArtwork;
+      const scrollport=owner.closest("main.screen")||doc.scrollingElement;
+      // Reuse #787's direct-publication outlet: one native scrollport, no
+      // second feed, and no authorization beyond this exact admitted slot.
+      if(!openPublishedDeck&&scrollport){
+        discussion=connectCommunityDiscussionOutlet({enabled:true,shelf:root,scrollport,client,admission,currentContext,accountEvents:window,
+          cardName:name,resolveCard:owner.resolvePublicCard,renderArtwork:art,
+          signIn:()=>{if(!disposed&&slot===owner&&bound&&authority()===bound&&currentContext()?.state==="guest")window.location.hash="#/signin";},
+          isCurrent:()=>!disposed&&slot===owner&&routeSlot()===owner&&owner.communitySelection?.visible===true&&authority()===bound,
+          onInvalidate:()=>{if(slot===owner&&view){view.invalidate();signature="";void apply(true);}}});
+        slot.communityDiscussionAllows=node=>discussion?.allows(node)===true;
+      }
+      view=mountCommanderCommunityView({enabled:true,root,client,admission,currentContext,accountEvents:window,cardName:name,resolveCard:owner.resolvePublicCard,renderArtwork:art,
+        openPublishedDeck:openPublishedDeck||(discussion?(id=>discussion?.open(id)):undefined),strategyLabel:strategyLabel||owner.communityStrategyLabel,readQuote:owner.readPublicPrintingQuote,priceEvents:owner});
+    }
+    let strategy;
+    try{if(selection.strategyLabel&&typeof (strategyId||owner.communityStrategyId)==="function")strategy=(strategyId||owner.communityStrategyId)(selection.strategyLabel);}catch{}
+    const parent={identity:selection.identity||"",mode:selection.mode||"contains",query:selection.query||"",
+      ...(selection.catalogFacet?{catalogFacet:selection.catalogFacet}:{}),...(Number.isInteger(selection.bracket)?{bracket:selection.bracket}:{}),...(selection.setup?{setup:selection.setup}:{}),...(Number.isInteger(selection.budgetMaxCents)?{budgetMaxCents:selection.budgetMaxCents}:{}),
+      ...(strategy?{strategy}:selection.strategyLabel?{unsupportedStrategy:true}:{})};
+    const key=JSON.stringify([scope,parent]);
+    if(!force&&key===signature)return;
+    discussion?.close();
+    signature=key;
+    search?.abort();search=new AbortController();
+    const ticket=search;
+    // Synchronously retire the previous result before waiting for a changed
+    // catalog search. No stale cards, query or private local data are shown.
+    if(parent.query&&!parent.unsupportedStrategy){
+      await view.update(parent);
+      if(!isCurrent(ticket,owner,scope))return;
+      if(typeof owner.resolvePublicSearch!=="function")return;
+      let resolved;
+      try{resolved=await owner.resolvePublicSearch(parent.query,{signal:ticket.signal});}
+      catch{return;}
+      if(!isCurrent(ticket,owner,scope))return;
+      await view.update({...parent,publicSearch:resolved});
+    }else await view.update(parent);
+  }
+  const onSelection=event=>{if(event.target===routeSlot())void apply();};
+  const changed=()=>{unmount();void apply(true);};
+  const observe=new window.MutationObserver(()=>{if(routeSlot()!==slot||authority()!==bound)void apply();});
+  app.addEventListener("evercraft:commander-community-selection",onSelection);
+  window.addEventListener("evercraft:account-changed",changed);
+  window.addEventListener("hashchange",changed);
+  // Only top-level route mounts/teardowns; catalog DOM changes and scroll do
+  // not wake this host or reread the account scope.
+  observe.observe(app,{childList:true});
+  void apply();
+  return Object.freeze({
+    // Service owner invokes this on current admission/withdrawal changes.
+    invalidate:changed,
+    dispose(){disposed=true;observe.disconnect();app.removeEventListener("evercraft:commander-community-selection",onSelection);window.removeEventListener("evercraft:account-changed",changed);window.removeEventListener("hashchange",changed);unmount();}
+  });
+}
+
+// The account bootstrap calls only after the existing service owner has
+// admitted the real capability. This is intentionally not invoked by the
+// current production bootstrap while that authority remains unverified.
+export async function connectAdmittedInstalledCommanderCommunity({enabled=false,window,account,pagesClient,admission,...presentation}={}){
+  if(enabled!==true)return null;
+  if(!account||typeof pagesClient?.communityDeckClient!=="function"||typeof admission!=="function")throw TypeError("Missing existing account and community ports");
+  const currentContext=createInstalledCommunityContext(account);
+  const a=admission(),initial=currentContext();
+  if(a?.status!=="admitted"||typeof a.generation!=="string"||!a.generation||!initial)return null;
+  const client=await pagesClient.communityDeckClient({enabled:true,currentContext});
+  const received=admission();
+  if(!client||received?.status!=="admitted"||received.generation!==a.generation||JSON.stringify(currentContext())!==JSON.stringify(initial))return null;
+  return connectInstalledCommanderCommunity({enabled:true,window,client,admission,currentContext,...presentation});
+}
+
+function createInstalledCommunityContext(account){
+  let generation=0,previous;
+  return ()=>{
+    const state=account.snapshot(),scope=account.syncScope();
+    // Preserve the ordinary account's verified grant/generation. Unknown,
+    // expired, checking or failed states NEVER turn into community guest.
+    const member=state?.state==="signed-in"&&scope&&scope.generation===state.generation&&UUID.test(scope.subject||"");
+    const guest=state?.state==="signed-out"&&!state.reason&&!state.issue&&account.localAccess();
+    const signature=JSON.stringify([state?.state,state?.generation,member?scope.subject:null,state?.reason,state?.issue,!!guest]);
+    if(signature!==previous){generation++;previous=signature;}
+    if(member)return {state:"member",subject:scope.subject,generation};
+    if(guest)return {state:"guest",subject:null,generation};
+    return null;
+  };
+}
+
+// Admission comes from the scoped backend, never a browser flag. Only probe on
+// route entry or a real account/foreground/network transition. Scope changes
+// abort pending reads and synchronously discard the previous public shelf.
+export function connectInstalledCommunityLifecycle({window,account,pagesClient}={}){
+  const currentContext=createInstalledCommunityContext(account);
+  let receipt=null,host=null,flight=null,disposed=false,scope=null;
+  const relevant=()=>window.location.hash.split("?")[0]==="#/cards/commanders";
+  const clear=()=>{flight?.abort();flight=null;receipt=null;host?.dispose();host=null;scope=null;};
+  async function refresh(){
+    if(disposed)return;
+    const context=currentContext(),key=JSON.stringify(context);
+    if(!relevant()||!context||window.document.hidden){clear();return;}
+    if(flight&&scope===key)return;
+    if(scope!==key)clear();
+    const ticket=new AbortController();flight=ticket;scope=key;
+    const current=()=>!disposed&&flight===ticket&&!ticket.signal.aborted&&relevant()&&JSON.stringify(currentContext())===key;
+    try{
+      const client=await pagesClient.communityDeckClient({enabled:true,currentContext});
+      if(!current())return;
+      const next=await client.admission({signal:ticket.signal});
+      if(!current())return;
+      if(next?.status!=="admitted"||!UUID.test(next.generation||""))throw Error("Invalid admission");
+      if(host&&receipt?.generation===next.generation&&receipt.policyVersion===next.policyVersion){receipt=next;return;}
+      host?.dispose();receipt=next;
+      host=connectInstalledCommanderCommunity({enabled:true,window,client,admission:()=>receipt,currentContext});
+    }catch{if(current())clear();}
+    finally{if(flight===ticket)flight=null;}
+  }
+  function changed(){if(!relevant()||JSON.stringify(currentContext())!==scope)clear();void refresh();}
+  window.addEventListener("hashchange",changed);
+  window.addEventListener("evercraft:account-changed",changed);
+  window.addEventListener("online",refresh);
+  window.document.addEventListener("visibilitychange",refresh);
+  void refresh();
+  async function prepareOwner(deckId,{signal}={}){
+    const context=currentContext();
+    if(disposed||context?.state!=="member"||!UUID.test(deckId||""))throw Error("Verified account required");
+    const client=await pagesClient.communityDeckClient({enabled:true,currentContext});
+    const selection=await client.preparePublication(deckId,{signal});
+    if(disposed||signal?.aborted||JSON.stringify(currentContext())!==JSON.stringify(context))throw Error("Account changed");
+    return Object.freeze({active:selection.active,version:selection.version,
+      publish:({confirmed,description,signal}={})=>client.confirmPublication(selection,{confirmed,description,signal}),
+      withdraw:({confirmed,signal}={})=>client.confirmWithdrawal(selection,{confirmed,signal})});
+  }
+  return Object.freeze({prepareOwner,dispose(){disposed=true;clear();window.removeEventListener("hashchange",changed);window.removeEventListener("evercraft:account-changed",changed);window.removeEventListener("online",refresh);window.document.removeEventListener("visibilitychange",refresh);}});
+}
