@@ -251,3 +251,34 @@ combos changes from main 6c06befad0066b99eab6761d8cb00c1c99f8879c, preserving
 its source and test bytes. Existing protected migration, worker rollout,
 integrated staging and exact-head release/production verification remain
 required. No real user deck is automatically published.
+
+## Continuation — December 27 (CT), same #1060 assignment
+
+Reconciled the exact existing draft (`3d7f86f1566f2520c54a24b61a1b1612fcb2ad9b`)
+with protected main `2c22ea7899480edd3fcde18ecbffb57e4223e870` (#1082). The
+application and stylesheet three-way merge cleanly; only derived shell pins
+and independent installed Social asset references needed resolution. Keep the
+latest main's dock sizing, EverCraft Blue, native card motion and Social player
+results, with the existing Discovery bootstrap alias. Both parent manifests'
+unchanged cached entries are preserved; regenerated merged app, styles and
+index SHA-256 values and exact aliases. Existing cached changed module hashes
+were recomputed from the fetched exact bytes. All 45 focused Commander community
+reader, route, budget, admission, installed-host and client tests pass on the
+combined source. App and SW syntax pass. This checkout contains the verified
+changed paths and unit dependencies, not the full repository; full integrity
+script, broad suite and exact-head hosted mobile tests remain required. The
+three previous owner-requested protected Commander browser test modifications
+remain subject to the existing native review, after mandatory readiness.
+
+Backend #279 is merged and the shared hosted and broker releases at
+`16e220fb7640c985628d64a5e9a8bb8455e80d2e` passed. Existing exact hosted
+compatibility evidence run 52208407536 is queued; the shared backend owner
+must renew the exact policy and complete genuine ordinary guest/member
+publication, privacy, and zero-residue acceptance. Prior acceptance reached
+admission and genuine account/save/privacy/illegal-deck checks, then lawfully
+rejected an unreleased QA Plains; #279 corrects the fixture. No admission or
+ranking activation is inferred from the service deployment alone. Preserve
+#787 discussion/publishing owner, #1061 player-profile owner, and separate
+Intelligence analytics consent/rankings; do not launch a competing pilot or
+private data fixture. Keep this PR draft until matched admission, full
+protected checks, and production verification. No partial Pages release.

@@ -3,11 +3,16 @@ const {validateSheetRasterControls}=require("./support/sheet-raster-controls.cjs
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 (async()=>{
- const server=await serveHomeScreen(()=>process.cwd());
+ const servers=[];
  const name=process.argv[2]||process.env.EVERCRAFT_QA_ENGINE||"chromium",engine=name==="webkit"?webkit:chromium;
  const browser=await engine.launch(name==="webkit"?{}:{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
  try{
   for(const width of [320,390]){
+   // Each width is an independent installed-app fixture. Use a distinct
+   // loopback origin as well as a fresh browser context: the previous width
+   // intentionally saves the one-column preference. Keep both servers alive
+   // until the suite finishes so the OS cannot reuse the first port.
+   const server=await serveHomeScreen(()=>process.cwd());servers.push(server);
    const context=await browser.newContext({...devices[name==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:width===320?"reduce":"no-preference"});
    try{
     await useLocalLibrary(context,"Density QA",{prefs:{cxView:"upcoming"}});
@@ -46,7 +51,12 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     await grid.locator(".directory-card").first().waitFor();
     const compact=width<360?2:3;
     const columns=()=>grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
-    assert.equal(await columns(),compact);
+    const initialDensity=await grid.evaluate(el=>({
+     columns:getComputedStyle(el).gridTemplateColumns.split(" ").length,
+     saved:JSON.parse(localStorage.ec5).prefs?.cxGridColumns??null,
+     rendered:document.querySelector("#cres")?.dataset.directoryGridColumns??null
+    }));
+    assert.equal(initialDensity.columns,compact,"initial independent viewport "+width+" density "+JSON.stringify(initialDensity));
     const pick=async(label,n)=>{
      await trigger.tap();
      await page.getByRole("menuitemradio",{name:label}).tap();
@@ -442,5 +452,5 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     console.log(name+" "+width+" PASS: single/two/compact grids, decoded image identity, card proportions/order, escape, list return, reload and independent Commander density");
    }finally{await context.close()}
   }
- }finally{await browser.close();await server.close()}
+ }finally{try{await browser.close()}finally{await Promise.all(servers.map(server=>server.close()))}}
 })().catch(e=>{console.error(e);process.exitCode=1});
