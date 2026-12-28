@@ -4026,6 +4026,7 @@ function playSharedTapPress(event,activatedGlyph=null){
   if(!face?.animate){cancelSharedTapPress();return;}
   const previous=sharedTapPress;
   const timing=sharedTapMotionTiming(),duration=timing.press+timing.feedback;
+  const activatedSvg=activatedGlyph?.querySelector(":scope > svg");
   try{
     // A rapid repeat continues from the visible scale, rather than snapping.
     const priorStyle=previous?.face===face?getComputedStyle(face):null;
@@ -4043,8 +4044,19 @@ function playSharedTapPress(event,activatedGlyph=null){
     // and surrounding card never move. Give even a sub-frame tap an
     // immediately compressed glyph; the accepted action reinforces the same
     // pulse while the menu opens, then settles to rest. No click delay.
-    const glyphStart=activatedGlyph?".84":priorGlyph&&Number(priorGlyph)<.94?priorGlyph:".90";
-    const animation=face.animate(glyphOnly?[
+    const glyphStart=priorGlyph&&Number(priorGlyph)<.94?priorGlyph:".90";
+    // WebKit's natural tap can coalesce the parent's inherited property
+    // during the modal focus/inert update. Once the menu is mounted, animate
+    // the SVG's own scale directly so its first presented frame is already
+    // pressed; hold the tiny compression briefly and release smoothly.
+    // The existing pointerdown owner remains intact for cancel/move and
+    // intermediate press feedback; the accepted tap owns only the SVG.
+    const animation=activatedSvg?.animate?activatedSvg.animate([
+      {scale:".84",offset:0},
+      {scale:".82",offset:.22,easing:"linear"},
+      {scale:".84",offset:.50,easing:timing.curve},
+      {scale:"1",offset:1}
+    ],{duration:Math.max(duration,260),fill:"both"}):face.animate(glyphOnly?[
       {"--ec-dot-press-scale":glyphStart,offset:0,easing:timing.curve},
       {"--ec-dot-press-scale":".82",offset:timing.press/duration,easing:timing.curve},
       {"--ec-dot-press-scale":".85",offset:.52,easing:timing.curve},
@@ -10965,8 +10977,8 @@ function openCardQuickActions(trigger,surface,slug){
   const artist=ctx.printing?.artist||ctx.card.artist,source=selectedPrintingPageSource(ctx.printing,ctx.card.uri);
   // Keep the previously available unclamped name, type, legal and attribution
   // information for non-editable cards without inventing deck mutations.
-  if(surface==="decklist")playSharedTapPress(null,trigger);
   const sheet=surface==="decklist"?cardQuickActionMenu(ctx,actions,riskyAction):cardQuickActionSheet(ctx,actions,riskyAction);
+  if(surface==="decklist")playSharedTapPress(null,trigger);
   if(surface==="viewer"){
     const facts=document.createElement("div");
     facts.className="ec-card-quick-facts";
