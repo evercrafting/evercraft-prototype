@@ -60,3 +60,14 @@ test("browse refresh owns the decoded DOM node only for the current exact printi
  assert.equal(coldSame.replaced,oldSynergy);assert.equal(newOwner.placeholder.hidden,true);assert(!coldWrong.replaced);
  assert(!oldExact.writes.includes("src")&&!oldSynergy.writes.includes("src"),"retained decoded node never restarts its image request");
 });
+
+
+test("the document and installed worker identify the same release shell",()=>{
+ const html=readFileSync("index.html","utf8"),worker=readFileSync("sw.js","utf8");
+ const documentVersion=html.match(/<meta name="evercraft-shell-version" content="([^"]+)">/)?.[1];
+ const workerVersion=worker.match(/^var V='([^']+)';$/m)?.[1];
+ assert(documentVersion&&workerVersion,"both shell version declarations must exist");
+ assert.equal(documentVersion,workerVersion,"do not let a new worker identify a different shell than its cached document");
+ const token=html.match(/app\.js\?v=5\.0\.release-[a-f0-9]{64}-diagnostics1(?:-[a-z0-9.-]+)?/)?.[0];
+ assert(token&&worker.includes("'"+token+"'"),"worker manifest and document reference the same exact app");
+});
