@@ -344,3 +344,10 @@ redesign; the exact-run native owner review and all mandatory mobile
 engines remain required. This readiness is not a live Pages result or
 physical mobile verification. The backend owner retains actual production
 admission and #787 remains integrated, not independently released.
+
+Before branch admission the existing protected #1080 gate completed and
+main advanced to `ee4caa4d54a22412e83283d9a8f1c5ab4ac26e66`. A second
+three-way reconciliation retains its Synergy Deck Edit presentation and
+no-feathering source changes, exact typography document and additive native
+mobile test without edits. Generated CSS, app and shell revision pins were
+renewed together. All 159 local tests and 220 shell entries pass again.
