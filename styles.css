@@ -672,14 +672,34 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
 }
 .printing-row .flags em{margin-top:0}
 
-/* Primary destinations: a wider EverCraft smoked-glass capsule without
-   increasing its height, backdrop-filter radius or foreground layers.
-   The contextual deck dock and draft toolbar keep their approved material. */
+/* Shared bottom navigation: one size, capsule and selection geometry for
+   every present and future primary or deck-workspace destination. Keep the
+   approved route-specific tints, accent inks, height and filter budget. */
+:root{
+  --ec-dock-icon-size:28px;
+  --ec-dock-max-width:344px;
+  --ec-dock-radius:32px;
+  --ec-dock-selection-radius:24px;
+}
+#dock .cap>.cap-in{
+  width:min(var(--ec-dock-max-width),calc(100% - 8px));
+  border-radius:var(--ec-dock-radius);
+}
+#dock .cap:not(.tabs)>.cap-in>a:not(.home){
+  flex:1 1 0;min-width:44px;width:auto;
+}
+#dock .cap:not(.tabs)>.cap-in>a.home{
+  flex:0 0 48px;min-width:44px;
+}
+#dock .cap:not(.tabs)>.cap-in>a.home>img.dthumb{
+  width:var(--ec-dock-icon-size);height:39px;
+}
+@media(max-width:360px){
+  #dock .cap:not(.tabs)>.cap-in>a.home{flex-basis:44px}
+}
 #dock .cap.tabs>.cap-in{
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
-  width:min(344px,calc(100% - 8px));
-  border-radius:32px;
   --ec-glass-opacity:.74;
   --ec-glass-sheen:linear-gradient(153deg,#ffffff19 0%,#ffffff08 36%,transparent 74%);
   border-color:rgba(255,255,255,.17);
@@ -5392,10 +5412,11 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .settings-row:has(>.ec-icon:first-child)>span{flex:1;min-width:0}
 .settings-row>.ec-icon:last-child{width:18px;height:18px;color:var(--nav-icon)}
 #dock .cap.tabs :is(a,button){min-width:44px}
-/* Dock-only enlargement, including the Explore glyph and its portaled
-   close counterpart; the general icon and contextual deck sizes stay put. */
-:root{--ec-dock-icon-size:28px}
-#dock .cap.tabs a>.ec-icon,.explore-glyph{width:var(--ec-dock-icon-size);height:var(--ec-dock-icon-size)}
+/* One navigation glyph canvas, including newly added direct vector icons
+   and the portaled Explore close counterpart. Other UI icons are unchanged. */
+#dock .cap>.cap-in>:is(a,button)>svg,.explore-glyph{
+  width:var(--ec-dock-icon-size);height:var(--ec-dock-icon-size)
+}
 #dock .cap.tabs :is(a,button){color:var(--nav-icon)}
 #dock .cap.tabs :is(a,button) .ec-icon{color:var(--nav-icon)}
 #dock .cap.tabs :is(a,button)[aria-current="page"] .ec-icon{color:var(--nav-icon-selected)}
@@ -7943,10 +7964,10 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   pointer-events:none;opacity:0;
   transition:transform 250ms ease,width 250ms ease,height 250ms ease;
 }
-/* Round the primary hit surfaces and the shared sliding selection together.
-   Preserve contextual selection geometry, ink, timing and controller. */
-#dock .cap.tabs>.cap-in>:is(a,button),
-#dock .cap.tabs>.cap-in>.ec-dock-indicator{border-radius:24px}
+/* Round all navigation hit surfaces and the shared sliding selection alike.
+   Preserve each route's existing ink, timing and controller. */
+#dock .cap>.cap-in>:is(a,button),
+#dock .cap>.cap-in>.ec-dock-indicator{border-radius:var(--ec-dock-selection-radius)}
 #dock .cap>.cap-in>.ec-dock-indicator[data-ready="1"]{opacity:1}
 #dock .cap>.cap-in>.ec-dock-indicator[data-still="1"]{transition:none}
 #dock .cap>.cap-in:has(>.ec-dock-indicator[data-ready="1"])>a.on,
