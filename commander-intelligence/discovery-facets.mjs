@@ -96,10 +96,27 @@ export function createFacetExplorer(snapshot,{isCurrent,clock=Date.now}={}){
       // Confirmed previews come from the release feed, not a query restricted to legal commanders.
       query:preview!==true&&oracleIds.length?"("+oracleIds.map(id=>"oracleid:"+id).join(" or ")+")":null};
   }
+  // Publication membership is independent of the currently visible 24-card
+  // catalog page. Reuse the exact existing index, exclude previews, and
+  // explicitly disclose incomplete or stale catalog coverage.
+  const communityCache=new Map();
+  function communityMembership({group,key,preview=false}={}){
+    const missing={status:"unavailable",oracleIds:[]};
+    if(!available||preview||typeof isCurrent==="function"&&!isCurrent())return missing;
+    const entry=groups.find(x=>x.key===group)?.entries.find(x=>x.key===key);
+    if(!entry)return missing;
+    const cacheKey=JSON.stringify([group,key]);
+    if(!communityCache.has(cacheKey)){
+      const oracleIds=Object.freeze(entry.released.slice(0,5000).map(row=>row.id));
+      communityCache.set(cacheKey,Object.freeze({status:state.status==="current"&&state.complete&&entry.released.length===oracleIds.length?"current":"partial",oracleIds}));
+      if(communityCache.size>8)communityCache.delete(communityCache.keys().next().value);
+    }
+    return communityCache.get(cacheKey);
+  }
   // Delegate to the same public intelligence model; do not add a second proof engine.
   function ownComboCandidates(oracleId){
     if(typeof snapshot?.ownComboCandidates!=="function")return {status:"unavailable",reason:"combo-contract-unavailable",candidates:null};
     return snapshot.ownComboCandidates(oracleId,{isCurrent,clock});
   }
-  return Object.freeze({browse,select,ownComboCandidates});
+  return Object.freeze({browse,select,communityMembership,ownComboCandidates});
 }
