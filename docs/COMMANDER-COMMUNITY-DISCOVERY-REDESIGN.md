@@ -318,3 +318,29 @@ stopped at exact policy admission with zero residue before completing required
 coverage. Existing Intelligence/Social owner retains this dependency: wait
 for actual hosted/broker release revision and exact official rules renewal,
 then one genuine 53/53 required receipt. No competing pilot or activation.
+
+## Genuine shared acceptance and final Pages reconciliation
+
+The service owner's genuine staging acceptance run 52213343252 succeeded at
+exact hosted/broker revision `32b12fda1363a5ea0113b45687f475a1ff5a0eaf`.
+The official rules seal at rules-data commit
+`88ea9b9dfda04acf5a8ea0663273721014094871` verifies that exact hosted
+revision. Independently inspected actual job 161462150507: exact expected and
+deployed revisions, scoped Community acceptance, completed feature checks,
+successful overall receipt and independently verified zero residue. All 53
+required checks passed, including the formerly unexecuted private-profile
+feed/detail/comment and withdrawal build/discussion cases. No additional
+pilot or independent service rollout was launched.
+
+Reconciled existing integrated Pages head `f7e2ede66cc5b5aaac3516c8531c09606d496516`
+with live main `cf630fd0729265c9ddf226acf757c975a4b81539`; the Score fire
+route-resume source change merged without conflict, both original Score
+tests are retained exactly, and only generated shell pins conflict.
+Regenerated all 220 integrity entries using the existing official script,
+and verified 159/159 local focused/adjacent tests including the new main
+Score test. Current gate classification is sensitive due solely to the
+three existing Commander mobile contracts changed by the authorized UX
+redesign; the exact-run native owner review and all mandatory mobile
+engines remain required. This readiness is not a live Pages result or
+physical mobile verification. The backend owner retains actual production
+admission and #787 remains integrated, not independently released.
