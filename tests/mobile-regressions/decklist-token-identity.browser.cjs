@@ -32,7 +32,10 @@ const fixtures=[
   await page.evaluate(({fixtures,base})=>{
    const state=JSON.parse(localStorage.ec5),deck=state.decks.gisa;
    deck.cards={"ghoulcaller-gisa":1};deck.pr={};deck.runs=[];
-   const cache={b:{"0dd894cb-1968-471c-af08-ea7ec5ce8428":[]},i:{}};
+   // Hydrate the unchanged commander too. An unrelated unresolved Zombie
+   // artwork search may replace the entire token section during a scroll.
+   const commanderToken={id:"fixture-zombie",n:"Zombie",tl:"Token Creature — Zombie",pt:"2/2",colors:["B"],ot:"",normal:new URL("fixture-token-zombie.svg",base).href};
+   const cache={b:{"0dd894cb-1968-471c-af08-ea7ec5ce8428":[{id:commanderToken.id,n:commanderToken.n,tl:commanderToken.tl}]},i:{"fixture-zombie":commanderToken}};
    for(const f of fixtures){
     deck.cards[f.slug]=1;
     state.cardDB[f.slug]={n:f.name,s:f.slug,oid:f.oid,tl:"Enchantment",mc:"{1}{B}",mv:2,ci:["B"],ot:f.oracle,legal:"legal"};
@@ -49,10 +52,22 @@ const fixtures=[
   assert.equal(await contracts.first().getAttribute("data-token-name"),"Contract");
   assert.equal(await spirits.count(),2,"type-order aliases collapse; a genuinely different ability is retained");
   assert.equal(await tokens.locator('.tk[data-token-name^=Contract] .tk-ph,.tk[data-token-name="Spirit"] .tk-ph').count(),0,"exact cached art must win over text placeholders");
-  await tokens.scrollIntoViewIfNeeded();
-  const art=await tokens.locator('.tk[data-token-name^=Contract] img,.tk[data-token-name="Spirit"] img').evaluateAll(async images=>{
-   await Promise.all(images.map(i=>i.decode()));return images.map(i=>i.getAttribute("src"));
+  // Requery the actual section on each attempt rather than holding a stale
+  // handle if a normal background refresh replaces it. Require all three
+  // current, connected exact artwork nodes to decode before reading sources.
+  await page.evaluate(()=>document.querySelector("#sec-Tokens").scrollIntoView({block:"start",behavior:"instant"}));
+  const result=await page.waitForFunction(async()=>{
+   const section=document.querySelector("#sec-Tokens");
+   const images=[...section?.querySelectorAll('.tk[data-token-name^=Contract] img,.tk[data-token-name="Spirit"] img')||[]];
+   if(images.length!==3)return false;
+   await Promise.all(images.map(img=>img.decode().catch(()=>{})));
+   if(section!==document.querySelector("#sec-Tokens")||images.some(img=>!img.isConnected||!img.complete||!img.naturalWidth))return false;
+   return images.map(img=>img.getAttribute("src"));
   });
+  const art=await result.jsonValue();
+  assert.equal(await contracts.count(),1,"Contract remains unique after artwork decode");
+  assert.equal(await spirits.count(),2,"distinct Spirit rules remain separate after artwork decode");
+  assert.equal(await tokens.locator('.tk[data-token-name^=Contract] .tk-ph,.tk[data-token-name="Spirit"] .tk-ph').count(),0);
   assert.equal(new Set(art).size,3,"each genuine exact token keeps its original picture");
   assert(art.some(src=>src.endsWith("fixture-token-contract.svg")));
   assert(art.some(src=>src.endsWith("fixture-token-spirit.svg")));
