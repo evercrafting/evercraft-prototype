@@ -32,7 +32,7 @@ export function projectProfileDeckPreview(page,creatorId){
       return Object.freeze({printingId:card.printingId,oracleId:card.oracleId,finish:card.finish});
     });
     if(new Set(commanders.map(c=>c.oracleId.toLowerCase())).size!==commanders.length)throw Error('Unverified commander configuration');
-    if(items.length<previewLimit)items.push(Object.freeze({id:deck.id,title:deck.title,commanders:Object.freeze(commanders)}));
+    if(items.length<previewLimit)items.push(Object.freeze({id:deck.id,revision:deck.revision,title:deck.title,commanders:Object.freeze(commanders)}));
   }
   return state(items.length?'ready':'empty',items,page.items.length>previewLimit||page.next!==null);
 }
@@ -67,9 +67,9 @@ export function createProfileDeckPreviewReader({enabled=false,client,creatorId,s
       else if(!current())dispose();
     }finally{if(request===active)request=null;}
   }
-  function publicDeck(id){
+  function publicDeck(id,revision){
     if(!current()){dispose();return null;}
-    return view.status==='ready'?view.items.find(item=>sameId(item.id,id))?.id??null:null;
+    return view.status==='ready'?view.items.find(item=>sameId(item.id,id)&&(revision===undefined||item.revision===revision))?.id??null:null;
   }
   function canBrowse(){
     if(!current()){dispose();return false;}
@@ -100,11 +100,13 @@ export function mountProfilePublicDecks({host,enabled=false,client,creatorId,sig
   const button=(className,text,click)=>{
     const item=el('button',className,text);item.type='button';item.addEventListener('click',click);return item;
   };
-  let reader,artworkLifetime;
+  let reader,artworkLifetime,renderEpoch=0;
   const slot={dispose:()=>reader?.dispose()};
   activeMounts.set(host,slot);
   function render(view){
     if(activeMounts.get(host)!==slot)return;
+    const paint=++renderEpoch;
+    const stillPainted=()=>activeMounts.get(host)===slot&&renderEpoch===paint;
     artworkLifetime?.abort();artworkLifetime=null;
     host.replaceChildren();
     host.hidden=view.status==='hidden';
@@ -114,7 +116,7 @@ export function mountProfilePublicDecks({host,enabled=false,client,creatorId,sig
     const header=el('header','ec-profile-public-decks-head');
     header.append(el('h3',null,'Public decks'));
     if(view.hasMore)header.append(button('btn ec-profile-public-decks-all','View all',()=>{
-      if(reader.canBrowse())openCreator(creatorId);
+      if(stillPainted()&&reader.canBrowse())openCreator(creatorId);
     }));
     section.append(header);
     host.append(section);
@@ -126,8 +128,9 @@ export function mountProfilePublicDecks({host,enabled=false,client,creatorId,sig
       for(const item of view.items){
         if(artworkSignal.aborted||activeMounts.get(host)!==slot)break;
         const row=el('li'),entry=button('btn ec-profile-public-deck','',()=>{
-          const publicationId=reader.publicDeck(item.id);
-          if(publicationId)openPublication(publicationId);
+          if(!stillPainted()||artworkSignal.aborted)return;
+          const publicationId=reader.publicDeck(item.id,item.revision);
+          if(publicationId)openPublication(publicationId,item.revision);
         });
         let art;
         if(typeof renderArtwork==='function'){
@@ -153,7 +156,7 @@ export function mountProfilePublicDecks({host,enabled=false,client,creatorId,sig
       const message=el('p','ec-profile-public-decks-status',view.status==='loading'?'Checking public decks…':
         view.status==='empty'?'No public decks yet.':'Public decks are unavailable.');
       message.setAttribute('role','status');section.append(message);
-      if(view.status==='unavailable')section.append(button('btn ec-profile-public-decks-retry','Retry',()=>void (typeof onRetry==='function'?onRetry():reader.refresh())));
+      if(view.status==='unavailable')section.append(button('btn ec-profile-public-decks-retry','Retry',()=>{if(stillPainted())void (typeof onRetry==='function'?onRetry():reader.refresh());}));
     }
   }
   reader=createProfileDeckPreviewReader({enabled,client,creatorId,signal,isCurrent,onState:render});

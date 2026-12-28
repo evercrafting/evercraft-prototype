@@ -10,7 +10,7 @@ const memberKey=context=>context?.state==='member'&&uid(context.subject)&&
   Number.isSafeInteger(context.generation)&&context.generation>=0
   ? JSON.stringify([uid(context.subject),context.generation]):null;
 const admissionKey=receipt=>receipt?.status==='admitted'&&uid(receipt.generation)&&
-  typeof receipt.policyVersion==='string'&&receipt.policyVersion.trim()?uid(receipt.generation):null;
+  typeof receipt.policyVersion==='string'&&receipt.policyVersion.trim()?JSON.stringify([uid(receipt.generation),receipt.policyVersion]):null;
 // social_profile.id and the publication projection creator.id both originate
 // from public.profiles.id. Only use a fresh authenticated profile.read result;
 // never map from a roster cache, name, handle, avatar or unverified creator.
@@ -76,17 +76,17 @@ export function attachInstalledProfileDecks({container,profile,readProfile,signa
     const key=admissionKey(receipt);
     return check()&&key&&(!expectedAdmission||key===expectedAdmission)?key:null;
   }
-  async function navigate(kind,value,ticket,run,admitted){
+  async function navigate(kind,value,ticket,run,admitted,revision){
     if(navigating||!checked(ticket,run))return;
     navigating=true;
     try{
       if(!await authorize(ticket,run,admitted)){if(checked(ticket,run))void refresh();return;}
       if(kind==='deck'){
         const publicationId=uid(value);
-        if(!publicationId)return;
+        if(!publicationId||!Number.isSafeInteger(revision)||revision<1)return;
         const detail=await owner.client.detail(value,{signal:ticket.signal});
         if(!checked(ticket,run))return;
-        if(uid(detail?.id)!==publicationId||uid(detail?.creator?.id)!==peer){void refresh();return;}
+        if(uid(detail?.id)!==publicationId||uid(detail?.creator?.id)!==peer||detail?.revision!==revision){void refresh();return;}
         // The common detail destination reauthorizes again on entry.
         await owner.openPublication(value,{creatorId:peer});
       }else{
@@ -112,7 +112,7 @@ export function attachInstalledProfileDecks({container,profile,readProfile,signa
       if(!admitted||!checked(ticket,run))return;
       mounted=mountProfilePublicDecks({host,enabled:true,client:owner.client,creatorId:peer,
         signal:ticket.signal,isCurrent:()=>checked(ticket,run),
-        openPublication:value=>void navigate('deck',value,ticket,run,admitted),
+        openPublication:(value,revision)=>void navigate('deck',value,ticket,run,admitted,revision),
         openCreator:value=>void navigate('creator',value,ticket,run,admitted),
         renderArtwork:owner.renderArtwork,cardName:owner.cardName,onRetry:refresh});
     }catch{/* closed/unavailable stays hidden; no fallback or private reads */}

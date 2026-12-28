@@ -26,20 +26,20 @@ function fixture(){
   doc.createElement=tag=>new El(tag);
   const container=new El('article');
   const find=(test,el=container)=>[...(test(el)?[el]:[]),...el.children.flatMap(c=>find(test,c))];
-  const parent=new AbortController();let profile=person,current=true,generation=0,admitted=true,rows=page(deck(10),deck(11),deck(12),deck(13));
+  const parent=new AbortController();let profile=person,current=true,generation=0,admitted=true,policyVersion='fixture',rows=page(deck(10),deck(11),deck(12),deck(13));
   let fetchDetail=async value=>deck(Number(value.slice(-12)));
   const calls=[],opens=[];
   const options={container,profile:person,window:win,signal:parent.signal,isCurrent:()=>current,
     async readProfile(id,{signal}){calls.push(['profile',id,signal]);return profile;}};
   const client={
-    async admission({signal}){calls.push(['admission',signal]);return admitted?{status:'admitted',generation:id(99),policyVersion:'fixture'}:{status:'unavailable'};},
+    async admission({signal}){calls.push(['admission',signal]);return admitted?{status:'admitted',generation:id(99),policyVersion}:{status:'unavailable'};},
     async feed(filters,{signal}){calls.push(['feed',filters,signal]);return rows;},
     async detail(id,opts){calls.push(['detail',id,opts.signal]);return fetchDetail(id,opts);}
   };
   const ports={enabled:true,client,currentContext:()=>({state:'member',subject,generation}),openPublication:(id,scope)=>opens.push(['deck',id,scope.creatorId]),openCreator:id=>opens.push(['creator',id]),cardName:()=> 'Fixture commander'};
   return {parent,win,doc,container,options,ports,calls,opens,buttons:()=>find(e=>e.tagName==='button'),text:()=>find(e=>e.textContent).map(e=>e.textContent).join(' '),
     private(){profile={...person,discoverable:false}},public(){profile=person},switchAccount(){generation++},revoke(){admitted=false},restore(){admitted=true},
-    withdraw(){rows=page()},detail(fn){fetchDetail=fn},retire(){current=false}};
+    withdraw(){rows=page()},republish(){const updated={...deck(10),revision:2,title:'Updated publication'};rows=page(updated,deck(11),deck(12),deck(13));fetchDetail=async()=>updated;},changePolicy(){policyVersion='updated';},detail(fn){fetchDetail=fn},retire(){current=false}};
 }
 test('default-off and private profile do not mount, request admission, or touch any deck data',()=>{
  const f=fixture();
@@ -149,4 +149,25 @@ test('route repaint or expired current-profile fence retires the pending connect
  try{await tick();assert.equal(f.calls.length,0);assert.equal(b.calls.length,0);
   assert.equal(f.container.children.length,0);assert.equal(b.container.children.length,0);
  }finally{retired.dispose();c.dispose();}
+});
+
+test('republished revision refreshes the preview rather than opening a different list from a stale row',async()=>{
+ const f=fixture(),c=connectInstalledProfileCommunity(f.ports);
+ try{
+  attachInstalledProfileDecks(f.options);await tick();const old=f.buttons()[1];
+  f.republish();old.click();await tick();
+  assert.equal(f.opens.length,0);assert.match(f.text(),/Updated publication/);
+  old.click();await tick();assert.equal(f.opens.length,0);
+  f.buttons()[1].click();await tick();assert.deepEqual(f.opens,[['deck',id(10),peer]]);
+ }finally{c.dispose();}
+});
+test('policy change without generation change requires a fresh admitted preview before opening',async()=>{
+ const f=fixture(),c=connectInstalledProfileCommunity(f.ports);
+ try{
+  attachInstalledProfileDecks(f.options);await tick();f.changePolicy();
+  f.buttons()[1].click();await tick();
+  assert.equal(f.opens.length,0);assert.equal(f.calls.filter(x=>x[0]==='detail').length,0);
+  assert.equal(f.calls.filter(x=>x[0]==='feed').length,2);
+  f.buttons()[1].click();await tick();assert.deepEqual(f.opens,[['deck',id(10),peer]]);
+ }finally{c.dispose();}
 });

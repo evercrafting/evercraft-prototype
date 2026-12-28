@@ -12,7 +12,7 @@ function deferred(){let resolve;const promise=new Promise(r=>{resolve=r;});retur
 test('project only verified bounded public previews, never totals or raw deck contents',()=>{
  const v=projectProfileDeckPreview(page(deck(10),deck(11),deck(12),deck(13)),creatorId);
  assert.equal(v.status,'ready');assert.equal(v.items.length,3);assert.equal(v.hasMore,true);
- assert.deepEqual(Object.keys(v.items[0]).sort(),['commanders','id','title']);
+ assert.deepEqual(Object.keys(v.items[0]).sort(),['commanders','id','revision','title']);
  assert.deepEqual(v.items[0].commanders,[{printingId:card.printingId,oracleId:card.oracleId,finish:'nonfoil'}]);
  assert(!JSON.stringify(v).includes('PRIVATE SENTINEL'));assert(!Object.hasOwn(v,'total'));
  assert(Object.isFrozen(v)&&Object.isFrozen(v.items)&&Object.isFrozen(v.items[0].commanders));
@@ -145,4 +145,15 @@ test('mounted unavailable/Retry, confirmed empty and disabled state do not retai
   assert.equal(ui.buttons().length,0);
   assert.equal(mountProfilePublicDecks(mountOptions(ui,ctx,client,{enabled:false})),null);
   assert.equal(ui.host.hidden,true);assert.equal(ui.host.children.length,0);assert.equal(n,2);
+});
+test('same-mount refresh retires detached rows and creator actions even when IDs are unchanged',async()=>{
+ const ui=hostFixture(),ctx=context(),opens=[];
+ const mounted=mountProfilePublicDecks(mountOptions(ui,ctx,{feed:async()=>page(deck(10),deck(11),deck(12),deck(13))},{
+  openPublication:(value,revision)=>opens.push(['deck',value,revision]),openCreator:value=>opens.push(['creator',value])
+ }));
+ await tick();const [staleAll,staleRow]=ui.buttons();
+ await mounted.refresh();staleAll.click();staleRow.click();assert.deepEqual(opens,[]);
+ ui.buttons()[1].click();ui.buttons()[0].click();
+ assert.deepEqual(opens,[['deck',id(10),1],['creator',creatorId]]);
+ mounted.dispose();
 });
