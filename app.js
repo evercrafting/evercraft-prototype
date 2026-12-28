@@ -780,6 +780,34 @@ function printingGridCardWidth(){
   // Three cards in the existing 720px-max, padded picker.
   return Math.max(1,(Math.min(window.innerWidth,720)-78)/3);
 }
+// Shared public print presentation: read-only, bounded, exact printing and
+// oracle checks. No account, admission, publication or private library access.
+// Both Commander and an authorized player profile use this same cache.
+var communityPublicDeckPresentation;
+function sharedPublicDeckPresentation(){
+  if(communityPublicDeckPresentation)return communityPublicDeckPresentation;
+  const records=new Map(),requests=new Map();
+  const publicKey=(printing,oracle)=>printing+":"+oracle;
+  const cardName=(printing,oracle)=>records.get(publicKey(printing,oracle))?.name||"";
+  const resolveCard=async(printing,oracle)=>{
+    if(!exactArtworkPrinting(printing)||!exactArtworkPrinting(oracle))return null;
+    const key=publicKey(printing,oracle);
+    if(records.has(key))return records.get(key);
+    if(!requests.has(key))requests.set(key,Ee("https://api.scryfall.com/cards/"+printing).then(raw=>{
+      if(raw?.id!==printing||raw?.oracle_id!==oracle||!isPaperPrinting(raw))return null;
+      const record={name:raw.name};if(records.size>=500)records.delete(records.keys().next().value);records.set(key,record);return record;
+    }).catch(()=>null).finally(()=>requests.delete(key)));
+    return requests.get(key);
+  };
+  const renderArtwork=(frame,refs)=>{
+    for(const ref of refs){
+      if(!exactArtworkPrinting(ref.printingId)||!exactArtworkPrinting(ref.oracleId))continue;
+      const image=document.createElement("img");image.src=We(ref.printingId,"art_crop");image.alt="";image.decoding="async";image.loading="lazy";image.draggable=false;frame.append(image);
+    }
+    if(refs.length===2)frame.classList.add("journey-community-pair-art");
+  };
+  return communityPublicDeckPresentation=Object.freeze({cardName,resolveCard,renderArtwork});
+}
 function exactArtworkPrinting(id){
   return /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id||"");
 }
@@ -19662,27 +19690,11 @@ function bindCommanderBrowse(input,results){
   if(communitySlot)communitySlot.resolvePublicSearch=resolveCommunityPublicSearch;
   if(communitySlot)communitySlot.readPublicPrintingQuote=readCommanderPublicQuote;
   if(communitySlot){
-    const records=new Map(),requests=new Map();
-    const publicKey=(printing,oracle)=>printing+":"+oracle;
-    communitySlot.communityCardName=(printing,oracle)=>records.get(publicKey(printing,oracle))?.name||
+    const presentation=sharedPublicDeckPresentation();
+    communitySlot.communityCardName=(printing,oracle)=>presentation.cardName(printing,oracle)||
       commanderBrowse.exact.get(printing)?.oid===oracle&&commanderBrowse.exact.get(printing)?.n||"";
-    communitySlot.resolvePublicCard=async(printing,oracle)=>{
-      if(!exactArtworkPrinting(printing)||!exactArtworkPrinting(oracle))return null;
-      const key=publicKey(printing,oracle);
-      if(records.has(key))return records.get(key);
-      if(!requests.has(key))requests.set(key,Ee("https://api.scryfall.com/cards/"+printing).then(raw=>{
-        if(raw?.id!==printing||raw?.oracle_id!==oracle||!isPaperPrinting(raw))return null;
-        const record={name:raw.name};if(records.size>=500)records.delete(records.keys().next().value);records.set(key,record);return record;
-      }).catch(()=>null).finally(()=>requests.delete(key)));
-      return requests.get(key);
-    };
-    communitySlot.renderCommunityArtwork=(frame,refs)=>{
-      for(const ref of refs){
-        if(!exactArtworkPrinting(ref.printingId)||!exactArtworkPrinting(ref.oracleId))continue;
-        const image=document.createElement("img");image.src=We(ref.printingId,"art_crop");image.alt="";image.decoding="async";image.loading="lazy";image.draggable=false;frame.append(image);
-      }
-      if(refs.length===2)frame.classList.add("journey-community-pair-art");
-    };
+    communitySlot.resolvePublicCard=presentation.resolveCard;
+    communitySlot.renderCommunityArtwork=presentation.renderArtwork;
     communitySlot.communityStrategyId=label=>Object.hasOwn(commanderThemes,label)?label.toLowerCase().replace(/[^a-z0-9]+/g,"-"):null;
     communitySlot.communityStrategyLabel=id=>/^[a-z0-9][a-z0-9-]{0,63}$/.test(id)?id.replace(/-/g," ").replace(/^./,c=>c.toUpperCase()):null;
   }
@@ -29125,6 +29137,8 @@ window.EvercraftAccountSyncPorts=Object.freeze({
   }
 });
 
+Object.defineProperty(window,"EvercraftCommunityPresentation",{value:sharedPublicDeckPresentation(),writable:false,configurable:false});
+window.dispatchEvent(new Event("evercraft:community-presentation-ready"));
 window.dispatchEvent(new Event("evercraft:account-library-ports-ready"));
 Gn(),markLocalShell(),refreshInboxBell();
 let commanderRetryTimer=0;
