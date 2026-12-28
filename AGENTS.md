@@ -107,3 +107,24 @@ Owner directive: the old-address migration feature is retired. Never initialize 
 - Apply the same premium craftsmanship to every switch, toggle, segment, view control, button, search field, navigation/dock, header, card tile, artwork viewer, sheet, overlay, notification, gesture, loading/empty/error state, typography, spacing, alignment, color and visual hierarchy. Immediate, interruptible interaction, stable backgrounds/artwork, precise touch targets, native-feeling scroll and transitions, consistent pointer feedback and visible keyboard focus are mandatory. No lingering white touch outlines, stuck press states, double taps, flashes, ghosting, visual jumps, needless steps or inferior one-off controls. Respect forced colors and reduced motion, preserve safe areas and correct data semantics.
 - For continuous card feeds specifically, automatically continue in bounded append-only batches near the end using shared `bindProgressiveBrowse` / `progressiveBrowseMarkup` where applicable. No ordinary visible Load more, Show more or numbered-page controls for an otherwise continuous feed. Keep keyboard/compatibility/Save-Data access and explicit error retry; never fetch endlessly or render an entire catalog at once. Preserve mounted cards, decoded artwork, ordering, scroll position and focus; query/scope changes reset only their result set. Never fabricate unavailable data.
 - Before marking any feature ready, exercise its actual interactions in the applicable phone-sized WebKit and Chromium routes, including repeated navigation, interruption/back, native touch, visual and state continuity, responsive layouts, accessibility, failure/loading and reduced-motion behavior. For browsing, exercise multiple automatic batches and search/scope/layout transitions. Compare against the strongest existing feature-specific implementation and guard previously working adjacent behavior, saved data, account/privacy and performance. Add permanent targeted regression coverage for confirmed defects. Use existing protected release checks and exact published verification; never claim real device/refresh-rate acceptance without evidence. A screenshot or unrelated passing suite is not acceptance. No new approval workflow, blanket redesign or weakening of protection.
+
+### Permanent owner correction — no repeated artwork pop-in
+
+On tab return, Back, route re-entry, same-route data refresh and app-owned density
+changes, preserve the actually decoded exact-print/face artwork and eligible
+Commander presentation rather than merely retaining a URL or starting another
+decode. Extend the shared route-mount, exact-art retention and bounded warm paths;
+do not introduce per-feature loaders, repaint a mounted image with the same
+source, regress the approved header entrance, or reset scroll to conceal a load.
+The new route must independently authorize the exact source, identity, density,
+frame and access scope. Keep the working set bounded by both count and decoded
+pixel budget, retire detached observers and never retain whole detached screens,
+private attachments or another account's state. Cold or genuinely unavailable
+artwork still uses honest stable fallback/recovery and bounded near-viewport
+prewarming; never promise an impossible offline first fetch, use a wrong print,
+upscale a tiny scan, or preload the entire catalog. Exercise first displayed
+frames on repeated real mobile route switches with the existing mandatory
+Chromium/WebKit regressions; a cached URL alone is not continuity evidence.
+Deck Edit's card-action ellipsis uses the shared interruptible tap lifecycle
+with glyph-only visual compression, stationary hit target and glass, no change
+to Deck Edit's approved palette, and reduced-motion/cancel/return support.
