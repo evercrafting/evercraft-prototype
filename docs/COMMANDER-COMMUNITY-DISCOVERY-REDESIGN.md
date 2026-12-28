@@ -408,3 +408,20 @@ in parallel; all existing strict controls remain required. Ranking and
 consent transport/presentation remains separately owned; do not delay
 ordinary Community browse on dormant rankings or independently activate
 the backend.
+
+## Reconciliation after Score/Overview compositor release
+
+The existing sensitive #1087 gate 52220857575 passed Chromium and WebKit
+mandatory browser journeys, received its native review and merged
+`0ce213e22ce1c8a2a20a0e6e96ffc16fcf580da0`. Reconciled the Commander
+candidate against that exact main before its next gate; the new detached
+Score renderer, Overview header restoration, owner instructions and all
+four corresponding existing test changes are retained byte-for-byte from
+main wherever unchanged by Commander. Only generated shell revisions
+conflicted. Rebuilt the app/CSS/shell pins with the existing script.
+164/164 local focused and adjacent tests, all 220 integrity entries and
+syntax checks of the three retained native/browser cases passed.
+Previous main must be live-verified by its existing normal production
+verification before the sweep admits the next exact gate. The shared
+Card Directory cold raster issue remains under separate ownership;
+#1060 must prove its own exact browser receipt, not infer it from #1087.

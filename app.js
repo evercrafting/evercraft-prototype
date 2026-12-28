@@ -12434,7 +12434,7 @@ function paintForgeSparks(embers,elapsed){
     spark.style.opacity=String(envelope*(1-fraction)**1.65*(shard%3===0?1:.72));
   }
 }
-function createAnalysisFire(canvas){
+function createAnalysisFire(canvas,width){
   if(!canvas)return null;
   const gl=canvas.getContext("webgl",{alpha:true,antialias:false,premultipliedAlpha:true});
   if(!gl)return null;
@@ -12508,7 +12508,6 @@ function createAnalysisFire(canvas){
   }
   gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)){gl.deleteProgram(program);return null}
-  const width=Math.round(canvas.getBoundingClientRect().width*Math.min(devicePixelRatio||1,1.35));
   if(width<1){gl.deleteProgram(program);return null}
   canvas.width=canvas.height=width;
   gl.viewport(0,0,width,width);
@@ -12522,11 +12521,10 @@ function createAnalysisFire(canvas){
   const size=gl.getUniformLocation(program,"size"),time=gl.getUniformLocation(program,"time");
   const fill=gl.getUniformLocation(program,"fill"),power=gl.getUniformLocation(program,"power");
   gl.uniform2f(size,width,width);
-  return (progress,elapsed,intensity,displayWidth,reattach=false)=>{
-    // WebKit can retain a stale drawing surface after a native-back snapshot or
-    // moving the shared canvas between different-sized score dials. Re-present
-    // the buffer once on the first active animation frame, not on idle frames.
-    if(reattach||canvas.width!==displayWidth){
+  return (progress,elapsed,intensity,displayWidth)=>{
+    // Resize the detached shader buffer only for a real size change. Do not
+    // reset any visible canvas backing store just because a route resumed.
+    if(canvas.width!==displayWidth){
       canvas.width=canvas.height=displayWidth;
       gl.viewport(0,0,displayWidth,displayWidth);
       gl.uniform2f(size,displayWidth,displayWidth);
@@ -12535,28 +12533,42 @@ function createAnalysisFire(canvas){
     gl.uniform1f(fill,progress);
     gl.uniform1f(power,intensity);
     gl.drawArrays(gl.TRIANGLES,0,3);
-    if(reattach)gl.flush();
   };
 }
 const animatedScoreDials=new WeakSet();
 let scoreFireRenderer=null;
 let disposeScoreDial;
-function attachScoreFire(placeholder){
-  if(!placeholder)return null;
-  if(scoreFireRenderer){
-    scoreFireRenderer.canvas.hidden=false;
-    placeholder.replaceWith(scoreFireRenderer.canvas);
-    return scoreFireRenderer;
+function attachScoreFire(surface){
+  if(!surface)return null;
+  const context=surface.getContext("2d",{alpha:true});
+  if(!context)return null;
+  const width=Math.round(surface.getBoundingClientRect().width*Math.min(devicePixelRatio||1,1.35));
+  if(width<1)return null;
+  // A WebGL layer must never be reparented through the route DOM. On iOS the
+  // swipe-back compositor can keep its former position or a stale texture
+  // even while the shader continues drawing. Keep the one shader source
+  // detached and copy each completed frame to the current mount's own canvas.
+  if(!scoreFireRenderer){
+    const source=document.createElement("canvas");
+    source.className="analysis-fire-source";
+    const draw=createAnalysisFire(source,width);
+    if(!draw)return null;
+    const renderer={source,draw,onLost:null};
+    scoreFireRenderer=renderer;
+    source.addEventListener("webglcontextlost",()=>{
+      if(scoreFireRenderer===renderer)scoreFireRenderer=null;
+      renderer.onLost?.();
+    },{once:true});
   }
-  const draw=createAnalysisFire(placeholder);
-  if(!draw)return null;
-  const renderer={canvas:placeholder,draw,onLost:null};
-  scoreFireRenderer=renderer;
-  placeholder.addEventListener("webglcontextlost",()=>{
-    if(scoreFireRenderer===renderer)scoreFireRenderer=null;
-    renderer.onLost?.();
-  },{once:true});
-  return renderer;
+  const renderer=scoreFireRenderer;
+  return {renderer,present(progress,elapsed,intensity,size){
+    if(surface.width!==size||surface.height!==size)surface.width=surface.height=size;
+    renderer.draw(progress,elapsed,intensity,size);
+    // Copy replaces transparent pixels too; no previous frame can bleed into
+    // the new one. No explicit pixel readback, no DOM migration, no per-frame resize.
+    context.globalCompositeOperation="copy";
+    context.drawImage(renderer.source,0,0,size,size);
+  }};
 }
 function analysisCompletionMarkup(){
   return '<span aria-hidden="true">'+m.check+'</span>Analysis ready';
@@ -12570,11 +12582,11 @@ function animateScoreDial(id,numberId){
   const art=arc.closest("svg"),dial=art.parentElement;
   const embers=art.querySelectorAll(".forge-ember");
   const motion=matchMedia("(prefers-reduced-motion: reduce)");
-  const placeholder=dial.querySelector(".analysis-fire");
-  const renderer=motion.matches?null:attachScoreFire(placeholder);
-  const canvas=renderer?.canvas||placeholder;
-  let fire=renderer?.draw;
-  let width=0,needsPresentation=true;
+  const canvas=dial.querySelector(".analysis-fire");
+  const attachment=motion.matches?null:attachScoreFire(canvas);
+  const renderer=attachment?.renderer;
+  let fire=attachment?.present;
+  let width=0,needsMeasurement=true;
   const started=performance.now();
   let visible=true,lastFire=-Infinity;
   if(reveal&&reveal.started===null)reveal.started=started;
@@ -12604,7 +12616,7 @@ function animateScoreDial(id,numberId){
   }
   if(motion.matches){finish();return}
   let frameId=0,settleTimer=0,stopped=false,wasOnScreen,pageSuspended=false;
-  let observer;
+  let observer,resizeObserver;
   const revealing=()=>reveal&&analysisReveal===reveal;
   function clearWork(){
     cancelAnimationFrame(frameId);
@@ -12615,7 +12627,7 @@ function animateScoreDial(id,numberId){
     if(stopped)return;
     const onScreen=visible&&!document.hidden&&!pageSuspended;
     if(onScreen!==wasOnScreen){
-      if(onScreen){needsPresentation=true;lastFire=-Infinity;}
+      if(onScreen){needsMeasurement=true;lastFire=-Infinity;}
       wasOnScreen=onScreen;
       dial.classList.toggle("forge-effects-paused",!onScreen);
     }
@@ -12641,6 +12653,7 @@ function animateScoreDial(id,numberId){
     stopped=true;
     clearWork();
     observer?.disconnect();
+    resizeObserver?.disconnect();
     document.removeEventListener("visibilitychange",sync);
     window.removeEventListener("pagehide",onPageHide);
     window.removeEventListener("pageshow",onPageShow);
@@ -12650,7 +12663,7 @@ function animateScoreDial(id,numberId){
   function onPageHide(){pageSuspended=true;sync();}
   function onPageShow(){
     pageSuspended=false;
-    needsPresentation=true;lastFire=-Infinity;
+    needsMeasurement=true;lastFire=-Infinity;
     // Native history restoration can change the actual visible scrollport.
     observer?.unobserve(dial);observer?.observe(dial);
     sync();
@@ -12662,10 +12675,10 @@ function animateScoreDial(id,numberId){
     if(canvas)canvas.hidden=true;
     dial.classList.remove("forge-vector-burn","forge-live-render");
   }
-  disposeScoreDial=()=>{
-    stop();
-    if(renderer)canvas.remove();
-  };
+  // Leave the last presented frame belonging to the outgoing mount intact
+  // until its owner removes that mount. Native history snapshots must not
+  // capture a blank dial or a WebGL layer being moved to a new parent.
+  disposeScoreDial=stop;
   function showVectorFire(){
     if(canvas)canvas.hidden=true;
     dial.classList.remove("forge-live-render");
@@ -12683,6 +12696,10 @@ function animateScoreDial(id,numberId){
     sync();
   },{rootMargin:"24px"});
   observer?.observe(dial);
+  if(canvas&&window.ResizeObserver){
+    resizeObserver=new ResizeObserver(()=>{needsMeasurement=true;lastFire=-Infinity;sync()});
+    resizeObserver.observe(canvas);
+  }
   document.addEventListener("visibilitychange",sync);
   window.addEventListener("pagehide",onPageHide);
   window.addEventListener("pageshow",onPageShow);
@@ -12706,18 +12723,27 @@ function animateScoreDial(id,numberId){
       const settle=activeReveal?Math.max(0,Math.min(1,(analysisRevealDuration-elapsed)/900)):0;
       const emphasis=.12*settle*settle*(3-2*settle);
       const intensity=activeReveal?Math.min(1,elapsed/340)*(.88+emphasis):.88;
-      if(needsPresentation){
-        width=Math.max(1,Math.round(canvas.getBoundingClientRect().width*Math.min(devicePixelRatio||1,1.35)));
+      if(needsMeasurement){
+        width=Math.round(canvas.getBoundingClientRect().width*Math.min(devicePixelRatio||1,1.35));
+        needsMeasurement=width<1;
       }
-      fire(progress,now,intensity,width,needsPresentation);
-      needsPresentation=false;
-      if(progress>0)dial.classList.add("forge-live-render");
-      lastFire=now;
+      if(width>0){
+        try{
+          fire(progress,now,intensity,width);
+          if(progress>0)dial.classList.add("forge-live-render");
+          lastFire=now;
+        }catch{
+          // Preserve the existing accessible vector fallback on GPU loss or
+          // failed canvas presentation instead of exposing a blank dial.
+          fire=null;
+          showVectorFire();
+        }
+      }
     }
     sync();
   }
-  // Keep the immediate first paint. sync() schedules a second presentation
-  // on the compositor's animation frame after the shared canvas is attached.
+  // The first paint is a complete frame on this mount, followed by a fresh
+  // compositor frame. sync() also wakes the cadence immediately on resume.
   frame(started);
 }
 function charredDialTrack(){
@@ -26498,6 +26524,9 @@ function guardLibraryRouteReturn(screen,top,route){
 }
 function restoreRouteOffset(top){
   ve(top);
+  // A returned Overview may already be scrolled under the opaque header.
+  // Set its chrome before the first restored paint, not one scroll rAF later.
+  if(M.base==="deck")bs();
   const screen=document.querySelector("#app > main.screen");
   if(screen&&M.base==="decks"&&top>0)guardLibraryRouteReturn(screen,top,location.hash);
   if(!screen||top<=screen.scrollTop+1)return;
@@ -26508,7 +26537,7 @@ function restoreRouteOffset(top){
   const stop=()=>{clearTimeout(timeout);scope.abort();observer.disconnect();};
   const restore=()=>{
     if(!screen.isConnected||location.hash!==route){stop();return;}
-    if(screen.scrollHeight-screen.clientHeight>=top-1){stop();ve(top);}
+    if(screen.scrollHeight-screen.clientHeight>=top-1){stop();ve(top);if(M.base==="deck")bs();}
   };
   const observer=new MutationObserver(restore);
   observer.observe(screen,{childList:true,subtree:true});
