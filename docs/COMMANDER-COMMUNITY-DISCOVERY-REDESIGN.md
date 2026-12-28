@@ -381,3 +381,30 @@ and each existing strategy plus the category entry and credits, including
 offline catalog state. 160/160 local tests and 220/220 regenerated
 integrity entries pass; the next exact protected browser run must verify
 all journeys, including those after the previously first failing case.
+
+## Protected browser round two: canonical member admission
+
+Gate 52218857516 passed both engines' registry shards 1/2, the WebKit
+standard Social/viewer journey, full unit lane, rule/role/score and both
+sign-out/recovery checks. The restored all-catalog and strategy entries
+now passed the paths that previously failed. Chromium and WebKit shard 0
+then reproduced the canonical signed-in subject issue in the actual
+Commander discussion route: member context was rejected after the guest
+discussion because the UUID expression required extra hyphens. Incorporate
+the existing backend owner's exact reviewed checkpoint
+`c8651372210c3dde02c1939de49d502e5e4bc3b5` (not an independent rewrite);
+the canonical subject and three additional positive/negative admissions
+tests pass with all 164 local tests and the 220 official shell integrity
+entries. Retain scoped receipt, generation, guest and revocation checks.
+No protected browser test changes.
+
+The second run also found independent shared Card Directory cold-raster
+drift in Chromium job 161479876401 during an interrupted card sheet
+(changed bounds y0–62 / exact y0–112 beyond header bottom 55; WebKit
+same journey passed). Exact evidence routed to the existing shared
+discovery/card first-paint owner #1088 and Overview header owner #1087.
+Do not alter shared card-viewer paint, crop thresholds or header policy
+in parallel; all existing strict controls remain required. Ranking and
+consent transport/presentation remains separately owned; do not delay
+ordinary Community browse on dormant rankings or independently activate
+the backend.
