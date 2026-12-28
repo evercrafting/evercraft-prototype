@@ -3,7 +3,7 @@
 // this module cannot mint either. No DOM/global/query/storage flag admits it.
 import {mountCommanderCommunityView} from "./community-view.mjs";
 import {connectCommunityDiscussionOutlet} from "../installed-social/community-discussion-outlet.mjs";
-const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const validContext=context=>context&&Number.isSafeInteger(context.generation)&&context.generation>=0&&
   (context.state==="guest"&&context.subject===null||context.state==="member"&&UUID.test(context.subject||""));
 const fallback=root=>{
