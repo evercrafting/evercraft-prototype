@@ -359,3 +359,25 @@ the Overview clearance CSS, the owner instruction update and the exact new
 mobile test; regenerated the shared shell/CSS pins only. 159/159 local
 tests and all 220 shell entries pass again. No other branch or release
 was changed.
+
+## Protected browser round one: preserve established discovery entries
+
+Actual protected gate 52217594511 on exact head 6430c0771… and main
+f83ce34f… passed its full unit lane, rules, role and score checks, and
+both engines' registry shard 2. The Chromium and WebKit registry shards
+0/1 and standard social/viewer journeys failed on the same omitted
+ordinary landing actions: the existing `Browse all commanders` / 
+`data-commander-tab="all"` navigation contract and
+`data-commander-strategy="Tokens"` curated strategy entry. These were real
+functional compatibility regressions, not browser flakiness. Restore the
+single existing browse action with the original visible label and
+navigation attribute while retaining the current all-results journey
+handler; its two-line-capable touch target remains at least 44px. Restore
+the complete original Commander-specific real-card strategy module
+(seven role paths and artwork credits), without reinstating the old
+default landing, duplicating browse controls or changing protected
+tests. A new actual-markup unit assertion verifies exactly one all-entry
+and each existing strategy plus the category entry and credits, including
+offline catalog state. 160/160 local tests and 220/220 regenerated
+integrity entries pass; the next exact protected browser run must verify
+all journeys, including those after the previously first failing case.

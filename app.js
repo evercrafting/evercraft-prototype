@@ -19294,7 +19294,7 @@ function commanderJourneyMarkup(rows,state,busy,missing){
     const feature=featured[0],others=featured.slice(1);
     const recent=(state.recent||[]).filter(r=>!featured.some(f=>f.card.oid===r.card.oid)&&exactArtworkPrinting(r.card.sid)).slice(0,2);
     return '<section class="commander-journey journey-discovery" aria-label="Commander discovery">'+heading+
-      '<section class="journey-role-section"><div class="journey-section-heading"><h2>Featured commanders</h2>'+button("all-results","Browse all "+m.next)+'</div>'+
+      '<section class="journey-role-section"><div class="journey-section-heading"><h2>Featured commanders</h2>'+button("all-results","<span>Browse all commanders</span>"+m.next,'data-commander-tab="all"')+'</div>'+
       (feature?'<article class="journey-feature">'+art(feature.card,feature.offlineReference?"Offline card reference":feature.potential?.evidence?.[0]?.label||feature.roles?.[0]||"Commander",true)+
       (feature.card.artist?'<small class="journey-credit">Art by '+o(feature.card.artist)+'</small>':"")+
       '<p>'+o(feature.offlineReference?"Live catalog unavailable. Showing a packaged card reference.":feature.potential?.evidence?.[0]?.clause||commanderOracleText(feature.card).slice(0,300))+'</p>'+detail(feature.card,"See commander "+m.next)+'</article>':
@@ -19306,6 +19306,7 @@ function commanderJourneyMarkup(rows,state,busy,missing){
       '<div class="journey-more"><button type="button" class="journey-wide" data-commander-facets>Explore mechanics &amp; strategies '+m.next+'</button>'+
       button("pairs","Explore legal pairings "+m.next,'class="journey-wide"')+
       '<button type="button" class="journey-wide" data-commander-tab="new">All new commanders '+m.next+'</button></div>'+
+      '<div class="commander-world">'+discoveryStrategyPaths(true)+'</div>'+
       '<details class="journey-catalog-options"><summary>More discovery options</summary><button type="button" class="journey-wide" data-commander-tab="for-you">Build-around</button><button type="button" class="journey-wide" data-commander-tab="hidden-gems">Focused</button></details>'+
       '<p class="commander-rules">'+commanderRules+'</p></section>';
   }

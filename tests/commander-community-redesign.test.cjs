@@ -38,3 +38,19 @@ test("existing public source readers are reused and advanced sheet has no second
   assert.match(app,/commanderSearchTerm\(query\),terms/);
   assert.match(app,/commanderBrowseRows\(cache.filter/);
 });
+
+test("the redesigned mounted discovery landing preserves all-catalog and curated strategy entry contracts",()=>{
+  const shell=vm.createContext({o:String,m:{next:"<svg></svg>"},commanderPathRoles:{},commanderRules:"Official Commander rules"});
+  vm.runInContext(take("const discoveryStrategies=","function commanderColorIdentities(")+take("const commanderJourneyNames=","function bindCommanderBrowse("),shell);
+  const html=shell.commanderJourneyMarkup([],{strategy:"",colors:"",role:"",view:"discover",saved:new Map(),pairs:[]},false,true);
+  assert.equal((html.match(/data-commander-tab="all"/g)||[]).length,1);
+  assert.match(html,/<button type="button" data-journey="all-results" data-commander-tab="all"><span>Browse all commanders<\/span>/);
+  for(const strategy of ["Tokens","Sacrifice","Artifacts","Graveyard","Spells","Combat","Card draw"]){
+    assert.equal((html.match(new RegExp('data-commander-strategy="'+strategy+'"','g'))||[]).length,1);
+  }
+  assert.equal((html.match(/data-commander-facets/g)||[]).length,1);
+  assert.match(html,/Card artwork credits/);
+  assert.match(html,/<div class="commander-world"><section class="directory-section discovery-paths"/);
+  assert.match(app,/if\(action==="all-results"\)\{\s*commanderBrowse.tab="all"/);
+  assert.match(app,/if\(strategy\)\{const role=strategy.dataset.commanderStrategy/);
+});
