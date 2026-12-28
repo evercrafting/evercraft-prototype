@@ -16492,7 +16492,26 @@ function availablePrintingRows(record){
     return stale;
   });
 }
-const printingRecords=new Map(),printingRequests=new Map();
+const printingRecords=new Map(),printingRequests=new Map(),printingPartialRecords=new Map();
+// A failed later page must not erase already verified paper editions. These
+// partial rows are deliberately memory-only and never replace the complete
+// persistent catalog or get returned to callers requiring complete results.
+function rememberPartialPrintings(oracle,rows){
+  if(!rows.size)return;
+  // Keep the actual observation time, like the complete cache. Avoid
+  // upgrading old partial quotes to fresh market prices on another attempt.
+  rememberRecentEntry(printingPartialRecords,oracle,{rows:[...rows.values()],checkedAt:Date.now()},printingCacheLimit);
+}
+async function fetchPrintingPage(url,fresh){
+  const options={retryTransient:true,...(fresh?{cache:"no-cache"}:{})};
+  try{return await Ee(url,options)}
+  catch(error){
+    // A mobile connection may drop a request without an HTTP response.
+    // Retry once through the existing scheduler; never override its 429 lock.
+    if(navigator.onLine===false||!(error?.name==="TypeError"||error?.name==="TimeoutError"))throw error;
+    return Ee(url,options);
+  }
+}
 function printingCacheKey(oracle){
   return new URL("printing-cache/"+encodeURIComponent(oracle),location.href).href;
 }
@@ -16550,7 +16569,7 @@ function Ur(card,onCached,{fresh=false}={}){
       while(url){
         if(pages.has(url)||pages.size>=24)throw new Error("Printing results did not finish");
         pages.add(url);
-        const page=await Ee(url,{retryTransient:pages.size===1,...(fresh?{cache:"no-cache"}:{})});
+        const page=await fetchPrintingPage(url,fresh);
         if(!Array.isArray(page.data))throw new Error("Printing results are invalid");
         addPaperPrintings(rows,page.data,oracle);
         url=null;
@@ -16564,9 +16583,13 @@ function Ur(card,onCached,{fresh=false}={}){
       }
       if(!rows.size)throw new Error("No paper printings returned");
       const record={rows:[...rows.values()],checkedAt:Date.now()};
+      printingPartialRecords.delete(oracle);
       await storePrintings(oracle,record);
       return availablePrintingRows(record);
     }catch(error){
+      // Keep successful pages for the picker even when another page fails.
+      // Do not call storePrintings: this is not a complete catalog receipt.
+      rememberPartialPrintings(oracle,rows);
       if(cached)return availablePrintingRows(cached);
       throw error;
     }
@@ -16595,39 +16618,129 @@ function warmPrintingFromControl(event){
 }
 document.addEventListener("pointerdown",warmPrintingFromControl,{passive:true});
 document.addEventListener("focusin",warmPrintingFromControl);
-function Qi(e,requested){var t=requested?.adder?(te[e]||$(e)):$(e);if(!t)return;var n=!requested?.adder&&!!F[e]&&((b.base[e]||0)>0||(b.qty[e]||0)>0);var picker=O={s:e,f:"All",sel:null,fin:null,mine:n,adder:!!requested?.adder,t0:performance.now()};const exactRequest=requested?.set?requested:null;le('<div class="pk-head"><div><h3>Choose a printing</h3><small>'+o(t.n)+' \xB7 Scryfall printings</small></div><button class="ec-floating-control ib ec-sheet-close" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="pk-prev" id="pkprev"></div><div class="pk-filter" id="pkf"></div><div class="pk-list"><div class="pk-grid" id="pkgrid">'+Array(7).join('<div class="ph"><span class="pim"></span><b></b><span></span></div>')+'</div></div><div class="pk-foot"><button class="btn ec-action ec-action--secondary" data-a="closesheet">Cancel</button><button class="btn ec-action ec-action--primary" id="pkuse" data-a="useprint" disabled>'+(n?"Use this printing":"Add printing")+'</button><span class="pk-current" id="pkcurrent" role="status" hidden>Current printing</span></div>',"picker exact-printing-picker",{fromCardActions:!!requested?.fromCardActions}),wa(t,null);function show(printings,exact){
-  if(O!==picker||!document.getElementById("pkgrid"))return;
-  picker.rendered=true;
-  O.list=Zi(t,printings);
-  O.cur=Xi(t,printings);
-  if(exact&&!O.list.some(row=>row.id===exact.id))O.list=[exact,...O.list];
-  const selection=O.sel&&O.list.find(row=>row.id===O.sel.id);
-  const finish=selection?O.fin:requested?.finish;
-  O.sel=selection||exact||O.list.find(row=>row.id===O.cur)||O.list[0]||null;
-  O.fin=O.sel?.finishes.includes(finish)?finish:O.sel?.finishes.includes(hn(t))?hn(t):O.sel?.finishes[0];
-  eo();to();wa(t,O.sel);
-  O.ready=performance.now();
-  if(exactRequest&&!exact)A("That printing is unavailable. Choose from the available printings.",false);
+function Qi(e,requested){
+  const t=requested?.adder?(te[e]||$(e)):$(e);
+  if(!t)return;
+  const n=!requested?.adder&&!!F[e]&&((b.base[e]||0)>0||(b.qty[e]||0)>0);
+  const picker=O={s:e,f:"All",sel:null,fin:null,mine:n,adder:!!requested?.adder,t0:performance.now()};
+  const exactRequest=requested?.set?requested:null;
+  const skeleton=Array(7).join('<div class="ph"><span class="pim"></span><b></b><span></span></div>');
+  let retryTimer=0,automaticAttempts=0,requestedWarning=false,lookupCurrent=null;
+  const sheet=le('<div class="pk-head"><div><h3>Choose a printing</h3><small>'+o(t.n)+' · Scryfall printings</small></div><button class="ec-floating-control ib ec-sheet-close" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="pk-prev" id="pkprev"></div><div class="pk-filter" id="pkf"></div><div class="pk-list"><div id="pkstatus" class="empty" hidden><p role="status" aria-live="polite"></p><div class="acts"><button type="button" class="btn ec-action ec-action--secondary" data-printing-retry>Retry printings</button></div></div><div class="pk-grid" id="pkgrid">'+skeleton+'</div></div><div class="pk-foot"><button class="btn ec-action ec-action--secondary" data-a="closesheet">Cancel</button><button class="btn ec-action ec-action--primary" id="pkuse" data-a="useprint" disabled>'+(n?"Use this printing":"Add printing")+'</button><span class="pk-current" id="pkcurrent" role="status" hidden>Current printing</span></div>',"picker exact-printing-picker",{fromCardActions:!!requested?.fromCardActions,onDismiss:()=>{clearTimeout(retryTimer);K()}});
+  const grid=sheet.querySelector("#pkgrid"),status=sheet.querySelector("#pkstatus"),message=status.querySelector("p"),retry=status.querySelector("button");
+  const active=()=>O===picker&&sheet.isConnected&&!sheet.dataset.dismissing;
+  wa(t,null);
+  function report(text,loading=false){
+    if(!active())return;
+    status.hidden=false;message.textContent=text;retry.disabled=loading;
+    retry.textContent=loading?"Refreshing…":"Retry printings";
+  }
+  function clearStatus(){
+    if(!active())return;
+    const focused=document.activeElement===retry;
+    status.hidden=true;
+    if(focused)(grid.querySelector("button.on")||grid.querySelector("button")||sheet.querySelector("[data-a=closesheet]"))?.focus({preventScroll:true});
+  }
+  function show(printings,exact,partial=false){
+    if(!active()||(!printings.length&&!exact))return false;
+    picker.rendered=true;
+    O.list=Zi(t,printings);
+    O.cur=Xi(t,printings);
+    if(exact&&!O.list.some(row=>row.id===exact.id))O.list=[exact,...O.list];
+    const selection=O.sel&&O.list.find(row=>row.id===O.sel.id);
+    const finish=selection?O.fin:requested?.finish;
+    // On an incomplete response do not silently select a different edition
+    // if the actual current printing is missing. The user may pick a row.
+    O.sel=selection||exact||O.list.find(row=>row.id===O.cur)||(!partial?O.list[0]:null)||null;
+    O.fin=O.sel?.finishes.includes(finish)?finish:O.sel?.finishes.includes(hn(t))?hn(t):O.sel?.finishes[0];
+    eo();to();wa(t,O.sel);
+    O.ready=performance.now();
+    return true;
+  }
+  const requestedRow=rows=>exactRequest&&rows.find(row=>row.set===exactRequest.set.toLowerCase()&&String(row.collector_number)===exactRequest.cn&&(!exactRequest.id||row.id===exactRequest.id));
+  const sameOracle=(row,oracle)=>isPaperPrintingFor(row,oracle||t.oid);
+  async function currentPrinting(){
+    const saved=ge(t),id=saved?.id||t.sid;
+    // The displayed current printing is not evidence for other finishes.
+    // Use only an actual exact paper printing response as a selectable row.
+    if(!exactArtworkPrinting(id)||!t.oid||navigator.onLine===false||Date.now()<In.lock)return null;
+    try{
+      const row=await Ee("https://api.scryfall.com/cards/"+id,{retryTransient:true});
+      return row.id===id&&sameOracle(row)?row:null;
+    }catch{return null}
+  }
+  function schedule(){
+    clearTimeout(retryTimer);retryTimer=0;
+    const delay=[1800,6000][automaticAttempts];
+    if(!active()||delay===undefined||navigator.onLine===false||document.hidden)return;
+    const wait=Math.max(delay,In.lock-Date.now()+150);
+    if(wait>60000)return; // Respect long provider cooldowns; manual retry stays available.
+    retryTimer=setTimeout(()=>{
+      retryTimer=0;
+      if(active()&&!document.hidden&&!picker.loading){automaticAttempts++;void load(true)}
+    },wait);
+  }
+  async function load(retrying=false){
+    if(!active()||picker.loading)return;
+    clearTimeout(retryTimer);retryTimer=0;picker.loading=true;
+    if(retrying)report(picker.rendered?"Refreshing available printings…":"Reconnecting to printing catalog…",true);
+    try{
+      const list=Ur(t,rows=>{
+        if(!active()||picker.rendered)return;
+        const exact=requestedRow(rows);
+        if(!exactRequest||exact)show(rows,exact);
+      });
+      const exact=exactRequest?Ee(printingApi(exactRequest.set,exactRequest.cn),{retryTransient:true}).then(row=>
+        sameOracle(row)&&row.set===exactRequest.set.toLowerCase()&&row.collector_number===exactRequest.cn&&(!exactRequest.id||row.id===exactRequest.id)?row:null).catch(()=>null):Promise.resolve(null);
+      exact.then(row=>{if(row&&active()&&!picker.rendered)show([row],row,true)});
+      const [result,selected]=await Promise.all([list.then(rows=>({rows}),()=>({rows:[]})),exact]);
+      if(!active())return;
+      const rows=result.rows;
+      const oracle=t.oid||rows[0]?.oracle_id;
+      const complete=rows.length>0&&printingRecordIsFresh(readRecentEntry(printingRecords,oracle));
+      if(complete){
+        show(rows,selected||requestedRow(rows));clearStatus();
+        if(exactRequest&&!selected&&!requestedRow(rows)&&!requestedWarning){
+          requestedWarning=true;A("That printing is unavailable. Choose from the available printings.",false);
+        }
+        return;
+      }
+      // A stale complete catalog may still be used; merge only additional
+      // genuinely verified paper rows from the interrupted network attempt.
+      const available=new Map(),partial=readRecentEntry(printingPartialRecords,oracle);
+      for(const row of [...(picker.list||[]),...rows,...(partial?availablePrintingRows(partial):[]),...(selected?[selected]:[])])
+        if(sameOracle(row,oracle))available.set(row.id,row);
+      const choices=[...available.values()];
+      if(choices.length)show(choices,selected||requestedRow(choices),true);
+      else if(!picker.rendered)grid.replaceChildren();
+      report(picker.rendered?"Showing available printings. Refresh to load all editions.":"Printings temporarily unavailable. We’ll try reconnecting automatically.");
+      schedule();
+      // The separate exact lookup may recover the current edition/finishes.
+      // Never make the Retry button or next catalog attempt wait for it.
+      if(!choices.length&&!lookupCurrent){
+        lookupCurrent=currentPrinting();
+        lookupCurrent.then(current=>{
+          if(current&&active()&&!picker.rendered&&!status.hidden){
+            show([current],null,true);
+            if(!picker.loading)report("Showing available printings. Refresh to load all editions.");
+          }
+        }).finally(()=>{lookupCurrent=null});
+      }
+    }catch{
+      if(active()){
+        if(!picker.rendered)grid.replaceChildren();
+        report(picker.rendered?"Showing available printings. Refresh to load all editions.":"Printings temporarily unavailable. We’ll try reconnecting automatically.");
+        schedule();
+      }
+    }finally{picker.loading=false}
+  }
+  picker.reconnect=()=>{if(active()&&!status.hidden&&!picker.loading){automaticAttempts=0;void load(true)}};
+  retry.addEventListener("click",()=>{void load(true)});
+  void load();
 }
-const requestedRow=rows=>exactRequest&&rows.find(row=>row.set===exactRequest.set.toLowerCase()&&String(row.collector_number)===exactRequest.cn&&(!exactRequest.id||row.id===exactRequest.id));
-var list=Ur(t,rows=>{
-  if(picker.rendered)return;
-  const exact=requestedRow(rows);
-  if(!exactRequest||exact)show(rows,exact);
-});
-if(exactRequest){
-  var exact=Ee(printingApi(exactRequest.set,exactRequest.cn)).then(function(row){
-    return isPaperPrintingFor(row,t.oid)&&row.set===exactRequest.set.toLowerCase()&&row.collector_number===exactRequest.cn&&(!exactRequest.id||row.id===exactRequest.id)?row:null;
-  }).catch(()=>null);
-  exact.then(row=>{if(row&&!picker.rendered)show([row],row)});
-  Promise.all([list.catch(()=>[]),exact]).then(function([rows,selected]){
-    show(rows,selected||requestedRow(rows));
-  });
-}else list.then(rows=>show(rows,null)).catch(function(){
-  var grid=O===picker&&document.getElementById("pkgrid");
-  if(grid)grid.outerHTML='<p class="empty">Printings couldn’t load. Check your connection and try again.</p>';
-});
-}function Gr(e,t){t=t||O.f;var n=St(e);return t==="All"?!0:t==="Alt art"?n.some(function(a){return/Borderless|Full art|Showcase|Extended|Alt frame/.test(a)}):t==="Promos"?n.indexOf("Promo")>-1:t==="Secret Lair"?n.indexOf("Secret Lair")>-1:t==="Foil"?e.finishes.indexOf("foil")>-1||e.finishes.indexOf("etched")>-1:!0}function eo(){var e=document.getElementById("pkf");e&&(e.innerHTML=["All","Alt art","Promos","Secret Lair","Foil"].map(function(t){var n=O.list.filter(function(a){return Gr(a,t)}).length;return n?'<button class="btn ec-action ec-action--secondary '+(O.f===t?"on":"")+'" data-pf="'+t+'" aria-pressed="'+(O.f===t)+'">'+t+' <span class="n">'+n+"</span></button>":""}).join(""))}function to(){var e=document.getElementById("pkgrid");if(e){var t=O.s+"|"+O.list.map(row=>row.id).join(",");if(e.dataset.k===t){[].forEach.call(e.querySelectorAll("button[data-pid]"),function(a){var r=O.byId[a.dataset.pid],s=!!(O.sel&&O.sel.id===r.id);a.hidden=!Gr(r),a.classList.contains("on")!==s&&(a.classList.toggle("on",s),a.setAttribute("aria-pressed",s))});warmPrintingGrid(e);return}e.dataset.k=t,O.byId={};var n=O.list;e.innerHTML=n.map(function(a,r){O.byId[a.id]=a;var i=O.sel&&O.sel.id===a.id,l=printingThumbnail(a),c=Yi(l);return'<button data-pid="'+a.id+'" class="'+(i?"on":"")+'" aria-pressed="'+i+'"'+(Gr(a)?"":" hidden")+'><span class="pim"><span class="pt"><b>'+o(a.set.toUpperCase())+"</b> #"+o(a.collector_number)+"<br>"+livePriceMarkup(null,a,a.finishes[0])+'</span><img class="'+(c?"on":"")+'"'+displayedCardAttrs(ya(a),printingGridCardWidth(),l)+' alt="'+o(a.set_name)+" #"+o(a.collector_number)+'" width="488" height="680" decoding="async"'+(r>8?' loading="lazy"':' loading="eager"')+"></span><b>"+o(a.set_name)+"</b><span>#"+o(a.collector_number)+" \xB7 "+livePriceMarkup(null,a,a.finishes[0])+"</span>"+(a.id===O.cur?"<em>"+(O.mine?"In your deck":"Default")+"</em>":St(a).length?"<em>"+o(St(a)[0])+"</em>":"<em>&nbsp;</em>")+"</button>"}).join("")+(O.list.more?'<p class="credit" style="grid-column:1/-1">Showing the newest '+O.list.length+" printings.</p>":"");
+window.addEventListener("online",()=>O?.reconnect?.());
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)O?.reconnect?.()});
+function Gr(e,t){t=t||O.f;var n=St(e);return t==="All"?!0:t==="Alt art"?n.some(function(a){return/Borderless|Full art|Showcase|Extended|Alt frame/.test(a)}):t==="Promos"?n.indexOf("Promo")>-1:t==="Secret Lair"?n.indexOf("Secret Lair")>-1:t==="Foil"?e.finishes.indexOf("foil")>-1||e.finishes.indexOf("etched")>-1:!0}function eo(){var e=document.getElementById("pkf");e&&(e.innerHTML=["All","Alt art","Promos","Secret Lair","Foil"].map(function(t){var n=O.list.filter(function(a){return Gr(a,t)}).length;return n?'<button class="btn ec-action ec-action--secondary '+(O.f===t?"on":"")+'" data-pf="'+t+'" aria-pressed="'+(O.f===t)+'">'+t+' <span class="n">'+n+"</span></button>":""}).join(""))}function to(){var e=document.getElementById("pkgrid");if(e){var t=O.s+"|"+O.list.map(row=>row.id).join(",");if(e.dataset.k===t){[].forEach.call(e.querySelectorAll("button[data-pid]"),function(a){var r=O.byId[a.dataset.pid],s=!!(O.sel&&O.sel.id===r.id);a.hidden=!Gr(r),a.classList.contains("on")!==s&&(a.classList.toggle("on",s),a.setAttribute("aria-pressed",s))});warmPrintingGrid(e);return}e.dataset.k=t,O.byId={};var n=O.list;e.innerHTML=n.map(function(a,r){O.byId[a.id]=a;var i=O.sel&&O.sel.id===a.id,l=printingThumbnail(a),c=Yi(l);return'<button data-pid="'+a.id+'" class="'+(i?"on":"")+'" aria-pressed="'+i+'"'+(Gr(a)?"":" hidden")+'><span class="pim"><span class="pt"><b>'+o(a.set.toUpperCase())+"</b> #"+o(a.collector_number)+"<br>"+livePriceMarkup(null,a,a.finishes[0])+'</span><img class="'+(c?"on":"")+'"'+displayedCardAttrs(ya(a),printingGridCardWidth(),l)+' alt="'+o(a.set_name)+" #"+o(a.collector_number)+'" width="488" height="680" decoding="async"'+(r>8?' loading="lazy"':' loading="eager"')+"></span><b>"+o(a.set_name)+"</b><span>#"+o(a.collector_number)+" \xB7 "+livePriceMarkup(null,a,a.finishes[0])+"</span>"+(a.id===O.cur?"<em>"+(O.mine?"In your deck":"Default")+"</em>":St(a).length?"<em>"+o(St(a)[0])+"</em>":"<em>&nbsp;</em>")+"</button>"}).join("")+(O.list.more?'<p class="credit" style="grid-column:1/-1">Showing the newest '+O.list.length+" printings.</p>":"");
   e.querySelectorAll(".pim img").forEach(function(image){
     if(image.complete&&image.naturalWidth)image.classList.add("on");
     observeCardArt(image);
@@ -28309,7 +28422,7 @@ function accountEditorControls(node){
       return (key==="protection"&&!Dt())||["remove","printing","commander","replace-commander"].includes(key)||/^(?:replacement|confirm)-\d+$/.test(key||"");
     }
   }
-  if(node.closest?.(".exact-printing-picker"))return node.matches?.("[data-a='closesheet'],[data-a='useprint'],[data-pid],[data-pf],[data-fin]")===true;
+  if(node.closest?.(".exact-printing-picker"))return node.matches?.("[data-a='closesheet'],[data-a='useprint'],[data-pid],[data-pf],[data-fin],[data-printing-retry]")===true;
   return false;
 }
 function restrictMountedAccountControls(){
