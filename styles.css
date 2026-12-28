@@ -9680,6 +9680,24 @@ body.chrome #app>.bar:not(.over)+main.directory-archive[data-archive-mode="comma
 
 .directory-archive[data-archive-mode="commanders"] .journey-community-pair-art{display:grid;grid-template-columns:1fr 1fr;overflow:hidden}.directory-archive[data-archive-mode="commanders"] .journey-community-pair-art>img{position:relative;inset:auto;width:100%;height:100%;object-fit:cover;min-width:0}
 
+/* Deck Edit: the unchanged control owns the shared tap lifecycle; only the
+   three-dot glyph compresses. Preserve the resting glass and 44px target. */
+@property --ec-dot-press-scale {
+  syntax:"<number>";
+  inherits:true;
+  initial-value:1;
+}
+.ec-card-quick-trigger[data-quick-from="decklist"] > svg{
+  scale:var(--ec-dot-press-scale,1);
+}
+.ec-card-quick-trigger[data-quick-from="decklist"]:active:not(:disabled){scale:1}
+.ec-card-quick-trigger[data-quick-from="decklist"]:active:not(:disabled)::before{
+  background:var(--ec-floating-glass)
+}
+#listmain[data-decklist-layout=grid] .gc>.ec-card-quick-trigger[data-quick-from="decklist"]:active:not(:disabled)::before{
+  background:rgb(32 32 32 / 80%)
+}
+
 /* Complete card scans can have white JPEG/WebP pixels outside the physical
    rounded corners (e.g. Soul Warden MM3). Clip only the raster at the same
    proportional radius as the detail/flight/fullscreen card. The surrounding
@@ -9711,22 +9729,4 @@ img[data-commander-full-card]{
 :is(.synergy-results,.synergy-owned-results,.synergy-provisional-results) .directory-card-art > img,
 img.ec-card-scan-extra-clip{
   border-radius:var(--ec-card-scan-radius-x) / var(--ec-card-scan-radius-y);
-}
-
-/* Deck Edit: the unchanged control owns the shared tap lifecycle; only the
-   three-dot glyph compresses. Preserve the resting glass and 44px target. */
-@property --ec-dot-press-scale {
-  syntax:"<number>";
-  inherits:true;
-  initial-value:1;
-}
-.ec-card-quick-trigger[data-quick-from="decklist"] > svg{
-  scale:var(--ec-dot-press-scale,1);
-}
-.ec-card-quick-trigger[data-quick-from="decklist"]:active:not(:disabled){scale:1}
-.ec-card-quick-trigger[data-quick-from="decklist"]:active:not(:disabled)::before{
-  background:var(--ec-floating-glass)
-}
-#listmain[data-decklist-layout=grid] .gc>.ec-card-quick-trigger[data-quick-from="decklist"]:active:not(:disabled)::before{
-  background:rgb(32 32 32 / 80%)
 }

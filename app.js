@@ -27217,12 +27217,16 @@ function replaceClassicArtworkContent(content,scope){
 function mountClassicMarkup(markup){
   const route=illustratedDestination(M),old=Bt.querySelector("main.primary-five > .primary-five-banner");
   const scope=M.base+":"+(M.id||"");
-  // Keep the fast ordinary path when neither side contains eligible artwork.
-  if(!old&&!primaryBanners[route]&&!Bt.querySelector(routeArtworkSelector)&&
-     !markup.includes('data-exact-feed-art')&&!markup.includes('data-im="1"')&&
-     !markup.includes('data-deck-decoration')&&!markup.includes('data-commander-full-card')){
-    Bt.innerHTML=markup;routeArtworkScope=scope;return;
+  // Ordinary non-cinematic routes keep their original direct mount unless
+  // either screen actually contains eligible card artwork.
+  if(!old&&!primaryBanners[route]&&(Bt.querySelector(routeArtworkSelector)||
+     markup.includes('data-exact-feed-art')||markup.includes('data-im="1"')||
+     markup.includes('data-deck-decoration')||markup.includes('data-commander-full-card'))){
+    const template=document.createElement("template");template.innerHTML=markup;
+    replaceClassicArtworkContent(document.importNode(template.content,true),scope);return;
   }
+  if(!old&&!primaryBanners[route])routeArtworkScope=scope;
+  if(!old&&!primaryBanners[route]){Bt.innerHTML=markup;return}
   const template=document.createElement("template");template.innerHTML=markup;
   const content=document.importNode(template.content,true);
   const next=content.querySelector("main.primary-five > .primary-five-banner");
