@@ -180,14 +180,18 @@ jobs:
           if [[ "$EVERCRAFT_SOCIAL_DEVICE" == 'iPhone 13' ]]; then
             export EVERCRAFT_QA_ENGINE=webkit
             export EVERCRAFT_ACCOUNT_QA_ENGINE=webkit
+            registry_budget=720s
           else
             export EVERCRAFT_QA_ENGINE=chromium
             export EVERCRAFT_ACCOUNT_QA_ENGINE=chromium
+            registry_budget=360s
           fi
           export EVERCRAFT_SIGNIN_DEVICE="$EVERCRAFT_SOCIAL_DEVICE"
-          # Preserve the original full-registry timeout, per-case limits,
-          # deterministic ordering, inventory checks and failure exit.
-          timeout --signal=TERM --kill-after=5s 360s node .github/release/run-mobile-regressions.mjs
+          # The append-only WebKit registry outgrew its six-minute aggregate
+          # budget; give it bounded headroom, not permission to omit cases.
+          # The Chromium cap, per-case limits, deterministic ordering, inventory
+          # checks, failure exit and 18-minute job deadline are unchanged.
+          timeout --signal=TERM --kill-after=5s "$registry_budget" node .github/release/run-mobile-regressions.mjs
 
   # Keep both existing required mobile check identities. A failed, cancelled or
   # missing shard cannot produce a green aggregate; both profiles must pass.
