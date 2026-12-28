@@ -19,7 +19,19 @@ const who=${JSON.stringify(who)},peer=${JSON.stringify(publicPeer)},id=n=>'41000
 let active=true, detailValid=true, revision=0, useNavigation=false;
 const market={reads:[],opens:[],scopes:[],admissions:0,withdraw(){active=false},restore(){active=true},denyDetail(){detailValid=false},nextGeneration(){revision++},enableNavigation(){useNavigation=true}};
 window.fixtureCommunity=market;
-const deck=n=>({id:id(n),creator:{id:peer.id,name:peer.display_name},format:'commander',revision:1,title:'Public deck '+n,commanders:[{printingId:id(8),oracleId:id(9),quantity:1,finish:'nonfoil'}]});
+const commander={printingId:id(8),oracleId:id(9),quantity:1,finish:'nonfoil'};
+const partner={printingId:id(18),oracleId:id(19),quantity:1,finish:'foil'};
+const deck=n=>({id:id(n),creator:{id:peer.id,name:peer.display_name},format:'commander',revision:1,title:'Public deck '+n,commanders:n===11?[commander,partner]:[commander]});
+const cardName=(printing,oracle)=>printing===commander.printingId&&oracle===commander.oracleId?'Fixture commander':
+  printing===partner.printingId&&oracle===partner.oracleId?'Fixture partner':'';
+const resolveCard=async(printingId,oracleId)=>cardName(printingId,oracleId)?{printingId,oracleId,name:cardName(printingId,oracleId)}:null;
+const renderArtwork=(frame,refs)=>{
+ for(const ref of refs){
+  const image=document.createElement('img');image.alt='';image.dataset.fixturePrinting=ref.printingId;
+  image.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="88"><rect width="128" height="88" fill="#444"/></svg>');
+  frame.append(image);
+ }
+};
 // Exercise the actual installed Social history/header/scrollport with an
 // injected common-view test port. The real common UI is independently
 // composed after its owning PR lands; no fake surface is live.
@@ -43,7 +55,7 @@ window.fixtureConnect=()=>{window.fixtureProfileConnection=connectInstalledProfi
     async detail(publicationId){if(!detailValid||!active)throw Error('not found');return deck(Number(publicationId.slice(-12)));}},
   openPublication:(p,scope)=>{market.scopes.push(scope);market.opens.push(['deck',p,scope.creatorId]);openFixtureDestination(scope);},
   openCreator:(creator,scope)=>{market.scopes.push(scope);market.opens.push(['creator',creator]);openFixtureDestination(scope);},
-  cardName:()=> 'Fixture commander'
+  cardName,resolveCard,renderArtwork
 });};
 `;
 (async()=>{
@@ -114,6 +126,15 @@ window.fixtureConnect=()=>{window.fixtureProfileConnection=connectInstalledProfi
    assert.equal(await profile.locator('.ec-profile-public-deck').count(),3);
    assert.equal(await profile.getByText('Private fixture deck').count(),0);
    assert.equal(await profile.getByText('Public deck 14').count(),0);
+   await deck.scrollIntoViewIfNeeded();
+   const art=deck.locator('.ec-profile-public-deck-art-content:not([data-ec-profile-art-pending])');
+   await art.waitFor();
+   assert.equal(await art.getAttribute('data-ec-profile-art-count'),'2');
+   assert.deepEqual(await art.locator('img').evaluateAll(images=>images.map(img=>img.dataset.fixturePrinting)),[id(8),id(18)]);
+   const pair=await art.locator('img').evaluateAll(images=>images.map(img=>({box:img.getBoundingClientRect().toJSON(),decoded:img.complete&&img.naturalWidth>0})));
+   assert(pair.every(x=>x.decoded&&x.box.width>0&&x.box.height>0));
+   assert(pair[0].box.right<=pair[1].box.left+1,'exact pair artwork must not overlap or clip a second full-width image');
+   await deck.getByText('Fixture commander · Fixture partner',{exact:true}).waitFor();
    const link=profile.getByRole('button',{name:'View all'});
    assert.equal(await link.evaluate(el=>getComputedStyle(el).color),'rgb(143, 169, 243)');
    const boxes=await profile.locator('.ec-profile-public-decks button').evaluateAll(rows=>rows.map(r=>r.getBoundingClientRect().toJSON()));

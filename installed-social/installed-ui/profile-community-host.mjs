@@ -54,12 +54,12 @@ function queueDemandChanged(){
 
 // This registration is an internal composition port, not an authorization
 // switch. The same existing verified transport still performs every read.
-export function connectInstalledProfileCommunity({enabled=false,client,currentContext,openPublication,openCreator,renderArtwork,cardName}={}){
+export function connectInstalledProfileCommunity({enabled=false,client,currentContext,openPublication,openCreator,renderArtwork,cardName,resolveCard}={}){
   if(enabled!==true||typeof currentContext!=='function'||typeof client?.admission!=='function'||
     typeof client.feed!=='function'||typeof client.detail!=='function'||
     typeof openPublication!=='function'||typeof openCreator!=='function')return null;
   installed?.dispose();
-  const owner={client,currentContext,openPublication,openCreator,renderArtwork,cardName,
+  const owner={client,currentContext,openPublication,openCreator,renderArtwork,cardName,resolveCard,
     dispose(){if(installed!==owner)return;installed=null;for(const item of [...active])item.dispose();}};
   installed=owner;
   // Admission can finish after a player has already opened their profile.
@@ -180,7 +180,7 @@ export function attachInstalledProfileDecks({container,profile,readProfile,signa
         signal:ticket.signal,isCurrent:()=>checked(ticket,run),
         openPublication:(value,revision)=>void navigate('deck',value,ticket,run,admitted,revision),
         openCreator:value=>void navigate('creator',value,ticket,run,admitted),
-        renderArtwork:owner.renderArtwork,cardName:owner.cardName,onRetry:refresh});
+        renderArtwork:owner.renderArtwork,cardName:owner.cardName,resolveCard:owner.resolveCard,onRetry:refresh});
       await mounted?.ready;
     }catch{/* closed/unavailable stays hidden; no fallback or private reads */}
   }

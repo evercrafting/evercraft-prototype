@@ -4,6 +4,8 @@
  * creator identity mapping, authorization/revocation and exact feed/detail.
  * No local deck reads, alternate login, storage, network fallback or writes.
  */
+import {prepareProfileCommanderPresentation} from './profile-public-artwork.mjs';
+
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const id=value=>typeof value==='string'&&uuid.test(value);
 const sameId=(a,b)=>id(a)&&id(b)&&a.toLowerCase()===b.toLowerCase();
@@ -82,7 +84,7 @@ export function createProfileDeckPreviewReader({enabled=false,client,creatorId,s
 // the approved artwork renderer and published-deck/creator navigation ports.
 // Never expose a private or stale cached deck on a peer profile.
 export function mountProfilePublicDecks({host,enabled=false,client,creatorId,signal,isCurrent,
-  openPublication,openCreator,renderArtwork,cardName,onRetry}={}){
+  openPublication,openCreator,renderArtwork,cardName,resolveCard,onRetry}={}){
   if(!host?.ownerDocument)return null;
   // A dedicated host may be reused before the previous route's abort event.
   // Dispose the prior owner now, and fence all late renders by mount identity.
@@ -137,24 +139,34 @@ export function mountProfilePublicDecks({host,enabled=false,client,creatorId,sig
         });
         entry.setAttribute('data-ec-profile-publication',item.id);
         let art;
-        if(typeof renderArtwork==='function'){
+        if(typeof renderArtwork==='function'&&typeof resolveCard==='function'){
           art=el('span','ec-profile-public-deck-art');
           art.setAttribute('aria-hidden','true');entry.append(art);
         }
         const copy=el('span','ec-profile-public-deck-copy');
         copy.append(el('strong','ec-profile-public-deck-title',item.title));
+        let commanderNames;
+        let names=[];
         if(typeof cardName==='function'){
-          let names=[];
-          try{names=item.commanders.map(c=>cardName(c.printingId)).filter(n=>typeof n==='string'&&n.trim());}catch{}
-          if(names.length===item.commanders.length)copy.append(el('small',null,names.join(' · ')));
+          try{names=item.commanders.map(c=>cardName(c.printingId,c.oracleId)).filter(n=>typeof n==='string'&&n.trim());}catch{}
+        }
+        if(names.length===item.commanders.length||typeof resolveCard==='function'){
+          commanderNames=el('small','ec-profile-public-deck-commander');
+          if(names.length===item.commanders.length)commanderNames.textContent=names.join(' · ');
+          else commanderNames.setAttribute('aria-hidden','true');
+          copy.append(commanderNames);
         }
         entry.append(copy);
         const arrow=el('span','ec-profile-public-deck-arrow','›');
         arrow.setAttribute('aria-hidden','true');entry.append(arrow);
         row.append(entry);list.append(row);
-        // Attach first for the shared renderer's viewport/geometry checks.
-        // Detached late results cannot paint another creator's profile.
-        if(art&&!artworkSignal.aborted)try{Promise.resolve(renderArtwork(art,item.commanders,{signal:artworkSignal})).catch(()=>{});}catch{}
+        // Exact names and the complete decoded artwork occupy reserved
+        // geometry. A replaced paint never receives a late printing result.
+        if(typeof resolveCard==='function'&&!artworkSignal.aborted)void prepareProfileCommanderPresentation({
+          refs:item.commanders,resolveCard,renderArtwork,frame:art,signal:artworkSignal,
+          isCurrent:()=>stillPainted()&&isCurrent()===true,
+          onNames:verified=>{if(commanderNames){commanderNames.textContent=verified.join(' · ');commanderNames.removeAttribute('aria-hidden');}}
+        });
       }
     }else{
       const message=el('p','ec-profile-public-decks-status',view.status==='loading'?'Checking public decks…':

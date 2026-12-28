@@ -87,6 +87,9 @@ function hostFixture(){
     append(...items){for(const item of items){assert.equal(item.parent,null);item.parent=this;this.children.push(item);}}
     replaceChildren(...items){for(const item of this.children)item.parent=null;this.children=[];this.append(...items);}
     setAttribute(k,v){this.attrs[k]=v;}
+    removeAttribute(k){delete this.attrs[k];}
+    remove(){if(this.parent){const children=this.parent.children;children.splice(children.indexOf(this),1);this.parent=null;}}
+    querySelectorAll(tag){return this.children.flatMap(child=>[...(child.tagName===tag?[child]:[]),...child.querySelectorAll(tag)]);}
     addEventListener(k,fn){this.events[k]=fn;}
     click(){this.events.click?.();}
     get isConnected(){return this===host||!!this.parent?.isConnected;}
@@ -103,8 +106,11 @@ test('mounted preview only exposes current publication IDs and exact creator act
   const ui=hostFixture(),ctx=context(),opens=[],art=[];
   const mounted=mountProfilePublicDecks(mountOptions(ui,ctx,{feed:async()=>page(deck(10),deck(11),deck(12),deck(13))},{
     openPublication:value=>opens.push(['deck',value]),openCreator:value=>opens.push(['creator',value]),
-    renderArtwork(el,cards,{signal}){assert.equal(el.isConnected,true);art.push({el,cards,signal});},
-    cardName:printingId=>printingId===card.printingId?'Exact commander':null
+    renderArtwork(el,cards,{signal}){assert.equal(el.isConnected,true);art.push({el,cards,signal});
+      for(const ref of cards){const img=el.ownerDocument.createElement('img');img.decode=async()=>{};el.append(img);}
+    },
+    resolveCard:async(printingId,oracleId)=>printingId===card.printingId&&oracleId===card.oracleId?{name:'Exact commander'}:null,
+    cardName:(printingId,oracleId)=>printingId===card.printingId&&oracleId===card.oracleId?'Exact commander':null
   }));
   assert.match(ui.text(),/Checking public decks/);await tick();
   assert.equal(ui.host.hidden,false);assert.equal(ui.buttons().length,4);assert.equal(art.length,3);
@@ -119,7 +125,7 @@ test('remounting a reused host cancels old reads, artwork and navigation without
   let oldRequest;
   let oldArt;
   const first=mountProfilePublicDecks(mountOptions(ui,old,{feed:async()=>page(deck(10))},{
-    openPublication:value=>calls.push(value),renderArtwork(_el,_cards,{signal}){oldArt=signal;}
+    openPublication:value=>calls.push(value),resolveCard:async()=>({name:'Exact commander'}),renderArtwork(_el,_cards,{signal}){oldArt=signal;}
   }));
   await tick();const oldButton=ui.buttons()[0];assert.match(ui.text(),/Public deck 10/);
   const oldRefresh=first.refresh();await oldRefresh;
