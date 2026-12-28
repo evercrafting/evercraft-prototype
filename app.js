@@ -26302,6 +26302,9 @@ function guardLibraryRouteReturn(screen,top,route){
 }
 function restoreRouteOffset(top){
   ve(top);
+  // A returned Overview may already be scrolled under the opaque header.
+  // Set its chrome before the first restored paint, not one scroll rAF later.
+  if(M.base==="deck")bs();
   const screen=document.querySelector("#app > main.screen");
   if(screen&&M.base==="decks"&&top>0)guardLibraryRouteReturn(screen,top,location.hash);
   if(!screen||top<=screen.scrollTop+1)return;
@@ -26312,7 +26315,7 @@ function restoreRouteOffset(top){
   const stop=()=>{clearTimeout(timeout);scope.abort();observer.disconnect();};
   const restore=()=>{
     if(!screen.isConnected||location.hash!==route){stop();return;}
-    if(screen.scrollHeight-screen.clientHeight>=top-1){stop();ve(top);}
+    if(screen.scrollHeight-screen.clientHeight>=top-1){stop();ve(top);if(M.base==="deck")bs();}
   };
   const observer=new MutationObserver(restore);
   observer.observe(screen,{childList:true,subtree:true});

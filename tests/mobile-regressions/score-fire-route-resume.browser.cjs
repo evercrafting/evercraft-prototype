@@ -121,12 +121,29 @@ const { commanderBrowserFixture } = require("../support/commander-policy-browser
     if(await page.evaluate(()=>window.scoreDraws>0))assert(live,"a working shader must produce a live presented ring, not silently fall back");
     if(live)await overview.locator("canvas").evaluate(canvas=>{window.initialOverviewSurface=canvas;});
     for(let i=0;i<2;i++){
+      // Return from a nonzero Overview offset, not just the top. Capture the
+      // header state in the router event itself before a subsequent rAF can fix it.
+      await page.evaluate(()=>{
+        const main=document.querySelector("#app>main.screen");
+        main.scrollTop=45;
+        window.scoreReturnChrome=null;
+        window.addEventListener("hashchange",function capture(){
+          if(!location.hash.startsWith("#/deck/gisa"))return;
+          window.removeEventListener("hashchange",capture);
+          const header=document.querySelector("#app>.bar"),main=document.querySelector("#app>main.screen");
+          const style=getComputedStyle(header);
+          window.scoreReturnChrome={top:main?.scrollTop,scrolled:header?.classList.contains("scrolled"),background:style.backgroundColor,duration:style.transitionDuration};
+        });
+      });
       await page.getByRole("link",{name:"View analysis",exact:true}).tap();
       await moving(analysis,"#anrating");
       if(live)assert.ok(await analysis.locator("canvas").evaluate(canvas=>
         canvas!==window.initialOverviewSurface&&window.scoreSurfaceParents.get(canvas)===canvas.parentElement),
         "Analysis and Overview must own distinct presentation surfaces");
       await page.goBack();
+      await page.waitForFunction(()=>window.scoreReturnChrome!==null);
+      const returned=await page.evaluate(()=>window.scoreReturnChrome);
+      assert(returned.top>4&&returned.scrolled&&returned.duration==="0s"&&/^rgb\(/.test(returned.background),"restored Overview chrome must be opaque before the next animation frame: "+JSON.stringify(returned));
       await moving(overview,"#ovrating");
       if(live)assert.ok(await overview.locator("canvas").evaluate(canvas=>
         window.scoreSurfaceParents.get(canvas)===canvas.parentElement&&
