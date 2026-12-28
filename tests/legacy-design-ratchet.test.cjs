@@ -56,7 +56,7 @@ test("the existing Pages Join link uses the app action palette",()=>{
  assert.match(base,/min-height\s*:\s*50px/);
  assert.match(base,/background\s*:\s*#1f1f1f\s*;/i);
  assert.match(base,/\bcolor\s*:\s*#f3efe7\s*;/i);
- assert.match(html,/\.join:focus-visible\s*\{[^}]*outline\s*:\s*2px solid #8ec2e6/i);
+ assert.match(html,/\.join:focus-visible\s*\{[^}]*outline\s*:\s*2px solid #dedfe1/i);
 });
 
 

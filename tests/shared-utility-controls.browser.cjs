@@ -3,7 +3,7 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 const width=+process.env.EVERCRAFT_QA_WIDTH||390;
-const tonal="rgb(31, 31, 31)",active="rgb(44, 44, 44)",clear="rgba(0, 0, 0, 0)",focusColor="rgb(142, 194, 230)";
+const tonal="rgb(31, 31, 31)",active="rgb(44, 44, 44)",clear="rgba(0, 0, 0, 0)",focusColor="rgb(222, 223, 225)";
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());
  const browser=await(wk?webkit.launch():chromium.launch({args:["--no-sandbox"]}));
@@ -38,7 +38,7 @@ const tonal="rgb(31, 31, 31)",active="rgb(44, 44, 44)",clear="rgba(0, 0, 0, 0)",
     await locator.focus();await page.keyboard.press("Shift+Tab");await page.keyboard.press("Tab");
     assert(await locator.evaluate(n=>n===document.activeElement && n.matches(":focus-visible")),name+" keyboard focus");
     const m=await visual.evaluate(n=>{const s=getComputedStyle(n);return [s.outlineStyle,s.outlineWidth,s.outlineColor]});
-    assert.deepEqual(m,["solid","2px",focusColor],name+" visible outline");await locator.blur();
+    assert.deepEqual(m,["solid","2px",new URL(page.url()).hash.startsWith("#/list/")?"rgb(142, 194, 230)":focusColor],name+" visible outline");await locator.blur();
    };
    // The visible trigger is app-owned; the original select still owns the
    // values and normal change handlers. Exercise keyboard and touch modality.

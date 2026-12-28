@@ -53,9 +53,9 @@ const dockSchema={
  maxWidthPx:int(336,352)
 };
 const noticeSchema={
- // Preserve the approved blue family and readable white selected text.
+ // Preserve the approved silver family and readable dark selected text.
  // Global brand and Deck Edit identity guards remain independent.
- selectedColor:{type:"rgb",channels:[[48,80],[88,120],[200,240]],ink:"#FFFFFF",minContrast:4.5}
+ selectedColor:{type:"rgb",channels:[[165,181],[169,185],[173,189]],ink:"#131313",minContrast:4.5}
 };
 const loadDockTargets=()=>loadVisualTargets("primary-dock-glass",dockSchema);
 const loadNotificationTargets=()=>loadVisualTargets("notifications-center",noticeSchema);

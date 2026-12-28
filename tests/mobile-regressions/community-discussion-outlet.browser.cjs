@@ -98,8 +98,8 @@ const server=http.createServer((req,res)=>{
     await page.evaluate(()=>fixture.rebuild());await open.tap();await page.getByText('Fixture public comment',{exact:true}).waitFor();
     assert.deepEqual(await page.evaluate(()=>fixture.calls.slice(-2)),[{action:'detail',auth:true},{action:'comments',auth:true}]);
     const send=page.getByRole('button',{name:'Post comment'});assert(await send.evaluate(node=>fixture.allows(node)));assert(await page.getByRole('textbox',{name:'Comment',exact:true}).evaluate(node=>fixture.allows(node)));
-    assert.deepEqual(await send.evaluate(n=>[getComputedStyle(n).backgroundColor,getComputedStyle(n).color]),['rgb(62, 106, 225)','rgb(255, 255, 255)']);
-    assert.equal(await page.getByRole('button',{name:'Unlike'}).evaluate(n=>getComputedStyle(n).color),'rgb(143, 169, 243)');
+    assert.deepEqual(await send.evaluate(n=>[getComputedStyle(n).backgroundColor,getComputedStyle(n).color]),['rgb(173, 177, 181)','rgb(19, 19, 19)']);
+    assert.equal(await page.getByRole('button',{name:'Unlike'}).evaluate(n=>getComputedStyle(n).color),'rgb(236, 236, 238)');
     await page.getByRole('textbox',{name:'Comment',exact:true}).fill('Unsent fixture comment');
     await page.evaluate(()=>fixture.rotate());
     assert.equal(await page.getByText('Selected build before discussion').count(),0);
@@ -115,7 +115,7 @@ const server=http.createServer((req,res)=>{
     assert.equal(await page.evaluate(()=>fixture.reopen()),false);
     assert.equal(await page.evaluate(()=>fixture.calls.filter(c=>c.action==='feed').length),0);
     assert.deepEqual(errors,[]);
-    console.log(engine,width,'admitted discussion outlet; shared scroll/focus; access-loss fence; account teardown; EverCraft blue PASS');
+    console.log(engine,width,'admitted discussion outlet; shared scroll/focus; access-loss fence; account teardown; EverCraft Silver White PASS');
    }finally{await context.close();}
   }
  }finally{await browser?.close();server.close();}

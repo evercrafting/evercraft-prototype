@@ -2,7 +2,7 @@
 // - Explore New Releases (.magic-tabs), Card Directory categories (.directory-tabs) and
 //   Commander Discovery browsing (.commander-tabs) share one recessed dark track
 //   (#151515, 1px rgba(255,255,255,.08) border, 14px radius, 4px padding) and one raised
-//   EverCraft Blue sliding pill (#3e6ae1, 10px radius, inset top highlight + drop shadow).
+//   EverCraft Silver White sliding pill (#adb1b5, 10px radius, inset top highlight + drop shadow).
 // - No gray active outline borders and no white/ivory underline bars on any tab.
 // - Active label #fff, inactive #8f94a0; both semibold 600 so selecting a tab never changes its width.
 // - The two three-choice rails have equal visible label gaps, balanced edges and centered labels.
@@ -56,7 +56,7 @@ function checkStyle(state,label,width){
   assert.ok(state.rail.overflow<=0,label+" rail has horizontal overflow: "+state.rail.overflow);
   assert.ok(state.docOverflow<=0,label+" page has horizontal overflow: "+state.docOverflow);
   assert.ok(state.pill,label+" has a sliding pill");
-  assert.equal(state.pill.bg,"rgb(62, 106, 225)",label+" pill background");
+  assert.equal(state.pill.bg,"rgb(173, 177, 181)",label+" pill background");
   assert.match(state.pill.shadow,/rgba\(255, 255, 255, 0\.14\) 0px 1px 0px 0px inset/,label+" pill inset top highlight: "+state.pill.shadow);
   assert.match(state.pill.shadow,/rgba\(0, 0, 0, 0\.55\) 0px 2px 8px 0px/,label+" pill drop shadow: "+state.pill.shadow);
   assert.equal(state.pill.radius,"10px",label+" pill radius");
@@ -82,7 +82,7 @@ function checkStyle(state,label,width){
     assert.equal(it.bg,"rgba(0, 0, 0, 0)",label+" tab paints its own background: "+it.t+" "+it.bg);
     assert.equal(it.outline,"none",label+" tab has an outline: "+it.t+" "+it.outline);
     assert.ok(it.h>=44,label+" tab touch height "+it.h);
-    if(it.active){assert.equal(it.color,"rgb(255, 255, 255)",label+" active text");assert.equal(it.weight,"600",label+" active weight");}
+    if(it.active){assert.equal(it.color,"rgb(19, 19, 19)",label+" active text");assert.equal(it.weight,"600",label+" active weight");}
     else{assert.equal(it.color,"rgb(143, 148, 160)",label+" inactive text "+it.t);assert.equal(it.weight,"600",label+" inactive weight");}
   }
 }
