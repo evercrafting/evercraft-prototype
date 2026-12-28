@@ -1,6 +1,6 @@
-// Actual guest routes with the shared primary rail. No live calls or user data.
-// The enlarged glyph canvas does not change the existing 52px hit height,
-// context palette, blur budget, selected motion, or Explore anchor.
+// Actual guest routes with both shared navigation rails. No live calls or user data.
+// The same glyph canvas, width and radii apply to every navigation destination;
+// preserve 52px hit height, route-specific palette, blur, motion and Explore anchor.
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cjs");
@@ -50,7 +50,7 @@ const near=(a,b,label)=>assert(Math.abs(a-b)<1,label+": "+a+" vs "+b);
      assert.equal(g.items.filter(i=>i.ink==="rgb(248, 244, 235)").length,1);
      return g;
     };
-    await check("Home");
+    const primaryGeometry=await check("Home");
     if(process.env.EC_DOCK_SHOTS)await page.screenshot({path:process.env.EC_DOCK_SHOTS+"/"+engine+"-"+width+".png",animations:"disabled"});
     const explore=rail.getByRole("button",{name:"Explore"});
     for(let i=0;i<2;i++){
@@ -69,16 +69,52 @@ const near=(a,b,label)=>assert(Math.abs(a-b)<1,label+": "+a+" vs "+b);
     await page.locator('a[href="#/deck/dockqa"]').first().tap();
     const contextRail=page.locator("#capnav:not(.tabs) > #capin");
     await contextRail.locator(".ec-dock-indicator[data-ready='1']").waitFor({state:"attached"});
-    await settle();
-    const contextual=await contextRail.evaluate(el=>{
-      const s=getComputedStyle(el),p=getComputedStyle(el.querySelector(".ec-dock-indicator")),back=getComputedStyle(el,"::before");
-      return {outer:s.borderTopLeftRadius,pill:p.borderTopLeftRadius,tint:back.backgroundColor,
-       contextualIcons:[...el.querySelectorAll("a:not(.home) svg")].map(e=>e.getBoundingClientRect().width),
-       labels:[...el.querySelectorAll("a:not(.home)")].map(e=>e.textContent.trim()),thumb:el.querySelector("a.home").getAttribute("href")};
-    });
-    assert.deepEqual(contextual,{outer:"22px",pill:"17px",tint:"rgba(16, 18, 20, 0.78)",contextualIcons:[21,21,21,21],labels:["Overview","Decklist","Analysis","Synergy"],thumb:"#/decks"});
-    await contextRail.getByRole("link",{name:"Decklist",exact:true}).tap();await settle();
-    assert.equal(await contextRail.locator("a[aria-current=page]").textContent(),"Decklist");
+    let originalThumb;
+    const checkContext=async label=>{
+      await settle();
+      const contextual=await contextRail.evaluate(el=>{
+        const s=getComputedStyle(el),p=getComputedStyle(el.querySelector(".ec-dock-indicator")),back=getComputedStyle(el,"::before"),r=el.getBoundingClientRect();
+        const items=[...el.querySelectorAll(":scope > a:not(.home)")].map(a=>{
+          const b=a.getBoundingClientRect(),glyph=a.querySelector("svg"),g=glyph.getBoundingClientRect();
+          return {text:a.textContent.trim(),width:b.width,height:b.height,center:b.x+b.width/2,gx:g.x+g.width/2,gw:g.width,gh:g.height,
+            radius:getComputedStyle(a).borderTopLeftRadius,ink:getComputedStyle(glyph).color,
+            selected:a.getAttribute("aria-current")==="page",hit:a.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)),fits:a.scrollWidth<=a.clientWidth+1};
+        });
+        const home=el.querySelector("a.home"),hr=home.getBoundingClientRect(),img=home.querySelector("img"),ir=img.getBoundingClientRect();
+        return {outer:s.borderTopLeftRadius,pill:p.borderTopLeftRadius,tint:back.backgroundColor,width:r.width,height:r.height,left:r.left,right:r.right,
+          foreground:s.backdropFilter||s.webkitBackdropFilter,backdrop:back.backdropFilter||back.webkitBackdropFilter,events:back.pointerEvents,
+          overflow:document.documentElement.scrollWidth>innerWidth,items,
+          thumb:{href:home.getAttribute("href"),width:hr.width,height:hr.height,gw:ir.width,gh:ir.height,src:img.getAttribute("src"),
+            hit:home.contains(document.elementFromPoint(hr.x+hr.width/2,hr.y+hr.height/2))},
+          inactiveInk:getComputedStyle(el).getPropertyValue("--nav-icon").trim(),
+          selectedInk:getComputedStyle(el).getPropertyValue("--chrome-accent").trim()};
+      });
+      assert.equal(contextual.outer,primaryGeometry.outer);assert.equal(contextual.pill,primaryGeometry.pill);
+      assert.equal(contextual.tint,"rgba(16, 18, 20, 0.78)","contextual palette retained");
+      near(contextual.width,primaryGeometry.width,label+" matching capsule width");
+      assert.equal(contextual.height,64);
+      assert(contextual.left>=0&&contextual.right<=width&&!contextual.overflow,label+" safe insets");
+      assert.equal(contextual.foreground,"none");assert.match(contextual.backdrop,/blur\([34]px\)/);assert.equal(contextual.events,"none");
+      assert.deepEqual(contextual.items.map(i=>i.text),["Overview","Decklist","Analysis","Synergy"]);
+      for(const i of contextual.items){
+        assert(i.width>=44&&i.height===52&&i.hit&&i.fits,label+" hit/label "+JSON.stringify(i));
+        near(i.gx,i.center,i.text);assert.equal(i.gw,28);assert.equal(i.gh,28);assert.equal(i.radius,"24px");
+        const expected=i.selected?contextual.selectedInk:contextual.inactiveInk;
+        const expectedRGB=await page.evaluate(color=>{const t=document.createElement("span");t.style.color=color;document.body.append(t);const v=getComputedStyle(t).color;t.remove();return v;},expected);
+        assert.equal(i.ink,expectedRGB,label+" existing route color "+i.text);
+      }
+      assert.deepEqual(contextual.items.filter(i=>i.selected).map(i=>i.text),[label],"one selected destination");
+      assert.equal(contextual.thumb.href,"#/decks");assert(contextual.thumb.hit&&contextual.thumb.width>=44&&contextual.thumb.height===52);
+      assert.equal(contextual.thumb.gw,28);assert.equal(contextual.thumb.gh,39);
+      if(originalThumb===undefined)originalThumb=contextual.thumb.src;
+      else assert.equal(contextual.thumb.src,originalThumb,"deck artwork retained");
+    };
+    await checkContext("Overview");
+    for(const label of ["Decklist","Analysis","Synergy","Overview"]){
+      await contextRail.getByRole("link",{name:label,exact:true}).tap();
+      await page.waitForFunction(n=>document.querySelector("#capin [aria-current=page]")?.textContent.trim()===n,label);
+      await checkContext(label);
+    }
     await contextRail.getByRole("link",{name:"Back to Decks",exact:true}).tap();await rail.waitFor();await check("Decks return");
     console.log(engine,width,reducedMotion,"primary dock, repeated Explore, five routes and contextual deck geometry PASS");
    }finally{await ctx.close()}
