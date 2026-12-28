@@ -27,11 +27,40 @@ const { commanderBrowserFixture } = require("../support/commander-policy-browser
     });
     await context.addInitScript(() => {
       window.scoreDraws = 0;
+      window.scorePresentations = 0;
+      window.scoreBadPresentations = 0;
+      window.scoreSurfaceParents = new WeakMap();
+      window.scoreSurfaceResizes = new WeakMap();
       const original = window.WebGLRenderingContext?.prototype.drawArrays;
       if (original) window.WebGLRenderingContext.prototype.drawArrays = function (...args) {
-        if(this.canvas.matches(".analysis-fire")) window.scoreDraws++;
+        if(this.canvas.matches(".analysis-fire-source")){
+          window.scoreDraws++;
+          if(this.canvas.isConnected||(window.sharedFireSource&&window.sharedFireSource!==this.canvas))window.scoreBadPresentations++;
+          window.sharedFireSource=this.canvas;
+        }
         return original.apply(this,args);
       };
+      const copy=CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
+        if(this.canvas.matches(".analysis-fire")){
+          const parent=this.canvas.parentElement;
+          const owner=window.scoreSurfaceParents.get(this.canvas);
+          if(!this.canvas.isConnected||!parent?.matches(".score-dial-face")||source.isConnected||
+             source!==window.sharedFireSource||(owner&&owner!==parent)||this.globalCompositeOperation!=="copy")window.scoreBadPresentations++;
+          window.scoreSurfaceParents.set(this.canvas,parent);
+          window.scorePresentations++;
+        }
+        return copy.call(this,source,...args);
+      };
+      for(const dimension of ["width","height"]){
+        const property=Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype,dimension);
+        Object.defineProperty(HTMLCanvasElement.prototype,dimension,{
+          ...property,set(value){
+            if(this.matches(".analysis-fire"))window.scoreSurfaceResizes.set(this,(window.scoreSurfaceResizes.get(this)||0)+1);
+            property.set.call(this,value);
+          }
+        });
+      }
     });
     const page = await context.newPage();
     page.setDefaultTimeout(60000);
@@ -89,14 +118,81 @@ const { commanderBrowserFixture } = require("../support/commander-policy-browser
     }
     await moving(overview,"#ovrating");
     const live=await overview.evaluate(node=>node.classList.contains("forge-live-render"));
-    if(live)await overview.locator("canvas").evaluate(canvas=>{window.sharedFireCanvas=canvas;});
+    if(await page.evaluate(()=>window.scoreDraws>0))assert(live,"a working shader must produce a live presented ring, not silently fall back");
+    if(live)await overview.locator("canvas").evaluate(canvas=>{window.initialOverviewSurface=canvas;});
     for(let i=0;i<2;i++){
+      // Return from a nonzero Overview offset, not just the top. Capture the
+      // header state in the router event itself before a subsequent rAF can fix it.
+      await page.evaluate(()=>{
+        const main=document.querySelector("#app>main.screen");
+        main.scrollTop=45;
+        window.scoreReturnChrome=null;
+        window.addEventListener("hashchange",function capture(){
+          if(!location.hash.startsWith("#/deck/gisa"))return;
+          window.removeEventListener("hashchange",capture);
+          const header=document.querySelector("#app>.bar"),main=document.querySelector("#app>main.screen");
+          const style=getComputedStyle(header);
+          window.scoreReturnChrome={top:main?.scrollTop,scrolled:header?.classList.contains("scrolled"),background:style.backgroundColor,duration:style.transitionDuration};
+        });
+      });
       await page.getByRole("link",{name:"View analysis",exact:true}).tap();
       await moving(analysis,"#anrating");
+      if(live)assert.ok(await analysis.locator("canvas").evaluate(canvas=>
+        canvas!==window.initialOverviewSurface&&window.scoreSurfaceParents.get(canvas)===canvas.parentElement),
+        "Analysis and Overview must own distinct presentation surfaces");
       await page.goBack();
+      await page.waitForFunction(()=>window.scoreReturnChrome!==null);
+      const returned=await page.evaluate(()=>window.scoreReturnChrome);
+      assert(returned.top>4&&returned.scrolled&&returned.duration==="0s"&&/^rgb\(/.test(returned.background),"restored Overview chrome must be opaque before the next animation frame: "+JSON.stringify(returned));
       await moving(overview,"#ovrating");
-      if(live)assert.ok(await overview.locator("canvas").evaluate(canvas=>canvas===window.sharedFireCanvas),"one shared WebGL canvas");
+      if(live)assert.ok(await overview.locator("canvas").evaluate(canvas=>
+        window.scoreSurfaceParents.get(canvas)===canvas.parentElement&&
+        window.sharedFireSource&&!window.sharedFireSource.isConnected&&window.scoreBadPresentations===0),
+        "one detached shader, no reused/reparented visible GPU surface, complete copies on the active mount");
     }
+    // Exercise the actual reported fast scroll/return path, not only hash
+    // navigation. The header is opaque while scrolled and must remain a
+    // stable presented strip as the fiery canvas passes behind it.
+    await page.setViewportSize({width:engine==="webkit"?320:390,height:560});
+    await moving(overview,"#ovrating");
+    const geometry=await overview.evaluate(node=>{
+      const main=node.closest("main.screen"),header=document.querySelector("#app>.bar");
+      const r=node.getBoundingClientRect(),h=header.getBoundingClientRect();
+      return {crossing:Math.round(main.scrollTop+r.top-h.bottom+r.height*.5),
+        offscreen:Math.ceil(main.scrollTop+r.bottom+35),max:main.scrollHeight-main.clientHeight,
+        clip:{x:Math.ceil(h.left)+3,y:Math.ceil(h.top)+2,width:Math.floor(h.width)-10,height:Math.floor(h.height)-5}};
+    });
+    assert(geometry.crossing>5&&geometry.offscreen<=geometry.max,"fixture must actually scroll the ring beneath and beyond the header");
+    const setScroll=top=>page.evaluate(async top=>{
+      document.querySelector("#app>main.screen").scrollTop=top;
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+    },top);
+    const header=page.locator("#app>.bar");
+    await setScroll(geometry.crossing);
+    await page.waitForFunction(()=>document.querySelector("#app>.bar")?.classList.contains("scrolled"),null,{timeout:5000});
+    await page.waitForTimeout(260);
+    assert.equal(await header.evaluate(node=>(getComputedStyle(node).backdropFilter||getComputedStyle(node).webkitBackdropFilter)),"none","opaque Overview chrome must not sample animated content");
+    const strip=await page.screenshot({clip:geometry.clip,animations:"allow"});
+    const canvas=live?await overview.locator("canvas").elementHandle():null;
+    const resizes=canvas?await canvas.evaluate(c=>window.scoreSurfaceResizes.get(c)||0):0;
+    for(const top of [geometry.crossing+8,geometry.crossing,geometry.offscreen]){
+      await setScroll(top);
+      assert((await page.screenshot({clip:geometry.clip,animations:"allow"})).equals(strip),
+        "actual header pixels must stay stable while the animated ring scrolls behind it");
+    }
+    if(live){
+      await page.waitForFunction(()=>document.querySelector(".overview-fire-ring").classList.contains("forge-effects-paused"));
+      const idle=await page.evaluate(()=>window.scorePresentations);
+      await page.waitForTimeout(180);
+      assert.equal(await page.evaluate(()=>window.scorePresentations),idle,"no hidden canvases presenting during scroll");
+      await setScroll(0);
+      await page.waitForFunction(before=>window.scorePresentations>=before+2,idle,{timeout:2000});
+      assert(await canvas.evaluate(c=>c.isConnected&&window.scoreSurfaceParents.get(c)===c.parentElement),"scroll restoration retains the mounted presentation surface");
+      assert.equal(await canvas.evaluate(c=>window.scoreSurfaceResizes.get(c)||0),resizes,"visibility restoration must not clear the visible backing buffer");
+      assert.equal(await page.evaluate(()=>window.scoreBadPresentations),0,"no cross-route or detached visible paints");
+    }else await setScroll(0);
+    await moving(overview,"#ovrating");
     // Native document suspension/restoration must not keep a hidden draw loop alive.
     if(live){
       await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true})));
@@ -112,7 +208,8 @@ const { commanderBrowserFixture } = require("../support/commander-policy-browser
     const idle=await page.evaluate(()=>window.scoreDraws);
     await page.waitForTimeout(180);
     assert.equal(await page.evaluate(()=>window.scoreDraws),idle,"no off-route shader draws");
-    console.log(engine+" score fire: repeated Back, presented animation, suspension and idle rendering PASS");
+    if(live)assert.equal(await page.evaluate(()=>window.scoreBadPresentations),0,"no stale surface presentations");
+    console.log(engine+" score fire: repeated Back, actual presented animation, stable scroll header, suspension and idle rendering PASS");
     await context.close();
   } finally {await browser.close();await host.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

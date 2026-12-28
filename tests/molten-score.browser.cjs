@@ -18,8 +18,8 @@ async function main() {
         let sampled = false;
         WebGLRenderingContext.prototype.drawArrays = function (...args) {
           draw.apply(this,args);
-          if(this.canvas.classList.contains("analysis-fire"))window.fireFrames=(window.fireFrames||0)+1;
-          if(!window.fireSeam&&this.canvas.classList.contains("analysis-fire")){
+          if(this.canvas.classList.contains("analysis-fire-source")){window.fireFrames=(window.fireFrames||0)+1;window.lastFireSource=this.canvas;}
+          if(!window.fireSeam&&this.canvas.classList.contains("analysis-fire-source")){
             const program=this.getParameter(this.CURRENT_PROGRAM);
             const fill=this.getUniformLocation(program,"fill");
             const power=this.getUniformLocation(program,"power");
@@ -39,7 +39,7 @@ async function main() {
             draw.apply(this,args);
           }
           const progress = parseFloat(document.querySelector("#analysis-score-arc")?.getAttribute("stroke-dasharray"));
-          if (sampled || !this.canvas.classList.contains("analysis-fire") || !Number.isFinite(progress) || progress < 30 || progress > 42) return;
+          if (sampled || !this.canvas.classList.contains("analysis-fire-source") || !Number.isFinite(progress) || progress < 30 || progress > 42) return;
           sampled = true;
           const w = this.drawingBufferWidth;
           const pixel = new Uint8Array(4);
@@ -110,7 +110,7 @@ async function main() {
         await score.waitFor();
         await page.waitForFunction(()=>window.fireFrames>=3);
         assert.equal(await embers.count(),0);
-        await page.locator(".analysis-fire").dispatchEvent("webglcontextlost");
+        await page.evaluate(()=>window.lastFireSource.dispatchEvent(new Event("webglcontextlost")));
         assert.ok(await page.locator(".analysis-dial .forge-vector-fill").evaluateAll(nodes=>nodes.every(node=>getComputedStyle(node).display!=="none")));
       }
       await page.evaluate(() => { location.hash = "#/deck/gisa"; });
@@ -124,7 +124,7 @@ async function main() {
         await overviewScore.scrollIntoViewIfNeeded();
         const frames = await page.evaluate(() => window.fireFrames);
         await page.waitForFunction(previous => window.fireFrames >= previous + 3, frames);
-        await overviewCanvas.evaluate(canvas=>{window.savedRingCanvas=canvas});
+        await overviewCanvas.evaluate(canvas=>{window.savedRingCanvas=canvas;window.savedFireSource=window.lastFireSource});
         await page.evaluate(() => { location.hash = "#/list/gisa"; });
         await overviewCanvas.waitFor({ state: "detached" });
         const firstFrame = await page.evaluate(async () => {
@@ -137,7 +137,7 @@ async function main() {
           return ring.classList.contains("forge-live-render")&&window.fireFrames>previous;
         });
         assert(firstFrame,"returning to the deck draws fire during the route change");
-        assert(await overviewCanvas.evaluate(canvas=>canvas===window.savedRingCanvas),"returning reuses the compiled renderer");
+        assert(await overviewCanvas.evaluate(canvas=>canvas!==window.savedRingCanvas&&window.lastFireSource===window.savedFireSource&&!window.savedFireSource.isConnected),"returning reuses the compiled renderer");
         await overviewScore.scrollIntoViewIfNeeded();
         const reopened = await page.evaluate(() => window.fireFrames);
         await page.waitForFunction(previous => window.fireFrames >= previous + 3, reopened);
@@ -149,7 +149,7 @@ async function main() {
         assert.equal(await page.locator("#analysis-score-arc").getAttribute("stroke-dasharray"),"0 100");
         await page.locator("#analysis-rerun:not([disabled])").waitFor();
         const rerunCanvas=page.locator(".analysis-dial .analysis-fire");
-        assert(await rerunCanvas.evaluate(canvas=>canvas===window.savedRingCanvas),"Analysis reuses the same flame renderer");
+        assert(await rerunCanvas.evaluate(canvas=>canvas!==window.savedRingCanvas&&window.lastFireSource===window.savedFireSource&&!window.savedFireSource.isConnected),"Analysis reuses the same flame renderer");
         await page.waitForFunction(() => {
           const score=document.querySelector("#anrating");
           const amount=Number(score.textContent), maximum=Number(score.dataset.score);
