@@ -56,7 +56,7 @@ test('mobile shards preserve both engine checks and every original mandatory ent
   assert.match(yaml,/REGISTRY_RESULT: \$\{\{ needs\.additive-browser-regressions\.result \}\}/);
   assert.ok(yaml.includes('test "$SOCIAL_RESULT" = success'));assert.ok(yaml.includes('test "$SIGNOUT_RESULT" = success'));
   assert.ok(yaml.includes('test "$REGISTRY_RESULT" = success'));
-  assert.match(yaml,/timeout --signal=TERM --kill-after=5s 360s node \.github\/release\/run-mobile-regressions\.mjs/);
+  assert.match(yaml,/timeout --signal=TERM --kill-after=5s "\$registry_budget" node \.github\/release\/run-mobile-regressions\.mjs/);
   assert.match(yaml,/inputs\.responsive-layout == true \|\| steps\.layout-scope\.outputs\.required == 'yes'/);
   assert.match(yaml,/always\(\) && matrix\.device == 'Pixel 7'/);
   assert.ok(yaml.includes('test "$(ip -o link show | cut -d: -f2 | xargs)" = lo'));
@@ -90,6 +90,8 @@ test('separate registry runner uses the same candidate, both browsers, and no op
   assert.doesNotMatch(registry,/continue-on-error|^\s*if:/m);
   assert.match(registry,/EVERCRAFT_QA_ENGINE=webkit[\s\S]+EVERCRAFT_QA_ENGINE=chromium/);
   assert.ok(registry.includes('export EVERCRAFT_SIGNIN_DEVICE="$EVERCRAFT_SOCIAL_DEVICE"'));
+  assert.match(registry,/export EVERCRAFT_QA_ENGINE=webkit[\s\S]*?registry_budget=720s[\s\S]*?else[\s\S]*?export EVERCRAFT_QA_ENGINE=chromium[\s\S]*?registry_budget=360s/);
+  assert.match(harness,/timeout:engine==='webkit'\?720000:360000,env:\{\.\.\.process\.env,EVERCRAFT_QA_ENGINE:engine\}/);
   assert.match(signout,/node tests\/installed-signout-brand\.browser\.cjs --required-registry-shard/);
   assert.match(harness,/if\(!\(process\.argv\.length===3&&process\.argv\[2\]==='--required-registry-shard'\)\)\{[\s\S]+run-mobile-regressions\.mjs[\s\S]+assert\.equal\(additions\.status,0/);
   assert.equal((yaml.match(/--required-registry-shard/g)||[]).length,1);

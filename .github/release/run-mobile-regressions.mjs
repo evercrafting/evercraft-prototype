@@ -13,6 +13,32 @@ export const isMobileRegressionPath=path=>typeof path==='string'&&
   path.startsWith(MOBILE_REGRESSION_DIR+'/')&&validName(path.slice(MOBILE_REGRESSION_DIR.length+1));
 export const touchesMobileRegression=path=>typeof path==='string'&&
   (path===MOBILE_REGRESSION_DIR||path.startsWith(MOBILE_REGRESSION_DIR+'/'));
+// Presentation-only fixtures are data, not a registry or test-selection list.
+// Every fixture belongs to a mandatory independently registered case, or the
+// existing Notifications parity journey. Check all bytes around each case.
+export const VISUAL_TARGET_DIR='tests/fixtures/visual-targets';
+const validTargetName=name=>name.length<=101&&name.endsWith('.json')&&/^[a-z0-9]+(?:-[a-z0-9]+)*\.json$/.test(name);
+export const isVisualTargetPath=path=>typeof path==='string'&&path.startsWith(VISUAL_TARGET_DIR+'/')&&validTargetName(path.slice(VISUAL_TARGET_DIR.length+1));
+export const touchesVisualTargets=path=>typeof path==='string'&&(path===VISUAL_TARGET_DIR||path.startsWith(VISUAL_TARGET_DIR+'/'));
+function visualInventory(root,cases){
+  const dir=join(root,VISUAL_TARGET_DIR);
+  if(!existsSync(dir))return []; // Compatible with exact history before rollout.
+  if(!lstatSync(dir).isDirectory())throw Error('Visual target fixtures require a real directory');
+  const names=new Set(cases.map(c=>c.name.slice(0,-'.browser.cjs'.length)));
+  return readdirSync(dir).sort().map(name=>{
+    const file=join(dir,name),caseName=name.slice(0,-5),info=lstatSync(file);
+    if(!validTargetName(name)||!info.isFile()||info.size>8192||(!names.has(caseName)&&caseName!=='notifications-center'))
+      throw Error('Invalid visual target fixture: '+name);
+    const raw=readFileSync(file),v=JSON.parse(raw.toString('utf8'));
+    if(!v||typeof v!=='object'||Array.isArray(v)||Object.getPrototypeOf(v)!==Object.prototype||
+       !Object.keys(v).length||Object.keys(v).length>32||Object.entries(v).some(([k,val])=>
+         k!==k.trim()||!/^[a-z][A-Za-z0-9]*$/.test(k)||['constructor','prototype'].includes(k)||
+         !(Number.isSafeInteger(val)&&val>=0&&val<=512||typeof val==='string'&&val.length===7&&/^#[0-9A-F]{6}$/.test(val)))||
+       JSON.stringify(v,null,2)+'\n'!==raw.toString('utf8'))
+      throw Error('Invalid data-only visual target fixture: '+name);
+    return {name,hash:createHash('sha256').update(raw).digest('hex')};
+  });
+}
 function inventory(root){
   const directory=join(root,MOBILE_REGRESSION_DIR);
   if(!existsSync(directory))return [];
@@ -24,16 +50,32 @@ function inventory(root){
     return {name,hash:createHash('sha256').update(readFileSync(file)).digest('hex')};
   });
 }
-export function runMobileRegressions(root,{engine,spawn=spawnSync,log=console.log}={}){
+// Fixed partition: every engine executes the exact same complete inventory,
+// distributed across three isolated hosted runners. Legacy/local invocation
+// without --shard still executes the entire registry in its original order.
+export const MOBILE_REGRESSION_SHARDS=3;
+export function registryShardArgument(args){
+  if(args.length===0)return undefined;
+  if(args.length!==1||!/^--shard=[0-2]$/.test(args[0]))throw Error('Invalid mandatory registry shard');
+  return Number(args[0].slice(-1));
+}
+export function runMobileRegressions(root,{engine,shard,spawn=spawnSync,log=console.log}={}){
   if(!['webkit','chromium'].includes(engine))throw Error('Invalid mandatory mobile regression engine');
-  const cases=inventory(root);
+  const cases=inventory(root),visual=visualInventory(root,cases);
   if(!cases.length)throw Error('Missing permanent mobile regression cases');
+  if(shard!==undefined&&(!Number.isSafeInteger(shard)||shard<0||shard>=MOBILE_REGRESSION_SHARDS||cases.length<MOBILE_REGRESSION_SHARDS))
+    throw Error('Invalid mandatory registry shard');
+  const selected=shard===undefined?cases:cases.filter((_,index)=>index%MOBILE_REGRESSION_SHARDS===shard);
+  if(!selected.length)throw Error('Empty mandatory registry shard');
   const verifyInventory=()=>{
     if(JSON.stringify(inventory(root))!==JSON.stringify(cases))
       throw Error('Mobile regression registry changed during execution');
+    if(JSON.stringify(visualInventory(root,cases))!==JSON.stringify(visual))
+      throw Error('Visual target fixture inventory changed during execution');
   };
-  log('Mandatory '+engine+' append-only browser cases: '+cases.length);
-  for(const {name} of cases){
+  log('Mandatory '+engine+' append-only browser cases: '+cases.length+
+    (shard===undefined?'':' (shard '+shard+'/'+MOBILE_REGRESSION_SHARDS+', '+selected.length+' assigned)'));
+  for(const {name} of selected){
     verifyInventory();
     const result=spawn(process.execPath,[join(root,MOBILE_REGRESSION_DIR,name)],{
       cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
@@ -43,9 +85,10 @@ export function runMobileRegressions(root,{engine,spawn=spawnSync,log=console.lo
     verifyInventory();
     log('PASS '+engine+' '+name);
   }
-  return cases.length;
+  verifyInventory();
+  return selected.length;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
-  try{runMobileRegressions(process.cwd(),{engine:process.env.EVERCRAFT_QA_ENGINE})}
+  try{runMobileRegressions(process.cwd(),{engine:process.env.EVERCRAFT_QA_ENGINE,shard:registryShardArgument(process.argv.slice(2))})}
   catch(error){console.error(error);process.exitCode=1}
 }

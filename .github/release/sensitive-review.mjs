@@ -1,7 +1,7 @@
 // Trusted helpers: classify every changed path and require a genuine, run-bound
 // GitHub deployment approval for sensitive repository changes. No PR labels,
 // comments, actor name, or candidate-controlled file can authorize this path.
-import {isMobileRegressionPath,touchesMobileRegression} from './run-mobile-regressions.mjs';
+import {isMobileRegressionPath,touchesMobileRegression,isVisualTargetPath,touchesVisualTargets} from './run-mobile-regressions.mjs';
 export const SENSITIVE_ENV='sensitive-release';
 const PROTECTED_REGRESSION=/^tests\/(?:installed-(?:signout-brand|social-full-screen)\.browser\.cjs|interaction-scroll-pacing\.browser\.cjs|scroll-pacing-(?:metrics|fixture)\.test\.cjs|support\/scroll-pacing-(?:metrics|fixture)\.cjs|overlay-interruption\.browser\.cjs|shared-sheet-exit-lifecycle\.browser\.cjs|fullscreen-detail-roundtrip\.browser\.cjs|viewer-shared-transition\.browser\.cjs|deck-library-navigation\.browser\.cjs|artwork-profile-readiness\.browser\.cjs|static-browse-rim\.browser\.cjs|static-library-material\.browser\.cjs|library-responsive\.browser\.cjs|feed-input-budget\.test\.cjs|scroll-indicator-work\.browser\.cjs|motion-settle\.test\.cjs|fullscreen-detail-return\.test\.cjs|artwork-readiness\.test\.cjs|shell-app-pin-compatibility\.test\.cjs|release-generated-shell-merge\.test\.mjs)$/;
 // Existing reviewed motion, raster, touch-input and release/rollback contracts
@@ -44,6 +44,10 @@ const LIVE_REGRESSION_CONTRACTS=new Set([
   'tests/sensitive-release-approval.test.mjs',
   'tests/card-chrome-handoff.test.cjs',
   'tests/support/sheet-raster-controls.cjs',
+  'tests/support/card-density-calibration-retry.cjs',
+  'tests/support/visual-targets.cjs',
+  'tests/visual-targets.test.cjs',
+  'tests/visual-target-policy.test.mjs',
   'tests/sheet-raster-controls.test.cjs',
 ]);
 // Only the exact, non-executable PR description template can receive routine
@@ -51,6 +55,19 @@ const LIVE_REGRESSION_CONTRACTS=new Set([
 const ROUTINE_METADATA='.github/pull_request_template.md';
 function routineMetadata(file,path){
   return path===ROUTINE_METADATA&&file.filename===path&&file.status==='modified'&&!file.previous_filename;
+}
+// The standing owner-approved EverCraft Blue target (#3E6AE1) changes
+// exactly one selected-state literal; it must never change the executable
+// notification geometry, inactive/track paint, event coverage or other checks.
+// GitHub supplies the authoritative complete one-line diff. Local name-only
+// preflight remains conservative where no patch evidence is available.
+const NOTIFICATION_ASSERTION=" assert.equal(skin.track,'rgb(31, 31, 31)');assert(skin.buttons.every(b=>b.w>=64&&b.h>=44&&b.border==='0px'&&b.bg===(b.selected?'rgb(44, 44, 44)':'rgba(0, 0, 0, 0)')),JSON.stringify(skin));";
+function routineApprovedVisualTarget(file,path){
+  if(path!=='tests/notifications-center.browser.cjs'||file.filename!==path||file.status!=='modified'||file.previous_filename||
+     file.additions!==1||file.deletions!==1||typeof file.patch!=='string')return false;
+  const lines=file.patch.split('\n').filter(line=>/^[+-]/.test(line));
+  const next=NOTIFICATION_ASSERTION.replace('rgb(44, 44, 44)','rgb(62, 106, 225)');
+  return lines.length===2&&lines[0]==='-'+NOTIFICATION_ASSERTION&&lines[1]==='+'+next;
 }
 const SENSITIVE=[/^\.github\//,/^CNAME$/,/^\.nojekyll$/,/^\.well-known\//];
 export async function changedPaths(api,repo,pr,expected){
@@ -76,6 +93,13 @@ const RESPONSIVE_LAYOUT_PATHS=new Set([
 export function requiresResponsiveLayout(files){
   return files.some(f=>RESPONSIVE_LAYOUT_PATHS.has(f.filename)||RESPONSIVE_LAYOUT_PATHS.has(f.previous_filename));
 }
+function routineVisualFixture(f,n,files){
+  if(!isVisualTargetPath(n)||f.filename!==n||f.previous_filename)return false;
+  if(f.status==='modified')return true;
+  if(f.status!=='added')return false;
+  const name=n.slice('tests/fixtures/visual-targets/'.length,-5);
+  return files.some(x=>x.filename==='tests/mobile-regressions/'+name+'.browser.cjs'&&x.status==='added'&&!x.previous_filename);
+}
 export function sensitivePaths(files){
   // Preserve the normal release lane for additions and ordinary test fixes.
   // Removing/renaming any test or fixture, or modifying a critical gate
@@ -84,8 +108,9 @@ export function sensitivePaths(files){
   return [...new Set(files.flatMap(f=>[f.filename,f.previous_filename].filter(n=>
     typeof n==='string'&&((SENSITIVE.some(r=>r.test(n))&&!routineMetadata(f,n))||
       (/^tests\//.test(n)&&(['removed','renamed','changed'].includes(f.status)||!!f.previous_filename))||
+      (touchesVisualTargets(n)&&!routineVisualFixture(f,n,files))||
       (touchesMobileRegression(n)&&!(isMobileRegressionPath(n)&&f.filename===n&&f.status==='added'&&!f.previous_filename))||
-      (f.status!=='added'&&(PROTECTED_REGRESSION.test(n)||LIVE_REGRESSION_CONTRACTS.has(n)))||
+      (f.status!=='added'&&(PROTECTED_REGRESSION.test(n)||LIVE_REGRESSION_CONTRACTS.has(n))&&!routineApprovedVisualTarget(f,n))||
       (['tests/fixtures/responsive-layout-targets.json','tests/fixtures/cinematic-visual-targets.json'].includes(n)&&(f.status!=='modified'||!!f.previous_filename))))))].sort();
 }
 export function ownerApproved({reviews,owner,environment,attempt,jobResult}){
