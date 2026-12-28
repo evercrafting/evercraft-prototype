@@ -6545,6 +6545,9 @@ function kr(rows=deckLibraryRows(),start=0){
     return divider+ca(deck,{lastOpened:deck.id===rows.latest,library:true,priority:index===0?"high":index<3?"auto":""});
   }).join("");
 }
+function refreshDeckLibraryPriceOrder(){
+  if(M.base==="decks"&&wt.sort==="price")renderDeckLibraryResults({preserveWindow:true,reorder:true});
+}
 function deckLibraryMore(rows){
   const remaining=rows.decks.length-wt.limit;
   return remaining>0?'<button type="button" class="btn wide" data-a="deck-library-more">Show more decks ('+remaining+' remaining)</button>':"";
@@ -16309,6 +16312,9 @@ function deckCoverPriceChip(deck){
     '" aria-label="'+o(label)+'">'+o(summary?deckMarketAmount(summary):"—")+'</b></span>';
 }
 let deckCoverPriceObserver,deckCoverPriceScreen,deckCoverScrollTimer,deckCoverScrollUntil=0;
+// The market observer owns only market work. The mounted Library route
+// subscribes to changed displayed values; Home and other routes do not.
+let deckCoverMarketChangeHandler=null;
 const nearDeckCoverPrices=new Set();
 function deckCoverPriceScrolled(){
   deckCoverScrollUntil=performance.now()+220;
@@ -16359,7 +16365,7 @@ function updateRenderedCoverMarkets(){
     if(node.textContent!==amount){node.textContent=amount;valueChanged=true;}
     if(node.title!==label){node.title=label;node.setAttribute("aria-label",label)}
   }
-  if(valueChanged&&M.base==="decks"&&wt.sort==="price")renderDeckLibraryResults({preserveWindow:true,reorder:true});
+  if(valueChanged)deckCoverMarketChangeHandler?.();
 }
 function overviewMarketMarkup(deck){
   const summary=deckMarketSummary(deck);
@@ -26735,6 +26741,7 @@ function Fu(){
   var screen=document.querySelector("#app > main.screen");
   headerScrollBinding={screen,header:document.querySelector(".bar")};
   bs();
+  deckCoverMarketChangeHandler=M.base==="decks"?refreshDeckLibraryPriceOrder:null;
   bindDeckCoverPrices();
   screen?.addEventListener("scroll",scheduleHeaderScroll,{passive:true});
   if(M.base==="list"&&screen){

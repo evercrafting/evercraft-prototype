@@ -42,3 +42,20 @@ test("price rank uses the displayed market snapshot, with real zero before unkno
  const f=fixture(decks,decks.map(d=>d.id));f.wt.sort="price";
  assert.deepEqual(f.ids(),["known","zero","unknown","draft"]);
 });
+
+test("settled market changes notify only the mounted route subscriber, never during drag or unchanged quotes",()=>{
+ const body=app.slice(app.indexOf("let deckCoverPriceObserver,"),app.indexOf("function overviewMarketMarkup("));
+ let now=100,quote="$100",calls=0,updates=0;
+ const node={dataset:{deckCoverValue:"a"},isConnected:true,textContent:"—",title:"",setAttribute(){}};
+ const context=vm.createContext({performance:{now:()=>now},h:{decks:{a:{id:"a"}}},M:{base:"decks"},node,
+  deckCoverMarketSnapshot(){calls++;return quote},deckMarketAmount:value=>value,deckCoverMarketLabel:value=>value,notify:()=>updates++});
+ vm.runInContext(body+"\nnearDeckCoverPrices.add(node);deckCoverMarketChangeHandler=notify;",context);
+ const update=()=>vm.runInContext("updateRenderedCoverMarkets()",context);
+ update();assert.equal(updates,1);assert.equal(node.textContent,"$100");
+ update();assert.equal(updates,1,"unmodified quote must not trigger a sort");
+ vm.runInContext("deckCoverScrollUntil=200",context);quote="$200";
+ update();assert.equal(calls,2);assert.equal(updates,1);
+ now=201;update();assert.equal(updates,2);assert.equal(node.textContent,"$200");
+ vm.runInContext("deckCoverMarketChangeHandler=null",context);quote="$300";
+ update();assert.equal(updates,2,"unmounted route is not notified");assert.equal(node.textContent,"$300");
+});
