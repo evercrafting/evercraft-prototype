@@ -45,7 +45,21 @@ const { commanderBrowserFixture } = require("../support/commander-policy-browser
     const overview = page.locator(".overview-fire-ring");
     const analysis = page.locator(".analysis-dial");
     async function moving(ring, number) {
-      await ring.scrollIntoViewIfNeeded();
+      // The real route can replace its initial DOM while saved policy/card
+      // data hydrate. Reacquire only the non-interactive setup scroll; never
+      // replay navigation or a pixel/score assertion on a different mount.
+      const selector=number==="#ovrating"?".overview-fire-ring":".analysis-dial";
+      await page.waitForFunction(({selector,number})=>{
+        const node=document.querySelector(selector);
+        if(!node?.isConnected||!node.querySelector(number))return false;
+        if(window.scoreSetupNode!==node){
+          window.scoreSetupNode=node;
+          node.scrollIntoView({block:"center",behavior:"instant"});
+          return false;
+        }
+        const r=node.getBoundingClientRect();
+        return node.isConnected&&r.width>0&&r.height>0&&r.top>=0&&r.bottom<=innerHeight;
+      },{selector,number},{polling:"raf",timeout:10000});
       await ring.locator(number).waitFor();
       assert.equal(await ring.locator(number).textContent(), saved, "saved score does not replay");
       await page.waitForFunction(selector => {

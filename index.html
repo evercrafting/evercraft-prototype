@@ -5,7 +5,20 @@
 <script>if ((location.origin === "https://evercrafting.github.io" && location.pathname === "/evercraft-prototype/index.html") || (location.origin === "https://joinevercraft.com" && location.pathname === "/index.html")) history.replaceState(history.state,"","./"+location.search+location.hash);</script>
 <meta charset="utf-8">
 <link rel="preconnect" href="https://cards.scryfall.io" crossorigin>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!-- Keep the installed app at its designed scale, including body-mounted sheets.
+     Native scrolling remains available; specific component gesture rules still win. -->
+<style>:where(*){touch-action:pan-x pan-y}</style>
+<script>
+(function(){
+  // Safari can ignore the viewport's scale limits. Cancel its native page
+  // magnification/rotation gestures without intercepting single-touch input,
+  // scroll, keyboard resizing or component-owned pointer gestures.
+  function preventPageGesture(event){if(event.cancelable)event.preventDefault();}
+  for(var type of ["gesturestart","gesturechange","gestureend"])
+    window.addEventListener(type,preventPageGesture,{capture:true,passive:false});
+})();
+</script>
 <title>EverCraft · Commander Deck Builder</title>
 <meta name="description" content="Build, import and analyze Commander decks with EverCraft.">
 <meta property="og:type" content="website">
@@ -18,7 +31,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://joinevercraft.com/invite/social-v2.jpg">
 <meta name="evercraft-release-date" content="2026-12-20">
-<meta name="evercraft-shell-version" content="ec5.0.release-0a39c43a9616-ba33caa220b2-e8c6c2443d572413-integrated1">
+<meta name="evercraft-shell-version" content="ec5.0.release-2c22ea789948-5033cee68a237a1e16f2-score-resume">
 <meta name="theme-color" content="#101010">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -110,7 +123,7 @@
   "vendor/lz-string-1.5.0.min.js?v=1",
   "commander-framing.js?v=9",
   "data/commander-artwork-entry.js?v=c8a986462c26e84515ecc300a2ea1363d983a5b034844f328e1775fbbfc1b1ed",
-  "app.js?v=5.0.release-e8c6c2443d57241352a5cb7e5e0baafe31425a119f4c0c8fac6c4f288a403915-diagnostics1-integrated1"
+  "app.js?v=5.0.release-5033cee68a237a1e16f2ae302d1316e037c5fa2fe4612eb1c62ee5eb181a0e8f-diagnostics1-integrated1"
 ]
 </script>
 <script>
@@ -222,7 +235,7 @@ const ec5ClassicScripts = JSON.parse(document.getElementById("ec5-classic-script
 <link rel="preload" href="fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low">
 <link rel="preload" href="fonts/InterVariable-Italic.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low">
 <link rel="stylesheet" href="fonts/inter.css">
-<link rel="stylesheet" href="styles.css?v=release-0a6fcbb43a756761-evercraft-blue">
+<link rel="stylesheet" href="styles.css?v=release-873926289c46-82b7ebfc8097746d-shared-dock">
 <link rel="stylesheet" href="installed-dock-viewport.css?v=4">
 <link rel="stylesheet" href="status-sampler-v1.css">
 <link rel="stylesheet" href="deck-stat-chips.css">
@@ -269,7 +282,7 @@ html[data-evercraft-auth=unavailable] .signin .si-or { display:none; }
 </style><link rel="stylesheet" href="./installed-social/installed-ui/group-dm-pane.css?v=groups6"><link rel="stylesheet" href="./installed-social/installed-ui/chat.css">
 <link rel="stylesheet" href="./installed-social/installed-ui/hold.css">
 <link rel="stylesheet" href="./installed-social/installed-ui/emoji.css">
-<link rel="stylesheet" href="./installed-social/installed-ui/conversation.css">
+<link rel="stylesheet" href="./installed-social/installed-ui/conversation.css?v=player-result1-profile1">
 </head>
 <body class="si">
 <script>
@@ -477,7 +490,7 @@ ec5ClassicScripts.forEach(function (source) {
 </script>
 <div id="success-announcement" role="status" aria-live="polite" aria-atomic="true"></div>
 <script type="module" src="./installed-social/auth/bootstrap.mjs?v=phone-signin2-profile-polish1-semantic-states1-success-notice1-feedback-success1-syncwriter1-synconboarding1-collections1-datamode1-device-continuity1-shared-session1-reject2-retainedsync1"></script>
-<link rel="stylesheet" href="./installed-social/installed-ui/hub.css?v=hub1-current-presence1-inbox-live1-block-privacy1"><link rel="stylesheet" href="./installed-social/installed-ui/group-premium.css?v=2"><script type="module" src="./installed-social/installed-ui/friends-hub.mjs?v=hub1-current-presence1-live-lookup1-inbox-live1-reader-anchor1-block-privacy3-accountsync1-syncwriter1-synconboarding1-shared-session1-reject2-group-premium2"></script>
+<link rel="stylesheet" href="./installed-social/installed-ui/hub.css?v=hub1-current-presence1-inbox-live1-block-privacy1"><link rel="stylesheet" href="./installed-social/installed-ui/group-premium.css?v=3"><link rel="stylesheet" href="./installed-social/installed-ui/voice-conversation.css?v=2"><script type="module" src="./installed-social/installed-ui/friends-hub.mjs?v=hub1-current-presence1-live-lookup1-inbox-live1-reader-anchor1-block-privacy3-accountsync1-syncwriter1-synconboarding1-shared-session1-reject2-group-media-voice1-enabled1-player-profile1"></script>
 <script src="monitor/client-errors.js?v=1"></script>
 </body>
 </html>

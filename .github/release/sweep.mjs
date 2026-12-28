@@ -5,6 +5,7 @@ import {waitForGateCompletion} from './gate-handoff.mjs';
 import {observedDispatch} from './gate-dispatch-visibility.mjs';
 import {verifiedLiveBaseline,WAIT_LIVE} from './live-baseline.mjs';
 import {ownerRevertIntent} from './owner-revert.mjs';
+import {ownerReleaseIntent,ownerExplicitHold} from './release-intent.mjs';
 import {pathToFileURL} from 'node:url';
 const SHA=/^[0-9a-f]{40}$/;
 const WORKER=368116457;
@@ -13,7 +14,7 @@ function inScope(p,repo){
   return Number.isSafeInteger(p?.number)&&p.number>0&&p.number!==504&&
     p.state==='open'&&p.base?.ref==='main'&&p.head?.repo?.full_name===repo&&
     typeof p.head?.ref==='string'&&!p.head.ref.startsWith('qa/')&&
-    (!p.draft||p.user?.id===WORKER);
+    (!p.draft||p.user?.id===WORKER)&&!ownerExplicitHold(p,repo);
 }
 async function paged(api,path,field){
   const result=[];
@@ -67,7 +68,7 @@ export async function sweep({api,repo,log=console.log,now=Date.now,verify=verifi
       log('Waiting gate has nonterminal or unverified jobs; leave it intact');return;
     }
     const p=prs.find(p=>p.number===Number(scope[1]));
-    if(!p||p.head?.sha!==scope[2]||scope[3]!==main){
+    if(!p||!inScope(p,repo)||p.head?.sha!==scope[2]||scope[3]!==main){
       // No valid review, running test, or writer is being cancelled.
       const latest=await api('repos/'+repo+'/actions/runs/'+run.id);
       if(latest?.status!=='waiting'){log('Review is no longer waiting; leave it intact');return;}
@@ -83,7 +84,7 @@ export async function sweep({api,repo,log=console.log,now=Date.now,verify=verifi
     agedWaitingRuns.push(run.id);
   }
   const dispatched=new Set();
-  let baselineReady;
+  let baselineReady, deferredRetry;
   for(const p of [...prs].sort((a,b)=>a.number-b.number)){
     if(!inScope(p,repo))continue;
     const n=p.number,sha=p.head.sha;
@@ -94,7 +95,7 @@ export async function sweep({api,repo,log=console.log,now=Date.now,verify=verifi
     const statuses=(await api('repos/'+repo+'/commits/'+sha+'/status'))?.statuses;
     if(!Array.isArray(statuses))throw Error('Invalid gate status response');
     const status=statuses.find(s=>s.context===CONTEXT)||null;
-    const opted=!!p.auto_merge||p.user?.id===WORKER||p.head.ref.startsWith('release/rollback-')||ownerRevertIntent(p,repo);
+    const opted=!!p.auto_merge||p.user?.id===WORKER||p.head.ref.startsWith('release/rollback-')||ownerRevertIntent(p,repo)||ownerReleaseIntent(p,repo);
     // Avoid even a compare API request for a known current-base decision.
     let behind=false;
     const orphanedProgress=opted&&stalePendingProgress({status,repo,main});
@@ -107,7 +108,8 @@ export async function sweep({api,repo,log=console.log,now=Date.now,verify=verifi
     if(!reason&&opted&&status?.state==='pending'&&status.creator?.login==='github-actions[bot]'&&
        /^https:\/\/github\.com\//.test(status.target_url||'')&&status.target_url.startsWith('https://github.com/'+repo+'/actions/runs/')&&
        (/^tested OK merged with main, but the branch is [0-9]+ behind main: enable auto-merge/.test(status.description)||
-        (!p.draft&&/^draft: mark ready for review to release/.test(status.description))))reason='explicit-opt-in-changed';
+        (!p.draft&&/^draft: mark ready for review to release/.test(status.description))||
+        (ownerReleaseIntent(p,repo)&&/^explicit owner PR hold:/.test(status.description))))reason='explicit-opt-in-changed';
     if(!reason&&opted&&status?.state==='pending'&&status.description?.startsWith(WAIT_LIVE)){
       baselineReady??=await verify({api,repo,main});
       if(baselineReady)reason='previous-live-verified';
@@ -117,12 +119,26 @@ export async function sweep({api,repo,log=console.log,now=Date.now,verify=verifi
       baselineReady??=await verify({api,repo,main});
       if(!baselineReady){log('Previous main '+main+' is not live-verified; no speculative checks started');continue;}
     }
+    // An unchanged failed head may legitimately become eligible on a new
+    // base, but must not jump ahead of independent work on every deployment.
+    // Defer only these terminal retries; a new head, explicit hold resolution,
+    // prior successful receipt and owner rollback retain ordinary ordering.
+    if(reason==='changed-base'&&['failure','error'].includes(status?.state)&&!ownerRevertIntent(p,repo)){
+      deferredRetry??={n,sha,reason};
+      log('#'+n+' failed on a prior base; deferring retry until other eligible work is admitted');
+      continue;
+    }
     // No secrets, untrusted PR code, or dynamic commands; candidate
     // eligibility is checked again by the actual protected gate.
     if(!await dispatchGate({api,repo,pr:n,waiting:agedWaitingRuns,log}))return;
     dispatched.add(n);
     log('Dispatched gate for #'+n+' at '+sha+' ('+reason+')');
     return;
+  }
+  if(deferredRetry){
+    const {n,sha,reason}=deferredRetry;
+    if(await dispatchGate({api,repo,pr:n,waiting:agedWaitingRuns,log}))
+      log('Dispatched gate for #'+n+' at '+sha+' ('+reason+'; no other eligible work)');
   }
 }
 async function main(){

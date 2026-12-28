@@ -70,14 +70,18 @@ test('failed alternate download, package installation or browser acquisition is 
     assert.ok(calls.filter(c=>c.args.includes('--no-download')).length<=1);
   }
 });
-test('both isolated mobile runners use the same bounded helper before mandatory journeys',()=>{
+test('all three isolated mobile runners use the same bounded helper before mandatory journeys',()=>{
   const yaml=readFileSync('.github/workflows/installed-username-onboarding.yml','utf8');
-  assert.equal((yaml.match(/node \.github\/release\/prepare-webkit\.mjs/g)||[]).length,2);
-  assert.equal((yaml.match(/playwright@1\.56\.1/g)||[]).length,2);
-  assert.equal((yaml.match(/timeout-minutes: 18/g)||[]).length,2);
+  assert.equal((yaml.match(/node \.github\/release\/prepare-webkit\.mjs/g)||[]).length,3);
+  assert.equal((yaml.match(/playwright@1\.56\.1/g)||[]).length,3);
+  assert.equal((yaml.match(/timeout-minutes: 18/g)||[]).length,3);
   assert.doesNotMatch(yaml,/install --with-deps webkit/);
   for(const journey of ['installed-social-full-screen','installed-signout-brand']){
     const start=yaml.lastIndexOf('node .github/release/prepare-webkit.mjs',yaml.indexOf('node tests/'+journey+'.browser.cjs'));
     assert.ok(start>=0);
   }
+  const registry=yaml.split('  additive-browser-regressions:\n')[1].split('  mobile:\n')[0];
+  assert.match(registry,/export EVERCRAFT_QA_ENGINE=webkit[\s\S]*?registry_budget=720s[\s\S]*?else[\s\S]*?export EVERCRAFT_QA_ENGINE=chromium[\s\S]*?registry_budget=360s/);
+  assert.equal((registry.match(/registry_budget=/g)||[]).length,2);
+  assert.match(registry,/prepare-webkit\.mjs[\s\S]*?timeout --signal=TERM --kill-after=5s "\$registry_budget" node \.github\/release\/run-mobile-regressions\.mjs/);
 });

@@ -27,7 +27,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         const selected=await read(".magic-tabs [aria-selected=true]");
         await page.locator('.magic-screen [data-release-group="previews"]').first().waitFor();
         // Approved Option 1 unified sub-navigation: a recessed #151515 track with a 1px
-        // rgba(255,255,255,.08) border and one raised #2a2a2a sliding pill behind the
+        // rgba(255,255,255,.08) border and one raised #3e6ae1 sliding pill behind the
         // active tab (which replaces the retired open rail with an underline).
         const segTrack=async selector=>{
           const {background,sheen,border,shadow}=await read(selector);
@@ -37,7 +37,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
             return p?{bg:getComputedStyle(p).backgroundColor,shadow:getComputedStyle(p).boxShadow,hidden:p.getAttribute("aria-hidden")}:null;
           });
           assert.ok(pill,"sliding pill exists on "+selector);
-          assert.equal(pill.bg,"rgb(42, 42, 42)",selector+" pill is raised matte charcoal");
+          assert.equal(pill.bg,"rgb(62, 106, 225)",selector+" pill is EverCraft Blue");
           assert.match(pill.shadow,/inset/,selector+" pill keeps its top-edge highlight");
           assert.equal(pill.hidden,"true",selector+" pill is decorative");
           await page.waitForTimeout(450);

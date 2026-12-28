@@ -49,14 +49,52 @@ test('mobile shards preserve both engine checks and every original mandatory ent
   for(const name of ['installed-social-full-screen','installed-signout-brand','home-responsive','library-responsive','recovery-service-worker']){
     assert.equal([...yaml.matchAll(new RegExp('node tests/'+name+'\\.browser\\.cjs','g'))].length+(name==='recovery-service-worker'?Number(yaml.includes('tests/recovery-service-worker.browser.cjs')):0),1,name);
   }
-  assert.equal((yaml.match(/device: \['iPhone 13', 'Pixel 7'\]/g)||[]).length,3);
-  assert.match(yaml,/mobile:\s*\n\s*needs: \[social-and-viewer, signout-and-recovery\]/);
+  assert.equal((yaml.match(/device: \['iPhone 13', 'Pixel 7'\]/g)||[]).length,4);
+  assert.match(yaml,/mobile:\s*\n\s*needs: \[social-and-viewer, signout-and-recovery, additive-browser-regressions\]/);
   assert.match(yaml,/SOCIAL_RESULT: \$\{\{ needs\.social-and-viewer\.result \}\}/);
   assert.match(yaml,/SIGNOUT_RESULT: \$\{\{ needs\.signout-and-recovery\.result \}\}/);
+  assert.match(yaml,/REGISTRY_RESULT: \$\{\{ needs\.additive-browser-regressions\.result \}\}/);
   assert.ok(yaml.includes('test "$SOCIAL_RESULT" = success'));assert.ok(yaml.includes('test "$SIGNOUT_RESULT" = success'));
+  assert.ok(yaml.includes('test "$REGISTRY_RESULT" = success'));
+  assert.match(yaml,/timeout --signal=TERM --kill-after=5s "\$registry_budget" node \.github\/release\/run-mobile-regressions\.mjs/);
   assert.match(yaml,/inputs\.responsive-layout == true \|\| steps\.layout-scope\.outputs\.required == 'yes'/);
   assert.match(yaml,/always\(\) && matrix\.device == 'Pixel 7'/);
   assert.ok(yaml.includes('test "$(ip -o link show | cut -d: -f2 | xargs)" = lo'));
+});
+
+test('mobile aggregate really rejects any unsuccessful, missing or cancelled shard',()=>{
+  const yaml=readFileSync('.github/workflows/installed-username-onboarding.yml','utf8');
+  const aggregate=yaml.split('  mobile:\n')[1];
+  assert.match(aggregate,/if: \$\{\{ always\(\) \}\}/);
+  assert.doesNotMatch(aggregate,/continue-on-error/);
+  const shell=aggregate.split('        run: |\n')[1].trim();
+  const variables=['SOCIAL_RESULT','SIGNOUT_RESULT','REGISTRY_RESULT'];
+  for(const result of ['success','failure','cancelled','skipped','']){
+    for(const key of variables){
+      const env=Object.fromEntries(variables.map(name=>[name,'success']));
+      if(result)env[key]=result;else delete env[key];
+      const actual=spawnSync('bash',['-c',shell],{env:{PATH:process.env.PATH,...env},encoding:'utf8'});
+      assert.equal(actual.status===0,result==='success',key+' '+(result||'missing'));
+    }
+  }
+});
+test('separate registry runner uses the same candidate, both browsers, and no optional admission',()=>{
+  const yaml=readFileSync('.github/workflows/installed-username-onboarding.yml','utf8');
+  const harness=readFileSync('tests/installed-signout-brand.browser.cjs','utf8');
+  const registry=yaml.split('  additive-browser-regressions:\n')[1].split('  mobile:\n')[0];
+  const signout=yaml.split('  signout-and-recovery:\n')[1].split('  additive-browser-regressions:\n')[0];
+  assert.match(registry,/ref: \$\{\{ inputs\.ref \}\}/);
+  assert.match(registry,/persist-credentials: false/);
+  assert.match(registry,/device: \['iPhone 13', 'Pixel 7'\]/);
+  assert.match(registry,/fail-fast: false/);
+  assert.doesNotMatch(registry,/continue-on-error|^\s*if:/m);
+  assert.match(registry,/EVERCRAFT_QA_ENGINE=webkit[\s\S]+EVERCRAFT_QA_ENGINE=chromium/);
+  assert.ok(registry.includes('export EVERCRAFT_SIGNIN_DEVICE="$EVERCRAFT_SOCIAL_DEVICE"'));
+  assert.match(registry,/export EVERCRAFT_QA_ENGINE=webkit[\s\S]*?registry_budget=720s[\s\S]*?else[\s\S]*?export EVERCRAFT_QA_ENGINE=chromium[\s\S]*?registry_budget=360s/);
+  assert.match(harness,/timeout:engine==='webkit'\?720000:360000,env:\{\.\.\.process\.env,EVERCRAFT_QA_ENGINE:engine\}/);
+  assert.match(signout,/node tests\/installed-signout-brand\.browser\.cjs --required-registry-shard/);
+  assert.match(harness,/if\(!\(process\.argv\.length===3&&process\.argv\[2\]==='--required-registry-shard'\)\)\{[\s\S]+run-mobile-regressions\.mjs[\s\S]+assert\.equal\(additions\.status,0/);
+  assert.equal((yaml.match(/--required-registry-shard/g)||[]).length,1);
 });
 
 test('ordinary drafts never request native owner review and moved candidates stop the read-only wait',async()=>{
