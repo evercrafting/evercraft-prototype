@@ -1235,6 +1235,8 @@ function loadRecommendationCatalog({refresh=false}={}){
       recommendationCardMap=new Map(cards.map(card=>[card.name,card]));
       recommendationCatalogRevision=revision;
       globalThis.EvercraftRecommendationCatalog=cards;
+      // Build the identity lookup off the card-open path while the catalog is warm.
+      if(typeof indexDetailOracleCatalog==="function")indexDetailOracleCatalog(cards);
       return true;
     }).catch(()=>false).finally(()=>{recommendationCatalogRequest=null});
   return recommendationCatalogRequest;
@@ -8677,8 +8679,30 @@ var q={};function collectionInspectPriceMarkup(card,printing,finish){
   const text=quote?quoteText(quote,false,subject)+(quote.kind==="market"?" · "+quote.label:""):"Price unavailable";
   return '<b id="cdprice" class="n">'+cardPanelPriceHTML(text)+'</b>';
 }
+let detailOracleCatalog,detailOracleById=new Map();
+const detailIdentityWarm=new Map(),detailIdentityRequests=new Map();
+function indexDetailOracleCatalog(catalog){
+  if(!Array.isArray(catalog)||catalog===detailOracleCatalog)return;
+  detailOracleCatalog=catalog;
+  detailOracleById=new Map(catalog.filter(row=>row.oracle_id).map(row=>[row.oracle_id,row]));
+}
+function cachedDetailOracle(card){
+  const oid=card?.oid||card?.oracle_id;
+  if(!oid)return null;
+  indexDetailOracleCatalog(globalThis.EvercraftRecommendationCatalog);
+  return detailIdentityWarm.get(oid)||detailOracleById.get(oid)||null;
+}
 function detailOracleIdentity(n,printing){
   var tl=n.tl||n.type_line||"",mc=n.mc||n.mana_cost||"";
+  const oracle=cachedDetailOracle(n);
+  if(!tl&&oracle){tl=oracle.type_line||"";mc=oracle.mana_cost||oracle.faces?.[0]?.mana_cost||oracle.card_faces?.[0]?.mana_cost||""}
+  // A freshly visited printings feed can carry only a printing ID and name.
+  // Read the warmed/cached exact oracle before constructing the panel.
+  if(!tl&&n.oid&&typeof printingRecords!=="undefined"){
+    const record=readRecentEntry(printingRecords,n.oid);
+    const row=record&&availablePrintingRows(record).find(row=>row.id===n.sid);
+    if(row)printing=printing?.type_line?printing:row;
+  }
   if(!tl&&!mc){
     var slug=nt(n.n||""),known=(n.s&&$(n.s))||null;
     if(!known?.tl)known=ee(slug);
@@ -8702,8 +8726,12 @@ function syncDetailTypeLine(printing){
   var panel=document.querySelector(".cdsheet .cd-meta.card-detail-panel");
   if(!panel||panel.closest(".synergy-account-sheet")||!q?.c)return;
   var current=panel.querySelector(":scope > .tl2"),markup=detailTypeLineMarkup(q.c,printing);
-  if(current){if(!markup)current.remove();return}
-  if(!markup)return;
+  if(current)return;
+  // Do not insert a white text row underneath the user after a shared detail
+  // has painted. A genuine uncached/offline identity may be unavailable on
+  // this opening; it is cached for the next one. Scanning is an explicit
+  // confirmation workflow, not an ordinary discovery card opening.
+  if(!markup||q.freezeDetailIdentity)return;
   var anchor=panel.querySelector(":scope > .card-detail-name-row");
   if(anchor)anchor.insertAdjacentHTML("afterend",markup);
 }
@@ -8747,7 +8775,7 @@ function ut(e,t){t=t||{};var n=t.directoryCard||$(e);if(n){var a=t.collectionIns
       q.fin=q.p.finishes.includes(q.fin)?q.fin:q.p.finishes[0];
     }
     if(t.reuseCardDetail)q.fullscreenReturnPrinting=q.p?.id||n.sid;
-    if(n.oid)Ur(n).catch(function(){});}var s=t.collectionInspect||t.sharedMotion?[]:t.homeFit?homeDiscoveryMatches(n):De(n,M.base==="cards"?directoryFitDecks():undefined),i=Se[n.s];le('<div class="cd"><button class="ec-floating-control ib cdx" data-a="closesheet" aria-label="Close card detail">'+m.x+'</button><div class="cd-head"><div class="cd-img" id="cdimg">'+yi()+'</div><div class="cd-meta card-detail-panel"><div class="card-detail-name-row"><h3 class="card-panel-name" title="'+o(n.n)+'">'+o(n.n)+'</h3>'+cardFullNameControl(true)+'</div>'+detailTypeLineMarkup(n)+'<div class="cd-legal-group"><p class="cd-leg" id="cdleg">'+Zs(n,true)+"</p>"+(isDeckGameChanger(n,E)?'<span class="gcword">Game Changer</span>':"")+'</div><div id="card-release-info">'+directoryPreviewNotice(n,i)+'</div><div class="cd-price prc"><span class="prc-r"'+(t.cameraMatch?' id="scan-confirmed-price" hidden':"")+'><span id="cdtcgw">'+$a(n,Or(),"cdtcg")+"</span>"+(t.collectionInspect?collectionInspectPriceMarkup(n,q.p,q.fin):livePriceMarkup(n,null,q.fin,{tag:"b",id:"cdprice",split:true,directoryDetail:q.directory,preorder:n.preview||i&&i.status==="preview"}))+'</span><small id="cdfin"><span id="cdfinish">'+detailFinishMarkup(q.fin)+'</span> \xB7 <span id="cdset">'+o(n.set+" #"+n.cn)+'</span></small></div><div class="cd-detail-extras" aria-label="Card availability and actions">'+(!t.collectionInspect&&M.base!=="scan"?'<div id="discovery-card-action">'+(t.commanderDiscover?(commanderDetailsAction(n)):discoveryAction(n,i))+'</div>':"")+(!t.collectionInspect&&M.base!=="scan"?'<div class="directory-detail-actions">'+directoryPrintingActions(n.directoryPrintingRow)+'</div>':"")+'</div></div></div>'+(t.collectionInspect?"":((t.directoryCard?'<h4 class="h3 directory-printings-heading">Printings</h4>':'<h4 class="h3" style="margin-top:14px">Printings <small class="mut">alt art, promos, Secret Lair, finishes</small></h4>')+'<div class="strip" id="cdstrip">'+discoveryPrintingsMarkup()+'</div>'+(t.directoryCard?'<h4 class="h3 directory-finish-heading">Finish</h4>':'')+'<div class="fin" id="cdfins" role="radiogroup" aria-label="Finish"></div>'))+(M.base==="scan"?'<div class="scan-price-actions"><button id="scan-price-save" class="btn ec-action ec-action--primary" data-a="save-price-check" disabled'+(t.cameraMatch?" hidden":"")+'>Save price check</button>'+(t.cameraMatch?'<p class="credit">Select the artwork on your card, then confirm its set, collector number, and finish.</p>'+(t.scanReference?'<div class="scan-print-reference">'+scanReferenceMarkup(t.scanReference)+'<span>Your scan</span></div>':"")+'<button id="scan-confirm-printing" class="btn pri" data-a="confirm-camera-printing" disabled>Confirm printing and view price</button>':"")+'<p id="scan-price-status" class="credit" role="status"></p><span id="scan-price-success" class="vh" role="status" aria-atomic="true"></span></div>':"") +(t.collectionInspect?"":cardDeckFitDetails(s,M.base==="scan"?null:n,t.commanderDiscover?"commander":t.homeFit||M.base==="new"?"potential":"general")+(t.sharedMotion?'<div class="discovery-deferred-fits"></div>':""))+'<p class="cd-links">'+(t.collectionInspect?"":'<a class="link" href="#/tools/ask?card='+o(n.s)+'" data-a="askcard" data-s="'+o(n.s)+'">Ask about this card</a> \xB7 ')+'<a class="link" id="cd-scryfall" '+(t.priceCheck||t.scanPrinting?'aria-disabled="true"':externalHref(n.uri,scryfallHosts))+' target="_blank" rel="noopener noreferrer">View on Scryfall</a></p></div>',"picker cdsheet"+(t.directoryCard?" directory-card-detail":"")+(t.sharedMotion?" discovery-shared-open discovery-shared-transition":""),{reuseCardDetail:t.reuseCardDetail}),refreshPreviewFaceControl(document.getElementById("cdimg"),document.querySelector(".cd-meta")),q.p?qr():warmCurrentDetailResolution(),syncDetailTypeLine(q.p),t.sheetY&&requestAnimationFrame(function(){vr(t.sheetY)});
+    if(n.oid)Ur(n).catch(function(){});}q.freezeDetailIdentity=!t.cameraMatch&&M.base!=="scan";var s=t.collectionInspect||t.sharedMotion?[]:t.homeFit?homeDiscoveryMatches(n):De(n,M.base==="cards"?directoryFitDecks():undefined),i=Se[n.s];le('<div class="cd"><button class="ec-floating-control ib cdx" data-a="closesheet" aria-label="Close card detail">'+m.x+'</button><div class="cd-head"><div class="cd-img" id="cdimg">'+yi()+'</div><div class="cd-meta card-detail-panel"><div class="card-detail-name-row"><h3 class="card-panel-name" title="'+o(n.n)+'">'+o(n.n)+'</h3>'+cardFullNameControl(true)+'</div>'+detailTypeLineMarkup(n,q.p)+'<div class="cd-legal-group"><p class="cd-leg" id="cdleg">'+Zs(n,true)+"</p>"+(isDeckGameChanger(n,E)?'<span class="gcword">Game Changer</span>':"")+'</div><div id="card-release-info">'+directoryPreviewNotice(n,i)+'</div><div class="cd-price prc"><span class="prc-r"'+(t.cameraMatch?' id="scan-confirmed-price" hidden':"")+'><span id="cdtcgw">'+$a(n,Or(),"cdtcg")+"</span>"+(t.collectionInspect?collectionInspectPriceMarkup(n,q.p,q.fin):livePriceMarkup(n,null,q.fin,{tag:"b",id:"cdprice",split:true,directoryDetail:q.directory,preorder:n.preview||i&&i.status==="preview"}))+'</span><small id="cdfin"><span id="cdfinish">'+detailFinishMarkup(q.fin)+'</span> \xB7 <span id="cdset">'+o(n.set+" #"+n.cn)+'</span></small></div><div class="cd-detail-extras" aria-label="Card availability and actions">'+(!t.collectionInspect&&M.base!=="scan"?'<div id="discovery-card-action">'+(t.commanderDiscover?(commanderDetailsAction(n)):discoveryAction(n,i))+'</div>':"")+(!t.collectionInspect&&M.base!=="scan"?'<div class="directory-detail-actions">'+directoryPrintingActions(n.directoryPrintingRow)+'</div>':"")+'</div></div></div>'+(t.collectionInspect?"":((t.directoryCard?'<h4 class="h3 directory-printings-heading">Printings</h4>':'<h4 class="h3" style="margin-top:14px">Printings <small class="mut">alt art, promos, Secret Lair, finishes</small></h4>')+'<div class="strip" id="cdstrip">'+discoveryPrintingsMarkup()+'</div>'+(t.directoryCard?'<h4 class="h3 directory-finish-heading">Finish</h4>':'')+'<div class="fin" id="cdfins" role="radiogroup" aria-label="Finish"></div>'))+(M.base==="scan"?'<div class="scan-price-actions"><button id="scan-price-save" class="btn ec-action ec-action--primary" data-a="save-price-check" disabled'+(t.cameraMatch?" hidden":"")+'>Save price check</button>'+(t.cameraMatch?'<p class="credit">Select the artwork on your card, then confirm its set, collector number, and finish.</p>'+(t.scanReference?'<div class="scan-print-reference">'+scanReferenceMarkup(t.scanReference)+'<span>Your scan</span></div>':"")+'<button id="scan-confirm-printing" class="btn pri" data-a="confirm-camera-printing" disabled>Confirm printing and view price</button>':"")+'<p id="scan-price-status" class="credit" role="status"></p><span id="scan-price-success" class="vh" role="status" aria-atomic="true"></span></div>':"") +(t.collectionInspect?"":cardDeckFitDetails(s,M.base==="scan"?null:n,t.commanderDiscover?"commander":t.homeFit||M.base==="new"?"potential":"general")+(t.sharedMotion?'<div class="discovery-deferred-fits"></div>':""))+'<p class="cd-links">'+(t.collectionInspect?"":'<a class="link" href="#/tools/ask?card='+o(n.s)+'" data-a="askcard" data-s="'+o(n.s)+'">Ask about this card</a> \xB7 ')+'<a class="link" id="cd-scryfall" '+(t.priceCheck||t.scanPrinting?'aria-disabled="true"':externalHref(n.uri,scryfallHosts))+' target="_blank" rel="noopener noreferrer">View on Scryfall</a></p></div>',"picker cdsheet"+(t.directoryCard?" directory-card-detail":"")+(t.sharedMotion?" discovery-shared-open discovery-shared-transition":""),{reuseCardDetail:t.reuseCardDetail}),refreshPreviewFaceControl(document.getElementById("cdimg"),document.querySelector(".cd-meta")),q.p?qr():warmCurrentDetailResolution(),syncDetailTypeLine(q.p),t.sheetY&&requestAnimationFrame(function(){vr(t.sheetY)});
     var opened=q,requested=t.priceCheck,scanned=t.scanPrinting;
     if(t.sharedMotion){
       const fitSlot=document.querySelector(".cdsheet .discovery-deferred-fits"),route=M.base;
@@ -13942,10 +13970,11 @@ function synergyRoles(rows){
   for(const row of rows)for(const role of new Set(row.roles||[row.role]))if(role)counts.set(role,(counts.get(role)||0)+1);
   return [...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
 }
+function synergyRoleLabel(role){return role==="Enter-the-battlefield abilities"?"ETB abilities":role}
 function synergyRoleOptions(state,rows=synergyPageRows(state)){
   const roles=synergyRoles(rows);
   if(state.role&&!roles.some(([role])=>role===state.role))roles.unshift([state.role,0]);
-  return '<option value="">Best matches</option>'+roles.map(([role,count])=>'<option value="'+o(role)+'"'+(state.role===role?' selected':'')+'>'+o(role)+' · '+count+'</option>').join("");
+  return '<option value="">Best matches</option>'+roles.map(([role,count])=>'<option value="'+o(role)+'"'+(state.role===role?' selected':'')+'>'+o(synergyRoleLabel(role))+' · '+count+'</option>').join("");
 }
 function syncSynergyRoleFilter(state,screen){
   const field=screen?.querySelector("#synergy-role-filter");
@@ -14158,7 +14187,7 @@ function refreshSynergyResults(state,{append=false,manual=false}={}){
     if(status){if(status.textContent!==message)status.textContent=message;status.hidden=!message}
     return;
   }
-  disconnectSynergyArt?.();host.innerHTML=synergyPageResults(state);host.synergyKey=key;
+  disconnectSynergyArt?.();replaceBrowseMarkupPreservingArtwork(host,synergyPageResults(state));host.synergyKey=key;
   disconnectSynergyArt=bindSynergyArt(host,host.closest(".screen"));
   if(host.querySelector(".synergy-owned-fallback"))Qa(host);
   if(accountShellDocument)restrictMountedAccountControls();
@@ -14730,9 +14759,13 @@ Me.analysis=function(){animateScoreDial("analysis","anrating");Js();if(M.q.secti
       if(recommendationCardMap&&M.base==="upgrades"&&E===deck&&ue(deck)===run)H(true);
     });
   }
-};var L={list:[],i:0,fromApp:!1,back:!1,slots:[],pend:0,slide:null};function Pn(e){return e?bn(e).then(function(){return!0},function(){return!1}):Promise.resolve()}function Yi(e){return Ps(e)}function Bd(e){if(["upgrades","synergy"].includes(e)&&L.ctx?.synergy)return L.ctx.synergy.map(synergyCard);return e==="list"?Pt().filter(card=>b.qty[card.s]>0):e==="analysis"||e==="upgrades"||e==="synergy"&&Array.isArray(L.ctx)?(L.ctx||[]).map(function(t){return $(t)}).filter(Boolean):Pt()}function Vi(){return Math.min(272,Math.round(window.innerWidth*.66))}function viewerIndex(offset){
-  const index=L.i+offset,length=L.list.length;
-  return L.ctx?.synergy?index:((index%length)+length)%length;
+};var L={list:[],i:0,fromApp:!1,back:!1,slots:[],pend:0,slide:null};function Pn(e){return e?bn(e).then(function(){return!0},function(){return!1}):Promise.resolve()}function Yi(e){return Ps(e)}function Bd(e){if(["upgrades","synergy"].includes(e)&&L.ctx?.synergy)return L.ctx.synergy.map(synergyCard);return e==="list"?Pt().filter(card=>b.qty[card.s]>0):e==="analysis"||e==="upgrades"||e==="synergy"&&Array.isArray(L.ctx)?(L.ctx||[]).map(function(t){return $(t)}).filter(Boolean):Pt()}function Vi(){return Math.min(272,Math.round(window.innerWidth*.66))}function cardSequenceIndex(index,length,offset,circular){
+  if(!Number.isInteger(index)||!Number.isInteger(offset)||length<1)return -1;
+  const next=index+offset;
+  return circular?((next%length)+length)%length:next>=0&&next<length?next:-1;
+}
+function viewerIndex(offset){
+  return cardSequenceIndex(L.i,L.list.length,offset,!L.ctx?.synergy);
 }
 function $i(offset){return L.list[viewerIndex(offset)]}const physicalDoubleFaceLayouts=new Set(["transform","modal_dfc","double_faced_token","reversible_card","art_series","battle"]);
 function reverseFaceArtwork(card,printing,large){
@@ -16552,6 +16585,8 @@ var cardArtObserver=typeof IntersectionObserver==="function"?new IntersectionObs
     if(!image.isConnected){retireCardArtTarget(image,true);return}
     if(!entry.isIntersecting||!retireCardArtTarget(image))return;
     image.loading="eager";
+    const tile=image.closest?.("[data-cxpick],[data-a=commander-discover-detail]");
+    if(tile)void warmDiscoveryDetailIdentity(discoveryIdentityCard(tile));
     if(image.complete&&image.naturalWidth||!image.currentSrc&&image.getAttribute("srcset"))return;
     const nearby=image.currentSrc||image.getAttribute("src");
     // A nearby tile needs its displayed rendition; only Viewer intent
@@ -16559,6 +16594,26 @@ var cardArtObserver=typeof IntersectionObserver==="function"?new IntersectionObs
     Zn([nearby],true);
   });
 },{rootMargin:"150% 0px"}):null;
+function warmDiscoveryDetailIdentity(card,urgent=false){
+  if(!card?.oid||!exactArtworkPrinting(card.sid)||detailOracleIdentity(card).tl)return Promise.resolve();
+  if(detailIdentityRequests.has(card.oid))return detailIdentityRequests.get(card.oid);
+  if(detailIdentityRequests.size>=2&&!urgent)return Promise.resolve();
+  const promise=Ee("https://api.scryfall.com/cards/"+card.sid).then(row=>{
+    if(row?.id!==card.sid||row.oracle_id!==card.oid||!row.type_line)return;
+    detailIdentityWarm.set(card.oid,row);
+    if(detailIdentityWarm.size>256)detailIdentityWarm.delete(detailIdentityWarm.keys().next().value);
+  }).catch(()=>{}).finally(()=>detailIdentityRequests.delete(card.oid));
+  detailIdentityRequests.set(card.oid,promise);
+  return promise;
+}
+function discoveryIdentityCard(tile){
+  if(!tile)return null;
+  return tile.dataset.directoryExact?Et.exactCards?.get(tile.dataset.directoryExact):
+    tile.dataset.magicPrintingExact?magicPrintingExactCards.get(tile.dataset.magicPrintingExact):
+    tile.dataset.magicPreviewExact?magicPreviewExactCards.get(tile.dataset.magicPreviewExact):
+    tile.dataset.homeExact?homeExactCards.get(tile.dataset.homeExact):
+    tile.dataset.a==="commander-discover-detail"?commanderBrowse.exact.get(tile.dataset.key):null;
+}
 function warmVisibleCardArt(root){
   if(!cardArtObserver||navigator.connection?.saveData)return;
   // Also prune synchronously on a rebind, including the legacy no-MO case.
@@ -16673,8 +16728,8 @@ function enlargedNeighbor(view,index){
   return neighbor;
 }
 function warmEnlargedNeighbors(view){
-  var nearby=new Set([-1,1,-2,2].map(offset=>view.i+offset));
-  nearby.delete(view.i);
+  var nearby=new Set([-1,1,-2,2].map(offset=>enlargedNeighborIndex(view,offset)));
+  nearby.delete(-1);nearby.delete(view.i);
   for(var index of view.neighbors?.keys()||[]){
     if(!nearby.has(index))view.neighbors.delete(index);
   }
@@ -16702,9 +16757,13 @@ function stepEnlarged(view,step){
   }
   return commitEnlargedStep(view,step);
 }
+function enlargedNeighborIndex(view,step){
+  const index=cardSequenceIndex(view.i,view.list?.length||0,step,!!view.circular);
+  return index===view.i?-1:index;
+}
 function commitEnlargedStep(view,step){
-  var index=view.i+step;
-  if(!view.list?.[index])return false;
+  var index=enlargedNeighborIndex(view,step);
+  if(index<0||!view.list?.[index])return false;
   var next=enlargedNeighbor(view,index);
   if(!next)return false;
   // A completed speculative failure isn't evidence that the artwork is
@@ -16761,7 +16820,7 @@ function clearEnlargedDragPreview(view){
 function paintEnlargedDrag(view){
   Ze(view,false);
   var direction=Math.sign(-view.tx);
-  var next=direction&&view.neighbors?.get(view.i+direction);
+  var next=direction&&view.neighbors?.get(enlargedNeighborIndex(view,direction));
   if(view.red||lightboxReducedMotion.matches||view.s!==1||view.ty||!next?.decoded){
     clearEnlargedDragPreview(view);
     return;
@@ -17572,6 +17631,7 @@ function openDecodedCard(e,r,image,selection){
   W.printing=p;
   if(carousel){
     W.carouselCards=L.list.slice();
+    W.circular=W.list.length>1&&!L.ctx?.synergy;
     W.upgrades=["upgrades","synergy"].includes(M.base);
     W.tileArt=new Map(L.tileArt||[]);
     for(const slot of L.slots){
@@ -17782,7 +17842,7 @@ draw()}}});function u(d){if(!n[d.pointerId])return;flush();var f=n[d.pointerId],
       var dx=d.clientX-pan.x,dy=d.clientY-pan.y;
       var bound=(t.f.w*t.s-t.f.w)/2+40;
       var overflow=Math.max(0,Math.abs(pan.tx+dx)-bound);
-      var next=t.i+(dx<0?1:-1);
+      var next=enlargedNeighborIndex(t,dx<0?1:-1);
       if(Math.abs(dx)>Math.abs(dy)*1.3&&overflow>56&&t.list?.[next]){
         delete n[d.pointerId];r=null;s=null;stepEnlarged(t,dx<0?1:-1);return;
       }
@@ -17790,7 +17850,7 @@ draw()}}});function u(d){if(!n[d.pointerId])return;flush();var f=n[d.pointerId],
     }
     f=n[d.pointerId];if(delete n[d.pointerId],Object.keys(n).length<2&&(a=null),Object.keys(n).length||(r=null),s&&(t.s===1||s.zoomedGrip)&&f){var p=d.clientX-s.x,y=d.clientY-s.y,v=Math.max(16,performance.now()-s.t),g=p/v,k=s.axis==="x"&&Math.abs(p)>=Math.abs(y)*1.2,C=k&&(Math.abs(p)>64||Math.abs(p)>20&&Math.abs(g)>.4),vertical=s.axis==="y",speed=vertical?cardPullSpeed(s):0,x=vertical&&shouldDismissCardPull(y,p,speed,e.clientHeight);if(C&&t.list&&t.list.length>1){t.tx=t.slide?0:s.paintedX;t.ty=0;s=null;if(stepEnlarged(t,p<0?1:-1))return;clearEnlargedDragPreview(t);t.tx=0,t.ty=0,Ze(t,!0);return}const zoomedGrip=s.zoomedGrip;s=null;clearEnlargedDragPreview(t);if(vertical){finishPull(x,speed);return}if(!zoomedGrip){t.tx=0;t.ty=0,Ze(t,!0);}return}s=null}e.addEventListener("pointerup",u),e.addEventListener("pointercancel",u),e.addEventListener("lostpointercapture",d=>{if(d.target===e)u(d)}),e.addEventListener("click",function(d){if(t.phase==="closing"){if(d.target===t.img)startSharedEntry(t,visibleCardRect(t.img));return;}if(closing||t.phase==="leaving")return;if(d.target.closest(".lb-x")){en();return}if(d.target.closest(".lb-flip")){Gd();return}if(l){l=!1;return}var f=performance.now();if(d.target===t.img){if(f-i<320){i=0,t.s>1?(t.s=1,t.tx=0,t.ty=0):Jr(t,2.5,d.clientX,d.clientY),Ze(t,!0),e.dataset.zoom=t.s.toFixed(2);return}i=f;return}if(t.s>1){t.s=1,t.tx=0,t.ty=0,Ze(t,!0);return}en()}),e.addEventListener("dblclick",function(d){d.preventDefault()}),e.addEventListener("wheel",function(d){d.preventDefault(),Jr(t,t.s*Math.exp(-d.deltaY*.0022),d.clientX,d.clientY),Ze(t,!1),e.dataset.zoom=t.s.toFixed(2)},{passive:!1}),e.addEventListener("touchmove",function(d){d.preventDefault()},{passive:!1}),e.addEventListener("keydown",function(d){if(d.key==="Tab"){var f=[].slice.call(e.querySelectorAll("button:not([hidden])")),p=f.indexOf(document.activeElement);d.preventDefault(),f[(p+(d.shiftKey?-1:1)+f.length)%f.length].focus();return}if(d.key==="ArrowLeft"||d.key==="ArrowRight"){
   d.preventDefault();d.stopPropagation();
-  if(t.list&&(d.key==="ArrowLeft"?t.i>0:t.i<t.list.length-1))stepEnlarged(t,d.key==="ArrowLeft"?-1:1);
+  if(enlargedNeighborIndex(t,d.key==="ArrowLeft"?-1:1)>=0)stepEnlarged(t,d.key==="ArrowLeft"?-1:1);
   return;
 }d.key==="Escape"&&(d.preventDefault(),en())})}function enlargedReverse(view){
   return reverseFaceArtwork(view.c,view.printing,true);
@@ -18634,7 +18694,7 @@ function updateHomeCardFeed(){
     const focused=region.contains(document.activeElement)?document.activeElement:null;
     const key=focused?.id||focused?.dataset.alert||focused?.dataset.cxpick;
     region.renderedMarkup=markup;
-    region.innerHTML=markup;
+    replaceBrowseMarkupPreservingArtwork(region,markup);
     if(key)[...region.querySelectorAll("input,button,a")].find(el=>(el.id||el.dataset.alert||el.dataset.cxpick)===key)?.focus({preventScroll:true});
     Qa(region);
   }
@@ -19661,6 +19721,8 @@ document.addEventListener("pointerover",warmDirectoryIntent,{passive:true});
 document.addEventListener("pointerdown",warmDirectoryIntent,{passive:true});
 document.addEventListener("focusin",warmDirectoryIntent);
 function warmDirectoryIntent(event){
+  const tile=event.target.closest?.("[data-cxpick],[data-a=commander-discover-detail]");
+  if(tile)void warmDiscoveryDetailIdentity(discoveryIdentityCard(tile));
   const tab=event.target.closest?.('[data-a="cxv"]');
   if(tab&&!tab.contains(event.relatedTarget))warmDirectoryThumbnails(tab.dataset.v,true);
   // No catalog request from Home: just decode the first three exact local leads.
@@ -19817,7 +19879,7 @@ function directoryReplaceResults(root,markup,append=false){
   const whySelector=".directory-rec-why[data-rec-printing]";
   const opened=new Set([...root.querySelectorAll(whySelector+"[open]")].map(why=>why.dataset.recPrinting).filter(Boolean));
   const focusedPrinting=active?.matches("summary")?active.closest(whySelector)?.dataset.recPrinting:null;
-  root.innerHTML=markup;
+  replaceBrowseMarkupPreservingArtwork(root,markup);
   syncDirectoryGridDensity(root);
   // Only search-result markup owns this picker. Recommendations and printings
   // keep their existing render and focus paths without extra selector queries.
@@ -19835,11 +19897,45 @@ function directoryReplaceResults(root,markup,append=false){
   else replacementSummary?.focus({preventScroll:true});
   Qa(root);
 }
+// Retain the actual decoded exact-print image when background data, prices or
+// search results rebuild a browse region. Keeping a URL alone still creates
+// a fresh image/decoder and can expose a blank frame on WebKit.
+function replaceBrowseMarkupPreservingArtwork(root,markup){
+  const selector="img[data-exact-feed-art],img.synergy-row-art";
+  if(typeof root.replaceChildren!=="function"||!root.querySelector(selector)){root.innerHTML=markup;return;}
+  const template=document.createElement("template");
+  template.innerHTML=markup;
+  const key=image=>{
+    const tile=image.closest("[data-synergy-name]");
+    const source=image.getAttribute("src"),srcset=image.getAttribute("srcset")||"";
+    if(tile)return source?"synergy|"+tile.dataset.synergyName+"|"+source+"|"+srcset:"";
+    const printing=image.dataset.releaseSid||image.dataset.releaseKey||image.dataset.directoryArt;
+    return printing&&source?"exact|"+printing+"|"+(image.dataset.releaseKey||"")+"|"+source+"|"+srcset+"|"+(image.getAttribute("sizes")||""):"";
+  };
+  const decoded=new Map();
+  for(const image of root.querySelectorAll(selector)){
+    const id=key(image);
+    if(!id||!image.complete||!image.naturalWidth||image.hidden)continue;
+    const entries=decoded.get(id)||[];entries.push(image);decoded.set(id,entries);
+  }
+  for(const image of template.content.querySelectorAll(selector)){
+    const id=key(image),old=decoded.get(id)?.shift();
+    if(!old||image.hidden)continue;
+    // Attributes describing current density and semantics belong to the
+    // new tile, but never rewrite an unchanged src/srcset/sizes.
+    for(const attr of image.attributes)
+      if(!["src","srcset","sizes","class"].includes(attr.name)&&old.getAttribute(attr.name)!==attr.value)old.setAttribute(attr.name,attr.value);
+    image.replaceWith(old);
+  }
+  root.replaceChildren(template.content);
+}
 function directoryPrintingArtwork(row){
   return newPrintingRemoteThumbnail(row,"large");
 }
 function directoryPrintingCard(row){
-  return {...row.card,set:row.set.toUpperCase(),cn:row.cn,sid:row.sid||"",setName:row.set.toUpperCase(),uri:row.uri||null,
+  const oracle=cachedDetailOracle(row.card);
+  const tl=row.card.tl||oracle?.type_line||"",mc=row.card.mc||oracle?.mana_cost||oracle?.faces?.[0]?.mana_cost||oracle?.card_faces?.[0]?.mana_cost||"";
+  return {...row.card,tl,mc,set:row.set.toUpperCase(),cn:row.cn,sid:row.sid||"",setName:row.set.toUpperCase(),uri:row.uri||null,
     usd:null,lang:row.lang||"en",remote:{normal:newPrintingRemoteThumbnail(row),large:directoryPrintingArtwork(row)},fin:row.finishes||[],directoryPrintingRow:row};
 }
 function directoryMetadataText(value){
@@ -20430,7 +20526,7 @@ function renderMagicSearch(results,category,detail,match){
     link.tabIndex=active?0:-1;
   });
   results.setAttribute("aria-labelledby","magic-tab-"+selected);
-  results.innerHTML=match?match.html:magicFeed(category,detail);
+  replaceBrowseMarkupPreservingArtwork(results,match?match.html:magicFeed(category,detail));
   syncMagicCardDensity(results);
 }
 // Let native scrolling finish before replacing an already rendered feed.
@@ -27246,7 +27342,7 @@ if(v==="pfmediaremove"){
   return;
 }
 if(v==="pfsave"){void saveEditedProfile(t);return}
-if(v==="acc"){var Vu=t.parentNode,$u=Vu.classList.toggle("open");t.setAttribute("aria-expanded",$u);return}if(v==="scoreinfo"){Yl();return}}}),document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(document.querySelector(".drawer")&&!document.querySelector("#staging-friends[open]"))return closeDrawerFromInput();if(document.querySelector(".sheet"))return dismissSheet();if(document.querySelector(".adder"))return dismissAdder();document.querySelector(".viewer")&&document.querySelector(".v-top [data-a=close]").click();return}W||!document.querySelector(".viewer")||document.querySelector(".sheet")||(e.key==="ArrowRight"&&Nn(1),e.key==="ArrowLeft"&&Nn(-1))}),window.addEventListener("resize",function(){document.querySelector(".viewer")&&ba(!1)}),tt&&(window.__ec={ring:Jn,loadEngine:lr,runEngineOn:cr,ENGINE_COMMIT:zt,ENG:V,parseOracleTokens:ir,tkList:on,tkSig:kt,tkEnsure:Ra,loadImg:bn,imgCached:Ps,scryCdn:We,prefetchImgs:Zn,persistSafe:P,canView:di,activeShares:dt,createShare:ui,makePrivate:fi,revokeShares:Er,isPrivate:An,visEnsure:qe,shareUrl:Cr,viewerOf:li,LB:function(){return W},OCR:function(){return Oo},scanNames:os,scanMatch:To,PT:function(){return S},SCN:function(){return j},src:Te,getCard:$,openDeck:vt,PS:B,AD:He,V:L,st:b,SV:h,anState:Ht,lastRun:ue,PK:function(){return O},CD:function(){return q},UP:Y,FEED:function(){return G},fitsFor:De,upFor:pt,deckArt:Rt,total:ke,changes:Dt,validateDeck:ta,by:function(){return F},DK:function(){return E},FAULT:at,cur:M,analyze:$e}),location.hash||history.replaceState(null,"",location.pathname+location.search+"#/home");function lf(){Object.keys(h.decks).forEach(function(e){var t=h.decks[e];if(!(t.kind!=="sample"||t.runs&&t.runs.length)){var n=de(t.cards,t);if(n.ok){var a=$e(t.cards,t);!a||a.valid===!1||(t.runs=t.runs||[],t.runs.push({at:X(),key:it(t),from:"sample",score:a.score,bracket:a.bracket,plan:a.plan,count:n.count,list:Object.assign({},t.cards),incomplete:a.incomplete,swing:null}))}}}),P()}
+if(v==="acc"){var Vu=t.parentNode,$u=Vu.classList.toggle("open");t.setAttribute("aria-expanded",$u);return}if(v==="scoreinfo"){Yl();return}}}),document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(document.querySelector(".drawer")&&!document.querySelector("#staging-friends[open]"))return closeDrawerFromInput();if(document.querySelector(".sheet"))return dismissSheet();if(document.querySelector(".adder"))return dismissAdder();document.querySelector(".viewer")&&document.querySelector(".v-top [data-a=close]").click();return}W||!document.querySelector(".viewer")||document.querySelector(".sheet")||(e.key==="ArrowRight"&&Nn(1),e.key==="ArrowLeft"&&Nn(-1))}),window.addEventListener("resize",function(){document.querySelector(".viewer")&&ba(!1)}),tt&&(window.__ec={ring:Jn,loadEngine:lr,runEngineOn:cr,ENGINE_COMMIT:zt,ENG:V,parseOracleTokens:ir,tkList:on,tkSig:kt,tkEnsure:Ra,loadImg:bn,imgCached:Ps,scryCdn:We,prefetchImgs:Zn,persistSafe:P,canView:di,activeShares:dt,createShare:ui,makePrivate:fi,revokeShares:Er,isPrivate:An,visEnsure:qe,shareUrl:Cr,viewerOf:li,LB:function(){return W},OCR:function(){return Oo},scanNames:os,scanMatch:To,PT:function(){return S},SCN:function(){return j},src:Te,getCard:$,openDeck:vt,PS:B,AD:He,V:L,st:b,SV:h,anState:Ht,lastRun:ue,PK:function(){return O},CD:function(){return q},UP:Y,FEED:function(){return G},refreshBrowseFeed:refreshMagicFeed,fitsFor:De,upFor:pt,deckArt:Rt,total:ke,changes:Dt,validateDeck:ta,by:function(){return F},DK:function(){return E},FAULT:at,cur:M,analyze:$e}),location.hash||history.replaceState(null,"",location.pathname+location.search+"#/home");function lf(){Object.keys(h.decks).forEach(function(e){var t=h.decks[e];if(!(t.kind!=="sample"||t.runs&&t.runs.length)){var n=de(t.cards,t);if(n.ok){var a=$e(t.cards,t);!a||a.valid===!1||(t.runs=t.runs||[],t.runs.push({at:X(),key:it(t),from:"sample",score:a.score,bracket:a.bracket,plan:a.plan,count:n.count,list:Object.assign({},t.cards),incomplete:a.incomplete,swing:null}))}}}),P()}
 // Account sync integrations are private to the already-verified account
 // lifecycle. The classic-shell candidate mounts Library and scoped Decklist editing;
 // unsupported deck routes remain inaccessible in the isolated candidate.
@@ -29192,13 +29288,30 @@ document.addEventListener("visibilitychange",()=>{
     begin(sheet,tapped);
   };
   const baseUt=ut;
+  let detailOpenIntent=0;
   ut=function(slug,options){
     const tapped=origin&&performance.now()-origin.at<1500?origin:null;
     origin=null;
-    const result=baseUt.call(this,slug,tapped?{...options,sharedMotion:!reduced.matches}:options);
-    const sheet=sheetOf();
-    if(sheet)begin(sheet,tapped);
-    return result;
+    const intent=++detailOpenIntent,route=location.hash;
+    const open=()=>{
+      if(intent!==detailOpenIntent||location.hash!==route)return;
+      const result=baseUt.call(this,slug,tapped?{...options,sharedMotion:!reduced.matches}:options);
+      const sheet=sheetOf();
+      if(sheet)begin(sheet,tapped);
+      return result;
+    };
+    const card=options?.directoryCard;
+    // A click should normally use already-resolved Oracle identity. For a
+    // genuinely cold exact feed card, finish the bounded warm request before
+    // the first detail paint; never add a type/mana row mid-animation.
+    if(tapped&&card?.oid&&exactArtworkPrinting(card.sid)&&!detailOracleIdentity(card).tl&&!options?.collectionInspect&&M.base!=="scan"){
+      const request=warmDiscoveryDetailIdentity(card,true);
+      Promise.race([request,new Promise(resolve=>setTimeout(resolve,650))]).then(()=>{
+        if(tapped.button.isConnected&&(!sheetOf()||sheetOf().dataset.dismissing))open();
+      });
+      return;
+    }
+    return open();
   };
   const baseDismiss=dismissSheet;
   dismissSheet=function(sheet=document.querySelector(".sheet"),close=null){
