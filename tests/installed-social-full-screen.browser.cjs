@@ -244,11 +244,11 @@ async function verifyPresenceStartup(ctx){
   });
   assert(palette.font.includes('Inter'),JSON.stringify(palette));
   assert.equal(palette.accent,palette.info);
-  assert.equal(palette.info,'#3e6ae1');
+  assert.equal(palette.info,'#adb1b5');
   assert.equal(palette.chrome,'#e8e2d7');
-  assert.equal(palette.marker,'rgb(62, 106, 225)');
+  assert.equal(palette.marker,'rgb(173, 177, 181)');
   assert.equal(palette.primary,palette.marker);
-  assert.equal(palette.primaryInk,"rgb(255, 255, 255)");
+  assert.equal(palette.primaryInk,"rgb(19, 19, 19)");
   assert(palette.navScroll<=palette.navWidth+1,JSON.stringify(palette));
 
   if(!searchOnly){
@@ -293,7 +293,7 @@ async function verifyPresenceStartup(ctx){
     await page.keyboard.press("Tab");
     const keyboard=await searchChrome();
     checkSurface(keyboard);
-    assert(keyboard.active&&keyboard.outline==="solid"&&keyboard.focus==="rgb(142, 194, 230)","Social keeps the shared keyboard navigation ring: "+JSON.stringify(keyboard));
+    assert(keyboard.active&&keyboard.outline==="solid"&&keyboard.focus==="rgb(222, 223, 225)","Social keeps the shared keyboard navigation ring: "+JSON.stringify(keyboard));
   }
   await screen.getByRole('heading',{name:/Your friends/}).waitFor();
   assert.equal(await screen.getByRole('button',{name:'Show my QR'}).count(),0);
@@ -329,7 +329,7 @@ async function verifyPresenceStartup(ctx){
   assert.equal(lookupCalls().filter(x=>x.q==='@invite_fixture').length,1,'explicit submit does not duplicate live lookup');
   await screen.getByRole('button',{name:'Send request',exact:true}).waitFor();
   assert.equal(await screen.getByRole('button',{name:'Send request',exact:true})
-    .evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(62, 106, 225)');
+    .evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(173, 177, 181)');
   assert(await screen.locator('.social-connect-lookup').evaluate(e=>
     e.compareDocumentPosition(e.parentElement.querySelector('.social-connect-scan')) & Node.DOCUMENT_POSITION_FOLLOWING),
     'search precedes secondary camera action in visual and keyboard order');
@@ -349,9 +349,9 @@ async function verifyPresenceStartup(ctx){
     const sent=screen.getByRole('tab',{name:'Sent'});
     await received.waitFor();
     const requestTrack=screen.locator('.social-request-tabs');
-    assert.equal(await requestTrack.evaluate(e=>getComputedStyle(e,'::before').backgroundColor),'rgb(62, 106, 225)');
+    assert.equal(await requestTrack.evaluate(e=>getComputedStyle(e,'::before').backgroundColor),'rgb(173, 177, 181)');
     const accept=screen.getByRole('button',{name:'Accept Fixture incoming friend',exact:true});
-    assert.equal(await accept.evaluate(e=>getComputedStyle(e,'::before').backgroundColor),'rgb(62, 106, 225)');
+    assert.equal(await accept.evaluate(e=>getComputedStyle(e,'::before').backgroundColor),'rgb(173, 177, 181)');
     const hit=await accept.boundingBox();
     assert(hit.width>=44&&hit.height>=44);
     await sent.tap();await received.tap();await sent.tap();
@@ -366,7 +366,7 @@ async function verifyPresenceStartup(ctx){
     const requestToggle=screen.locator('.social-friend-request-preference input');
     await requestToggle.waitFor();
     await page.waitForFunction(()=>document.querySelector('.social-friend-request-preference input')?.checked);
-    assert.equal(await requestToggle.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(62, 106, 225)');
+    assert.equal(await requestToggle.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(173, 177, 181)');
     await screen.getByRole('button',{name:'Back to Friend Requests',exact:true}).tap();
     await sent.waitFor();
     assert.equal(await sent.getAttribute('aria-selected'),'true');
@@ -375,7 +375,7 @@ async function verifyPresenceStartup(ctx){
     await page.waitForFunction(()=>new DOMMatrixReadOnly(getComputedStyle(document.querySelector('#staging-friends nav'),'::before').transform).m41>0);
     const unreadMark=screen.locator('.social-inbox-unread-dot').first();
     await unreadMark.waitFor();
-    assert.equal(await unreadMark.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(62, 106, 225)');
+    assert.equal(await unreadMark.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(173, 177, 181)');
     const filter=screen.getByRole('searchbox',{name:'Search conversations'});
     await assertSearchField(filter);
     await filter.fill('friend 24');
@@ -534,7 +534,7 @@ async function verifyPresenceStartup(ctx){
     assert.equal(dims.listColor,'rgb(42, 42, 42)');
     assert.equal(dims.clip,false);
   }
-  await checkRequestDensity('accept','rgb(62, 106, 225)');
+  await checkRequestDensity('accept','rgb(173, 177, 181)');
   await checkRequestDensity('decline','rgb(65, 65, 67)');
 
   assert.equal(await screen.getByRole('heading',{name:/Your friends/}).count(),0);

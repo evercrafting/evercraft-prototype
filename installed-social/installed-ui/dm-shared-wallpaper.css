@@ -49,7 +49,7 @@
 #staging-friends .social-dm-attachment{display:contents}
 #staging-friends .social-dm-attach{display:grid;place-items:center;align-self:end;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:999px;background:transparent;color:#c3cddb;cursor:pointer}
 #staging-friends .social-dm-attach:hover{background:#ffffff12;color:#eef2f7}
-#staging-friends .social-dm-attach:focus-visible{outline:2px solid #aab8ff;outline-offset:1px}
+#staging-friends .social-dm-attach:focus-visible{outline:2px solid var(--ec-input-focus,#dedfe1);outline-offset:1px}
 #staging-friends .social-dm-attachment>.social-dm-draft:not([hidden]),#staging-friends .social-dm-attachment>[role=status]:not(:empty){grid-column:1 / -1;order:-1}
 #staging-friends .social-dm-attachment>[role=status]{margin:.15rem .55rem 0;font-size:.8rem;color:#b7c0cd}
 #staging-friends .social-dm-attachment>[role=status]:empty{display:none}

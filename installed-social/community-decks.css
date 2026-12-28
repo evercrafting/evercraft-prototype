@@ -1,5 +1,5 @@
 /* Scoped dark component: use existing graphite tokens; no shared-shell reset. */
-.ec-community{display:grid;gap:14px;min-width:0;color:var(--ec-ink,#f0ebe2);--community-accent:var(--ec-state-info,#3e6ae1);--community-accent-ink:var(--ec-state-info-ink,#fff);--community-accent-text:var(--ec-state-info-text,#8fa9f3)}
+.ec-community{display:grid;gap:14px;min-width:0;color:var(--ec-ink,#f0ebe2);--community-accent:var(--ec-brand-silver,#adb1b5);--community-fill:var(--ec-brand-silver-fill,#adb1b5 linear-gradient(180deg,#ececee,#adb1b5));--community-accent-ink:var(--ec-brand-silver-ink,#131313);--community-accent-text:var(--ec-brand-silver-text,#ececee)}
 .ec-community h2,.ec-community h3,.ec-community p{margin:0;overflow-wrap:anywhere}
 .ec-community h2{font-size:1.35rem}.ec-community h3{font-size:1rem}
 .ec-community-status{color:var(--ec-muted,#c5c8d0);font-size:.92rem}.ec-community-status:empty{display:none}
@@ -9,7 +9,7 @@
 .ec-community textarea{min-height:84px;resize:vertical;width:100%;box-sizing:border-box}
 .ec-community-action{cursor:pointer;white-space:normal}
 .ec-community-action[aria-pressed=true]{background:var(--ec-tonal-control-active,#424345);color:var(--community-accent-text)}
-.ec-community-form>button[type=submit]:not(:disabled){background:var(--community-accent);color:var(--community-accent-ink);font-weight:600}
+.ec-community-form>button[type=submit]:not(:disabled){background:var(--community-fill);color:var(--community-accent-ink);font-weight:600}
 .ec-community input:not([type=checkbox]),.ec-community select,.ec-community textarea{font-size:16px;box-sizing:border-box}
 .ec-community :focus-visible{outline:2px solid var(--community-accent);outline-offset:2px}
 .ec-community button:disabled{opacity:.5;cursor:default}

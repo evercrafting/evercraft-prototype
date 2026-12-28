@@ -5,7 +5,7 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playw
 const {serveHomeScreen,useLocalLibrary}=require('../support/local-home-screen.cjs');
 const engine=process.env.EVERCRAFT_QA_ENGINE;
 assert(['chromium','webkit'].includes(engine));
-const blue='rgb(62, 106, 225)',white='rgb(255, 255, 255)',charcoal='rgb(42, 42, 42)';
+const blue='rgb(173, 177, 181)',white='rgb(19, 19, 19)',charcoal='rgb(42, 42, 42)';
 const active=':scope > :is(a,button):is(.on,[aria-selected=true],[aria-pressed=true])';
 const inactive=':scope > :is(a,button):not(.on,[aria-selected=true],[aria-pressed=true])';
 (async()=>{
@@ -28,13 +28,13 @@ const inactive=':scope > :is(a,button):not(.on,[aria-selected=true],[aria-presse
       const el=document.querySelector(selector),p=el?.querySelector(':scope > .ec-seg-indicator[data-ready="1"]'),a=el?.querySelector(active),i=el?.querySelector(inactive);
       if(!p?.isConnected||!a||!i)return false;
       const x=p.getBoundingClientRect(),y=a.getBoundingClientRect(),s=getComputedStyle(p),ac=getComputedStyle(a),ic=getComputedStyle(i),track=getComputedStyle(el);
-      if(x.width<=0||x.height<=0||!s.backgroundColor||!track.backgroundColor||ac.color!=='rgb(255, 255, 255)'||ic.color!=='rgb(143, 148, 160)'||
+      if(x.width<=0||x.height<=0||!s.backgroundColor||!track.backgroundColor||ac.color!==(selector==='.decklist-option-view'?'rgb(255, 255, 255)':'rgb(19, 19, 19)')||ic.color!=='rgb(143, 148, 160)'||
          !['left','top','width','height'].every(k=>Math.abs(x[k]-y[k])<=1))return false;
-      return {fill:s.backgroundColor,track:track.backgroundColor,ink:ac.color,activeBg:ac.backgroundColor,inactiveBg:ic.backgroundColor,inactiveInk:ic.color,opacity:s.opacity,transition:s.transitionDuration,pointer:s.pointerEvents};
+      return {fill:s.backgroundColor,image:s.backgroundImage,track:track.backgroundColor,ink:ac.color,activeBg:ac.backgroundColor,inactiveBg:ic.backgroundColor,inactiveInk:ic.color,opacity:s.opacity,transition:s.transitionDuration,pointer:s.pointerEvents};
      },{selector,active,inactive});
      const paint=await handle.jsonValue();await handle.dispose();
-     assert.equal(paint.fill,expected,selector+' selected pill');assert.equal(paint.track,'rgb(21, 21, 21)');
-     assert.equal(paint.ink,white);assert.equal(paint.activeBg,'rgba(0, 0, 0, 0)');assert.equal(paint.inactiveBg,'rgba(0, 0, 0, 0)');
+     assert.equal(paint.fill,expected,selector+' selected pill');assert.equal(paint.image.replace("180deg, ",""),expected===charcoal?'none':'linear-gradient(rgb(236, 236, 238), rgb(173, 177, 181))',selector+' exact selected gradient');assert.equal(paint.track,'rgb(21, 21, 21)');
+     assert.equal(paint.ink,expected===charcoal?"rgb(255, 255, 255)":white);assert.equal(paint.activeBg,'rgba(0, 0, 0, 0)');assert.equal(paint.inactiveBg,'rgba(0, 0, 0, 0)');
      assert.equal(paint.inactiveInk,'rgb(143, 148, 160)');assert.equal(paint.opacity,'1');assert.equal(paint.pointer,'none');
      if(reducedMotion==='reduce')assert(paint.transition.split(',').every(t=>parseFloat(t)===0));
      return r;

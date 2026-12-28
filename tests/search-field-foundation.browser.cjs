@@ -104,7 +104,7 @@ const editorOnly=process.env.EVERCRAFT_SEARCH_SCOPE==="editor";
       const tab=await draw(input);
       assert(tab.focus,"Keyboard navigation returns to the search field");
       assert.equal(tab.inner[0],"none","Keyboard still has only one focus indicator");
-      assert.deepEqual([tab.style,tab.outerWidth,tab.color],["solid","2px","rgb(142, 194, 230)"]);
+      assert.deepEqual([tab.style,tab.outerWidth,tab.color],["solid","2px",new URL(page.url()).hash.startsWith("#/list/")?"rgb(142, 194, 230)":"rgb(222, 223, 225)"]);
       assert.deepEqual(tab.offsets,before.offsets,"Keyboard focus changes styling without changing geometry");
       await input.tap();
       assert.equal((await draw(input)).style,"none","A subsequent tap returns to touch presentation");

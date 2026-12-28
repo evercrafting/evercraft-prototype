@@ -11,7 +11,7 @@ const owner='https://evercraft-owner-social.evercraft-app.workers.dev';
 const root=process.cwd();
 const id=n=>'50000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const types={'.html':'text/html','.css':'text/css','.mjs':'text/javascript','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
-const blue='rgb(62, 106, 225)';
+const blue='rgb(173, 177, 181)';
 (async()=>{
  const browser=await (engine==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking']}));
  try{
@@ -89,7 +89,7 @@ const blue='rgb(62, 106, 225)';
     await find(rowan.handle,rowan.display_name);
     assert.equal(await result.getByText(rowan.bio).count(),1);
     const send=action('Send request');
-    assert.deepEqual(await send.evaluate(el=>{let s=getComputedStyle(el);return [s.backgroundColor,s.color]}),[blue,'rgb(255, 255, 255)']);
+    assert.deepEqual(await send.evaluate(el=>{let s=getComputedStyle(el);return [s.backgroundColor,s.color]}),[blue,'rgb(19, 19, 19)']);
     const dimensions=await result.evaluate(el=>({overflow:el.scrollWidth>el.clientWidth+1,bounds:el.getBoundingClientRect().toJSON(),actions:[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect().toJSON())}));
     assert(!dimensions.overflow&&dimensions.bounds.left>=0&&dimensions.bounds.right<=width+1);
     assert(dimensions.actions.every(b=>b.width>=44&&b.height>=44&&b.right<=width+1));

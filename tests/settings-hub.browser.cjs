@@ -37,7 +37,7 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
     await page.getByRole("link",{name:/Deck analysis & recommendations/}).click();
     const budget=page.getByRole("radio",{name:"$20",exact:true});
     await budget.check();await page.reload({waitUntil:"domcontentloaded"});await budget.waitFor();assert.equal(await budget.isChecked(),true);
-    assert.deepEqual(await budget.evaluate(el=>{const style=getComputedStyle(el.nextElementSibling);return [style.backgroundColor,style.color]}),["rgb(62, 106, 225)","rgb(255, 255, 255)"]);
+    assert.deepEqual(await budget.evaluate(el=>{const style=getComputedStyle(el.nextElementSibling);return [style.backgroundColor,style.color]}),["rgb(173, 177, 181)","rgb(19, 19, 19)"]);
     assert.equal(await page.getByText("Reset sample data",{exact:true}).count(),0);
     assert.equal(await page.locator('[data-a="reset"],[data-a="resetgo"]').count(),0);
     await page.goto(base+"#/settings/recovery");

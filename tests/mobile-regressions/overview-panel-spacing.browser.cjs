@@ -32,7 +32,7 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
     assert.equal(data.target,9);
     assert(data.gaps.every(gap=>Math.abs(gap-data.target)<=1),"all independently bordered panel gaps must match: "+JSON.stringify(data));
     assert(data.aligned&&data.footer&&data.contained,JSON.stringify(data));
-    if(assessed)assert.equal(data.blue,"rgb(62, 106, 225)");
+    if(assessed)assert.equal(data.blue,"rgb(173, 177, 181)");
    }
    for(const width of [320,390]){await page.setViewportSize({width,height:844});await measure(false);}
    await overview.getByRole("button",{name:"Analyze deck",exact:true}).tap();
