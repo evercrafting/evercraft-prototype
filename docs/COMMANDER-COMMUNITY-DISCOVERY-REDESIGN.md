@@ -351,3 +351,11 @@ three-way reconciliation retains its Synergy Deck Edit presentation and
 no-feathering source changes, exact typography document and additive native
 mobile test without edits. Generated CSS, app and shell revision pins were
 renewed together. All 159 local tests and 220 shell entries pass again.
+
+The preceding #1083 protected gate 52215928315 completed successfully while
+#1060 was ready. Reconciled exact current main
+`f83ce34f6fb2aa5cdcd5597fdf8d6befd3730872` before its own gate, preserving
+the Overview clearance CSS, the owner instruction update and the exact new
+mobile test; regenerated the shared shell/CSS pins only. 159/159 local
+tests and all 220 shell entries pass again. No other branch or release
+was changed.
