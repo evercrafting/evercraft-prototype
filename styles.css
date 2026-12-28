@@ -694,14 +694,6 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
 #dock .cap:not(.tabs)>.cap-in>a.home>img.dthumb{
   width:var(--ec-dock-icon-size);height:39px;
 }
-/* Deck workspace return link: preserve the dock's existing 28 × 39 art geometry and hit target. */
-#dock .cap:not(.tabs)>.cap-in>a.home{position:relative}
-#dock .cap:not(.tabs)>.cap-in>a.home>.dock-cover-fallback{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:var(--nav-icon)}
-#dock .cap:not(.tabs)>.cap-in>a.home>.dock-cover-fallback>svg{width:var(--ec-dock-icon-size);height:var(--ec-dock-icon-size)}
-#dock .cap:not(.tabs)>.cap-in>a.home>img.dthumb{visibility:hidden}
-#dock .cap:not(.tabs)>.cap-in>a.home[data-dock-cover-ready]>img.dthumb{visibility:visible}
-#dock .cap:not(.tabs)>.cap-in>a.home[data-dock-cover-ready]>.dock-cover-fallback{visibility:hidden}
-
 @media(max-width:360px){
   #dock .cap:not(.tabs)>.cap-in>a.home{flex-basis:44px}
 }
@@ -9678,6 +9670,15 @@ body.chrome #app>.bar:not(.over)+main.directory-archive[data-archive-mode="comma
 }
 
 .directory-archive[data-archive-mode="commanders"] .journey-community-pair-art{display:grid;grid-template-columns:1fr 1fr;overflow:hidden}.directory-archive[data-archive-mode="commanders"] .journey-community-pair-art>img{position:relative;inset:auto;width:100%;height:100%;object-fit:cover;min-width:0}
+
+
+/* Deck workspace return link: preserve the dock's existing 28 × 39 art geometry and hit target. */
+#dock .cap:not(.tabs)>.cap-in>a.home{position:relative}
+#dock .cap:not(.tabs)>.cap-in>a.home>.dock-cover-fallback{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:var(--nav-icon)}
+#dock .cap:not(.tabs)>.cap-in>a.home>.dock-cover-fallback>svg{width:var(--ec-dock-icon-size);height:var(--ec-dock-icon-size)}
+#dock .cap:not(.tabs)>.cap-in>a.home>img.dthumb{visibility:hidden}
+#dock .cap:not(.tabs)>.cap-in>a.home[data-dock-cover-ready]>img.dthumb{visibility:visible}
+#dock .cap:not(.tabs)>.cap-in>a.home[data-dock-cover-ready]>.dock-cover-fallback{visibility:hidden}
 
 /* Complete card scans can have white JPEG/WebP pixels outside the physical
    rounded corners (e.g. Soul Warden MM3). Clip only the raster at the same
