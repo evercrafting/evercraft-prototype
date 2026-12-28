@@ -16551,11 +16551,15 @@ function enlargedArtwork(image){
   return no(image.getAttribute("data-print-art")||image.getAttribute("data-src")||image.currentSrc||image.getAttribute("src"));
 }
 var pendingCardOpen;
+let captureSynergySharedOrigin=()=>{};
 function displayedCardArt(control){
   const image=control.querySelector("img");
   return image?.complete&&image.naturalWidth&&!image.hidden?image.currentSrc||image.src:null;
 }
 function rememberViewerTiles(control){
+  // The authorized viewer click already owns the real tile. Capture its
+  // decoded face and viewport pose before changing the hash or modal layout.
+  if(M.base==="synergy")captureSynergySharedOrigin(control);
   const pair=control.closest(".pair");
   const list=control.closest(".synergy-candidates");
   const controls=pair?pair.querySelectorAll("[data-card]"):list?list.querySelectorAll("[data-synergy-name]"):[control];
@@ -28511,9 +28515,13 @@ document.addEventListener("visibilitychange",()=>{
   };
   // Synergy uses the identical Deck Edit presentation, not a second viewer.
   // Its source is an exact visible tile in the mounted read-only feed.
-  const sourceFor=slug=>{
+  const sourceFor=(slug,preferred)=>{
     if(M.base==="synergy"){
       if(!slug)return null;
+      if(preferred?.isConnected&&preferred.dataset.card===slug&&preferred.closest("main.synergy-screen")){
+        const el=preferred.querySelector(".directory-card-art img");
+        if(el)return {gc:preferred,el};
+      }
       const tiles=[...document.querySelectorAll("main.synergy-screen [data-card]")].filter(tile=>tile.dataset.card===slug);
       if(tiles.length!==1||!tiles[0].getClientRects().length)return null;
       const gc=tiles[0],el=gc.querySelector(".directory-card-art img");
@@ -28564,6 +28572,14 @@ document.addEventListener("visibilitychange",()=>{
     bitmap.className="decklist-shared-flight";bitmap.setAttribute("aria-hidden","true");
     return bitmap;
   }
+  captureSynergySharedOrigin=control=>{
+    if(!control?.matches("main.synergy-screen [data-card]"))return;
+    const el=control.querySelector(".directory-card-art img"),slug=control.dataset.card;
+    const from=rectOf(el),art=from&&ready(el)&&!el.hidden&&!reduced.matches?snapshot(el):null;
+    // Bind the captured source to the next exact viewer route, not a fresh
+    // DOM query after focus/inert and artwork refresh have changed its layout.
+    origin={slug,at:performance.now(),base:"synergy",deck:b.id,hash:"#/synergy/"+b.id+"/c/"+slug,source:control,from,art};
+  };
   // WebKit may paint an empty image for a frame (or fade it from zero) when
   // the flying canvas retires and the high-resolution src is still decoding.
   // Seed the actual carousel slide BEFORE starting the flight. Keep that
@@ -28727,16 +28743,18 @@ document.addEventListener("visibilitychange",()=>{
   },true);
   function begin(viewer){
     const card=viewerCard(viewer);
-    const tapped=origin&&performance.now()-origin.at<1500?origin.slug:null;
+    const opening=origin,slug=card?.closest(".slot")?.dataset.s;
     origin=null;
-    const source=sourceFor(tapped),from=source&&rectOf(source.el),to=rectOf(card);
+    const synergy=M.base==="synergy"&&opening?.base==="synergy"&&opening.deck===b.id&&opening.slug===slug&&opening.hash===location.hash;
+    const tapped=synergy?slug:M.base!=="synergy"&&opening&&performance.now()-opening.at<1500?opening.slug:null;
+    const source=sourceFor(tapped,synergy?opening.source:null),from=synergy?opening.from:source&&rectOf(source.el),to=rectOf(card);
     if(!from||!to||reduced.matches||!card.animate)return;
-    const art=snapshot(ready(source.el)?source.el:null);
+    const art=synergy?opening.art:snapshot(ready(source?.el)?source.el:null);
     if(!art)return; // Loading/error/placeholder cards use the regular viewer.
     const s=state={viewer,hidden:null,motion:null,closing:false};
     viewer.classList.add("decklist-shared-viewer");
     viewer.style.animation="none";
-    hide(s,source.gc);
+    hide(s,source?.gc);
     bridge(card,art);
     // Measure the settled viewer card after the shared-viewer layout is applied
     // so the flight lands on the final size instead of growing again afterward.

@@ -44,7 +44,9 @@ function printingFor(name){
     const row=url.pathname==='/cards/named'?printingFor(url.searchParams.get('exact')):printingById.get(url.pathname.split('/')[2]);
     if(row)return route.fulfill({json:row,headers});
    }
-   if(route.request().resourceType()==='image')return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="745" height="1040"><rect width="745" height="1040" fill="#334455"/></svg>'});
+   // Use a decoded raster, just like the real printing transport and the
+   // shared flight's canvas source. Do not make SVG decoding a test variable.
+   if(route.request().resourceType()==='image')return route.fulfill({path:'img/ghoulcaller-gisa-lg.webp',contentType:'image/webp',headers:{'access-control-allow-origin':'*'}});
    return route.fulfill({status:404,contentType:'application/json',body:'{}',headers:{'access-control-allow-origin':'*'}});
   });
   const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -136,15 +138,20 @@ function printingFor(name){
   await p.getByRole('link',{name:'Explore Synergy'}).tap();
   const screen=p.locator('main.synergy-screen'),tiles=p.locator('.synergy-results [data-synergy-name]');
   await tiles.nth(1).waitFor({timeout:60000});
-  const tile=tiles.nth(1);await prepareCard(tile,'.directory-card-art img');const start=await screen.evaluate(el=>el.scrollTop);
+  const tile=tiles.nth(1);await prepareCard(tile,'.directory-card-art img');
+  const source=tile.locator('.directory-card-art img');await source.scrollIntoViewIfNeeded();
+  const selected=await tile.getAttribute('data-card'),sourceState=await source.evaluate(img=>{const r=img.getBoundingClientRect();return {ready:img.complete&&img.naturalWidth>0&&!img.hidden,visible:r.width>2&&r.height>2&&r.bottom>0&&r.top<innerHeight,width:r.width,height:r.height};});
+  assert(sourceState.ready&&sourceState.visible,'the exact decoded artwork is visibly positioned for the tap');
+  const start=await screen.evaluate(el=>el.scrollTop);
   // Observe the first mounted shared flight, before it could retire.
   await p.evaluate(()=>{
    window.sawSynergyFlight=false;
    const ob=new MutationObserver(()=>{if(document.querySelector('.viewer > .decklist-shared-flight')){window.sawSynergyFlight=true;ob.disconnect();}});
    ob.observe(document.body,{subtree:true,childList:true});
   });
-  await tile.tap();await waitSettled();
-  assert(await p.evaluate(()=>window.sawSynergyFlight),'Synergy uses the actual Deck Edit tile-to-detail artwork flight');
+  await source.tap();await waitSettled();
+  assert.equal(await viewer.locator('.slot:not(.side)').getAttribute('data-s'),selected,'the tapped card owns the viewer');
+  assert(await p.evaluate(()=>window.sawSynergyFlight),'Synergy uses the actual Deck Edit tile-to-detail artwork flight: '+JSON.stringify({selected,sourceState,viewer:await viewer.getAttribute('class'),route:p.url()}));
   assert.equal(await viewer.locator('[data-inc],[data-dec],[data-print],[data-a=remove],[data-a=keepone]').count(),0,'the viewer stays read-only');
   for(let i=0;i<2;i++)await cycle(expected);
   await viewer.getByRole('button',{name:'Close and return'}).tap();await viewer.waitFor({state:'detached'});
