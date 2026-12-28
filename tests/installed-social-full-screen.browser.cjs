@@ -1069,9 +1069,7 @@ async function verifyPresenceStartup(ctx){
   });
   assert.ifError(probe.error);assert.equal(probe.status,0,'shared card fullscreen return regression');
   // Same protected dual-engine entry point; no workflow/policy changes.
-  const density=spawnSync(process.execPath,['tests/card-browse-density.browser.cjs',engine],{
-    cwd:process.cwd(),stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
-  });
+  const density=require('./support/card-density-calibration-retry.cjs').runCardDensity(engine);
   assert.ifError(density.error);assert.equal(density.status,0,'shared card browse density regression');
   // Existing protected dual-engine runner also exercises the authorized utility
   // sheet controller on real routes and the exact moving paint at phone widths.
