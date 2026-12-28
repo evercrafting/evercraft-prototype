@@ -68,9 +68,9 @@ function printingFor(name){
     }
    }
   }
-  const waitSettled=()=>p.waitForFunction(()=>{const v=document.querySelector('.viewer'),im=v?.querySelector('.slot:not(.side) img.hi.on');return im?.complete&&im.naturalWidth>0&&!v.querySelector('.decklist-shared-flight')&&!v.classList.contains('decklist-shared-transition')});
+  const waitSettled=()=>p.waitForFunction(()=>{const v=document.querySelector('.viewer'),im=v?.querySelector('.slot:not(.side)[aria-hidden="false"] img.hi.on');return im?.complete&&im.naturalWidth>0&&!v.querySelector('.decklist-shared-flight')&&!v.classList.contains('decklist-shared-transition')});
   const material=()=>viewer.evaluate(v=>{
-   const style=(n,pseudo)=>getComputedStyle(n,pseudo),panel=v.querySelector('.card-detail-panel'),slide=v.querySelector('.slot:not(.side) .slide'),scrim=v.querySelector('.scrim');
+   const style=(n,pseudo)=>getComputedStyle(n,pseudo),panel=v.querySelector('.card-detail-panel'),slide=v.querySelector('.slot:not(.side)[aria-hidden="false"] .slide'),scrim=v.querySelector('.scrim');
    const m=style(panel,'::before'),s=style(scrim),a=style(slide);
    return {marked:v.classList.contains('decklist-card-viewer'),shared:v.classList.contains('decklist-shared-viewer'),
      panel:[m.backgroundColor,m.backdropFilter||m.webkitBackdropFilter,m.borderRadius],scrim:[s.backgroundColor,s.backdropFilter||s.webkitBackdropFilter],
@@ -86,7 +86,7 @@ function printingFor(name){
   // at the fullscreen-to-detail handoff.
   async function cycle(expected){
    const before=await material();assert.deepEqual(before,expected);
-   const face=viewer.locator('.slot:not(.side) .slide');
+   const face=viewer.locator('.slot:not(.side)[aria-hidden="false"] .slide');
    await face.tap();
    await full.waitFor();
    await p.waitForFunction(()=>document.querySelector('.lb.in:not(.is-shared-moving) .lb-img')?.naturalWidth);
@@ -150,7 +150,7 @@ function printingFor(name){
    ob.observe(document.body,{subtree:true,childList:true});
   });
   await source.tap();await waitSettled();
-  assert.equal(await viewer.locator('.slot:not(.side)').getAttribute('data-s'),selected,'the tapped card owns the viewer');
+  assert.equal(await viewer.locator('.slot:not(.side)[aria-hidden="false"]').getAttribute('data-s'),selected,'the tapped card owns the viewer');
   assert(await p.evaluate(()=>window.sawSynergyFlight),'Synergy uses the actual Deck Edit tile-to-detail artwork flight: '+JSON.stringify({selected,sourceState,viewer:await viewer.getAttribute('class'),route:p.url()}));
   assert.equal(await viewer.locator('[data-inc],[data-dec],[data-print],[data-a=remove],[data-a=keepone]').count(),0,'the viewer stays read-only');
   for(let i=0;i<2;i++)await cycle(expected);

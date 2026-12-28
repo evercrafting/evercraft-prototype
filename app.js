@@ -28555,7 +28555,9 @@ document.addEventListener("visibilitychange",()=>{
     const open=gc.querySelector(":scope > .open");
     return {gc,el:open?.querySelector(".cardimg,.img-fallback,.ph-card")||open||gc};
   };
-  const viewerCard=v=>v.querySelector("#track .slot:not(.side) .slide");
+  // Unused slots at either end can lack .side while still being hidden.
+  // Only the controller-selected, visible card owns the shared flight.
+  const viewerCard=v=>v.querySelector('#track .slot:not(.side)[aria-hidden="false"] .slide');
   const chrome=v=>[...v.querySelectorAll(".v-top,.card-viewer-face-slot")];
   const neighbors=v=>[...v.querySelectorAll("#track .slot.side .slide,.v-arrow")];
   // Move the side previews as opaque surfaces, instead of cross-fading card
