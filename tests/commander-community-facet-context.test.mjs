@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createFacetExplorer} from "../commander-intelligence/discovery-facets.mjs";
+import {createCommanderCommunityRoute} from "../commander-intelligence/community-route.mjs";
+const id=n=>"88888888-8888-4888-8888-"+String(n).padStart(12,"0");
+function model({status="current",coverage="complete"}={}){
+ const rows=Array.from({length:32},(_,i)=>({oracleId:id(i+1),name:"Fixture "+String(i+1).padStart(2,"0"),eligibility:i===31?"preview":"solo",mechanics:["Flying"],creatureTypes:[],strategies:[]}));
+ return {schema:1,rows,index:{mechanic:{Flying:rows.map(r=>r.oracleId)}},sources:{catalog:{status,coverage,revision:"20261226000000",asOf:"2026-12-26T00:00:00Z"},releases:{status:"current",asOf:"2026-12-26T00:00:00Z"}}};
+}
+const facet={group:"mechanic",key:"Flying"};
+test("public membership uses the existing entire verified facet, not the visible 24-card catalog page",()=>{
+ let current=true;
+ const explorer=createFacetExplorer(model(),{isCurrent:()=>current});
+ assert.equal(explorer.select({...facet,page:1}).oracleIds.length,24);
+ const result=explorer.communityMembership({...facet,page:1});
+ assert.equal(result.status,"current");
+ assert.equal(result.oracleIds.length,31);
+ assert(result.oracleIds.includes(id(31)));assert(!result.oracleIds.includes(id(32)));
+ assert.equal(explorer.communityMembership({...facet,page:2}),result);
+ assert.deepEqual(explorer.communityMembership({...facet,preview:true}),{status:"unavailable",oracleIds:[]});
+ current=false;assert.equal(explorer.communityMembership(facet).status,"unavailable");
+ assert.equal(createFacetExplorer(model({coverage:"partial"})).communityMembership(facet).status,"partial");
+ assert.equal(createFacetExplorer(model({status:"stale"})).communityMembership(facet).status,"partial");
+});
+const card=n=>({oracleId:id(n),printingId:id(n+400),quantity:1,finish:"nonfoil"});
+const deck=(n,colors,commanders)=>({id:id(n),revision:1,colorIdentity:colors,commanders:commanders.map(card),analysis:{strategyIds:[]}});
+test("selected mechanic intersects exact paired mana identity and actual published commander associations",async()=>{
+ const calls=[];
+ const data=[deck(100,["W","B"],[31,50]),deck(101,["W","U","B"],[31]),deck(102,["W","B"],[50]),deck(103,["W","B"],[2])];
+ const route=createCommanderCommunityRoute({client:{feed:async p=>{calls.push(p);return {items:data,next:null}}},admission:()=>({status:"admitted",generation:"fixture"}),currentContext:()=>({state:"guest",generation:1,subject:null})});
+ const membership={...facet,...createFacetExplorer(model()).communityMembership(facet)};
+ await route.apply({identity:"WB",mode:"exact",catalogFacet:membership});
+ const found=()=>route.snapshot().groups.flatMap(g=>g.publications.map(d=>d.id)).sort();
+ assert.deepEqual(found(),[id(100),id(103)]);
+ assert.deepEqual(calls[0].colors,["W","B"]);
+ assert.equal(calls[0].strategy,undefined,"card mechanic is not deck strategy");
+ await route.apply({identity:"WB",mode:"exact",catalogFacet:membership,query:"draw",publicSearch:{query:"draw",status:"current",oracleIds:[id(31),id(50)]}});
+ assert.deepEqual(found(),[id(100)]);
+ assert.equal(calls.at(-1).commanderId,id(31));
+ const before=calls.length;
+ await route.apply({catalogFacet:{...facet,status:"current",oracleIds:[]}});
+ assert.equal(route.snapshot().groups.length,0);assert.equal(calls.length,before);
+ await route.apply({catalogFacet:{...facet,status:"unavailable",oracleIds:[]}});
+ assert.equal(route.snapshot().status,"waiting-catalog");assert.equal(calls.length,before);
+ await route.apply({catalogFacet:{...facet,status:"current",oracleIds:["invalid"]}});
+ assert.equal(route.snapshot().status,"waiting-catalog");
+ route.dispose();
+});
+test("actual installed route forwards verified facet results, preserves dial on category selection and category on dial changes",()=>{
+ const app=readFileSync(new URL("../app.js",import.meta.url),"utf8");
+ const hook=app.slice(app.indexOf("function syncCommunitySelection("),app.indexOf("const journey=commanderBrowse.journey"));
+ assert.match(hook,/communityMembership\?\.\(facet\)/);
+ assert.match(hook,/catalogFacet:membership/);
+ assert.match(hook,/!facet\?\.preview/);
+ const handler=app.slice(app.indexOf("if(picker){openCommanderFacetExplorer"),app.indexOf("if(retry&&commanderBrowse.facet)"));
+ assert.doesNotMatch(handler,/setDiscoveryFilterPrefs/);
+ const dial=app.slice(app.indexOf('dial?.addEventListener("click"'),app.indexOf('const saved=commanderBrowse.pageState',app.indexOf('dial?.addEventListener("click"')));
+ assert.match(dial,/if\(commanderBrowse\.facet\)commanderBrowse\.facet\.page=1/);
+ assert.doesNotMatch(dial,/commanderBrowse\.facet=null/);
+ const host=readFileSync(new URL("../commander-intelligence/community-installed-host.mjs",import.meta.url),"utf8");
+ assert.match(host,/catalogFacet:selection\.catalogFacet/);
+});
