@@ -128,3 +128,19 @@ Chromium/WebKit regressions; a cached URL alone is not continuity evidence.
 Deck Edit's card-action ellipsis uses the shared interruptible tap lifecycle
 with glyph-only visual compression, stationary hit target and glass, no change
 to Deck Edit's approved palette, and reduced-motion/cancel/return support.
+
+### Artwork and actual press-feedback acceptance (Dec 28 follow-up)
+- The artwork continuity requirement covers non-card art too: release expansion
+  rails, featured product art, set tabs/banners, and other near-viewport
+  decoration are part of first paint, not an exception for native lazy loading.
+  Decode the bounded upcoming viewport from authoritative exact sources before
+  committing, retain already prepared nodes on revisits, and leave a stable
+  readable fallback when a source genuinely fails. Do not preload entire
+  catalogs, hide the dock, delay a normal menu action, or replace a real
+  unavailable source with a different card.
+- Deck Edit's commander and ordinary card ellipses must visibly compress and
+  rebound **only on the three-dot glyph** during the actual natural tap and
+  menu entry. Preserve the round surface, card, color, hit target, reduced
+  motion, focus, and existing menu lifecycle. Real-browser acceptance must
+  observe consecutive presented frames through the normal gesture, including
+  quick taps and menu opening; seeking an animation time is insufficient.

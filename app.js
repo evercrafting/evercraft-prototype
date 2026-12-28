@@ -4018,10 +4018,11 @@ function cancelSharedTapPress(){
   const state=sharedTapPress;sharedTapPress=null;
   if(state){state.scope.abort();state.animation.cancel();}
 }
-function beginSharedTapPress(event){
-  if(event.isPrimary===false){cancelSharedTapPress();return;}
-  if(event.pointerType!=="touch"||event.button!==0||sharedTapReduced.matches)return;
-  const face=sharedTapVisual(event.target);
+function beginSharedTapPress(event){playSharedTapPress(event)}
+function playSharedTapPress(event,activatedGlyph=null){
+  if(event?.isPrimary===false){cancelSharedTapPress();return;}
+  if(sharedTapReduced.matches||!activatedGlyph&&(event?.pointerType!=="touch"||event.button!==0))return;
+  const face=activatedGlyph||sharedTapVisual(event.target);
   if(!face?.animate){cancelSharedTapPress();return;}
   const previous=sharedTapPress;
   const timing=sharedTapMotionTiming(),duration=timing.press+timing.feedback;
@@ -4039,11 +4040,14 @@ function beginSharedTapPress(event){
     const opacity=priorOpacity??String(baseOpacity);
     // The control still owns cancellation and rapid-repeat continuity, but
     // the registered property is inherited only by its SVG: hit box, glass
-    // and surrounding card never move. Use a perceptible, restrained 12%
-    // glyph compression instead of scaling the entire 44px button by 3%.
+    // and surrounding card never move. Give even a sub-frame tap an
+    // immediately compressed glyph; the accepted action reinforces the same
+    // pulse while the menu opens, then settles to rest. No click delay.
+    const glyphStart=activatedGlyph?".84":priorGlyph&&Number(priorGlyph)<.94?priorGlyph:".90";
     const animation=face.animate(glyphOnly?[
-      {"--ec-dot-press-scale":priorGlyph||"1",offset:0,easing:timing.curve},
-      {"--ec-dot-press-scale":".88",offset:timing.press/duration,easing:timing.curve},
+      {"--ec-dot-press-scale":glyphStart,offset:0,easing:timing.curve},
+      {"--ec-dot-press-scale":".82",offset:timing.press/duration,easing:timing.curve},
+      {"--ec-dot-press-scale":".85",offset:.52,easing:timing.curve},
       {"--ec-dot-press-scale":"1",offset:1}
     ]:[
       {scale,opacity,offset:0,easing:timing.curve},
@@ -4051,10 +4055,11 @@ function beginSharedTapPress(event){
       {scale:baseScale,opacity:String(baseOpacity),offset:1}
     ],{duration,fill:"none"});
     const scope=new AbortController();
-    const state=sharedTapPress={face,animation,scope,id:event.pointerId,x:event.clientX,y:event.clientY,routeLink:!!event.target?.closest?.(sharedTapRouteLink)};
+    const state=sharedTapPress={face,animation,scope,id:event?.pointerId,x:event?.clientX,y:event?.clientY,routeLink:!!event?.target?.closest?.(sharedTapRouteLink)};
     animation.id="evercraft-shared-tap-feedback";
     // Track movement only during this physical contact. No idle pointer work,
     // no scroll interception, no added delay to pointerup/click.
+    if(!activatedGlyph){
     document.addEventListener("pointermove",moveSharedTapPress,{capture:true,passive:true,signal:scope.signal});
     document.addEventListener("pointercancel",cancelSharedTapPointer,{capture:true,passive:true,signal:scope.signal});
     document.addEventListener("lostpointercapture",cancelSharedTapPointer,{capture:true,passive:true,signal:scope.signal});
@@ -4068,6 +4073,7 @@ function beginSharedTapPress(event){
         state.animation.finish();
       }
     },{capture:true,passive:true,signal:scope.signal});
+    }
     // Explicitly release the compositor effect, including on a detached
     // or cached route node; do not leave a finished transform in WebKit.
     const settled=()=>{
@@ -6987,13 +6993,14 @@ function deferPrimaryRoutePaint(entry,hashEvent,force=false){
   const route=illustratedDestination(entry),hash=location.hash;
   if(pendingExplorePaint?.hash!==hash)pendingExplorePaint=null;
   if(pendingPrimaryPaint?.hash!==hash||pendingPrimaryPaint?.route!==route)pendingPrimaryPaint=null;
-  if(!primaryBanners[route]||(!force&&route===illustratedDestination(M)))return false;
+  const releaseChange=route==="new"&&(entry.id!==M.id||entry.q?.release!==M.q?.release||entry.q?.all!==M.q?.all);
+  if(!primaryBanners[route]||(!force&&!releaseChange&&route===illustratedDestination(M)))return false;
   // A catalog/rights receipt may change the exact lead source while the
   // prior stage is pending. Re-evaluate current authoritative inputs before
   // committing; the obsolete completed promise is not a paint permit.
   if(pendingPrimaryPaint?.settled)pendingPrimaryPaint=null;
   if(pendingPrimaryPaint)return true;
-  const entries=[stagePrimaryBanner(route,"high"),stageLeadCover(route,"high"),...(route==="decks"?stageLibraryMaterials("high"):[]),(!M.base||force)?stageInitialFont():null].filter(Boolean);
+  const entries=[stagePrimaryBanner(route,"high"),stageLeadCover(route,"high"),...(route==="decks"?stageLibraryMaterials("high"):[]),...(route==="new"?stageReleaseViewportArtwork(entry,"high"):[]),(!M.base||force)?stageInitialFont():null].filter(Boolean);
   if(entries.every(item=>item.state!=="pending"))return false;
   const pending=pendingPrimaryPaint={hash,route,settled:false};
   Promise.all(entries.map(item=>item.ready)).then(()=>{
@@ -10958,6 +10965,7 @@ function openCardQuickActions(trigger,surface,slug){
   const artist=ctx.printing?.artist||ctx.card.artist,source=selectedPrintingPageSource(ctx.printing,ctx.card.uri);
   // Keep the previously available unclamped name, type, legal and attribution
   // information for non-editable cards without inventing deck mutations.
+  if(surface==="decklist")playSharedTapPress(null,trigger);
   const sheet=surface==="decklist"?cardQuickActionMenu(ctx,actions,riskyAction):cardQuickActionSheet(ctx,actions,riskyAction);
   if(surface==="viewer"){
     const facts=document.createElement("div");
@@ -17003,7 +17011,7 @@ function warmVisibleCardArt(root){
   if(!cardArtObserver||navigator.connection?.saveData)return;
   // Also prune synchronously on a rebind, including the legacy no-MO case.
   pruneDetachedCardArt();
-  root.querySelectorAll("img.cardimg, img[data-lb], [data-lb] img, .fr-th img, #cdimg img, #pkprev img, .directory-grid img[data-exact-feed-art]").forEach(function(image){
+  root.querySelectorAll("img.cardimg, img[data-lb], [data-lb] img, .fr-th img, #cdimg img, #pkprev img, .directory-grid img[data-exact-feed-art], img[data-release-surface-key]").forEach(function(image){
     if(image.dataset.warmArtwork||!image.isConnected)return;
     image.dataset.warmArtwork="1";
     observeCardArt(image);
@@ -18382,7 +18390,7 @@ addEventListener("keydown",event=>{
 document.addEventListener("pointerdown",function(e){Xe={x:e.clientX,y:e.clientY,t:performance.now(),touch:e.pointerType==="touch"};var image=Wd(e.target);if(image&&ao(image,e))Zn([enlargedArtwork(image)],true)},!0);var xt=0,lightboxTapSource=null;function Wd(e){if(!e||!e.closest)return null;var t=e.closest("img")||e.closest(".fr-th")?.querySelector("img");if(!t){var n=e.closest(".slot .slide");n&&(t=n.querySelector("img.hi.on")||n.querySelector("img.lo"))}return t}document.addEventListener("pointerup",function(e){if(!(e.pointerType!=="touch"||!Xe||!Xe.touch||W)&&!(performance.now()-Xe.t>500||Math.hypot(e.clientX-Xe.x,e.clientY-Xe.y)>10)){var t=Wd(e.target);!t||!ao(t,e)||(Ea=e.timeStamp||0,xt=performance.now(),lightboxTapSource=t.closest(".slide,.pim,.cd-img")||t,Sa(t))}},!0),document.addEventListener("touchend",function(e){xt&&performance.now()-xt<400&&lightboxTapSource?.contains(e.target)&&e.cancelable&&(e.preventDefault(),xt=0,lightboxTapSource=null)},{capture:!0,passive:!1}),document.addEventListener("click",function(e){if(xt&&performance.now()-xt<700&&lightboxTapSource?.contains(e.target)){xt=0;lightboxTapSource=null;e.preventDefault();e.stopImmediatePropagation();return}xt=0;lightboxTapSource=null;var t=e.target&&e.target.closest?e.target:null;if(t){var n=Wd(t);n&&(e.detail&&Xe&&Math.hypot(e.clientX-Xe.x,e.clientY-Xe.y)>10||ao(n,e)&&(Ea=e.timeStamp||0,e.preventDefault(),e.stopImmediatePropagation(),Sa(n)))}},!0),I.enlarge=function(e){var t=document.querySelector(e.t||""),n=t&&(t.tagName==="IMG"?t:t.querySelector("img"));n&&Sa(n)},document.addEventListener("keydown",function(e){if(!(W||e.key!=="Enter"&&e.key!==" ")){var t=e.target;if(!(!t||!t.matches||!t.matches("[data-lb][tabindex]"))){var n=t.querySelector("img");n&&(e.preventDefault(),Sa(n))}}});var G=null,Se={},Fn=null;
 function applyReleaseFeed(e,background=false){
   magicSearchIndex=undefined;
-if(G=e,Se={},e.previews.forEach(function(a){const card=releasePreviewCard(a);Se[card.s]=card;te[card.s]||(te[card.s]=card)}),e.fitsG.forEach(function(a){var r=Se[nt(a.n)];r&&a.usd!=null&&r.usd==null&&(r.usd=a.usd)}),warmCardFeedArt(),syncSecretLairReminders(),M.base==="cards"){ts()}else if(M.base==="new"){if(background)queueBackgroundMagicFeedRefresh();else refreshMagicFeed();}
+if(G=e,Se={},e.previews.forEach(function(a){const card=releasePreviewCard(a);Se[card.s]=card;te[card.s]||(te[card.s]=card)}),e.fitsG.forEach(function(a){var r=Se[nt(a.n)];r&&a.usd!=null&&r.usd==null&&(r.usd=a.usd)}),!G.error&&!navigator.connection?.saveData&&stageReleaseViewportArtwork({base:"new",id:"previews",q:{}}),warmCardFeedArt(),syncSecretLairReminders(),M.base==="cards"){ts()}else if(M.base==="new"){if(background)queueBackgroundMagicFeedRefresh();else refreshMagicFeed();}
 else if(M.base==="home"){updateHomeCardFeed();refreshHomeReleases()}else if(!background&&M.base==="upgrades")H(!0);return e
 }
 function releasePreviewCard(a){var r=a.card,s=a.rel_state==="confirmed"&&releaseDay(a.released)<=todayReleaseDay(),i={s:r.s,n:r.n,tl:r.tl,mc:r.mc,mv:r.mv,ot:r.ot,ci:r.ci,kw:r.kw,gc:r.gc,uri:r.uri,oid:r.oid,sid:r.sid,set:(a.set.code||"").toUpperCase(),setName:a.set.name,cn:r.cn,legal:s?r.legal||"unverified":r.legal||"pending_release",faces:r.faces?.length?r.faces:[{n:r.n,tl:r.tl,mc:r.mc,ot:r.ot}],layout:r.layout||"normal",produced:[],usd:null,fin:["nonfoil"],remote:r.sid?{small:mn(r.sid,"small"),normal:mn(r.sid,"normal"),large:mn(r.sid,"large"),art:mn(r.sid,"art_crop")}:null,preview:!s,status:s?"released":"preview",statusLabel:s?"New release":"Preview",released:a.released,relState:a.rel_state,source:a.source?{url:a.source,label:"Official source"}:null,pv:a.pv,feedId:a.id,reprint:r.reprint};return i}
@@ -20486,9 +20494,11 @@ function directoryReplaceResults(root,markup,append=false){
 // a fresh image/decoder and can expose a blank frame on WebKit.
 function replaceBrowseMarkupPreservingArtwork(root,markup){
   const selector="img[data-exact-feed-art],img.synergy-row-art";
-  if(typeof root.replaceChildren!=="function"||!root.querySelector(selector)){root.innerHTML=markup;return;}
+  const releaseSurfaces=markup.includes('data-release-surface-key');
+  if(typeof root.replaceChildren!=="function"||!root.querySelector(selector)&&!releaseSurfaces){root.innerHTML=markup;return;}
   const template=document.createElement("template");
   template.innerHTML=markup;
+  if(releaseSurfaces)adoptReleaseViewportArtwork(template.content);
   const key=image=>{
     const tile=image.closest("[data-synergy-name]");
     const source=image.getAttribute("src"),srcset=image.getAttribute("srcset")||"";
@@ -21170,6 +21180,7 @@ function refreshMagicFeed(){
   var route=M.id;
   var category=Object.hasOwn(fo,route)?route:"previews";
   var detail=magicExpandedRoute(route);
+  if(!detail&&!magicSearch.trim()&&deferReleaseFeedArtwork(results,{base:"new",id:route,q:M.q}))return;
   const top=re();
   const pending=results.querySelector("[aria-busy=true]");
   renderMagicSearch(results,category,detail);
@@ -22046,16 +22057,72 @@ function magicUpcomingExpansions(){
 function magicNextFeaturedRelease(allowText=false){
   return magicUpcomingExpansions()[0]||visiblePrecons().find(item=>releaseDay(item.released)>todayReleaseDay()&&(allowText||productArtworkRecord(item)||expansionArtworkFor(item)));
 }
+// Release previews are more than exact card scans. The first scroll's
+// marketing art must be decoded before the new screen is committed, too.
+// Keep only the hero, three nearby rail entries, two set tabs and first
+// group banner. No entire-catalog preload, no recurring scroll work.
+function releaseViewportKey(role,id){return "release-viewport:"+role+":"+id}
+function releaseViewportMarker(role,id){return ' data-release-surface-key="'+o(releaseViewportKey(role,id))+'"'}
+function stageReleaseViewportArtwork(route,priority="low"){
+  if(!G||G.error||route.base!=="new"||route.id&&route.id!=="previews"||route.q?.all==="1")return [];
+  const upcoming=magicUpcomingExpansions();
+  const selected=route.q?.release?.startsWith("expansion:")?magicExpansionRecords().find(row=>row.id===route.q.release):null;
+  const hero=selected||upcoming[0];
+  const descriptors=[];
+  const add=(role,id,art)=>{if(art?.path)descriptors.push([releaseViewportKey(role,id),art.path])};
+  if(hero)add("hero",hero.id,expansionArtworkFor(hero));
+  for(const item of upcoming.filter(row=>row.id!==hero?.id).slice(0,3))add("rail",item.id,expansionArtworkFor(item));
+  const groups=magicPreviewPresentationGroups(magicPreviewBalanced(Ma()).slice(0,8)).slice(0,2);
+  for(const group of groups)add("tab",group.id,magicPreviewSetArtwork(group));
+  if(groups[0])add("group",groups[0].id,magicPreviewSetArtwork(groups[0]));
+  const allowed=new Set(descriptors.map(row=>row[0]));
+  for(const key of surfaceArt.keys())if(key.startsWith("release-viewport:")&&!allowed.has(key))surfaceArt.delete(key);
+  return descriptors.map(([key,source])=>stageSurfaceArt(key,source,{priority}));
+}
+function adoptReleaseViewportArtwork(content){
+  for(const target of content.querySelectorAll("img[data-release-surface-key]")){
+    const entry=surfaceArt.get(target.dataset.releaseSurfaceKey);
+    if(!entry||entry.source!==target.getAttribute("src"))continue;
+    if(entry.state==="ready"){adoptSurfaceArt(target,entry);continue;}
+    // The timed-out source stays a stable readable fallback rather than
+    // exposing a blank frame and then silently replacing it with late art.
+    if(entry.state==="failed"){
+      const card=target.closest(".magic-expansion-card,.magic-preview-set-tab,.magic-preview-set-banner");
+      if(card){
+        card.classList.add(card.matches(".magic-expansion-card")?"magic-expansion-card-fallback":card.matches(".magic-preview-set-tab")?"magic-preview-set-tab-fallback":"magic-preview-set-banner-fallback");
+        target.remove();
+      }else{
+        target.closest(".magic-feature")?.classList.add("magic-expansion-fallback");
+        target.remove();
+      }
+    }
+  }
+}
+let pendingReleaseFeedArtwork=null;
+function deferReleaseFeedArtwork(results,route){
+  const entries=stageReleaseViewportArtwork(route,"high"),hash=location.hash;
+  if(!entries.some(entry=>entry.state==="pending"))return false;
+  if(pendingReleaseFeedArtwork?.results===results&&pendingReleaseFeedArtwork.hash===hash&&
+     pendingReleaseFeedArtwork.entries.every((entry,i)=>entry===entries[i])&&pendingReleaseFeedArtwork.entries.length===entries.length)return true;
+  const pending=pendingReleaseFeedArtwork={results,hash,entries};
+  Promise.all(entries.map(entry=>entry.ready)).then(()=>{
+    if(pendingReleaseFeedArtwork!==pending)return;
+    pendingReleaseFeedArtwork=null;
+    if(results.isConnected&&location.hash===hash&&M.base==="new"&&!magicSearch.trim())refreshMagicFeed();
+  });
+  return true;
+}
 function magicExpansionSchedule(selected){
   const upcoming=magicUpcomingExpansions();
   const rows=upcoming.filter(item=>item.id!==(selected||upcoming[0])?.id);
   if(!rows.length)return "";
   return '<section class="magic-expansion-schedule" aria-labelledby="magic-more-upcoming">'+
     '<h2 class="magic-section-title" id="magic-more-upcoming">Upcoming Expansions</h2>'+
-    '<div class="magic-expansion-row">'+rows.map(item=>{
+    '<div class="magic-expansion-row">'+rows.map((item,index)=>{
       const art=expansionArtworkFor(item);
       const date=item.released?Ot(item.released):"Date pending";
-      const image=art?'<img src="'+o(art.path)+'" alt="" loading="lazy" decoding="async"'+
+      const image=art?'<img src="'+o(art.path)+'" alt="" loading="'+(index<3?"eager":"lazy")+'" decoding="'+(index<3?"sync":"async")+'"'+
+        releaseViewportMarker("rail",item.id)+
         (art.width?' width="'+art.width+'" height="'+art.height+'"':"")+expansionArtworkAttributes(art)+'>':"";
       return '<a class="magic-expansion-card'+(art?"":" magic-expansion-card-fallback")+'" href="'+
         o(magicReminderHref("expansion",item))+'">'+image+
@@ -22078,7 +22145,7 @@ function magicFeaturedRelease(next,options={}){
   const expansionTitle=isExpansion?(next.expansionRecord?next.title:next.set.name.replace(/ Commander$/,"")):"";
   const homeExpansionHref=options.home&&isExpansion&&reminderItem?magicReminderHref("expansion",reminderItem):"";
   const banner=expansion?'<figure class="magic-expansion-hero">'+(homeExpansionHref?'<a draggable="false" href="'+o(homeExpansionHref)+'" class="home-expansion-art-link" tabindex="-1">':"")+'<img src="'+o(expansion.path)+'" alt="'+o(expansion.alt)+
-    '" width="'+(expansion.width||960)+'" height="'+(expansion.height||540)+'" loading="eager" decoding="async" fetchpriority="high"'+(options.home?homeComingBannerCropAttrs(next,expansion)+expansionArtworkAttributes(expansion).replace(/ style="[^"]*"/,""):expansionArtworkAttributes(expansion))+'>'+(homeExpansionHref?'</a>':"")+'<figcaption>'+
+    '"'+(options.setLevel&&!options.home?releaseViewportMarker("hero",next.id):"")+' width="'+(expansion.width||960)+'" height="'+(expansion.height||540)+'" loading="eager" decoding="async" fetchpriority="high"'+(options.home?homeComingBannerCropAttrs(next,expansion)+expansionArtworkAttributes(expansion).replace(/ style="[^"]*"/,""):expansionArtworkAttributes(expansion))+'>'+(homeExpansionHref?'</a>':"")+'<figcaption>'+
     (expansion.credit?o(expansion.credit)+' · ':"")+releaseSource(expansion.source,"Official set artwork")+'</figcaption></figure>':"";
   const cinematic=!!(isExpansion&&options.setLevel&&!options.home);
   const homeBanner=!!(isExpansion&&options.home);
@@ -22285,7 +22352,7 @@ function magicPreviewSetTabs(groups){
   return '<div class="magic-preview-set-tabs" role="tablist" aria-label="Revealed sets">'+
     tabs.map(tab=>{
       const on=tab.id===magicPreviewSetTab;
-      const image=tab.art?'<img src="'+o(tab.art.path)+'" alt="" loading="eager" decoding="async"'+expansionArtworkAttributes(tab.art)+'>':"";
+      const image=tab.art?'<img src="'+o(tab.art.path)+'" alt="" loading="eager" decoding="sync"'+releaseViewportMarker("tab",tab.id)+expansionArtworkAttributes(tab.art)+'>':"";
       return '<button type="button" class="magic-preview-set-tab'+(tab.id==="all"?" magic-preview-set-tab-all":"")+
         (on?" on":"")+(tab.art||tab.id==="all"?"":" magic-preview-set-tab-fallback")+
         '" data-a="magic-preview-set" data-v="'+o(tab.id)+'" data-set="'+o(magicPreviewSetCode({id:tab.id}))+'" role="tab" aria-selected="'+on+'">'+
@@ -22296,7 +22363,7 @@ function magicPreviewSetBanner(group){
   const art=magicPreviewSetArtwork(group);
   const date=Number.isFinite(releaseDay(group.release))?group.release:"";
   return '<div class="magic-preview-group-heading magic-preview-set-banner'+(art?"":" magic-preview-set-banner-fallback")+'" data-set="'+o(magicPreviewSetCode(group))+'">'+
-    (art?'<img src="'+o(art.path)+'" alt="" loading="eager" decoding="async"'+expansionArtworkAttributes(art)+(art.width?' width="'+art.width+'" height="'+art.height+'"':"")+'>':"")+
+    (art?'<img src="'+o(art.path)+'" alt="" loading="eager" decoding="sync"'+releaseViewportMarker("group",group.id)+expansionArtworkAttributes(art)+(art.width?' width="'+art.width+'" height="'+art.height+'"':"")+'>':"")+
     '<div class="magic-preview-set-banner-copy"><p class="magic-kicker">NEW CARDS</p><h3>'+o(group.title)+'</h3>'+
     (date?'<p class="magic-preview-set-banner-date">Releases <time datetime="'+o(date)+'">'+o(Ot(date))+'</time></p>':"")+
     '</div></div>';
@@ -27229,6 +27296,7 @@ function mountClassicMarkup(markup){
   if(!old&&!primaryBanners[route]){Bt.innerHTML=markup;return}
   const template=document.createElement("template");template.innerHTML=markup;
   const content=document.importNode(template.content,true);
+  if(route==="new")adoptReleaseViewportArtwork(content);
   const next=content.querySelector("main.primary-five > .primary-five-banner");
   const image=node=>node?.querySelector("img.primary-artwork-image");
   const caption=node=>node?.querySelector(".primary-banner-caption");
