@@ -44,13 +44,25 @@ const pins=["gisa","gandalf","mdfc","kaalia"];
     const unchanged=await page.evaluate(()=>JSON.stringify({decks:JSON.parse(localStorage.ec5).decks,pins:JSON.parse(localStorage.ec5).pins}));
     assert.deepEqual(await order(),["dt-gisa","dt-mdfc","dt-gandalf","dt-kaalia"]);
     await page.evaluate(()=>{
-     window.sortCovers=[...document.querySelectorAll("#dlist>.library-cover")];
-     window.sortArtwork=window.sortCovers.map(n=>n.querySelector(".deck-tile-art"));
+     const mounted=()=>[...document.querySelectorAll("#dlist>.library-cover")];
      window.sortFirstFrame=null;
-     document.querySelector("#dsort").addEventListener("change",()=>{
-      const nodes=[...document.querySelectorAll("#dlist>.library-cover")];
-      window.sortFirstFrame={order:nodes.map(n=>n.id),same:nodes.every(n=>window.sortCovers.includes(n)),
-        sameArt:nodes.every(n=>n.querySelector(".deck-tile-art")===window.sortArtwork[window.sortCovers.indexOf(n)]),
+     // Snapshot the actual mounted nodes at the exact selection event, before
+     // the route handler commits. Startup artwork readiness may independently
+     // refresh a cover before a user opens the picker; that is not a sort.
+     document.addEventListener("change",event=>{
+      if(event.target.id!=="dsort")return;
+      window.sortCovers=mounted();
+      window.sortArtwork=window.sortCovers.map(n=>n.querySelector(".deck-tile-art"));
+      window.sortImages=window.sortArtwork.map(n=>n?.querySelector("img")||null);
+      window.sortFirstFrame=null;
+     },true);
+     document.addEventListener("change",event=>{
+      if(event.target.id!=="dsort")return;
+      const nodes=mounted();
+      const same=nodes.length===window.sortCovers.length&&nodes.every(n=>window.sortCovers.includes(n));
+      window.sortFirstFrame={order:nodes.map(n=>n.id),same,
+        sameArt:same&&nodes.every(n=>n.querySelector(".deck-tile-art")===window.sortArtwork[window.sortCovers.indexOf(n)]),
+        sameImages:same&&nodes.every(n=>n.querySelector(".deck-tile-art img")===window.sortImages[window.sortCovers.indexOf(n)]),
         moving:nodes.some(n=>n.getAnimations().some(a=>a.effect.getKeyframes().some(f=>typeof f.transform==="string"&&f.transform.includes("translate3d"))))};
      });
     });
@@ -63,7 +75,10 @@ const pins=["gisa","gandalf","mdfc","kaalia"];
      await row.tap();
      const state=await page.evaluate(()=>window.sortFirstFrame);
      assert.deepEqual(state.order,expected,"DOM order commits in the selecting tap, not after motion");
-     assert(state.same&&state.sameArt,"sort retains real deck nodes and artwork");
+     assert.equal(state.same,true,name+" retains the actual deck cover nodes");
+     assert.equal(state.sameArt,true,name+" retains each artwork layer");
+     assert.equal(state.sameImages,true,name+" retains each image node");
+     assert(await page.evaluate(()=>[...document.querySelectorAll("#dlist>.library-cover")].every(n=>window.sortCovers.includes(n))),"no delayed cover replacement after selection");
      if(checkMotion)assert.equal(state.moving,motion==="no-preference","position movement respects reduce motion");
      assert.deepEqual(await order(),expected);
     }
