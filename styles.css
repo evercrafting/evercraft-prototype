@@ -8962,6 +8962,7 @@ main.magic-screen.primary-five .magic-lair-series>h3{
   --overview-panel: linear-gradient(158deg, #191a1c, #101112 88%);
   background: var(--overview-bg);
   --overview-edge: #303134;
+  --overview-panel-gap: 9px;
   --overview-titanium: #aeb7c2;
   --overview-champagne: #d8c3a0;
   /* EverCraft Jade: data visualization only, not status or Commander identity. */
@@ -9156,11 +9157,13 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .deck-overview .lay-in > .anbox { margin-top:10px; }
 .deck-overview .anbox:has(.overview-reanalyze) { grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:0; }
 .deck-overview .anbox:has(.overview-reanalyze) .astl { margin:0;min-width:0;font-size:12px;color:var(--muted); }
+.deck-overview .anbox .astl.current::before { background:var(--ec-brand-blue); }
 .deck-overview .anbox:has(.overview-reanalyze) > .credit { grid-column:1/-1; }
 .deck-overview .overview-reanalyze { width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:var(--ec-control-radius);background:transparent;color:var(--muted); }
 .deck-overview .overview-reanalyze > svg { width:18px;height:18px; }
 .deck-overview .overview-reanalyze:focus-visible { outline:2px solid var(--chrome-accent);outline-offset:-2px; }
-.deck-overview .overview-lower,.deck-overview .overview-snapshot { margin-top:0; }
+.deck-overview .overview-lower { margin-top:var(--overview-panel-gap); }
+.deck-overview .overview-snapshot { margin-top:0; }
 .deck-overview .overview-snapshot,.deck-overview .overview-curve-card,.deck-overview .overview-role-disclosure {
   min-width:0;padding:13px 14px;border:1px solid var(--overview-edge);
   border-radius:13px;background:var(--overview-panel);
@@ -9173,7 +9176,7 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .deck-overview .overview-key-stats dd svg { flex:none;width:17px;height:17px;color:var(--overview-titanium); }
 .deck-overview .overview-key-stats dd small { white-space:nowrap; }
 .deck-overview .overview-key-stats dt { font-size:13px; }
-.deck-overview .overview-analytics { margin-top:9px;display:grid;grid-template-columns:minmax(0,1fr);gap:9px;align-items:stretch; }
+.deck-overview .overview-analytics { margin-top:var(--overview-panel-gap);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--overview-panel-gap);align-items:stretch; }
 .deck-overview .overview-panel-heading {
   display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:24px;margin:0 0 8px;
 }
