@@ -4073,7 +4073,7 @@ input[type=search]::-webkit-search-decoration{display:none}
 #dock .cap.tabs .explore-toggle{
   height:52px;width:100%;min-width:44px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-  border-radius:17px;color:var(--muted);font-size:12px;font-weight:600;
+  border-radius:var(--ec-dock-selection-radius);color:var(--muted);font-size:12px;font-weight:600;
 }
 #dock .cap.tabs .explore-toggle:is(.on,:active){color:var(--text);background:rgba(var(--chrome-accent-rgb),.16)}
 #dock .cap.tabs .explore-toggle:focus-visible,.explore-layer :is(a,button):focus-visible{
@@ -7416,10 +7416,15 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 .magic-screen .magic-feed-controls>.directory-layout>button[aria-pressed=true],.notification-sheet .notify-actions>button[aria-pressed=true]{
   color:var(--text);background:var(--ec-tonal-control-active);
 }
-/* Settings uses the functional brand color; ordinary decklist/Library
-   view selectors retain their approved neutral paint. */
+/* Settings keeps its functional brand color; Library's moving pill is
+   styled by the shared browse selection rule below. Decklist paint is unchanged. */
 .settings-hub .settings-budget-options input[type=radio]:checked+span{
   background:var(--ec-state-info);color:var(--ec-state-info-ink);
+}
+/* Only the selected notification filter is blue. Keep the neutral track and
+   inactive choices; never recolor a sheet over the protected Deck Edit route. */
+body:not(:has(#listmain)) .notification-sheet .notify-actions>button[aria-pressed=true]{
+  background:var(--ec-brand-blue);color:var(--ec-brand-blue-ink);
 }
 /* Native invisible radios require a visible focus ring on their painted
    label. WebKit drops :focus-visible during keyboard arrow transfer even
@@ -7661,10 +7666,17 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 .cdsheet .cd-price .prc-r:has(> #cdtcgw:empty)>#cdprice,.cdsheet .cd-price .prc-r:has(> #cdtcgw > [hidden]:only-child)>#cdprice{margin-inline-start:-8px}
 .cdsheet .cd-price #cdfin{text-align:start}
 
-/* Unified sub-navigation (approved Option 1): one recessed dark track with a raised
-   matte-charcoal pill that slides to the active tab. Shared by Explore New Releases,
-   Card Directory categories and Commander Discovery browsing. Layout toggles, filter
-   chips and the bottom dock are intentionally untouched. */
+/* Shared functional selection paint: only the moving active pill changes to the
+   owner-approved EverCraft blue. Keep tracks, inactive ink, motion and artwork quiet.
+   Paint the indicator itself, not its route ancestors, to avoid inherited style
+   invalidation during WebKit redraws. Explicit browse scopes exclude Deck Edit,
+   including its separate option-sheet control, which retains neutral fallback. */
+:is(.magic-screen .magic-tabs,.directory-archive .directory-category-rail,
+  .decks-screen .library-layout-switch,.directory-archive .directory-layout,.magic-screen .directory-layout)>.ec-seg-indicator:not(#listmain *){
+  --ec-segment-fill:var(--ec-brand-blue);
+}
+/* Unified sub-navigation: a recessed dark track with one sliding active pill.
+   Shared by New Releases, Card Directory and Commander Discovery browsing. */
 :root :is(.magic-screen .cards-surface .cxbar .seg.magic-tabs,.directory-archive .seg.directory-tabs.directory-category-rail,.directory-archive .seg.commander-tabs.directory-category-rail){
   position:relative;isolation:isolate;display:grid;grid-auto-flow:column;gap:2px;width:100%;max-width:100%;min-width:0;
   box-sizing:border-box;margin:0;padding:4px;border:1px solid rgba(255,255,255,.08);border-radius:14px;
@@ -7686,7 +7698,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 }
 :root :is(.magic-screen .cards-surface .seg.magic-tabs,.directory-archive .directory-category-rail)>.ec-seg-indicator{
   position:absolute;left:0;top:0;z-index:-1;display:block;box-sizing:border-box;width:0;height:0;margin:0;padding:0;
-  border-radius:10px;background:#2a2a2a;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.55);
+  border-radius:10px;background:var(--ec-segment-fill,#2a2a2a);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.55);
   pointer-events:none;opacity:0;
   transition:transform 220ms cubic-bezier(.22,1,.36,1),width 220ms cubic-bezier(.22,1,.36,1),height 220ms cubic-bezier(.22,1,.36,1);
 }
@@ -8048,7 +8060,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 }
 :root:root :is(.library-layout-switch,.directory-layout,.decklist-option-view)>.ec-seg-indicator{
   position:absolute;left:0;top:0;z-index:-1;display:block;box-sizing:border-box;width:0;height:0;margin:0;padding:0;
-  border-radius:10px;background:#2a2a2a;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.55);
+  border-radius:10px;background:var(--ec-segment-fill,#2a2a2a);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.55);
   pointer-events:none;opacity:0;
   transition:transform 220ms cubic-bezier(.22,1,.36,1),width 220ms cubic-bezier(.22,1,.36,1),height 220ms cubic-bezier(.22,1,.36,1);
 }
