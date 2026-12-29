@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.release-ecc606796255-cbb7179206934618-public-feed-contract';
+var V='ec5.0.release-ecc606796255-cbb7179206934618-public-feed-contract-polish';
 var ART='ec5-tile-art-v1';
 // Match the classic script manifest and stylesheet in index.html.
 const SHELL=[
@@ -290,7 +290,7 @@ const SHELL_INTEGRITY = {
   "commander-intelligence/discovery-facets.mjs": "sha256-1OvY4oACTCoSoeuQdXWDQCOQTXwQgwA/yHxiRBK7mBA=",
   "commander-intelligence/community-discovery.mjs": "sha256-NWWSXUJE4bFCWhxtqVdWjYO8Hf9v/Rvm5hzcG6cHALM=",
   "commander-intelligence/community-route.mjs": "sha256-EMh1bbHO7eMZXctuFF0su4hPjidOkKcLDU3jn/AcyaQ=",
-  "commander-intelligence/community-view.mjs": "sha256-KO1PqznNh3+Q82OQ+6h0FNG9ZZEswyjUaCSq+wvZpKo=",
+  "commander-intelligence/community-view.mjs": "sha256-gcXNLk+B5uCPXKP+a10CQxtYa1hD9bGv+buOfIrvl5c=",
   "commander-intelligence/community-installed-host.mjs": "sha256-AwKiJDQFm97i1wdEEbsgicEHhgErQF+ud6f6NJmuOkU=",
   "installed-social/community-discussion-outlet.mjs": "sha256-p9ZR/EIjpPTYYc+V6GgL60lCTX/S3obThosATIAm0DY=",
   "installed-social/community-decks-ui.mjs": "sha256-XPJ0fXQI6ibt3Uppqj5AeZq//9gHtFHXXA9DU7FTlrk=",

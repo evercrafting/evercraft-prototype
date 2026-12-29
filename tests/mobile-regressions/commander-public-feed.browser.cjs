@@ -69,6 +69,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     assert.equal(await main.getByRole("button",{name:"Fixture deck 3",exact:true}).count(),0);
     await pills.getByRole("button",{name:"Trending",exact:true}).tap();
     await page.waitForFunction(()=>window.publicFixture.calls.some(p=>p.sort==="weekly"));
+    assert(await page.evaluate(()=>window.publicFixture.calls.some(p=>p.sort==="top")),"For You has its own community ranking");
     await pills.getByRole("button",{name:"New",exact:true}).tap();
     await main.getByRole("button",{name:"Fixture deck 1",exact:true}).waitFor();
     await main.locator("#cq").fill("Fixture deck 2");

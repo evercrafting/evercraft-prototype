@@ -151,7 +151,7 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
   function feedSort(){
     if(!publicOnly)return feedMode==="trending"?{sort:"top"}:{};
     if(feedMode==="saved"&&currentContext?.()?.state==="member")return {sort:"saved"};
-    return feedMode==="trending"||feedMode==="for-you"?{sort:"weekly"}:{};
+    return feedMode==="trending"?{sort:"weekly"}:feedMode==="for-you"?{sort:"top"}:{};
   }
   function applyFeed(){
     const next={...parentFilters,...feedSort(),...(styleFilter&&!parentFilters.strategy?{strategy:styleFilter}:{})};
@@ -190,7 +190,14 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
         const key=JSON.stringify([id,sample.commanders]);
         btn.append(remember(styleArts,key,()=>art(sample.commanders),24));
       }
-      if(publicOnly&&!sample){const scene={aristocrats:1,tokens:0,artifacts:2,spellslinger:4,sacrifice:1,graveyard:3,spells:4,combat:5,"card-draw":6,ramp:7,interaction:8,protection:9}[id];if(Number.isInteger(scene)){const tile=el("span","community-style-atlas");tile.style.setProperty("--tile-x",(scene%2)*100+"%");tile.style.setProperty("--tile-y",Math.floor(scene/2)*25+"%");btn.append(tile);}}
+      if(publicOnly&&!sample){
+        // Every known style gets an image, even before its first publication.
+        // New observed styles use the actual published commander's art above.
+        const scene={aristocrats:1,tokens:0,artifacts:2,spellslinger:4,sacrifice:1,graveyard:3,spells:4,combat:5,"card-draw":6,ramp:7,interaction:8,protection:9,
+          reanimator:3,recursion:3,combo:4,control:8,stax:8,voltron:5,aggro:5,tribal:0,counters:7,landfall:7,lands:7,blink:8,
+          equipment:2,vehicles:2,enchantments:9,"life-gain":9,lifegain:9,"group-hug":6,treasure:2,mill:3,burn:4,infect:5}[id]??6;
+        const tile=el("span","community-style-atlas");tile.style.setProperty("--tile-x",(scene%2)*100+"%");tile.style.setProperty("--tile-y",Math.floor(scene/2)*25+"%");btn.append(tile);
+      }
       btn.append(el("span","community-style-label",label));
       btn.setAttribute("aria-pressed",String(id===styleFilter||publicOnly&&id===parentFilters.strategy));rail.append(btn);
     }
