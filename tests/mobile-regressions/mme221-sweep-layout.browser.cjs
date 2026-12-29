@@ -77,6 +77,13 @@ function midwordBreaks(el){
         });
         const alpha=(()=>{const m=border.color.match(/rgba?\(([^)]+)\)/); if(!m) return 1; const parts=m[1].split(",").map(x=>parseFloat(x)); return parts.length>3?parts[3]:1;})();
         assert.ok(border.style==="none" || parseFloat(border.width)===0 || alpha<=0.06, engine+" "+width+" Analyze deck still has a stray outline "+JSON.stringify(border));
+        const confirm=page.locator('[data-a="confirm-commander-target"]').first();
+        if(await confirm.count()){
+          const cb=await confirm.evaluate(el=>{const cs=getComputedStyle(el); return {color:cs.borderTopColor,width:cs.borderTopWidth,style:cs.borderTopStyle};});
+          const ca=(()=>{const m=cb.color.match(/rgba?\(([^)]+)\)/); if(!m) return 1; const parts=m[1].split(",").map(x=>parseFloat(x)); return parts.length>3?parts[3]:1;})();
+          const gray=cb.color.replace(/\s/g,'')==='rgb(49,49,49)';
+          assert.ok(!gray && (cb.style==="none" || parseFloat(cb.width)===0 || ca<=0.06), engine+" "+width+" Confirm target still has a stray outline "+JSON.stringify(cb));
+        }
       }
       const analyze=page.getByText("Analyze deck",{exact:true}).first();
       if(await analyze.isVisible().catch(()=>false)){await analyze.click(); await page.waitForTimeout(2500);}
