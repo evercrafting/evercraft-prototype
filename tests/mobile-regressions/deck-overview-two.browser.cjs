@@ -142,6 +142,37 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
         assert.deepEqual(compact.surfaces,[],"Overview cards and stat pills use tonal surfaces without outlines");
         assert(compact.chips&&compact.stats&&compact.values.every(v=>v==="28px"),"Overview stats and pills remain balanced: "+JSON.stringify(compact));
         if(await page.evaluate(()=>innerWidth<650))assert(compact.clearance,"Overview content scrolls clear of the dock: "+JSON.stringify(compact));
+        const variants=await overview.evaluate(el=>{
+          const bracket=el.querySelector(".overview-bracket-label"),combo=el.querySelector(".infinite-combo-chip");
+          if(!bracket||!combo)return {fails:["missing bracket or combo"]};
+          const bracketHTML=bracket.innerHTML,comboHTML=combo.innerHTML,fails=[];
+          const fits=e=>{
+            const r=e.getBoundingClientRect();
+            if(e.scrollWidth>e.clientWidth+1)return false;
+            return [...e.children].every(c=>{
+              if(c.classList.contains("vh")||getComputedStyle(c).display==="none")return true;
+              const b=c.getBoundingClientRect();
+              return b.left>=r.left-1&&b.right<=r.right+1;
+            });
+          };
+          try{
+            for(const name of ["Exhibition","Battlecruiser","Clash","High-Power","Unlimited"]){
+              bracket.innerHTML='<span aria-hidden="true">'+name+'</span><span class="vh">'+name+' minimum</span>';
+              if(!fits(bracket))fails.push(name);
+            }
+            for(const name of ["Last verified","Unverified"]){
+              bracket.textContent=name;
+              if(!fits(bracket))fails.push(name);
+            }
+            const value=combo.querySelector("b");
+            value.textContent="Found";value.className="combo-found";
+            if(!fits(combo))fails.push("Infinite combos Found");
+          }finally{bracket.innerHTML=bracketHTML;combo.innerHTML=comboHTML;}
+          return {fails,rendered:bracket.textContent};
+        });
+        assert.deepEqual(variants.fails,[],"Every Overview bracket and combo state fits inside its container");
+        assert.match(variants.rendered,/^(Exhibition|Battlecruiser|Clash|High-Power|Unlimited) minimum$|^(Last verified|Unverified)$/);
+        if(/ minimum$/.test(variants.rendered))assert.equal(await overview.locator(".overview-bracket-label>span[aria-hidden=true]").textContent(),variants.rendered.replace(/ minimum$/,""),"Overview shows the complete bracket name on one line");
         assert(layout.contained && layout.peers && layout.lower && Object.values(layout.hero).every(Boolean), JSON.stringify(layout));
         assert(layout.stacked && layout.readable, JSON.stringify(layout));
         assert.equal(layout.roleRows.length, 6);

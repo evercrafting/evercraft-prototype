@@ -10635,6 +10635,7 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 @media(max-width:359px){
  #app main.deck-overview .overview-facts>.chip{padding-inline:2px;gap:2px;}
  #app main.deck-overview .overview-facts>.chip>svg{width:12px;height:12px;}
+ #app main.deck-overview .overview-facts>.infinite-combo-chip:has(.combo-found)>svg{display:none;}
 }
 
 /* Restore single-line Card Directory tabs and tonal card-viewer controls. */
