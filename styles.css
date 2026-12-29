@@ -11719,3 +11719,11 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 :root body #app #sec-Tokens .tk-grid>.tk .tk-t b>.n{
  display:block;line-height:var(--ec-leading-caption);
 }
+
+/* Keep the Home Coming Soon action on one line beside its section heading. */
+@media(max-width:359px){
+ :root body #app #home-coming-title.vh2{flex-wrap:nowrap;align-items:center}
+ :root body #app #home-coming-title.vh2>.link{
+  font-weight:var(--ec-weight-450);white-space:nowrap;
+ }
+}
