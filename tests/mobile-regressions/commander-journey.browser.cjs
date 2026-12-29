@@ -62,8 +62,13 @@ const rows=[
    assert.equal(await panel.getByText("Path Fixture Ineligible",{exact:true}).count(),0);
    assert.equal(await panel.getByRole("heading",{name:"Create your army",exact:true}).count(),0,"Tokens are contextual, not the default landing");
    assert.equal(await panel.locator('.journey-art img[src*="/art_crop/"]').count(),5);
-   const firstScreen=await page.evaluate(()=>{const banner=document.querySelector('.directory-hero'),feature=document.querySelector('#cres .journey-art-hero'),dial=document.querySelector('.commander-mana-dial'),search=document.querySelector('#cq'),dock=document.querySelector('#dock');return {banner:banner.getBoundingClientRect().height,art:feature.getBoundingClientRect().toJSON(),dial:dial.getBoundingClientRect().toJSON(),search:search.getBoundingClientRect().top,dock:dock?.getBoundingClientRect().top||innerHeight,width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth+1}});
-   assert(firstScreen.banner<=70&&firstScreen.search<firstScreen.dial.top&&firstScreen.dial.bottom<=firstScreen.art.top&&!firstScreen.overflow,JSON.stringify(firstScreen));
+   // Explicit owner-approved change: replace the former compact 56px header
+   // with the cinematic community landing. Keep the original dial-before-
+   // catalog-art, search, no-overflow and dock-clearance contracts.
+   const firstScreen=await page.evaluate(()=>{const banner=document.querySelector('.directory-hero'),feature=document.querySelector('#cres .journey-art-hero'),dial=document.querySelector('.commander-mana-dial'),search=document.querySelector('#cq'),dock=document.querySelector('#dock'),image=banner.querySelector('img');return {banner:banner.getBoundingClientRect().height,bannerBottom:banner.getBoundingClientRect().bottom,art:feature.getBoundingClientRect().toJSON(),dial:dial.getBoundingClientRect().toJSON(),search:search.getBoundingClientRect().top,dock:dock?.getBoundingClientRect().top||innerHeight,width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth+1,source:image.currentSrc||image.src,decoded:image.naturalWidth>0}});
+   assert(firstScreen.banner>=200&&firstScreen.banner<=225&&firstScreen.bannerBottom<=firstScreen.search&&firstScreen.search<firstScreen.dial.top&&firstScreen.dial.bottom<=firstScreen.art.top&&!firstScreen.overflow&&firstScreen.search<firstScreen.dock,JSON.stringify(firstScreen));
+   assert.match(firstScreen.source,/\/img\/primary-3x2\/moonlit-citadel-(888|1290|1674)\.webp$/);
+   assert(firstScreen.decoded,"Commander hero should be decoded at first presentation");
    await visual("landing");
    // The owner explicitly moved the six-symbol dial above cinematic art.
    // Verify the art fully clears the persistent dock when scrolled into view.

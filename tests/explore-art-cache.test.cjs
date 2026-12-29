@@ -97,11 +97,18 @@ test('New Releases renders the owner-approved smoother Cosmic Vortex artwork',()
  const html=readFileSync(join(__dirname,'../index.html'),'utf8');
  for(const code of [app,html]){
   assert.match(code,/new:"cosmic-vortex-painted"/);
-  assert.match(code,/commanders:"uncharted-seas"/);
+  assert.match(code,/commanders:"moonlit-citadel"/);
   assert.doesNotMatch(code,/new:"(?:voyager|ancient-multiverse-gateway|cosmic-vortex)"/);
  }
  assert.match(app,/primaryArtwork\("new","magic-original-art",caption\)/);
  assert.match(app,/explore-art" src="img\/primary-3x2\/uncharted-seas-888\.webp"/);
+});
+
+test('Commander Discovery uses its approved Citadel without changing Explore or New Releases artwork',()=>{
+ const assets=Array.from(runInNewContext(source+'\nArray.from(SHELL)',{self:{addEventListener(){}}}));
+ assert.deepEqual(assets.filter(x=>x.includes('/moonlit-citadel-')),['img/primary-3x2/moonlit-citadel-888.webp','img/primary-3x2/moonlit-citadel-1290.webp']);
+ const digests={888:'49b4bfc34d72e86fc10814d049ac22da5771737f6b181fa4a3c5aea614fa3fe2',1290:'4a56d23903e6a247edb4b6e0a73e631b36e6e73b91ed8f497a073aad43f87872',1674:'9684d376079f3197c347ab6f8226eac74c4c6b9c0b873eaa83d4afe4e061a6d8'};
+ for(const [width,digest] of Object.entries(digests))assert.equal(createHash('sha256').update(readFileSync(join(__dirname,'../img/primary-3x2/moonlit-citadel-'+width+'.webp'))).digest('hex'),digest);
 });
 
 test('Grimoire preview retains guarded route and prior artwork for rollback',()=>{

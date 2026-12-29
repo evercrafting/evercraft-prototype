@@ -19519,13 +19519,6 @@ function commanderBrowseLinks(){
   return '<nav class="discovery-route-nav" aria-label="Discovery mode">'+
     '<a href="#/cards" aria-label="Cards">'+m.next+'<span>Card Directory</span></a></nav>';
 }
-I["commander-public-saved"]=function(){
-  if(M.base!=="cards"||M.id!=="commanders")return;
-  const slot=document.querySelector("[data-commander-community-slot]");
-  if(!slot||slot.hidden||typeof slot.communitySelectFeed!=="function"){confirmSuccess("Community Saved Decks are unavailable here.");return;}
-  void slot.communitySelectFeed("saved");
-  slot.scrollIntoView({block:"start",behavior:"auto"});
-};
 function commanderOfflineReference(context){
   // This exact printing is the shipped artwork reference, not a saved deck, rank or recommendation.
   const bundled=N.cards["kaalia-of-the-vast"];
@@ -19578,6 +19571,13 @@ function commanderDetailsAction(card){
   return '<p class="credit">'+o(reason)+'</p>'+button+shortlist+community+
     (keys.length?'<button type="button" class="link" data-a="commander-discovery-feedback">'+(hidden?"Show in discovery again":"Hide from discovery")+'</button>':"");
 }
+I["commander-public-saved"]=function(){
+  if(M.base!=="cards"||M.id!=="commanders")return;
+  const slot=document.querySelector("[data-commander-community-slot]");
+  if(!slot||slot.hidden||typeof slot.communitySelectFeed!=="function"){confirmSuccess("Community Saved Decks are unavailable here.");return;}
+  void slot.communitySelectFeed("saved");
+  slot.scrollIntoView({block:"start",behavior:"auto"});
+};
 I["commander-community-search"]=function(data){
   const card=commanderBrowse.exact.get(data.key),input=document.getElementById("cq"),slot=document.querySelector("[data-commander-community-slot]");
   if(!card||!input||slot?.communityMounted!==true)return;
