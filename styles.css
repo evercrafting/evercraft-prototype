@@ -10695,8 +10695,7 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 }
 
 
-/* MME-221: keep narrow section actions on one row, show full Library list titles,
-   and stop mid-word breaks in Synergy and Browse by Style. */
+/* MME-221: keep narrow section actions on one row. */
 @media(max-width:359px){
  #synergy-role-filter{padding-inline:10px 22px;}
  .home-page :is(.home-discover,.home-coming)>.vh2{flex-wrap:nowrap;gap:6px;}
@@ -10705,13 +10704,11 @@ body.has-dock.chrome #app>main.screen.deck-overview,
  .analysis-screen.analysis-compact .analysis-summary-head{flex-wrap:nowrap;column-gap:6px;margin-inline:-8px;}
  .analysis-screen.analysis-compact .analysis-compact-rerun{padding-inline:4px;}
 }
-.synergy-screen .directory-grid .directory-card-name,
-.synergy-screen .directory-grid .directory-card-name>b{
- overflow-wrap:normal;word-break:normal;hyphens:manual;
-}
-.directory-archive[data-archive-mode="commanders"] .community-style-label{
- overflow-wrap:normal;word-break:normal;hyphens:manual;
-}
 @media(max-width:430px){
  .directory-archive.commander-public-page .community-style-label{padding-inline:1px;}
 }
+
+/* MME-221: Chromium drops the space in the Library sort label ("Lastopened").
+   The closed select paints its option text, and the option's normal weight
+   loses the space at the 15px token; matching the select's own weight keeps it. */
+.deck-masthead .sortsel #dsort option{font-weight:inherit}

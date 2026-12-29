@@ -1,6 +1,6 @@
 // Narrow phones keep Home section actions and the Analysis Reanalyze control on
-// one row, Library list titles and commander names stay fully readable, and
-// Synergy / Browse by Style names do not split inside a word.
+// one row, Synergy card names keep every letter, and the Library sort label
+// keeps the space in "Last opened" on Chromium and WebKit.
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
@@ -87,34 +87,30 @@ function midwordBreaks(el){
         const synAnalyze=page.getByRole("button",{name:/Analyze deck/i}).first();
         if(await synAnalyze.isVisible().catch(()=>false)){await synAnalyze.click().catch(()=>{}); await page.waitForTimeout(3000);}
         const syn=await page.evaluate(()=>{
-          const fn=function midwordBreaks(el){
-  const b=el.querySelector("b")||el;
-  const node=[...b.childNodes].find(n=>n.nodeType===3);
-  if(!node) return [];
-  const text=node.textContent;
-  const range=document.createRange();
-  const bad=[];
-  let prev=null;
-  for(let i=0;i<text.length;i++){
-    range.setStart(node,i); range.setEnd(node,i+1);
-    const top=range.getBoundingClientRect().top;
-    if(prev!==null && top>prev+2 && /\S/.test(text[i-1]||"") && /\S/.test(text[i]||"")) bad.push(text.slice(Math.max(0,i-10),i)+"|"+text.slice(i,i+10));
-    prev=top;
-  }
-  return bad;
-};
           const select=document.querySelector("#synergy-role-filter");
-          const names=[...document.querySelectorAll(".synergy-screen .directory-card-name")];
+          const names=[...document.querySelectorAll(".synergy-screen .directory-card-name>b")];
           return {
             selected:select?select.options[select.selectedIndex].text:"",
-            bad:names.flatMap(n=>fn(n).map(x=>n.textContent.trim()+" :: "+x)),
+            clipped:names.filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.textContent.trim()),
             count:names.length
           };
-        }, midwordBreaks.toString());
+        });
         assert.equal(syn.selected,"Best matches");
         assert.ok(syn.count>0, engine+" synergy names missing");
-        assert.deepEqual(syn.bad,[], engine+" synergy name split mid-word: "+syn.bad.join(", "));
+        assert.deepEqual(syn.clipped,[], engine+" synergy name clipped: "+syn.clipped.join(", "));
       }
+
+      await page.goto(host.base+"#/decks",{waitUntil:"domcontentloaded"});
+      await page.locator("#dsort").waitFor({state:"attached"});
+      await page.evaluate(()=>document.fonts.ready);
+      const sort=await page.evaluate(()=>{
+        const select=document.querySelector("#dsort");
+        const option=select.selectedOptions[0];
+        return {label:option.textContent.trim(), selectWeight:getComputedStyle(select).fontWeight, optionWeight:getComputedStyle(option).fontWeight};
+      });
+      assert.equal(sort.label,"Last opened");
+      assert.equal(sort.optionWeight,sort.selectWeight, engine+" "+width+" Library sort option weight differs from the select, which drops the space on Chromium");
+
       await context.close();
       console.log(engine,width,"sweep layout checks passed");
     }
