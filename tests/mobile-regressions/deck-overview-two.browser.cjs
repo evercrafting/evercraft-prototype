@@ -114,6 +114,7 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
         assert.equal(await overview.locator(".overview-role-disclosure button,.overview-role-disclosure a,.overview-role-disclosure summary").count(),0,
           "Overview is a static, readable dashboard without a redundant role sheet");
         await overview.getByRole("link",{name:"View analysis",exact:true}).tap();
+        await page.getByRole("button",{name:"All roles",exact:true}).tap();
         const allRoles=page.locator("#analysis-roles");
         await allRoles.locator(":scope > summary").tap();
         const resources=allRoles.locator(".analysis-role-group").filter({hasText:"Resources"});
@@ -123,6 +124,7 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
         await draw.locator(".analysis-artwork-group").waitFor();
         assert.equal(await draw.locator(".analysis-card-gallery button[data-card]").count(),saved.engine.roleCardNames.draw.length,
           "actual card evidence remains available in Analysis");
+        await page.getByRole("dialog",{name:"All roles",exact:true}).getByRole("button",{name:"Close breakdown",exact:true}).tap();
         await page.goto(server.base + "#/deck/gisa", {waitUntil:"domcontentloaded"});
         await overview.locator("#ovrating").waitFor();
         assert.equal(await overview.locator(".overview-role-metric:visible").count(),6);

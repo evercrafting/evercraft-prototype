@@ -69,7 +69,7 @@ const assert = require('node:assert/strict');
     const headerFits=await scoreHeading.evaluate(heading=>heading.getBoundingClientRect().right<
       heading.parentElement.querySelector('.analysis-method').getBoundingClientRect().left);
     assert.equal(headerFits,true);
-    await page.getByRole('link',{name:'Explore Synergy'}).click();
+    await page.locator('#capin').getByRole('link',{name:'Synergy',exact:true}).click();
     await page.waitForURL('**/#/synergy/'+deckId);
     await page.evaluate(id=>{location.hash='#/upgrades/'+id},deckId);
     assert.equal(await page.locator('#upbudget b').innerText(),'Up to $20');
