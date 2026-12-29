@@ -20,7 +20,7 @@ const {serveHomeScreen,useLocalLibrary}=require('../support/local-home-screen.cj
   await p.goto(host.base+'#/analysis/gisa',{waitUntil:'domcontentloaded'});
   await p.getByRole('button',{name:'Analyze deck',exact:true}).tap();
   await p.getByText('Analysis ready',{exact:false}).first().waitFor({timeout:60000});
-  await p.getByRole('link',{name:'Explore Synergy'}).tap();
+  await p.locator('#capin').getByRole('link',{name:'Synergy',exact:true}).tap();
   const tiles=p.locator('.synergy-provisional-results [data-synergy-name]'),screen=p.locator('main.synergy-screen');
   await tiles.first().waitFor({timeout:60000});
   const trigger=p.locator('#synergy-role-filter-trigger'),field=p.locator('#synergy-role-filter'),menu=p.locator('.ec-instant-picker-menu');
