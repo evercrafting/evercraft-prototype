@@ -230,6 +230,34 @@ const minTarget=(r,label)=>assert(r.width>=43.9&&r.height>=43.9,label+' '+JSON.s
     near(center(attachment.icon),attachment.title.top+attachment.line/2,engine+' '+width+' attachment icon/title alignment');
     near(center(attachment.plus),attachment.title.top+attachment.line/2,engine+' '+width+' attachment plus/title alignment');
     near(attachment.title.left,attachment.detail.left,engine+' '+width+' attachment detail rail');
+    const verifyDisclosures=async(selector,label)=>{
+     await settle();
+     const rows=await page.locator(selector).evaluateAll(nodes=>nodes.map(n=>{
+      const box=e=>e.getBoundingClientRect().toJSON(),s=getComputedStyle(n),rect=box(n),title=n.querySelector('strong');
+      const line=parseFloat((title?getComputedStyle(title):s).lineHeight);
+      const rowHeight=parseFloat(s.gridTemplateRows);
+      const top=rect.top+parseFloat(s.borderTopWidth)+parseFloat(s.paddingTop);
+      const contentHeight=rect.height-parseFloat(s.borderTopWidth)-parseFloat(s.borderBottomWidth)-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom);
+      const first=title?title.getBoundingClientRect().top:top+(contentHeight-rowHeight)/2;
+      const text=title?null:[...n.childNodes].find(t=>t.nodeType===3&&t.textContent.trim());
+      let textCenter=null;
+      if(text){const range=document.createRange();range.setStart(text,0);range.setEnd(text,1);const r=range.getBoundingClientRect();textCenter=r.top+r.height/2;}
+      return {name:n.textContent.trim(),rect,first,line,textCenter,
+       glyphs:[...n.querySelectorAll(':scope>svg,:scope>.reference-badge,:scope>.reference-chevron')].map(box)};
+     }));
+     assert(rows.length>0,label+' disclosure rows');
+     for(const row of rows){
+      const msg=label+' '+row.name;
+      assert.equal(row.line,22,msg+' title line');
+      assert(row.glyphs.length>0,msg+' disclosure glyphs');
+      if(row.textCenter!==null)assert(Math.abs(row.textCenter-(row.first+row.line/2))<=3,msg+' first text line');
+      for(const glyph of row.glyphs){
+       near(center(glyph),row.first+row.line/2,msg+' disclosure glyph on first title line');
+       assert(inside(glyph,row.rect),msg+' disclosure glyph inside row');
+      }
+     }
+    };
+    await verifyDisclosures('.help-feedback :is(.feedback-topics,.feedback-disclosure) summary',engine+' '+width+' Help disclosures');
     await choose(help.locator('.feedback-topics summary').first());
     await choose(help.locator('.feedback-disclosure summary'));
     await verifyTargets(help,'.feedback-local-report',engine+' '+width+' nested feedback diagnostics');
@@ -239,6 +267,7 @@ const minTarget=(r,label)=>assert(r.width>=43.9&&r.height>=43.9,label+' '+JSON.s
      await page.getByRole('heading',{name:route==='brackets'?'Commander Brackets Guide':'How EverCraft Score Works',exact:true}).waitFor();
      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),engine+' '+width+' '+route+' guide no overflow');
      if(route==='brackets')await verifyTargets(page.locator('main'),'.reference-bracket summary',engine+' '+width+' nested bracket disclosures');
+     if(route==='brackets')await verifyDisclosures('.reference-bracket>summary',engine+' '+width+' bracket disclosures');
     }
     assert(iconRows>=20,engine+' '+width+' all Settings navigation destinations covered');
     if(width===320)assert(wrappedRows>0,engine+' narrow title wrapping actually exercised');
