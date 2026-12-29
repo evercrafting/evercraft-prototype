@@ -32,6 +32,8 @@ test("Home Coming Soon banner stays independent of the New Releases cinematic ca
 });
 
 test("Home Coming Soon artwork fills its frame and narrow banners separate the countdown from Remind me", () => {
-  assert.match(css, /.home-page .home-coming .home-coming-banner .home-expansion-art-link{position:absolute;inset:0;width:100%;height:100%;}/);
-  assert.match(css, /@media(max-width:409px){s*.home-page .home-coming .home-coming-banner .magic-feature-date{s*flex-direction:column;align-items:flex-start;/);
+  assert.ok(css.includes(".home-page .home-coming .home-coming-banner .home-expansion-art-link{position:absolute;inset:0;width:100%;height:100%;}"));
+  const tail=css.slice(css.lastIndexOf("@media(max-width:409px){"));
+  assert.ok(tail.includes(".home-page .home-coming .home-coming-banner .magic-feature-date{"));
+  assert.ok(tail.split("}")[0].includes("flex-direction:column;align-items:flex-start;"));
 });
