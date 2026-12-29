@@ -13,6 +13,8 @@ const states=Object.freeze({
 });
 const reviewReasons=Object.freeze({
   'unresolved-import':'unresolved imported cards',
+  'publication-count':'publication requires exactly 100 cards including the commander(s)',
+  sample:'sample decks are not publishable',
   changed:'saved deck changed during review',
   printing:'exact card printing could not be verified',
   size:'saved deck exceeds the complete transfer limit',
@@ -46,15 +48,16 @@ export function mountGuestConsent({window,account,adoption,source,activate,publi
     const body=doc.createElement('div');
     const button=(label,primary=false)=>{const b=doc.createElement('button');b.type='button';b.className='btn ec-action'+(primary?' ec-action--primary':'');b.textContent=label;return b;};
     const open=button('Review device decks');
+    const preparePublic=publication?button('Prepare device decklists for publishing',true):null;
     const publishOpen=publication?button('Review copied decks for publishing'):null;
-    panel.append(title,info,open);if(publishOpen)panel.append(publishOpen);
+    panel.append(title,info);if(preparePublic)panel.append(preparePublic);panel.append(open);if(publishOpen)panel.append(publishOpen);
     panel.append(body,status);target.append(panel);
     mounted={target,scope,panel};
     const current=()=>!disposed&&mounted?.panel===panel&&panel.isConnected&&same(scope,account.syncScope());
     let step=0;
     const active=id=>current()&&step===id;
     const tell=value=>{if(current())status.textContent=value;};
-    const entryButtons=[open,...(publishOpen?[publishOpen]:[])];
+    const entryButtons=[open,...(preparePublic?[preparePublic,publishOpen]:[])];
     const entryVisible=visible=>entryButtons.forEach(b=>{b.hidden=!visible;b.disabled=!visible;if(visible)b.style.removeProperty('display');else b.style.display='none';});
     function reset(){
       ++step;adoption.cancel();publication?.cancel();body.replaceChildren();entryVisible(true);tell('');
@@ -62,11 +65,13 @@ export function mountGuestConsent({window,account,adoption,source,activate,publi
     function cancelButton(){
       const cancel=button('Cancel');cancel.addEventListener('click',()=>{if(current())reset();});return cancel;
     }
-    open.addEventListener('click',async()=>{
-      if(!current()||open.disabled)return;
+    async function openSelection(purpose){
+      const publishing=purpose==='publication';
+      if(!current()||(publishing?preparePublic?.disabled:open.disabled))return;
       const id=++step;entryButtons.forEach(b=>b.disabled=true);tell('Reading saved device decks…');
       try{
-        const list=await source.list();
+        const all=await source.list();
+        const list=publishing&&Array.isArray(all)?all.filter(entry=>entry.kind!=='sample'&&entry.kind!=='showcase'):all;
         if(!active(id))return;
         if(!Array.isArray(list))throw Error('Invalid device list');
         if(!list.length){tell('No saved device decks to copy.');entryVisible(true);return;}
@@ -75,7 +80,7 @@ export function mountGuestConsent({window,account,adoption,source,activate,publi
         entryVisible(false);tell('');
         let selectionStep=id;
         const fields=doc.createElement('fieldset'),legend=doc.createElement('legend');
-        legend.textContent='Select decks to review';fields.append(legend);
+        legend.textContent=publishing?'Select device decklists to publish':'Select decks to review';fields.append(legend);
         const boxes=[];
         for(const entry of list){
           const label=doc.createElement('label');label.className='ec-switch-row';
@@ -86,7 +91,7 @@ export function mountGuestConsent({window,account,adoption,source,activate,publi
         if(activate){
           const all=button('Select all');all.addEventListener('click',()=>{if(active(selectionStep)){boxes.forEach(b=>b.checked=true);review.disabled=false;}});fields.append(all);
         }
-        const review=button('Review selected decks',true);review.disabled=true;
+        const review=button(publishing?'Review selected decklists':'Review selected decks',true);review.disabled=true;
         fields.addEventListener('change',()=>{review.disabled=!boxes.some(box=>box.checked);});
         body.replaceChildren(fields,review,cancelButton());
         review.addEventListener('click',async()=>{
@@ -114,7 +119,7 @@ export function mountGuestConsent({window,account,adoption,source,activate,publi
           };
           arm();
           try{
-            const plan=await adoption.prepare(selected,{onProgress:({index,total})=>{
+            const plan=await adoption.prepare(selected,{purpose,onProgress:({index,total})=>{
               if(!active(reviewing)||!Number.isSafeInteger(index)||total!==selected.length||index<1||index>total)return;
               tell('Checking exact cards and saved deck data… Deck '+index+' of '+total+'.');arm();
             }});
@@ -123,11 +128,11 @@ export function mountGuestConsent({window,account,adoption,source,activate,publi
             const results=doc.createElement('ul');
             for(const row of plan.decks){const li=doc.createElement('li');li.textContent=row.name+' · '+row.cards+(row.cards===1?' card':' cards');results.append(li);}
             const consent=doc.createElement('label');consent.className='ec-switch-row';
-            const wording=doc.createElement('span');wording.textContent='These decks belong to me. Copy them privately to this signed-in account.';
+            const wording=doc.createElement('span');wording.textContent=publishing?'These decks belong to me. Copy their current cards and exact printings privately for publishing. Original decks, notes and history remain on this device.':'These decks belong to me. Copy them privately to this signed-in account.';
             const checked=doc.createElement('input');checked.type='checkbox';checked.setAttribute('aria-label',wording.textContent);
             consent.append(wording,checked);
-            const enable=!!activate&&source.completeSelection(selected);
-            const confirm=button(enable?'Copy all and enable sync':'Copy privately',true);confirm.disabled=true;
+            const enable=!publishing&&!!activate&&source.completeSelection(selected);
+            const confirm=button(publishing?'Copy decklists privately':enable?'Copy all and enable sync':'Copy privately',true);confirm.disabled=true;
             checked.addEventListener('change',()=>{confirm.disabled=!checked.checked;});
             body.replaceChildren(results,consent,confirm,cancelButton());tell('Review the exact selection before copying.');
             confirm.addEventListener('click',async()=>{
@@ -138,7 +143,7 @@ export function mountGuestConsent({window,account,adoption,source,activate,publi
               const cancel=body.querySelector('button:last-child');if(cancel)cancel.disabled=true;
               tell('Saving private copies…');
               try{
-                const response=await adoption.confirm({confirmationId:plan.confirmationId,choice:'copy-privately',...(enable?{activate:true}:{})});
+                const response=await adoption.confirm({confirmationId:plan.confirmationId,choice:publishing?'copy-decklist-privately':'copy-privately',...(enable?{activate:true}:{})});
                 if(!active(copying))return;
                 if(enable&&response.verified===true){
                   tell('Cloud copies verified. Opening your synchronized account library…');
@@ -166,11 +171,13 @@ export function mountGuestConsent({window,account,adoption,source,activate,publi
             const names=new Map(list.map(row=>[row.id,row.name]));
             const detail=failures.map(row=>names.get(row.sourceId)+' — '+reviewReasons[row.reason]).join('; ');
             const extra=Number.isSafeInteger(error.unchecked)&&error.unchecked>0?' '+error.unchecked+' more deck(s) not checked.':'';
-            restoreSelection('Could not verify: '+detail+'.'+extra+' No device decks were changed. Change your selection or try again.');
+            restoreSelection('Could not verify: '+detail+'.'+extra+' No device decks were changed. '+(!publishing&&preparePublic?'For publishing without device history, cancel and use Prepare device decklists for publishing.':'Change your selection or try again.'));
           }finally{clearTimeout(watchdog);}
         });
       }catch{if(active(id)){reset();tell('Could not read saved device decks. No device decks were changed.');}}
-    });
+    }
+    open.addEventListener('click',()=>void openSelection('backup'));
+    preparePublic?.addEventListener('click',()=>void openSelection('publication'));
     async function publicReview(){
       if(!current()||!publication||publishOpen.disabled)return;
       const id=++step;entryVisible(false);tell('Checking synced 100-card copies…');
