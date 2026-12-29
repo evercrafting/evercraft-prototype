@@ -10662,3 +10662,18 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 
 /* Playtest commander status keeps the 13px caption minimum (small otherwise renders at 83%). */
 .pt-commander-meta small{font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);}
+
+/* Narrow New Releases cards keep the title, credit and footer controls separate. */
+@media(max-width:359px){
+ main.magic-screen.primary-five .magic-expansion-cinematic .magic-expansion-hero{aspect-ratio:auto;height:210px;}
+ main.magic-screen.primary-five .magic-expansion-cinematic .magic-expansion-hero img{height:100%;aspect-ratio:auto;}
+ main.magic-screen.primary-five .magic-expansion-cinematic .magic-expansion-hero figcaption{bottom:10px;line-height:var(--ec-leading-caption);}
+ main.magic-screen.primary-five .magic-expansion-cinematic .magic-feature-copy{bottom:128px;padding:0;}
+ main.magic-screen.primary-five .magic-expansion-cinematic .magic-expansion-hero::after{height:78%;}
+ main.magic-screen.primary-five .magic-expansion-cinematic .magic-expansion-foot{flex-wrap:wrap;gap:0 8px;padding:8px 10px 4px;}
+ main.magic-screen.primary-five .magic-expansion-cinematic .magic-expansion-foot .magic-feature-date{flex:1 0 100%;min-width:0;}
+ main.magic-screen.primary-five .magic-expansion-cinematic .magic-expansion-foot .magic-feature-product{border-left:0;padding-inline-start:0;}
+}
+
+/* Dark Playtest primary action uses tonal fill rather than a gray outline. */
+.pt-workspace .pt-actions>.btn.ec-action--primary{border-color:transparent;box-shadow:none;background:var(--ec-graphite-action);}
