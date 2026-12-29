@@ -9535,7 +9535,16 @@ body.chrome #app>.bar:not(.over):not(.scrolled):has(+main.directory-archive[data
 
 /* Explicit quick add, no hidden menu or reserved ellipsis column. The
    primary material is EverCraft Silver White, not Deck Edit's palette. */
-.cdsheet .browse-quick-add-panel .card-detail-name-row{grid-template-columns:minmax(0,1fr)}
+.cdsheet .browse-quick-add-panel .card-detail-name-row,
+.viewer.synergy-card-viewer .card-panel-identity .v-h:has(.synergy-quick-add){
+  grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:8px;
+}
+.cdsheet .browse-quick-add-panel .card-detail-name-row:has(.ec-quick-add[hidden]){grid-template-columns:minmax(0,1fr)}
+.cdsheet .browse-quick-add-panel .card-detail-name-row .ec-quick-add,
+.viewer.synergy-card-viewer .v-h .synergy-quick-add{justify-self:end;margin:0}
+.viewer.synergy-card-viewer .v-info.card-detail-panel .card-panel-market:has(.card-panel-quantity:empty){grid-template-columns:minmax(0,1fr)}
+.viewer.synergy-card-viewer .card-panel-market .card-panel-quantity:empty{display:none}
+
 .cdsheet .browse-quick-add-panel .card-panel-name{display:block;block-size:auto;overflow:visible;margin:0}
 .btn.ec-quick-add:not(:disabled){
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
@@ -9544,15 +9553,52 @@ body.chrome #app>.bar:not(.over):not(.scrolled):has(+main.directory-archive[data
   color:var(--ec-brand-silver-ink);font-weight:680;font-size:.875rem
 }
 .btn.ec-quick-add[hidden]{display:none}
-.viewer.synergy-card-viewer .card-panel-market .ec-quick-add{margin:0}
-.discovery-selector-frame .pk-head .discovery-add-preview{
-  width:34px;height:47px;flex:0 0 34px;object-fit:contain;border-radius:4px;align-self:center
+.discovery-selector-chrome>.pk-head{
+  grid-template-columns:58px minmax(0,1fr) 44px;align-items:center;column-gap:10px;
+  padding-block:6px 8px;min-height:88px;
 }
-.discovery-selector-frame .pk-head>div{flex:1}
+.discovery-selector-chrome>.pk-head:not(:has(.discovery-add-preview)){grid-template-columns:44px minmax(0,1fr) 44px}
+.discovery-selector-chrome>.pk-head>div{grid-column:2;grid-row:1;text-align:center;min-width:0}
+.discovery-selector-chrome>.pk-head>div small{white-space:normal;overflow-wrap:anywhere}
+.discovery-selector-chrome>.pk-head>.ec-sheet-close{
+  grid-column:3;grid-row:1;align-self:start;justify-self:end;
+  inline-size:44px;block-size:44px;position:static;transform:none;margin:0
+}
+.discovery-selector-frame .pk-head .discovery-add-preview{
+  grid-column:1;grid-row:1;width:58px;height:auto;aspect-ratio:488/680;
+  object-fit:contain;border-radius:var(--cr);align-self:center
+}
+@media(max-width:355px){.discovery-selector-chrome>.pk-head{grid-template-columns:50px minmax(0,1fr) 44px;gap:6px}.discovery-selector-frame .pk-head .discovery-add-preview{width:50px}}
 .discovery-selector-decks>button[data-adding]{background:rgba(173,177,181,.12);border-radius:8px}
 .discovery-deck-selector .discovery-add-flight{
-  position:absolute;z-index:4;pointer-events:none;object-fit:contain;transform-origin:center;border-radius:4px
+  position:absolute;z-index:1100;pointer-events:none;object-fit:contain;transform-origin:center;
+  border-radius:var(--cr);margin:0;will-change:transform,opacity
 }
+/* Quick Add only: one fixed viewport-anchored toast survives the dialog
+   handoff; native focus and all other notice positioning remain unchanged. */
+body .ec-notice[data-discovery-add]{
+  position:fixed;inset:auto var(--notice-end) max(14px,calc(env(safe-area-inset-bottom,0px) + 14px)) var(--notice-start);
+  z-index:1050;inline-size:min(430px,calc(100vw - 24px));max-inline-size:calc(100% - 24px);
+  min-block-size:64px;max-block-size:none;display:grid;grid-template-columns:48px minmax(0,1fr) auto;
+  align-items:center;gap:8px;padding:8px 10px;box-sizing:border-box;border-radius:18px;
+  overflow:visible;animation:none!important;transform:none
+}
+body .ec-notice[data-discovery-add-pending]{opacity:0}
+body .ec-notice[data-discovery-add]>.ec-notice-icon{display:none}
+body .ec-notice[data-discovery-add]>.discovery-add-toast-thumb{
+  grid-column:1;grid-row:1;width:48px;height:48px;aspect-ratio:1;
+  flex:none;border-radius:8px;overflow:hidden;transform-origin:center
+}
+body .ec-notice[data-discovery-add]>.ec-notice-copy{grid-column:2;grid-row:1;min-width:0}
+.discovery-add-toast-meta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:baseline;color:var(--muted);font-size:.75rem}
+.discovery-add-toast-name{overflow-wrap:anywhere}
+.discovery-add-toast-count{white-space:nowrap}
+body .ec-notice[data-discovery-add]>.ec-notice-actions{
+  grid-column:3;grid-row:1;display:flex;flex-direction:column;align-items:end;gap:0;max-inline-size:96px
+}
+body .ec-notice[data-discovery-add] .ec-notice-actions :is(button,a){min-height:44px;min-width:44px;height:auto;padding:2px 3px;font-size:.75rem}
+@media(max-width:355px){body .ec-notice[data-discovery-add]{gap:6px;grid-template-columns:42px minmax(0,1fr) auto}body .ec-notice[data-discovery-add]>.discovery-add-toast-thumb{width:42px;height:42px}.discovery-add-toast-meta{grid-template-columns:minmax(0,1fr)}}
+
 .discovery-selector-decks>button:focus-visible,.ec-quick-add:focus-visible,
 :root:not([data-ec-input-pointer]) .ec-quick-add:focus{
   outline:2px solid var(--ec-input-focus);outline-offset:2px
