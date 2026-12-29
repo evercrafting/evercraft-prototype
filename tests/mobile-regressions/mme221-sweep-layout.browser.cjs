@@ -115,6 +115,10 @@ function midwordBreaks(el){
       }
       const analyze=page.getByText("Analyze deck",{exact:true}).first();
       if(await analyze.isVisible().catch(()=>false)){await analyze.click(); await page.waitForTimeout(2500);}
+      await page.waitForFunction(()=>{
+        const h=document.querySelector(".analysis-summary-head");
+        return h?.querySelector(".score-wordmark")&&h.querySelector(".analysis-compact-rerun");
+      });
       const analysis=await page.evaluate(()=>{
         const h=document.querySelector(".analysis-summary-head");
         const wm=h&&h.querySelector(".score-wordmark");
@@ -133,6 +137,8 @@ function midwordBreaks(el){
         await page.goto(host.base+"#/synergy/gandalf",{waitUntil:"domcontentloaded"});
         const synAnalyze=page.getByRole("button",{name:/Analyze deck/i}).first();
         if(await synAnalyze.isVisible().catch(()=>false)){await synAnalyze.click().catch(()=>{}); await page.waitForTimeout(3000);}
+        await page.locator("#synergy-role-filter").waitFor({state:"attached"});
+        await page.locator(".synergy-screen .directory-card-name>b").first().waitFor({state:"attached"});
         const syn=await page.evaluate(()=>{
           const select=document.querySelector("#synergy-role-filter");
           const names=[...document.querySelectorAll(".synergy-screen .directory-card-name>b")];

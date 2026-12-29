@@ -221,7 +221,9 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
           equipment:2,vehicles:2,enchantments:9,"life-gain":9,lifegain:9,"group-hug":6,treasure:2,mill:3,burn:4,infect:5}[id]??6;
         const tile=el("span","community-style-atlas");tile.style.setProperty("--tile-x",(36.65+(scene%2)*56.6)+"%");tile.style.setProperty("--tile-y",(3.33+Math.floor(scene/2)*21.67)+"%");btn.append(tile);
       }
-      btn.append(el("span","community-style-label",label));
+      const styleLabel=el("span","community-style-label",label);
+      styleLabel.replaceChildren(...String(label).split(/(\s+)/).filter(Boolean).map(part=>/^\s+$/.test(part)?doc.createTextNode(part):el("span","community-style-word",part)));
+      btn.append(styleLabel);
       btn.setAttribute("aria-pressed",String(id===styleFilter||publicOnly&&id===parentFilters.strategy));rail.append(btn);
     }
     section.append(rail);

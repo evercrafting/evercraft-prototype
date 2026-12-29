@@ -393,3 +393,58 @@ test("avatar and combo selectors retain their class prefixes",()=>{
   assert.ok(!selectors.includes(sel.slice(1)),"class selector lost its leading dot "+sel);
  }
 });
+
+
+// These controls were missed by the general selectors or their broad exceptions.
+// Check the declared final overrides directly, including dark gray and warning borders.
+function finalControlOutlineFailures(list){
+ const failures=[];
+ const controls=[
+  '#app .analysis-screen [data-a="confirm-commander-play"]',
+  '.import-deck button.btn.import-primary',
+  '#app .magic-screen .magic-preview-set-tab-all',
+  '#app #listmain .gc>.qb',
+  '#app .chip.draft',
+  '.pk-head:has(#import-route-title)>.ec-sheet-close:not(:focus-visible)'
+ ];
+ const all=list.flatMap(([f,src])=>decls(src,/\.(css|html)$/.test(f)).map(d=>({f,...d})));
+ for(const control of controls){
+  let last=-1;
+  all.forEach((d,i)=>{if(splitTop(d.sel,",").includes(control)&&/^border(-color)?$/.test(d.prop)&&/^(transparent|none|0)$/.test(d.value))last=i;});
+  if(last<0)failures.push("missing borderless control: "+control);
+ }
+ // Direct declarations on these components must not restore a visible frame.
+ for(const d of all){
+  if(!/^(border(-color)?|outline(-color)?|box-shadow)$/.test(d.prop)||/focus-visible/.test(d.sel))continue;
+  for(const sel of splitTop(d.sel,",")){
+   if(!/(?:\[data-a=["']confirm-commander-play["']\]|\.import-primary|\.magic-preview-set-tab-all(?:\.on)?|\.qb|\.chip\.draft)$/.test(sel))continue;
+   if(/^(transparent|none|0|inherit|initial|unset)$/.test(d.value.trim()))continue;
+   if(d.prop==="box-shadow"){
+    if(splitTop(d.value,",").some(sh=>isRing(sh.trim())&&!/transparent/.test(sh)))failures.push(d.f+"  "+sel+"  "+d.prop+":"+d.value);
+    continue;
+   }
+   const cols=colorsIn(d.value);
+   if(/var\(--ec-hairline/.test(d.value))continue;
+   if(cols.length&&cols.every(c=>c.a<=.08))continue;
+   // A width-only declaration does not itself paint a colored border.
+   if(/^(?:\d+(?:px)?\s*)?(?:solid|dashed)?$/.test(d.value.trim()))continue;
+   failures.push(d.f+"  "+sel+"  "+d.prop+":"+d.value);
+  }
+ }
+ return failures;
+}
+test("Analysis intent, Import, release tabs, quantity badges and Draft chips have no stray outlines",()=>{
+ const list=files().filter(f=>/\.(css|html)$/.test(f)).map(f=>[f,readFileSync(path.join(root,f),"utf8")]);
+ assert.deepEqual(finalControlOutlineFailures(list),[]);
+ const styles=readFileSync(path.join(root,"styles.css"),"utf8");
+ for(const bad of [
+  "#import-check{color:red}",
+  ".import-primary{border:1px solid rgb(71,71,71)}",
+  ".chip.draft{border-color:rgba(var(--warn-rgb),.5)}",
+  ".magic-preview-set-tab-all.on{border-color:rgba(255,255,255,.28)}",
+  "#listmain .gc>.qb{border:1px solid rgba(255,255,255,.18)}"
+ ]){
+  const found=finalControlOutlineFailures([["styles.css",styles+"\n"+bad]]);
+  assert.equal(found.length,bad.startsWith("#import-check")?0:1,bad);
+ }
+});
