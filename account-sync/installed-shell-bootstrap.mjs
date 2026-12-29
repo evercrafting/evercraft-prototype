@@ -122,7 +122,7 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
       // Bind to the sealed document, not a later account in the same page.
       backup=createInstalledBackupPort({lifecycle:binding.lifecycle,
         storage:{getItem:key=>window.localStorage.getItem(key)},
-        decodeLibrary:ports.decodeLibrary,readBundledCards:ports.readBundledCards,lookupExact:ports.lookupExact});
+        decodeLibrary:ports.decodeLibrary,readBundledCards:ports.readBundledCards,lookupExact:ports.lookupExact,lookupExactBatch:ports.lookupExactBatch});
       backup.mount({window,account:{syncScope:()=>mount.current()?account.syncScope():null}});
       if(binding.lifecycle.preferences&&surface.publishPreferences)
         preferencePanel=mountAccountPreferences({window,currentScope:()=>mount.current()?account.syncScope():null,
@@ -245,13 +245,13 @@ export function connectRetainedDeviceBackup({account,client,window,isCurrent,ope
     lifecycle:{guestAdoption(options){
       let adoption=null;
       return {
-        async prepare(selected){
+        async prepare(selected,options){
           const ticket=++epoch;
           reviewedRaw=window.localStorage.getItem('ec5');
           const lifecycle=await open();
           if(!current()||ticket!==epoch)throw Error('Review changed');
           adoption??=lifecycle.guestAdoption(options);
-          return adoption.prepare(selected);
+          return adoption.prepare(selected,options);
         },
         async confirm(input){
           if(!current()||!adoption)throw Error('Review unavailable');
@@ -265,7 +265,7 @@ export function connectRetainedDeviceBackup({account,client,window,isCurrent,ope
       };
     }},
     storage:{getItem:key=>{if(!current())throw Error('Account changed');return window.localStorage.getItem(key);}},
-    decodeLibrary:ports.decodeLibrary,readBundledCards:ports.readBundledCards,lookupExact:ports.lookupExact,
+    decodeLibrary:ports.decodeLibrary,readBundledCards:ports.readBundledCards,lookupExact:ports.lookupExact,lookupExactBatch:ports.lookupExactBatch,
     async activate({selected,results}){
       const raw=reviewedRaw,ticket=epoch;
       const valid=()=>!!current()&&ticket===epoch&&window.localStorage.getItem('ec5')===raw;

@@ -26,14 +26,14 @@ function reviewReason(error){
 }
 
 export function createGuestAdoption({currentScope,readGuestDeck,resolveCard,prepareDeck:prepareCatalog,enqueueGuestCopy,verifyGuestCopies,newId=()=>crypto.randomUUID()}){
-  let plan=null,epoch=0,committing=false;
+  let plan=null,epoch=0,committing=false,reviewController=null;
   function capture(){
     const s=currentScope();
     if(!uuid(s?.subject)||!Number.isSafeInteger(s.generation)||s.generation<0)throw available();
     return {...s};
   }
   function fence(scope,version){if(!same(scope,currentScope())||version!==epoch)throw available();}
-  async function prepareDeck(scope,version,sourceId){
+  async function prepareDeck(scope,version,sourceId,signal){
     const source=await readGuestDeck(sourceId);fence(scope,version);
     if(!source?.deck||source.deck.id!==sourceId||typeof source.pinned!=='boolean')throw Error('The selected device deck is no longer available');
     // A nonempty unresolved import is not a lossless transfer. Retain the
@@ -44,7 +44,7 @@ export function createGuestAdoption({currentScope,readGuestDeck,resolveCard,prep
     // copied from a guest deck; canonical new decks are private. Recent-opened,
     // transient scanner state and manual-backup fingerprint stay device-local.
     const draft=structuredClone(source.deck);
-    const resolver=prepareCatalog?await prepareCatalog(draft,source):resolveCard;fence(scope,version);
+    const resolver=prepareCatalog?await prepareCatalog(draft,source,{signal}):resolveCard;fence(scope,version);
     if(prepareCatalog){
       const latest=await readGuestDeck(sourceId);fence(scope,version);
       if(!latest||latest.pinned!==source.pinned||stable(latest.deck)!==stable(draft))throw Error('Device deck changed during review; review it again');
@@ -56,14 +56,17 @@ export function createGuestAdoption({currentScope,readGuestDeck,resolveCard,prep
       versions:content.versions.map(v=>({...v,deck_id:deckId}))},deckId);
     return {sourceId,deckId,fingerprint,payload};
   }
-  async function prepare(sourceIds){
+  async function prepare(sourceIds,{onProgress=()=>{}}={}){
     if(committing)throw available();
     const scope=capture(),version=++epoch;plan=null;
+    reviewController?.abort();
+    const controller=reviewController=new AbortController();
     if(!Array.isArray(sourceIds)||!sourceIds.length||sourceIds.length>500||new Set(sourceIds).size!==sourceIds.length||!sourceIds.every(validSource))throw available();
     const decks=[],failures=[];
     let firstError=null;
-    for(const sourceId of sourceIds){
-      try{decks.push(await prepareDeck(scope,version,sourceId));}
+    for(const [index,sourceId] of sourceIds.entries()){
+      fence(scope,version);onProgress({index:index+1,total:sourceIds.length});
+      try{decks.push(await prepareDeck(scope,version,sourceId,controller.signal));}
       catch(error){
         // Never expose a previous account's local review after withdrawal.
         fence(scope,version);
@@ -95,7 +98,7 @@ export function createGuestAdoption({currentScope,readGuestDeck,resolveCard,prep
       // Preflight every selected source before the first durable write.
       // A changed local deck needs a new preview and explicit confirmation.
       for(const reviewed of selected.decks){
-        const current=await prepareDeck(scope,version,reviewed.sourceId);
+        const current=await prepareDeck(scope,version,reviewed.sourceId,reviewController?.signal);
         if(current.fingerprint!==reviewed.fingerprint)throw Error('Device deck changed since review; review it again');
       }
       const results=[];
@@ -121,7 +124,7 @@ export function createGuestAdoption({currentScope,readGuestDeck,resolveCard,prep
       return activate?{results,verified:verified===true}:{results};
     }finally{committing=false;}
   }
-  function cancel(){plan=null;++epoch;}
+  function cancel(){plan=null;++epoch;reviewController?.abort();reviewController=null;}
   return {prepare,confirm,cancel};
 }
 

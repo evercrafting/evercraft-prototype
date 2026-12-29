@@ -29808,7 +29808,7 @@ function classicAccountCatalogName(name){
   return null;
 }
 window.EvercraftAccountSyncPorts=Object.freeze({
-  readBundledCards:()=>structuredClone(N.cards),
+  readBundledCards:keys=>Array.isArray(keys)?Object.fromEntries(keys.filter(key=>Object.hasOwn(N.cards,key)).map(key=>[key,structuredClone(N.cards[key])])):structuredClone(N.cards),
   decodeLibrary:readRecommendationArchives,
   readCard:classicAccountCatalogCard,
   findCard:classicAccountCatalogName,
@@ -29823,6 +29823,41 @@ window.EvercraftAccountSyncPorts=Object.freeze({
     const raw=await Ee(url);
     if(!uuid.test(raw?.id||"")||typeof raw.name!=="string"||!Array.isArray(raw.finishes))throw Error("Exact card printing unavailable");
     return {...Wt(raw),s:classicAccountCatalogName(raw.name)?.s||nt(raw.name),fin:raw.finishes.slice()};
+  },
+  // Retained-device verification uses the same public catalogue and rate
+  // limiter, in exact-print batches. Request identifiers only, never deck data.
+  async lookupExactBatch(requests,{signal}={}){
+    const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+    if(!Array.isArray(requests)||!requests.length||requests.length>75)throw Error("Exact card printing unavailable");
+    const identifiers=requests.map(({printingId,setCode,collectorNumber})=>{
+      if(typeof printingId==="string"&&uuid.test(printingId))return {id:printingId};
+      if(typeof setCode==="string"&&/^[a-z0-9]{2,12}$/i.test(setCode)&&typeof collectorNumber==="string"&&collectorNumber.length>0&&collectorNumber.length<=64)
+        return {set:setCode.toLowerCase(),collector_number:collectorNumber};
+      throw Error("Exact card printing unavailable");
+    });
+    // Distinct requests may name the same exact printing via UUID/coordinates;
+    // the result is matched by identity, not by provider array order.
+    const unique=[...new Map(identifiers.map(row=>[JSON.stringify(row),row])).values()];
+    const controller=new AbortController(),abort=()=>controller.abort(signal?.reason);
+    if(signal?.aborted)abort();else signal?.addEventListener("abort",abort,{once:true});
+    const timer=setTimeout(()=>controller.abort(new DOMException("Exact printing request timed out","TimeoutError")),12000);
+    try{
+      const result=await Ee("https://api.scryfall.com/cards/collection",{method:"POST",cache:"no-store",
+        headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({identifiers:unique}),signal:controller.signal});
+      if(!Array.isArray(result.data)||!Array.isArray(result.not_found)||result.data.length>unique.length)
+        throw Error("Exact card printing unavailable");
+      const names=new Set(result.data.map(raw=>raw?.name)),slugs=new Map();
+      for(const catalog of [h.cardDB,N.cards,te])for(const row of Object.values(catalog))
+        if(names.has(row?.n)&&!slugs.has(row.n))slugs.set(row.n,row.s);
+      return identifiers.map(expected=>{
+        const matches=result.data.filter(raw=>expected.id?String(raw?.id).toLowerCase()===expected.id.toLowerCase():
+          String(raw?.set).toLowerCase()===expected.set&&String(raw?.collector_number)===expected.collector_number);
+        if(matches.length!==1)return null;
+        const raw=matches[0];
+        if(!uuid.test(raw?.id||"")||typeof raw.name!=="string"||!Array.isArray(raw.finishes))return null;
+        return {...Wt(raw),s:slugs.get(raw.name)||nt(raw.name),fin:raw.finishes.slice()};
+      });
+    }finally{clearTimeout(timer);signal?.removeEventListener("abort",abort);}
   },
   createView(guard,actions){
     if(accountShellDocument)throw Error("Account document already mounted");
