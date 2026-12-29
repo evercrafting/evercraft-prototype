@@ -182,8 +182,8 @@ Jonathan set one type scale for all of EverCraft, now and for every future chang
 
 | Token | Size | Default weight | Line height | Use |
 | --- | --- | --- | --- | --- |
-| `--ec-type-large-title` (`--ec-type-page`) | 34px | 680–750 | 41px | Screen / page titles (Home, Library, Settings, Forge) |
-| `--ec-type-title1` | 28px | 700 | 34px | Large sheet and detail titles, legal page titles |
+| `--ec-type-large-title` | 34px | 680–750 | 41px | Large titles |
+| `--ec-type-title1` (`--ec-type-page`) | 28px | 700 | 34px | Hero page titles, screen titles, large sheet and detail titles, legal page titles |
 | `--ec-type-title2` (`--ec-type-section`) | 22px | 650 | 28px | Section titles (What to fix first, Score breakdown, Mana & composition) |
 | `--ec-type-title3` | 20px | 600–650 | 25px | Card titles, EVERCRAFT Score header, sheet headers |
 | `--ec-type-headline` | 17px | 600 | 22px | Emphasized body: buttons, row titles, control labels |
@@ -197,10 +197,15 @@ Jonathan set one type scale for all of EverCraft, now and for every future chang
 Weights and line heights also come from tokens (`--ec-weight-*`, `--ec-leading-*`). Always reference a token (`font-size:var(--ec-type-body)`), never a raw px/rem value.
 
 ### Role mapping
-- Screen title → large-title. Sheet/detail title → title1 or title3. Section heading → title2.
-- List rows, settings rows, menu items, message text, advice, form inputs and placeholders → body/headline 17px.
+
+**Choose text sizes by on-screen role (owner, Dec 29, 2026).** Always judge each piece of text by its actual role and visual weight on the rendered screen, never only by its HTML element, class name, or token category in code. Hero page titles, section headers, card headings, list-row and action-tile titles, row descriptions, artwork badges, captions, and tab labels each use one consistent shared Inter token for that role. Whenever text size changes, re-level the surrounding rows, grids, and spacing, and inspect phone-width screenshots of every affected screen before release to correct anything that still looks oversized or undersized. For every screen, sheet, and modal, including pickers, long-press menus, and empty, loading, and error states, check phone renders at 320, 375, and 430 CSS pixels for clipping, overlap, truncated metadata, content hidden under sticky bars or the dock, and uneven tiles.
+
+- Screen title and hero page title → title1 (uniformly, so the longest fixed title fits at 320px). Sheet/detail title → title1 or title3. Section heading → title2.
+- Tappable list rows, action tiles, settings rows and menu items → headline 17px semibold titles with subhead 15px descriptions. Other message text, advice, form inputs and placeholders → body 17px.
+- Overlay badges and chips on artwork → caption 13px in compact, borderless pills.
 - Buttons, pills, chips, segmented controls → headline 17px or subhead 15px for compact pills.
 - Metadata, timestamps, counts, captions under art → caption 13px (or subhead 15px when it is read as content).
+- Compact grid tile captions (printing picker) → subhead 15px title and caption 13px metadata, with complete lines and equal-height tiles.
 - Bottom dock labels → tab 12px.
 
 ### Typography exceptions (the only allowed ones)

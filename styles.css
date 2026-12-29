@@ -12,8 +12,8 @@
   --ec-leading-body:22px;--ec-leading-subhead:20px;--ec-leading-caption:18px;--ec-leading-tab:14px;
 }
 :root{
-  --ec-type-page:var(--ec-type-large-title);
-  --ec-type-page-weight:680;--ec-type-page-tracking:-.026em;
+  --ec-type-page:var(--ec-type-title1);
+  --ec-type-page-weight:680;--ec-type-page-tracking:-.035em;
   --ec-type-secondary:var(--ec-type-caption);--ec-type-secondary-weight:600;
   --ec-cinematic-champagne:#d8c3a0;--ec-cinematic-greeting-silver:#b7b7b7;
   --ec-type-possessive:var(--ec-type-body);
@@ -10773,7 +10773,7 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 @media(max-width:359px){
  #app .home-page.primary-five :is(.home-recent,.home-discover,.home-coming,#home-new-cards)>.vh2,
  #app .home-page :is(.resume-l,.home-recent>.vh2,.home-discover>.vh2,.home-coming>.vh2,.home-fits>.vh2){
-  font-size:var(--ec-type-title3);line-height:var(--ec-leading-title3);
+  font-size:var(--ec-type-title2);line-height:var(--ec-leading-title2);
  }
  #app .home-page :is(.home-discover,.home-coming)>.vh2{gap:12px;flex-wrap:nowrap;}
 
@@ -10842,4 +10842,380 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 }
 #app .chip.draft{
  background:rgba(var(--warn-rgb),.12);
+}
+
+/* Dec 29: consistent sizes by on-screen role. Commander Discovery at 34px
+   cannot fit a 320px phone, so every hero page title uses the 28px token. */
+:root body #app :is(
+ .primary-banner-caption h1,
+ .primary-banner-caption .deck-library-label,
+ .explore-header h2
+),
+:root body .explore-layer .explore-header h2{
+ font-size:var(--ec-type-title1);
+ font-weight:var(--ec-type-page-weight);
+ line-height:var(--ec-leading-title1);
+ letter-spacing:var(--ec-type-page-tracking);
+ white-space:nowrap;
+ overflow-wrap:normal;
+ max-width:none;
+}
+:root body #app h1#deck-library-title.primary-banner-caption{
+ font-size:var(--ec-type-title1);
+}
+:root body #app :is(
+ .deck-overview .overview-identity .decklist-title,
+ #listmain .decklist-summary h1,
+ .deck-readiness-intro h1,
+ .synergy-heading h1,
+ .commander-journey h1,
+ .reference-guide>h1,
+ .bracket-guide>h1,
+ .feedback-help>h1,
+ .owner-profile .profile-copy .pn
+){
+ font-size:var(--ec-type-title1);
+ font-weight:var(--ec-type-page-weight);
+ line-height:var(--ec-leading-title1);
+ letter-spacing:var(--ec-type-page-tracking);
+}
+:root body #app .primary-banner-caption [data-illustrated-subtitle]{
+ display:block;
+ font-size:var(--ec-type-caption);
+ font-weight:var(--ec-weight-600);
+ line-height:var(--ec-leading-caption);
+ letter-spacing:.075em;
+ text-transform:uppercase;
+ margin:0;
+}
+
+:root body #app :is(
+ h2.vh2,
+ .home-page .resume-l,
+ .directory-heading,
+ .magic-section-title,
+ .deck-library-count,
+ .community-style-section>h2,
+ .journey-community h2,
+ .journey-community-browser>h2,
+ .journey-section-heading h2,
+ .commander-journey .journey-discovery>h2,
+ .dsec-h h2,
+ .settings-group-label,
+ .profile-privacy-heading,
+ .settings-hub h2.h3,
+ .analysis-section-title>.h3,
+ .analysis-screen>.sec>h2.h3,
+ .up-section-heading h2,
+ .feedback-send>h2,
+ .price-history>h2,
+ .reference-guide>h2
+){
+ font-size:var(--ec-type-title2);
+ font-weight:var(--ec-type-section-weight);
+ line-height:var(--ec-leading-title2);
+ letter-spacing:-.017em;
+}
+
+:root body #app :is(
+ .vh2>.link,
+ .vh2 .link,
+ .directory-heading-row .link,
+ .magic-see-all,
+ .journey-section-heading button,
+ .home-all-decks
+){
+ font-size:var(--ec-type-subhead);
+ font-weight:var(--ec-weight-600);
+ line-height:var(--ec-leading-subhead);
+ letter-spacing:0;
+ text-transform:none;
+ white-space:nowrap;
+}
+
+/* Tappable rows and action tiles: title 17px semibold, description 15px. */
+:root body :is(
+ .tools-tile h2,
+ .community-catalog-link strong,
+ .community-owner-publish>:is(a,button),
+ .settings-row b,
+ .settings-row-copy>b,
+ .ec-switch-row b,
+ .settings-account-value>b,
+ .drawer .dr-acct b,
+ .drawer .dr-nav :is(a,button),
+ .drawer .dr-nav :is(a,button)>span,
+ .printbtn>span>b,
+ .printbtn b,
+ button.printbtn,
+ .vis-opt b,
+ .directory-format-toggle b,
+ .tog b,
+ .feedback-picker b,
+ .discovery-path b,
+ .discovery-destination b,
+ .commander-facet-choice b,
+ .analysis-compact-action strong,
+ .ec-empty-action .ec-empty-label>strong,
+ .notify-row-copy b,
+ .profile-preference-copy>span,
+ .feedback-topics summary,
+ .explore-choice b,
+ .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-txt h2
+){
+ font-size:var(--ec-type-headline);
+ font-weight:var(--ec-weight-600);
+ line-height:var(--ec-leading-body);
+ letter-spacing:-.01em;
+}
+:root body :is(
+ .tools-tile p,
+ .community-catalog-link small,
+ .community-owner-publish>p,
+ .settings-row small,
+ .settings-row-copy small,
+ .ec-switch-row small,
+ .settings-account-value small,
+ .drawer .dr-acct small,
+ .printbtn small,
+ .vis-opt small,
+ .directory-format-toggle small,
+ .tog small,
+ .feedback-picker small,
+ .discovery-path small,
+ .discovery-destination small,
+ .commander-facet-choice small,
+ .analysis-compact-action small,
+ .ec-empty-action .ec-empty-label>small,
+ .notify-row-copy small,
+ .profile-preference-copy small
+){
+ font-size:var(--ec-type-subhead);
+ font-weight:var(--ec-weight-400);
+ line-height:var(--ec-leading-subhead);
+}
+:root body #app .tools-hub .tools-grid .tools-tile{
+ min-height:64px;
+ padding:12px 14px;
+ box-sizing:border-box;
+}
+:root body #app .tools-hub .tools-grid .tools-tile h2{margin:0}
+:root body #app .tools-hub .tools-grid .tools-tile p{margin:2px 0 0}
+:root body #app .tools-hub .tools-grid .tools-tile-scan{
+ gap:12px;
+ align-items:center;
+}
+:root body #app .tools-hub .tools-grid .tools-tile-scan .tools-tile-icon{
+ width:36px;height:36px;
+}
+:root body #app .community-catalog-link,
+:root body #app .directory-archive.commander-public-page .community-catalog-link{
+ padding:10px 14px;
+ min-height:56px;
+ margin-top:8px;
+ box-sizing:border-box;
+}
+:root body #app .community-catalog-link :is(strong,small){display:block}
+:root body #app .community-catalog-link small{margin-top:2px}
+:root body #app .directory-archive.commander-public-page .community-owner-publish{
+ padding:10px 12px;
+ gap:4px;
+}
+:root body #app .settings-hub .settings-row,
+:root body #app .settings-hub .ec-switch-row{
+ padding-block:8px;
+ min-height:44px;
+ box-sizing:border-box;
+}
+:root body #app :is(.settings-row-copy small,.settings-hub .ec-switch-row small,.settings-account-value small){
+ margin-block-start:2px;
+}
+:root body .drawer .dr-nav :is(a,button){
+ min-height:44px;
+ padding-block:8px;
+}
+
+/* Overlay badges on artwork stay compact so the artwork remains the focus. */
+:root body #app :is(
+ .home-page .recent-deck-name>.when,
+ .dtile .dt-flags>:is(.lo-tag,.pin-tag),
+ #listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.qb,
+ #listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.newtag,
+ #listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.flag,
+ #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators .ec-card-grid-gc
+){
+ font-size:var(--ec-type-caption);
+ font-weight:var(--ec-weight-500);
+ line-height:var(--ec-leading-16px);
+ height:18px;
+ min-height:18px;
+ padding:1px 6px;
+ border-radius:999px;
+ border-color:transparent;
+ outline:none;
+ box-shadow:none;
+ box-sizing:border-box;
+ white-space:nowrap;
+}
+:root body #app .home-page .recent-deck-name>.when{
+ display:inline-flex;
+ align-items:center;
+ inset:6px 6px auto auto;
+ width:max-content;
+ max-width:calc(100% - 12px);
+ background:rgba(var(--bg-rgb),.72);
+ color:var(--text);
+}
+
+/* Remaining artwork badges, social rows and individual expansion cards. */
+:root body #staging-friends .social-dm-media-label,
+:root body #staging-friends .hub-media-grid .hub-tile .hub-label:not(:empty){
+ font-size:var(--ec-type-caption);
+ font-weight:var(--ec-weight-500);
+ line-height:var(--ec-leading-16px);
+ padding:1px 6px;
+ border:0;
+ border-radius:999px;
+ background:rgba(15,15,15,.72);
+}
+:root body #app .magic-screen :is(
+ .magic-expansion-cinematic .magic-feature-copy h3,
+ .magic-preview-set-banner h3
+){
+ font-size:var(--ec-type-title3);
+ line-height:var(--ec-leading-title3);
+}
+:root body #app #collections-preview .collection-binder-heading,
+:root body #collections-preview .collection-binder-heading{
+ font-size:var(--ec-type-title2);
+ font-weight:var(--ec-type-section-weight);
+ line-height:var(--ec-leading-title2);
+}
+:root body #staging-friends .social-conversations .social-conversation-label strong,
+:root body #staging-friends button.hub-row,
+:root body #staging-friends a.chat-link-card .chat-link-title{
+ font-size:var(--ec-type-headline);
+ font-weight:var(--ec-weight-600);
+}
+:root body #staging-friends .social-conversations .social-conversation-label .social-snippet,
+:root body #staging-friends .hub-row small,
+:root body #staging-friends .ec-profile-public-deck-copy small,
+:root body #staging-friends a.chat-link-card small{
+ font-size:var(--ec-type-subhead);
+ line-height:var(--ec-leading-subhead);
+}
+
+/* Printing picker: compact, complete caption lines and a separate action bar. */
+:root body .sheet.exact-printing-picker:has(#pkprev) #pkgrid{
+ grid-auto-rows:1fr;
+ align-items:stretch;
+}
+:root body .sheet.exact-printing-picker:has(#pkprev) #pkgrid > button:not([hidden]){
+ display:flex;
+ flex-direction:column;
+ align-items:stretch;
+ justify-content:flex-start;
+ gap:2px;
+ min-width:0;
+ height:100%;
+ padding:3px 3px 6px;
+ box-sizing:border-box;
+ overflow:visible;
+}
+:root body .sheet.exact-printing-picker:has(#pkprev) #pkgrid > button > :is(b,span:not(.pim),em){
+ display:block;
+ flex:none;
+ width:100%;
+ min-width:0;
+ max-width:100%;
+ height:auto;
+ min-height:var(--ec-leading-caption);
+ padding:0;
+ box-sizing:content-box;
+ white-space:nowrap;
+ overflow:hidden;
+ text-overflow:ellipsis;
+ overflow-wrap:normal;
+ word-break:normal;
+ font-size:var(--ec-type-caption);
+ line-height:var(--ec-leading-caption);
+ margin:0;
+}
+:root body .sheet.exact-printing-picker:has(#pkprev) #pkgrid#pkgrid > button > b{
+ margin-top:3px;
+ min-height:var(--ec-leading-subhead);
+ font-size:var(--ec-type-subhead);
+ font-weight:var(--ec-weight-600);
+ line-height:var(--ec-leading-subhead);
+}
+:root body .sheet.exact-printing-picker:has(#pkprev) #pkgrid > button > span:not(.pim) *,
+:root body .sheet.exact-printing-picker:has(#pkprev) #pkgrid > button > em *{
+ display:inline;
+ margin:0;
+ padding:0;
+ height:auto;
+ font-size:inherit;
+ font-weight:inherit;
+ line-height:inherit;
+ white-space:nowrap;
+}
+:root body .sheet.exact-printing-picker:has(#pkprev) .pk-list{
+ padding-bottom:20px;
+ scroll-padding-bottom:20px;
+ box-sizing:border-box;
+}
+:root body .sheet.exact-printing-picker:has(#pkprev) .pk-foot{
+ position:relative;
+ flex:none;
+ z-index:3;
+}
+:root body .sheet.exact-printing-picker:has(#pkprev) .pk-filter{
+ align-items:center;
+ gap:6px;
+ min-height:44px;
+}
+:root body .sheet.exact-printing-picker:has(#pkprev) .pk-filter > button{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:4px;
+ flex:none;
+ min-height:44px;
+ font-size:var(--ec-type-subhead);
+ font-weight:var(--ec-weight-500);
+ line-height:var(--ec-leading-subhead);
+ padding-inline:10px;
+ white-space:nowrap;
+}
+:root body .sheet.exact-printing-picker:has(#pkprev) .pk-filter > button .n{
+ font-size:var(--ec-type-caption);
+ font-weight:var(--ec-weight-500);
+ line-height:var(--ec-leading-caption);
+}
+@media(max-height:560px){
+ :root body .sheet.exact-printing-picker:has(#pkprev) .sheet-scroll{
+   padding-bottom:20px;
+ }
+}
+
+/* Remaining role sizes and layouts found during the phone-width sweep. */
+:root body #app .profile-edit-group .fld small.mut{
+ font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);
+}
+:root body #app .reference-bracket>summary strong{
+ font-size:var(--ec-type-headline);font-weight:var(--ec-weight-600);line-height:var(--ec-leading-body);
+}
+:root body #app .reference-bracket>summary small{
+ font-size:var(--ec-type-subhead);line-height:var(--ec-leading-subhead);
+}
+@media(max-width:359px){
+ :root body #app #home-coming-title.vh2{
+   flex-wrap:wrap;column-gap:6px;row-gap:0;
+ }
+ :root body #app #home-coming-title.vh2>.home-coming-label{
+   flex:none;
+ }
+ :root body #app #home-coming-title.vh2>.link{
+   padding-inline:0;margin-inline-start:auto;
+ }
 }
