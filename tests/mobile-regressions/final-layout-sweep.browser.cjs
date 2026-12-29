@@ -209,13 +209,18 @@ function inspectWords(el){
     const check=(0,eval)("("+inspect+")");
     return [...document.querySelectorAll(".magic-preview-results.directory-grid .directory-card-name")].map(e=>{
      const s=getComputedStyle(e),r=e.getBoundingClientRect();
-     return {text:e.textContent,height:Math.round(r.height),lines:r.height/parseFloat(s.lineHeight),bad:check(e)};
+     const visible=[...e.querySelectorAll(".ec-name-word")].map(w=>w.getBoundingClientRect()).filter(w=>w.top<r.bottom-1);
+     const tops=[...new Set(visible.map(w=>Math.round(w.top)))];
+     const spacing=tops.every((t,i)=>Math.abs(t-(tops[0]+i*parseFloat(s.lineHeight)))<=1.5);
+     const inside=visible.every(w=>w.bottom<=r.bottom+1);
+     return {text:e.textContent,height:Math.round(r.height),lines:r.height/parseFloat(s.lineHeight),bad:check(e),spacing,inside,tops};
     });
    },inspectWords.toString());
    assert(releases.length>0,label+"New Releases cards missing");
    for(const row of releases){
     assert(Math.abs(row.lines-2)<.1,label+"New Releases name does not reserve two lines: "+JSON.stringify(row));
     assert.deepEqual(row.bad,[],label+"New Releases breaks words: "+row.text);
+    assert(row.spacing&&row.inside,label+"New Releases lines are uneven or clipped: "+JSON.stringify(row));
    }
 
    await go("#/import");

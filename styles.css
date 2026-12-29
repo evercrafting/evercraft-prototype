@@ -10816,8 +10816,9 @@ body.has-dock.chrome #app>main.screen.deck-overview,
  min-height:calc(2 * var(--ec-leading-caption));min-block-size:calc(2 * var(--ec-leading-caption));
  white-space:normal;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;word-break:normal;hyphens:manual;
 }
-#app .magic-screen .magic-preview-results.directory-grid .directory-card-name>b{
- display:block!important;-webkit-line-clamp:unset;line-clamp:unset;white-space:normal;overflow:visible;
+#app .magic-screen .magic-preview-results :is(.directory-card-name)>b{
+ display:flex!important;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;column-gap:.25em;row-gap:0;
+ -webkit-line-clamp:unset;line-clamp:unset;white-space:normal;overflow:hidden;max-height:100%;
  overflow-wrap:normal;word-break:normal;line-height:inherit;
 }
 
