@@ -581,6 +581,8 @@ body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg
 body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer,.synergy-picker-surface,.ec-header-paint-preserving),dialog[open]).chrome
   #app>.bar[data-shell-material=shared].scrolled:has(+main.synergy-screen){background:var(--bg)!important}
 .bar .bar-row{position:relative;z-index:var(--shell-local-foreground)}
+/* Keep the wordmark exactly the same size and center it in a full touch target. */
+.bar .brand{min-height:var(--ec-control-touch)}
 .bar .brand .w{width:88px;height:auto;aspect-ratio:1203 / 231}
 .bar .avbtn .nav-avatar{width:36px;height:36px;overflow:hidden}
 .bar .nav-avatar picture{min-width:0;min-height:0}
@@ -4439,6 +4441,11 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 .directory-filter-sheet .directory-mode-choice{
   position:relative;display:block;min-height:40px;cursor:pointer;
 }
+/* The 44px target is a transparent overlay, so the 40px face, a wrapped
+   two-line face and the rows around them keep their original positions. */
+.directory-filter-sheet .directory-mode-choice::before{
+  content:"";position:absolute;inset-inline:0;top:50%;height:var(--ec-control-touch);transform:translateY(-50%);
+}
 .directory-filter-sheet .directory-mode-choice input{
   position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;
 }
@@ -4458,7 +4465,11 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 }
 .directory-effect-filters legend{padding:0;margin:0 0 6px;font-size:var(--ec-type-body);font-weight:var(--ec-weight-650)}
 .directory-effect-grid{display:flex;flex-wrap:wrap;gap:6px}
-.directory-effect-choice{position:relative;display:inline-flex;min-height:38px;cursor:pointer}
+.directory-effect-choice{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:var(--ec-control-touch);min-height:var(--ec-control-touch);cursor:pointer;
+  /* The 44px target must not push the compact 38px pills apart: give the extra
+     6px back to the 6px grid gap, so the visible rows keep their original spacing
+     and neighbouring targets meet inside the gap without overlapping. */
+  margin-block:-3px}
 .directory-effect-choice input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
 .directory-effect-choice>span{
   display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 11px;
@@ -4494,12 +4505,27 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 .directory-clear-all-link{
   min-height:36px;padding:0 6px;font-size:var(--ec-type-subhead);color:var(--soft);white-space:nowrap;
 }
+/* Active filter chips and Clear all keep their compact 36px face; a transparent
+   pseudo face extends the effective target to 44px without moving the layout. */
+/* The chip clips overflow, so its target grows through a transparent block border
+   (background clipped to the padding box) offset by negative margins: the 36px
+   face, hairline and layout stay put while the effective target is 44px. */
+.directory-active-chip{
+  box-sizing:border-box;min-height:var(--ec-control-touch);
+  border-block-width:4px;border-block-color:transparent;background-clip:padding-box;
+  box-shadow:inset 0 0 0 1px var(--ec-hairline);margin-block:-4px;
+}
+.directory-clear-all-link{position:relative}
+.directory-clear-all-link::before{
+  content:"";position:absolute;inset-inline:0;top:50%;height:var(--ec-control-touch);transform:translateY(-50%);
+}
+
 .directory-search-heading{
   display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
 }
 .directory-inline-sort{display:inline-flex;align-items:center;margin-inline-start:auto}
 .directory-sort-select{
-  height:36px;padding:0 28px 0 10px;border-radius:9px;border:1px solid var(--ec-glass-edge);
+  min-height:var(--ec-control-touch);padding:0 28px 0 10px;border-radius:9px;border:1px solid var(--ec-glass-edge);
   background:var(--ec-graphite-action, #1b1b1b);color:var(--text);font-size:var(--ec-type-subhead);font-weight:var(--ec-weight-600);
 }
 .browse-loading-note{
@@ -5341,7 +5367,7 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   color:var(--ec-footer-panel-ink);font-size:var(--ec-type-body);line-height:var(--ec-leading-x1-36);
   text-align:start;overflow-wrap:anywhere;
 }
-.evercraft-page-notices{display:grid;gap:.625rem;font-size:var(--ec-type-subhead);line-height:var(--ec-leading-x1-45)}
+.evercraft-page-notices{display:grid;gap:.625rem;font-size:var(--ec-type-caption);line-height:var(--ec-leading-x1-45)}
 .evercraft-page-notices p{margin:0}
 .evercraft-page-notices + .evercraft-footer{
   margin-top:22px;padding-top:10px;border-top:1px solid #3a3a3a;
@@ -5353,7 +5379,7 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .evercraft-footer-panel .evercraft-page-notices a{color:inherit;font-weight:inherit}
 /* The Scryfall credit carries the global .link class (14.5px); keep every notice link/button at the disclaimer size. */
 .evercraft-page-notices :is(a,button){font-size:inherit;line-height:inherit}
-.evercraft-footer-panel .evercraft-footer-line a{color:var(--text,#f3efe7)}
+.evercraft-footer-panel .evercraft-footer-line a{color:var(--ec-footer-panel-ink);font-size:var(--ec-type-caption);line-height:var(--ec-leading-x1-45)}
 .evercraft-footer-panel a:focus-visible{outline:2px solid #e8e2d7;outline-offset:3px}
 .evercraft-footer .evercraft-footer-copyright{margin:2px 0 0;font-size:var(--ec-type-caption)}
 .scanner-source{margin:8px 0 0}
@@ -6852,7 +6878,7 @@ img[data-deck-art-failed]{visibility:hidden}
 #listmain .decklist-quick-add>.trow{margin:0;gap:6px;align-items:center}
 #listmain .decklist-unified-search{height:44px;min-height:44px}
 #listmain .decklist-unified-search input{min-width:0;flex:1;font-size:var(--ec-type-body)}
-#listmain .decklist-unified-search select{flex:none;max-width:80px;min-height:42px;min-width:66px;margin:0 -2px 0 0;padding:0 2px 0 6px;border:0;border-inline-start:1px solid transparent;border-radius:8px;background:rgba(255,255,255,.045);color:var(--text);font:600 var(--ec-type-subhead)/1 system-ui,sans-serif}
+#listmain .decklist-unified-search select{flex:none;max-width:80px;min-height:42px;min-width:66px;margin:0 -2px 0 0;padding:0 2px 0 6px;border:0;border-inline-start:1px solid transparent;border-radius:8px;background:rgba(255,255,255,.045);color:var(--text);font:var(--ec-weight-600) var(--ec-type-subhead)/var(--ec-leading-x1) var(--font)}
 #listmain .decklist-unified-search select:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-2px}
 #listmain .decklist-unified-search .decklist-clear-find:not([hidden]){margin-inline-end:0;flex-basis:32px;height:44px}
 #listmain .decklist-unified-search .decklist-clear-find[hidden]{display:none}
@@ -8752,6 +8778,9 @@ main.magic-screen.primary-five .magic-lair-series>h3{
   padding:0;border:0;background:transparent;color:inherit;border-radius:inherit;
   outline:none;box-shadow:none;touch-action:manipulation;cursor:pointer;
 }
+/* The 42px search content sits inside a 44px border-box. Extend only the
+   transparent hit face to the outer edge; the visible control and row stay put. */
+#listmain .decklist-unified-search .ec-instant-picker-deck .ec-instant-picker-trigger{inset-block:-1px;height:auto}
 .ec-instant-picker-library{border-radius:var(--ec-control-radius)}
 .ec-instant-picker-deck{border-radius:8px}
 .ec-instant-picker-synergy{flex:1;width:100%;min-width:0;border-radius:13px}
@@ -10814,6 +10843,69 @@ body.has-dock.chrome #app>main.screen.deck-overview,
  overflow:hidden;pointer-events:none;
 }
 
+/* Library list has two intentional sizing roles. Pinned rows are featured,
+   not merely ordinary rows with extra empty space. Keep their art lane and
+   minimum row together; the copy and 44px menu retain their aligned rails.
+   The full-card fallback keeps its existing intrinsic portrait aspect. */
+#app .decks-screen[data-library-layout=list] #dlist>.library-cover{
+ --ec-library-list-art:clamp(68px,21vw,84px);
+ grid-template-columns:var(--ec-library-list-art) minmax(0,1fr) var(--ec-control-touch);
+}
+#app .decks-screen[data-library-layout=list] #dlist>.library-cover:has(>.dt-flags>.pin-tag){
+ --ec-library-list-art:clamp(84px,25vw,100px);
+}
+/* Every metadata state uses the same copy lane, never the options lane. */
+#app .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta{
+ inline-size:100%;width:100%;max-inline-size:100%;
+ justify-content:center;
+}
+@media(max-width:479px){
+ /* Reserve the approved two-row phone stats area even for a draft or
+    missing price, keeping the title and artist credit in the same slots. */
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta{
+  display:flex;flex-wrap:wrap;align-content:center;
+  justify-content:center;gap:4px 10px;margin:6px 0 0;
+ }
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta>.chip{
+  margin-inline:0;padding-inline:1px;gap:3px;flex:none;
+ }
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score]) .dt-meta{
+  margin:6px 0 0;gap:4px 10px;
+ }
+}
+@media(max-width:359px){
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover{--ec-library-list-art:52px}
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover:has(>.dt-flags>.pin-tag){--ec-library-list-art:68px}
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta,
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score]) .dt-meta{
+  margin:3px 0 0;gap:2px 6px;
+ }
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta>.chip{
+  height:18px;
+ }
+}
+/* Shared metadata reserve, only where a row shows stats. Rows whose only chip is
+   the hidden missing-price placeholder keep their natural height. Where the
+   scored stats wrap onto two lines at this width, the reserve is two lines, so
+   scored and draft rows of the same role stay one height without the fixed
+   144/168px row minimums. */
+@media(max-width:359px){
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta:is(:has(>.chip.draft),:has(>[data-deck-score]),:has(>[data-deck-bracket]),:has(>[data-deck-cover-value]:not([data-cover-price-missing])),:has(>*>[data-deck-cover-value]:not([data-cover-price-missing]))){min-block-size:18px}
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover:has(>.dt-flags>.pin-tag) .dt-meta:is(:has(>.chip.draft),:has(>[data-deck-score]),:has(>[data-deck-bracket]),:has(>[data-deck-cover-value]:not([data-cover-price-missing])),:has(>*>[data-deck-cover-value]:not([data-cover-price-missing]))){min-block-size:38px}
+}
+@media(max-width:354px){
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover:not(:has(>.dt-flags>.pin-tag)) .dt-meta:is(:has(>.chip.draft),:has(>[data-deck-score]),:has(>[data-deck-bracket]),:has(>[data-deck-cover-value]:not([data-cover-price-missing])),:has(>*>[data-deck-cover-value]:not([data-cover-price-missing]))){min-block-size:38px}
+}
+@media(min-width:360px) and (max-width:479px){
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta:is(:has(>.chip.draft),:has(>[data-deck-score]),:has(>[data-deck-bracket]),:has(>[data-deck-cover-value]:not([data-cover-price-missing])),:has(>*>[data-deck-cover-value]:not([data-cover-price-missing]))){min-block-size:22px}
+}
+@media(min-width:360px) and (max-width:386px){
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover:not(:has(>.dt-flags>.pin-tag)) .dt-meta:is(:has(>.chip.draft),:has(>[data-deck-score]),:has(>[data-deck-bracket]),:has(>[data-deck-cover-value]:not([data-cover-price-missing])),:has(>*>[data-deck-cover-value]:not([data-cover-price-missing]))){min-block-size:48px}
+}
+@media(min-width:360px) and (max-width:404px){
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover:has(>.dt-flags>.pin-tag) .dt-meta:is(:has(>.chip.draft),:has(>[data-deck-score]),:has(>[data-deck-bracket]),:has(>[data-deck-cover-value]:not([data-cover-price-missing])),:has(>*>[data-deck-cover-value]:not([data-cover-price-missing]))){min-block-size:48px}
+}
+
 /* New Releases card names use two aligned lines. */
 #app .magic-screen .magic-preview-results.directory-grid .directory-card-name,
 #app .magic-screen .magic-preview-results.directory-caption-grid .directory-card-name{
@@ -11727,4 +11819,12 @@ body.has-dock.chrome #app>main.screen.deck-overview,
  :root body #app #home-coming-title.vh2>.link{
   font-weight:var(--ec-weight-450);white-space:nowrap;
  }
+}
+
+/* Card Directory's fixed three-option Discover rail: equal segment widths wherever
+   every label fits. Below 390px the existing narrow handling (content-width
+   segments, two-line labels at 320) stays, because equal columns would squeeze
+   "Recently Released". New Releases tabs and scrollable filter pills are unchanged. */
+@media(min-width:390px){
+ html body #app [role=tablist].directory-tabs.directory-category-rail:has(>#directory-tab-released)>button{flex:1 1 0;min-inline-size:0}
 }

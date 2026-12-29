@@ -9791,6 +9791,25 @@ function handoffDiscoveryAdditionNotice(notice){
 }
 async function animateDiscoveryAddition(dialog,spec){
   if(!dialog.isConnected||!dialog.open||!A(spec,true,true))return null;
+  // The chooser stays modal until this animation settles. Under load WebKit can
+  // hold these animations at currentTime 0 well past their duration, which keeps
+  // the dialog open and the card sheet behind it unfocusable. Bound the wait on
+  // wall-clock time and finish any animation that is still stalled, so the dialog
+  // closes reliably. A normal run finishes in about 900ms and is unchanged.
+  const animationDeadline=performance.now()+1400;
+  const waitForAnimation=async promise=>{
+    const left=animationDeadline-performance.now();
+    if(left<=0)return;
+    let timer;
+    await Promise.race([Promise.resolve(promise).then(()=>{},()=>{}),new Promise(resolve=>{timer=setTimeout(resolve,left);})]);
+    clearTimeout(timer);
+  };
+  const finishStalledAnimations=()=>{
+    if(performance.now()<animationDeadline)return;
+    for(const animation of [...dialog.getAnimations({subtree:true}),...(floatingNotice?.node?.getAnimations({subtree:true})||[])]){
+      if(animation.playState==="running"||animation.playState==="pending")try{animation.finish();}catch{}
+    }
+  };
   const notice=floatingNotice;
   if(notice?.spec.discoveryDeck!==spec.discoveryDeck)return null;
   const node=notice.node,preview=dialog.querySelector(".discovery-add-preview"),
@@ -9812,7 +9831,7 @@ async function animateDiscoveryAddition(dialog,spec){
   try{
     const from=preview?.getBoundingClientRect(),to=target?.getBoundingClientRect(),bounds=dialog.getBoundingClientRect();
     if(reduce||!preview?.complete||!preview.naturalWidth||!preview.animate||!from?.width||!to?.width){
-      land();await reveal(0);return notice;
+      land();await waitForAnimation(reveal(0));finishStalledAnimations();return notice;
     }
     ghost=preview.cloneNode(false);
     ghost.removeAttribute("id");ghost.removeAttribute("srcset");ghost.removeAttribute("sizes");
@@ -9824,7 +9843,7 @@ async function animateDiscoveryAddition(dialog,spec){
       {transform:"scale(1.04) rotate(3deg)",boxShadow:"0 7px 18px #0005"}],
       {duration:120,easing:"cubic-bezier(.2,.72,.23,1)",fill:"forwards"});
     const appearing=reveal(300);
-    await lift.finished;
+    await waitForAnimation(lift.finished);
     const dx=to.left+to.width/2-from.left-from.width/2,dy=to.top+to.height/2-from.top-from.height/2;
     const scale=Math.min(to.width/from.width,to.height/from.height);
     const flight=ghost.animate([
@@ -9833,15 +9852,16 @@ async function animateDiscoveryAddition(dialog,spec){
       {transform:"translate("+dx+"px,"+dy+"px) scale("+scale+") rotate(-6deg)"}
     ],{duration:420,easing:"cubic-bezier(.19,.75,.24,1)",fill:"forwards"});
     ghost.animate([{opacity:1},{opacity:0}],{delay:336,duration:84,easing:"linear",fill:"forwards"});
-    await flight.finished;
+    await waitForAnimation(flight.finished);
     ghost.remove();ghost=null;
     land();
     if(navigator.vibrate)try{navigator.vibrate(10);}catch{}
     const pulse=target.animate([{transform:"scale(1)"},{transform:"scale(1.08)"},{transform:"scale(1)"}],
       {duration:110,easing:"ease-in-out"});
-    await Promise.allSettled([appearing,pulse.finished]);
+    await waitForAnimation(Promise.allSettled([appearing,pulse.finished]));
   }catch{land();node.removeAttribute("data-discovery-add-pending");entrance?.cancel();}
   finally{ghost?.remove();node.removeAttribute("data-discovery-add-pending");}
+  finishStalledAnimations();
   return notice;
 }
 var Z={},deckCreationDrafts,deckCreationGeneration;
