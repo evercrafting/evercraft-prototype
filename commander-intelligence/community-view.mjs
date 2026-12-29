@@ -4,11 +4,18 @@
 import {publicDeckBudget} from "./community-discovery.mjs";
 import {createCommanderCommunityRoute} from "./community-route.mjs";
 
-export function mountCommanderCommunityView({enabled=false,root,client,admission,currentContext,accountEvents,cardName,resolveCard,renderArtwork,openPublishedDeck,strategyLabel,readQuote,priceEvents}={}){
+export function mountCommanderCommunityView({enabled=false,root,client,admission,currentContext,accountEvents,cardName,resolveCard,renderArtwork,openPublishedDeck,strategyLabel,styleChoices,readQuote,priceEvents}={}){
   if(enabled!==true)return null;
   if(!root?.ownerDocument||!client||typeof admission!=="function"||typeof currentContext!=="function")throw TypeError("Missing community host ports");
   const doc=root.ownerDocument;
-  let disposed=false,route,selected=[],visible=4,lastFilter=null,shownConfiguration=null,budgetUpdate=null;
+  let renderCount=0;
+  let disposed=false,route,selected=[],visible=4,lastFilter=null,shownConfiguration=null,budgetUpdate=null,feedMode="for-you",parentFilters={},styleFilter=null,styleLimit=12;
+  const previews=new Map(),previewArts=new Map(),styleArts=new Map(),observedStyles=new Set();
+  const clearPresentation=()=>{previews.clear();previewArts.clear();styleArts.clear();observedStyles.clear();};
+  const remember=(cache,key,create,max)=>{
+    let node=cache.get(key);if(node){cache.delete(key);cache.set(key,node);return node;}
+    node=create();cache.set(key,node);if(cache.size>max)cache.delete(cache.keys().next().value);return node;
+  };
   const el=(tag,cls,text)=>{
     const node=doc.createElement(tag);
     if(cls)node.className=cls;
@@ -36,15 +43,15 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
     const fields=[deck.creator?.name,deck.budget?usd.format(deck.budget.cents/100)+" · "+deck.budget.asOf:null,deck.analysis?.bracket!=null?"Bracket floor "+deck.analysis.bracket:null,...strategies(deck)];
     return fields.filter(Boolean).join(" · ");
   };
-  const art=commanders=>{
+  const art=(commanders,{eager=false}={})=>{
     const frame=el("div","journey-art");
     if(typeof renderArtwork==="function"){
       // Host's reviewed exact-print resolver owns the image source, crop,
       // resolution and attribution; no alternate printing or AI artwork.
-      try{renderArtwork(frame,commanders.map(({printingId,oracleId,finish})=>({printingId,oracleId,finish})));}catch{}
+      try{renderArtwork(frame,commanders.map(({printingId,oracleId,finish})=>({printingId,oracleId,finish})),{eager});}catch{}
     }
     const caption=el("div","journey-art-caption"),heading=el("strong","",names(commanders));caption.append(heading);frame.append(caption);
-    if(typeof resolveCard==="function")void Promise.all(commanders.map(async card=>{try{return name(card,"")||(await resolveCard(card.printingId,card.oracleId))?.name||"Commander unavailable";}catch{return "Commander unavailable";}})).then(labels=>{if(!disposed&&heading.isConnected)heading.textContent=labels.join(" + ");});
+    if(typeof resolveCard==="function")void Promise.all(commanders.map(async card=>{try{return name(card,"")||(await resolveCard(card.printingId,card.oracleId))?.name||"Commander unavailable";}catch{return "Commander unavailable";}})).then(labels=>{if(!disposed)heading.textContent=labels.join(" + ");});
     return frame;
   };
   function roster(deck){
@@ -75,6 +82,98 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
       }
     }
     return card;
+  }
+  const svg=(tag)=>doc.createElementNS("http://www.w3.org/2000/svg",tag);
+  function mana(colors){
+    const frame=el("div","community-deck-identity");
+    const ordered=[..."WUBRG"].filter(c=>colors?.includes(c));
+    frame.setAttribute("aria-label",ordered.length?ordered.join(" "):"Colorless");
+    for(const color of ordered.length?ordered:["C"]){
+      const icon=svg("svg"),use=svg("use");icon.setAttribute("viewBox","0 0 100 100");icon.setAttribute("aria-hidden","true");use.setAttribute("href","#mana-pip-"+color);icon.append(use);frame.append(icon);
+    }
+    return frame;
+  }
+  function bookmark(deck){
+    if(typeof deck.viewer?.saved!=="boolean")return null;
+    const btn=action("",async()=>{
+      btn.disabled=true;
+      const ok=await route.toggleSaved(deck.id);
+      if(btn.isConnected){btn.disabled=false;if(!ok)btn.setAttribute("title","Unable to update saved deck. Try again.");}
+    },"save:"+deck.id,"community-deck-bookmark");
+    btn.setAttribute("aria-label",(deck.viewer.saved?"Remove ":"Save ")+deck.title+(deck.viewer.saved?" from Saved Decks":" to Saved Decks"));
+    btn.setAttribute("aria-pressed",String(deck.viewer.saved));
+    const icon=svg("svg"),path=svg("path");
+    icon.setAttribute("viewBox","0 0 24 24");icon.setAttribute("aria-hidden","true");path.setAttribute("d","M6 3h12v18l-6-4-6 4z");path.setAttribute("stroke-linejoin","round");icon.append(path);btn.append(icon);
+    return btn;
+  }
+  function publicationPreview(deck,featured,configuration){
+    const signature=JSON.stringify([deck.id,deck.revision,deck.commanders,deck.title,deck.colorIdentity,deck.creator,deck.analysis,deck.budget,deck.viewer,featured,configuration]);
+    const artKey=JSON.stringify([deck.id,deck.revision,deck.commanders]);
+    if(previews.has(signature)){
+      const cached=previews.get(signature),frame=remember(previewArts,artKey,()=>art(deck.commanders,{eager:true}),28);
+      if(frame.parentElement!==cached){cached.querySelector(":scope > .journey-art")?.remove();cached.prepend(frame);}
+      return cached;
+    }
+    const card=el("article","community-deck-preview"+(featured?" is-featured":""));
+    const frame=remember(previewArts,artKey,()=>art(deck.commanders,{eager:true}),28);
+    card.append(frame);
+    const copy=el("div","community-deck-copy");
+    const title=action(deck.title,()=>void route.inspect(deck.id),"detail:"+deck.id,"community-deck-title");
+    const commander=el("span","community-deck-name",names(deck.commanders));
+    if(typeof resolveCard==="function")void Promise.all(deck.commanders.map(async ref=>{try{return name(ref,"")||(await resolveCard(ref.printingId,ref.oracleId))?.name||"Commander unavailable";}catch{return "Commander unavailable";}})).then(labels=>{if(!disposed)commander.textContent=labels.join(" + ");});
+    copy.append(title,commander,mana(deck.colorIdentity),el("span","community-deck-name",deck.creator?.name||""));
+    const stats=el("div","community-deck-stats");
+    for(const label of [...strategies(deck),deck.analysis?.bracket!=null?"Bracket floor "+deck.analysis.bracket:null,deck.budget?usd.format(deck.budget.cents/100):null].filter(Boolean))stats.append(el("span","",label));
+    if(stats.childElementCount)copy.append(stats);
+    card.append(copy);
+    if(configuration)card.append(action("Explore builds",()=>void route.openCommander(configuration),"commander:"+configuration,"community-explore-builds"));
+    const saved=bookmark(deck);if(saved)card.append(saved);
+    previews.set(signature,card);
+    if(previews.size>28)previews.delete(previews.keys().next().value);
+    return card;
+  }
+  function applyFeed(){
+    const next={...parentFilters,...(feedMode==="trending"?{sort:"top"}:{}),...(styleFilter&&!parentFilters.strategy?{strategy:styleFilter}:{})};
+    selected=[];visible=4;const before=renderCount;return route.apply(next).then(result=>{if(!disposed&&before===renderCount)render(route.snapshot());return result;});
+  }
+  function selectFeed(id){
+    if(!["for-you","trending","new","saved"].includes(id)||disposed)return Promise.resolve(false);
+    const snapshot=route.snapshot();
+    if(feedMode===id&&snapshot.view==="feed"&&!snapshot.configuration)return Promise.resolve(true);
+    feedMode=id;styleFilter=null;return applyFeed();
+  }
+  function feedTabs(snapshot){
+    const rail=el("div","community-feed-tabs");rail.setAttribute("role","group");rail.setAttribute("aria-label","Community Decks feed");
+    for(const [id,label] of [["for-you","For You"],["trending","Trending"],["new","New"],["saved","Saved"]]){
+      const btn=action(label,()=>void selectFeed(id),"feed:"+id,"");
+      btn.setAttribute("aria-pressed",String(feedMode===id));rail.append(btn);
+    }return rail;
+  }
+  function styleRail(snapshot){
+    for(const id of snapshot.facets.strategyIds)if(observedStyles.size<250)observedStyles.add(id);
+    const tags=[...observedStyles];
+    const catalog=Array.isArray(styleChoices)?styleChoices.filter(row=>row&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(row.id)&&typeof row.label==="string").slice(0,200):[];
+    if(snapshot.status==="unavailable"||parentFilters.strategy||parentFilters.unsupportedStrategy)return null;
+    if(!tags.length&&!styleFilter&&!catalog.length)return null;
+    const section=el("section","community-style-section");section.append(el("h2","","Browse by Style"));
+    const rail=el("div","community-style-rail");
+    const ids=[...new Set([...(styleFilter?[styleFilter]:[]),...tags,...catalog.map(row=>row.id)])];
+    for(const id of ids.slice(0,styleLimit)){
+      let label=catalog.find(row=>row.id===id)?.label;try{label=label||strategyLabel?.(id)}catch{}
+      if(!label)continue;
+      const btn=action("",()=>{styleFilter=styleFilter===id?null:id;void applyFeed();},"style:"+id,"community-style-card");
+      btn.setAttribute("aria-label",label);
+      const sample=snapshot.publications.find(deck=>deck.analysis?.strategyIds?.includes(id));
+      if(sample&&rail.childElementCount<8){
+        const key=JSON.stringify([id,sample.commanders]);
+        btn.append(remember(styleArts,key,()=>art(sample.commanders),24));
+      }
+      btn.append(el("span","community-style-label",label));
+      btn.setAttribute("aria-pressed",String(id===styleFilter));rail.append(btn);
+    }
+    section.append(rail);
+    if(ids.length>styleLimit)section.append(action("All Styles",()=>{styleLimit=Math.min(ids.length,styleLimit+24);render(route.snapshot());},"more-styles"));
+    return section;
   }
   function updateCompareButtons(){
     for(const button of root.querySelectorAll("[data-community-action]")){
@@ -137,15 +236,17 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
   doc.defaultView?.addEventListener?.("offline",onPriceChange);
   function render(snapshot){
     if(disposed)return;
-    budgetUpdate=null;
+    renderCount++;budgetUpdate=null;
     if(shownConfiguration!==snapshot.configuration){shownConfiguration=snapshot.configuration;visible=4;selected=[];}
+    if(snapshot.status==="unavailable"){clearPresentation();styleLimit=12;}
     const valid=new Set(snapshot.groups.flatMap(group=>group.publications.map(row=>row.id)));
     selected=selected.filter(id=>valid.has(id));
     // Restore only the same action, never a different button, after an
     // asynchronous page change replaces the small contained shelf.
     const active=root.contains(doc.activeElement)?doc.activeElement.dataset?.communityAction:null;
+    const styleScroll=root.querySelector(".community-style-rail")?.scrollLeft||0;
     const body=el("div","journey-community-browser");
-    body.append(el("h2","","Community decks"));
+    
     const state=el("p","journey-community-state");state.setAttribute("role","status");state.setAttribute("aria-live","polite");
     if(snapshot.status==="unavailable"){
       state.textContent="Public deck discovery is unavailable. Unpublished decks stay private.";
@@ -158,8 +259,10 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
     }else if(snapshot.searchStatus==="partial"){
       state.textContent="Showing matches from the available verified commander catalog.";
     }
+    if(snapshot.view==="feed"&&!snapshot.configuration)body.append(feedTabs(snapshot));
     body.append(state);
     if(snapshot.view!=="feed"){
+      body.append(el("h2","","Community Decks"));
       body.append(action("Back to builds",()=>route.returnToFeed(),"return"));
       if(snapshot.detail){
         const deck=snapshot.detail;
@@ -174,6 +277,7 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
         const budget=budgetPanel(decks);if(budget)body.append(budget);
       }
     }else if(snapshot.configuration){
+      body.append(el("h2","","Community Decks"));
       body.append(action("Back to commanders",()=>void route.back(),"back-commanders"));
       const group=snapshot.groups.find(g=>g.configuration===snapshot.configuration);
       if(group){
@@ -187,20 +291,32 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
         const more=showMore(snapshot,0);if(more)body.append(more);
       }
     }else{
-      const grid=el("div","journey-mini-grid");
-      for(const group of snapshot.groups.slice(0,visible)){
-        const entry=el("article","journey-community-group");
-        entry.append(art(group.commanders),action("Explore builds",()=>void route.openCommander(group.configuration),"commander:"+group.configuration));
-        grid.append(entry);
+      const rows=snapshot.publications||snapshot.groups.flatMap(group=>group.publications);
+      const filtered=feedMode==="saved"?rows.filter(deck=>deck.viewer?.saved===true):rows;
+      const featured=feedMode==="for-you"?filtered[0]:null;
+      const groupFirst=new Map(snapshot.groups.map(group=>[group.publications[0]?.id,group.configuration]));
+      if(featured){
+        body.append(el("h2","","Featured Deck"),publicationPreview(featured,true,groupFirst.get(featured.id)));
       }
-      if(snapshot.groups.length)body.append(grid);
-      else if(snapshot.status==="current"&&snapshot.searchStatus!=="partial")state.textContent=snapshot.hasMore?"No matching commanders on this page.":"No published decks match these filters.";
-      const more=showMore(snapshot,snapshot.groups.length);if(more)body.append(more);
+      body.append(el("h2","","Community Decks"));
+      const grid=el("div","community-deck-grid");
+      const cards=(featured?filtered.slice(1):filtered).slice(0,visible);
+      for(const deck of cards)grid.append(publicationPreview(deck,false,groupFirst.get(deck.id)));
+      if(cards.length)body.append(grid);
+      if(feedMode==="saved"&&snapshot.status==="current"){
+        state.textContent=currentContext?.()?.state==="member"?
+          "Saved Decks in the available results.": "Sign in to save public decks.";
+      }else if(!filtered.length&&snapshot.status==="current"&&snapshot.searchStatus!=="partial"){
+        state.textContent=snapshot.hasMore?"No matching decks on this page.":"No published decks match these filters.";
+      }
+      const more=showMore(snapshot,Math.max(0,filtered.length-(featured?1:0)));if(more)body.append(more);
+      const styles=styleRail(snapshot);if(styles)body.append(styles);
     }
     if(snapshot.limited)body.append(text("Refine the filters to see more public builds."));
     // Remove empty status text from layout, while retaining the region.
     state.hidden=!state.textContent;
     root.replaceChildren(body);updateCompareButtons();
+    const styleRailNode=body.querySelector(".community-style-rail");if(styleRailNode&&styleScroll)styleRailNode.scrollLeft=styleScroll;
     if(active)for(const button of root.querySelectorAll("[data-community-action]"))if(button.dataset.communityAction===active&&!button.disabled){button.focus({preventScroll:true});break;}
   }
   route=createCommanderCommunityRoute({client,admission,currentContext,accountEvents,onChange:render});
@@ -208,10 +324,12 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
   return Object.freeze({
     update(filters={}){
       const signature=JSON.stringify(filters);
-      if(signature!==lastFilter){lastFilter=signature;selected=[];visible=4;}
-      return route.apply(filters);
+      if(signature!==lastFilter){lastFilter=signature;parentFilters=filters;styleFilter=null;selected=[];visible=4;}
+      return route.apply({...filters,...(feedMode==="trending"?{sort:"top"}:{})});
     },
-    invalidate(){selected=[];lastFilter=null;route.invalidate();},
-    dispose(){disposed=true;budgetUpdate=null;priceEvents?.removeEventListener?.("evercraft:commander-public-price-changed",onPriceChange);doc.defaultView?.removeEventListener?.("offline",onPriceChange);route.dispose();root.replaceChildren();}
+    selectFeed,
+    hasVerifiedMatches(){const snapshot=route.snapshot();return snapshot.status==="current"&&(snapshot.publications.length>0||snapshot.hasMore);},
+    invalidate(){selected=[];lastFilter=null;clearPresentation();route.invalidate();},
+    dispose(){disposed=true;clearPresentation();budgetUpdate=null;priceEvents?.removeEventListener?.("evercraft:commander-public-price-changed",onPriceChange);doc.defaultView?.removeEventListener?.("offline",onPriceChange);route.dispose();root.replaceChildren();}
   });
 }
