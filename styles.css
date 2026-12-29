@@ -581,6 +581,8 @@ body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg
 body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer,.synergy-picker-surface,.ec-header-paint-preserving),dialog[open]).chrome
   #app>.bar[data-shell-material=shared].scrolled:has(+main.synergy-screen){background:var(--bg)!important}
 .bar .bar-row{position:relative;z-index:var(--shell-local-foreground)}
+/* Keep the wordmark exactly the same size and center it in a full touch target. */
+.bar .brand{min-height:var(--ec-control-touch)}
 .bar .brand .w{width:88px;height:auto;aspect-ratio:1203 / 231}
 .bar .avbtn .nav-avatar{width:36px;height:36px;overflow:hidden}
 .bar .nav-avatar picture{min-width:0;min-height:0}
@@ -4437,7 +4439,7 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px;
 }
 .directory-filter-sheet .directory-mode-choice{
-  position:relative;display:block;min-height:40px;cursor:pointer;
+  position:relative;display:grid;align-items:center;min-height:var(--ec-control-touch);cursor:pointer;
 }
 .directory-filter-sheet .directory-mode-choice input{
   position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;
@@ -4458,7 +4460,7 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 }
 .directory-effect-filters legend{padding:0;margin:0 0 6px;font-size:var(--ec-type-body);font-weight:var(--ec-weight-650)}
 .directory-effect-grid{display:flex;flex-wrap:wrap;gap:6px}
-.directory-effect-choice{position:relative;display:inline-flex;min-height:38px;cursor:pointer}
+.directory-effect-choice{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:var(--ec-control-touch);min-height:var(--ec-control-touch);cursor:pointer}
 .directory-effect-choice input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
 .directory-effect-choice>span{
   display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 11px;
@@ -4499,7 +4501,7 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 }
 .directory-inline-sort{display:inline-flex;align-items:center;margin-inline-start:auto}
 .directory-sort-select{
-  height:36px;padding:0 28px 0 10px;border-radius:9px;border:1px solid var(--ec-glass-edge);
+  min-height:var(--ec-control-touch);padding:0 28px 0 10px;border-radius:9px;border:1px solid var(--ec-glass-edge);
   background:var(--ec-graphite-action, #1b1b1b);color:var(--text);font-size:var(--ec-type-subhead);font-weight:var(--ec-weight-600);
 }
 .browse-loading-note{
@@ -6852,7 +6854,7 @@ img[data-deck-art-failed]{visibility:hidden}
 #listmain .decklist-quick-add>.trow{margin:0;gap:6px;align-items:center}
 #listmain .decklist-unified-search{height:44px;min-height:44px}
 #listmain .decklist-unified-search input{min-width:0;flex:1;font-size:var(--ec-type-body)}
-#listmain .decklist-unified-search select{flex:none;max-width:80px;min-height:42px;min-width:66px;margin:0 -2px 0 0;padding:0 2px 0 6px;border:0;border-inline-start:1px solid transparent;border-radius:8px;background:rgba(255,255,255,.045);color:var(--text);font:600 var(--ec-type-subhead)/1 system-ui,sans-serif}
+#listmain .decklist-unified-search select{flex:none;max-width:80px;min-height:42px;min-width:66px;margin:0 -2px 0 0;padding:0 2px 0 6px;border:0;border-inline-start:1px solid transparent;border-radius:8px;background:rgba(255,255,255,.045);color:var(--text);font:var(--ec-weight-600) var(--ec-type-subhead)/var(--ec-leading-x1) var(--font)}
 #listmain .decklist-unified-search select:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-2px}
 #listmain .decklist-unified-search .decklist-clear-find:not([hidden]){margin-inline-end:0;flex-basis:32px;height:44px}
 #listmain .decklist-unified-search .decklist-clear-find[hidden]{display:none}
@@ -8752,6 +8754,9 @@ main.magic-screen.primary-five .magic-lair-series>h3{
   padding:0;border:0;background:transparent;color:inherit;border-radius:inherit;
   outline:none;box-shadow:none;touch-action:manipulation;cursor:pointer;
 }
+/* The 42px search content sits inside a 44px border-box. Extend only the
+   transparent hit face to the outer edge; the visible control and row stay put. */
+#listmain .decklist-unified-search .ec-instant-picker-deck .ec-instant-picker-trigger{inset-block:-1px;height:auto}
 .ec-instant-picker-library{border-radius:var(--ec-control-radius)}
 .ec-instant-picker-deck{border-radius:8px}
 .ec-instant-picker-synergy{flex:1;width:100%;min-width:0;border-radius:13px}
