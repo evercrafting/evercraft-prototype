@@ -29826,6 +29826,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
   },
   // Retained-device verification uses the same public catalogue and rate
   // limiter, in exact-print batches. Request identifiers only, never deck data.
+  // Exact-print bridge also serves the explicitly consented publication-only decklist review.
   async lookupExactBatch(requests,{signal}={}){
     const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
     if(!Array.isArray(requests)||!requests.length||requests.length>75)throw Error("Exact card printing unavailable");
