@@ -4439,7 +4439,12 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px;
 }
 .directory-filter-sheet .directory-mode-choice{
-  position:relative;display:grid;align-items:center;min-height:var(--ec-control-touch);cursor:pointer;
+  position:relative;display:block;min-height:40px;cursor:pointer;
+}
+/* The 44px target is a transparent overlay, so the 40px face, a wrapped
+   two-line face and the rows around them keep their original positions. */
+.directory-filter-sheet .directory-mode-choice::before{
+  content:"";position:absolute;inset-inline:0;top:50%;height:var(--ec-control-touch);transform:translateY(-50%);
 }
 .directory-filter-sheet .directory-mode-choice input{
   position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;
@@ -4460,7 +4465,11 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 }
 .directory-effect-filters legend{padding:0;margin:0 0 6px;font-size:var(--ec-type-body);font-weight:var(--ec-weight-650)}
 .directory-effect-grid{display:flex;flex-wrap:wrap;gap:6px}
-.directory-effect-choice{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:var(--ec-control-touch);min-height:var(--ec-control-touch);cursor:pointer}
+.directory-effect-choice{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:var(--ec-control-touch);min-height:var(--ec-control-touch);cursor:pointer;
+  /* The 44px target must not push the compact 38px pills apart: give the extra
+     6px back to the 6px grid gap, so the visible rows keep their original spacing
+     and neighbouring targets meet inside the gap without overlapping. */
+  margin-block:-3px}
 .directory-effect-choice input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
 .directory-effect-choice>span{
   display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 11px;

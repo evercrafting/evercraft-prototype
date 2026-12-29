@@ -67,10 +67,35 @@ const rects=(locator)=>locator.evaluate(el=>{
     const labels=form.locator('.directory-mode-choice,.directory-effect-choice,.directory-mana-choice');
     assert(await labels.count()>8,name+' actual filter choices rendered');
     const hits=[];
+    await labels.first().scrollIntoViewIfNeeded();
+    await paint();
     for(let i=0;i<await labels.count();i++){
      const item=await rects(labels.nth(i));
-     target(item.target,name+' filter label '+i);target(item.input,name+' actual filter input '+i);
-     near(centerY(item.target),centerY(item.face),name+' centered filter face '+i);
+     const mode=await labels.nth(i).evaluate(el=>el.classList.contains('directory-mode-choice'));
+     if(mode){
+      // The mode label keeps its 40px face and layout; its 44px target is a centered overlay.
+      const hitH=await labels.nth(i).evaluate(el=>{
+       const hit=(x,y)=>{const t=document.elementFromPoint(x,y);return !!t&&(t===el||el.contains(t));};
+       const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+       if(!hit(cx,cy))return 0;
+       let a=cy,b=cy;
+       while(a-0.5>=0&&hit(cx,a-0.5))a-=0.5;
+       while(b+0.5<innerHeight&&hit(cx,b+0.5))b+=0.5;
+       return b-a+0.5;
+      });
+      assert(hitH>=43.9,name+' mode choice effective target '+hitH.toFixed(1)+'px');
+      // A stretched row (wrapped sibling at 320) keeps the compact face on the row's top edge, aligned with its peer.
+      const row=await labels.nth(i).evaluate(el=>{
+       const r=el.getBoundingClientRect(),f=el.querySelector('span').getBoundingClientRect();
+       const peers=[...el.parentElement.children].filter(n=>n!==el&&n.classList.contains('directory-mode-choice')).map(n=>n.querySelector('span').getBoundingClientRect().top);
+       return {top:r.top,faceTop:f.top,peers};
+      });
+      near(row.faceTop,row.top,name+' mode face stays on its label top '+i);
+      for(const top of row.peers)near(row.faceTop,top,name+' mode faces share one top edge '+i);
+     }else{
+      target(item.target,name+' filter label '+i);target(item.input,name+' actual filter input '+i);
+      near(centerY(item.target),centerY(item.face),name+' centered filter face '+i);
+     }
      near(centerX(item.target),centerX(item.face),name+' centered filter face '+i);
      for(const other of hits)assert(separated(item.input,other),name+' neighboring filter input '+i+' overlap');
      assert(item.input.left>=-1&&item.input.right<=width+1,name+' control clipped horizontally');
@@ -188,6 +213,68 @@ const rects=(locator)=>locator.evaluate(el=>{
     }else{
      assert(tabs.items.every(t=>t.size>=13),name+' narrow segments keep their font size');
     }
+    // Role geometry: 44px is the minimum target, not the visible size. Compact
+    // faces stay compact, and controls that share a role share height and baseline.
+    const box=async(sel)=>page.locator(sel).evaluateAll(ns=>ns.filter(n=>n.getBoundingClientRect().width>0).map(n=>{const r=n.getBoundingClientRect();return {w:r.width,h:r.height,top:r.top,bottom:r.bottom,cy:r.top+r.height/2};}));
+    await page.goto(host.base+'#/cards');
+    await page.locator('.directory-filter-button').first().waitFor();
+    await page.evaluate(()=>document.fonts.ready);
+    const dirSearch=(await box('.directory-archive .archive-search'))[0];
+    const dirFilter=(await box('.directory-filter-button'))[0];
+    assert(dirSearch&&dirSearch.h<=52.5,name+' Directory search stays prominent, not oversized '+JSON.stringify(dirSearch));
+    assert(dirFilter&&dirFilter.h<=48.5&&dirFilter.h>=43.9,name+' Directory filter button stays within its search role '+JSON.stringify(dirFilter));
+    assert(dirFilter.top>=dirSearch.top-1&&dirFilter.bottom<=dirSearch.bottom+1,name+' filter button sits inside the search bar');
+    const segments=await box('.directory-tabs.directory-category-rail>button');
+    for(const sgm of segments){near(sgm.h,segments[0].h,name+' Directory segments share height');near(sgm.top,segments[0].top,name+' Directory segments share baseline');assert(sgm.h<=46,name+' Directory segment not oversized '+sgm.h);}
+    const toolPeers=[...(await box('.chip.cxfit')),...(await box('.directory-deck-button')),...(await box('.directory-layout button'))];
+    for(const t of toolPeers){near(t.h,toolPeers[0].h,name+' Directory tool row shares height '+JSON.stringify(toolPeers));near(t.cy,toolPeers[0].cy,name+' Directory tool row shares baseline');assert(t.h<=46,name+' Directory tool not oversized '+t.h);}
+    await tap(page.locator('.directory-filter-button').first());
+    await page.locator('.directory-filter-sheet .directory-effect-choice>span').first().waitFor();
+    await paint();
+    const effectFaces=await box('.directory-filter-sheet .directory-effect-choice>span');
+    const effectLabels=await box('.directory-filter-sheet .directory-effect-choice');
+    assert(effectFaces.length>4,name+' effect pills rendered');
+    for(const f of effectFaces)assert(f.h>=36&&f.h<=40.5,name+' effect pill keeps its compact 38px face '+f.h);
+    for(const l of effectLabels)assert(l.h>=43.9,name+' effect pill target '+l.h);
+    const faceRows=[...new Set(effectFaces.map(f=>Math.round(f.top)))].sort((a,b)=>a-b);
+    if(faceRows.length>1){const pitch=faceRows[1]-faceRows[0];assert(pitch>=42&&pitch<=46.5,name+' effect pill rows keep their compact spacing, pitch '+pitch);}
+    const modeFaces=await box('.directory-filter-sheet .directory-mode-choice>span');
+    for(const f of modeFaces)assert(f.h>=38&&f.h<=52.5,name+' mode face stays compact '+f.h);
+    await page.keyboard.press('Escape');
+    await page.goto(host.base+'#/decks');
+    await page.locator('.deck-create').first().waitFor();
+    const libPeers=[...(await box('.decks-screen .ec-action--icon')),...(await box('.deck-create'))];
+    assert(libPeers.length>=3,name+' Library toolbar rendered');
+    for(const t of libPeers)near(t.h,44,name+' Library toolbar control is standard 44 '+t.h);
+    const viewPeers=await box('.decks-screen .ec-action--icon');
+    for(const t of viewPeers)near(t.cy,viewPeers[0].cy,name+' Library view toggles share baseline');
+    // On the narrowest phones New Deck wraps to its own row; otherwise it shares the toggles' baseline.
+    if(width>320)for(const t of libPeers)near(t.cy,libPeers[0].cy,name+' Library toolbar shares baseline');
+    await page.goto(host.base+'#/list/gisa');
+    await page.locator('.decklist-unified-search').first().waitFor();
+    const deckSearch=(await box('#listmain .decklist-unified-search'))[0];
+    const deckScan=(await box('.deck-scan-trigger'))[0];
+    near(deckSearch.h,44,name+' Decklist search shell is standard 44 '+deckSearch.h);
+    near(deckScan.h,44,name+' Decklist scan is standard 44 '+deckScan.h);
+    near(deckSearch.cy,deckScan.cy,name+' Decklist search and scan share baseline');
+    const deckMode=(await box('#deck-search-mode'))[0];
+    assert(deckMode.h<=deckSearch.h+0.5,name+' Decklist mode face stays inside the search shell '+deckMode.h);
+    await page.goto(host.base+'#/settings/notifications');
+    await page.locator('input[type=checkbox]').first().waitFor();
+    const switches=await box('#app input[type=checkbox]');
+    assert(switches.length>=1,name+' Settings switches rendered');
+    for(const s of switches)assert(s.h<=32.5&&s.h>=24,name+' Settings switch keeps its compact face '+s.h);
+    await page.goto(host.base+'#/home');
+    const bell=page.locator('.bar .notify-bell').first();
+    await bell.waitFor();
+    await tap(bell);
+    await page.getByRole('button',{name:'Close notifications'}).waitFor();
+    await paint();
+    const noteActions=[...(await box('button[aria-label="Notification options"]')),...(await box('button[aria-label="Close notifications"]'))];
+    assert(noteActions.length===2,name+' notification actions rendered '+noteActions.length);
+    for(const a of noteActions){near(a.h,44,name+' notification action is standard 44 '+a.h);near(a.cy,noteActions[0].cy,name+' notification actions share baseline');}
+    const noteFilters=await page.locator('button').filter({hasText:/^(All|Unread)$/}).evaluateAll(ns=>ns.filter(n=>n.getBoundingClientRect().width>0).map(n=>{const r=n.getBoundingClientRect();return {h:r.height,cy:r.top+r.height/2};}));
+    for(const f of noteFilters){near(f.h,44,name+' notification filter is standard 44 '+f.h);near(f.cy,noteFilters[0].cy,name+' notification filters share baseline');}
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' no horizontal page overflow');
     assert.deepEqual(errors,[],name+' page errors');
     console.log(name+' brand alignment and edge navigation; filter bounds, centering, nonoverlap and real edge selection; deck search typography, target and selection PASS');
