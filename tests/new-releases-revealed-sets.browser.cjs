@@ -179,8 +179,9 @@ const products = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/offic
     await activate(page.getByRole("button", { name: "Preview list view" }));
     assert.ok(await page.locator(".magic-preview-results.directory-list").count());
     await activate(page.getByRole("button", { name: "Preview grid view" }));
-    await activate(page.getByRole("link", { name: "See all revealed cards" }));
-    await page.waitForURL("**/previews?all=1");
+    assert.equal(await page.getByRole("link", { name: "See all revealed cards" }).count(), 0);
+    assert.ok(await page.locator(".magic-expansion-schedule").count());
+    assert.match(page.url(), /#\/new(?:\/previews)?$/);
     await page.locator(".magic-preview-set-banner").first().waitFor();
     assert.equal(await page.locator(".magic-printings").count(), 0);
 

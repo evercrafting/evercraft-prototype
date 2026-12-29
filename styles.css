@@ -8527,25 +8527,28 @@ body:not(:has(#listmain)) .notification-sheet .notify-actions>button[aria-presse
 }
 .magic-screen .magic-preview-set-tabs::-webkit-scrollbar{display:none}
 .magic-screen .magic-preview-set-tab{
-  position:relative;flex:0 0 auto;display:flex;align-items:flex-end;
-  box-sizing:border-box;min-width:92px;min-height:44px;height:52px;
-  margin:0;padding:0 12px 8px;overflow:hidden;
+  position:relative;flex:0 0 156px;display:flex;align-items:flex-end;
+  box-sizing:border-box;width:156px;min-width:156px;max-width:156px;height:60px;
+  margin:0;padding:6px 10px;overflow:hidden;
   border:1px solid rgba(255,255,255,.16);border-radius:14px;
   background:#141414;color:#fff;text-align:left;
   box-shadow:0 8px 18px rgba(0,0,0,.45);
 }
+/* Use a full illustration instead of a center-cropped strip. The same
+   geometry works for every newly published portrait or landscape art crop. */
 .magic-screen .magic-preview-set-tab img{
-  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;
+  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:right center;pointer-events:none;
 }
 .magic-screen .magic-preview-set-tab::after{
   content:"";position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(to bottom,rgba(0,0,0,.12) 0%,rgba(0,0,0,.55) 52%,rgba(0,0,0,.86) 100%);
 }
 .magic-screen .magic-preview-set-tab b{
-  position:relative;z-index:1;font-size:var(--ec-type-body);line-height:var(--ec-leading-16px);font-weight:var(--ec-weight-700);letter-spacing:-.02em;color:#fff;
+  position:relative;z-index:1;font-size:var(--ec-type-footnote);line-height:var(--ec-leading-14px);font-weight:var(--ec-weight-700);letter-spacing:-.02em;color:#fff;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;white-space:normal;overflow-wrap:anywhere;
 }
 .magic-screen .magic-preview-set-tab-all{
-  align-items:center;justify-content:center;min-width:64px;padding:0 16px;
+  align-items:center;justify-content:center;padding:6px 10px;
   background:#1a1a1a;border-color:transparent;color:#f3efe7;box-shadow:none;
 }
 .magic-screen .magic-preview-set-tab-all::after{display:none}
@@ -8567,7 +8570,7 @@ body:not(:has(#listmain)) .notification-sheet .notify-actions>button[aria-presse
     transition:background-color var(--ec-motion-menu) var(--ec-motion-explore-ease),border-color var(--ec-motion-menu) var(--ec-motion-explore-ease),color var(--ec-motion-menu) var(--ec-motion-explore-ease),box-shadow var(--ec-motion-menu) var(--ec-motion-explore-ease);
   }
 }
-.magic-screen .magic-preview-group{scroll-margin-top:84px}
+.magic-screen .magic-preview-group{scroll-margin-top:92px}
 body.chrome #app:has(>main.magic-screen)>.primary-header-frost,
 body.chrome #app:has(>main.magic-screen)>.ec-fg-paint-plane>.primary-header-frost{
   background:var(--bg)!important;
@@ -8575,25 +8578,22 @@ body.chrome #app:has(>main.magic-screen)>.ec-fg-paint-plane>.primary-header-fros
   backdrop-filter:none!important;
 }
 body.chrome main.magic-screen{
-  scroll-padding-top:calc(var(--glass-bar-height) + 84px);
+  scroll-padding-top:calc(var(--glass-bar-height) + 92px);
   overflow-anchor:none;
 }
 .magic-screen .magic-preview-set-banner{
   position:relative;display:flex;align-items:flex-end;
   min-height:118px;margin:4px 0 12px;padding:16px 16px 14px;
   overflow:hidden;border:1px solid rgba(255,255,255,.16);border-radius:16px;
-  background:#101010;box-shadow:0 10px 28px rgba(0,0,0,.55);
+  background:radial-gradient(ellipse at 85% 35%,#292929,#101010 72%);box-shadow:0 10px 28px rgba(0,0,0,.55);
 }
 .magic-screen .magic-preview-set-banner img{
-  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:right center;
 }
 .magic-screen .magic-preview-set-banner::after{
   content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(to bottom,rgba(0,0,0,.12) 0%,rgba(0,0,0,.38) 46%,rgba(0,0,0,.86) 100%);
-}
-.magic-screen .magic-preview-set-tab[data-set="mdd"] img,
-.magic-screen .magic-preview-set-banner[data-set="mdd"] img{
-  object-position:center 28%;
+  background:linear-gradient(90deg,rgba(8,8,8,.82),rgba(8,8,8,.4) 42%,transparent 85%),
+    linear-gradient(to top,rgba(0,0,0,.67),transparent 76%);
 }
 .magic-screen .magic-preview-set-banner-copy{
   position:relative;z-index:1;display:flex;flex-direction:column;gap:3px;min-width:0;
@@ -8715,8 +8715,7 @@ main.magic-screen.primary-five .magic-preview-heading:has(+.magic-preview-set-ta
   margin-bottom:var(--magic-space-small);
 }
 main.magic-screen.primary-five .magic-preview-set-tabs{
-  /* Retain 70px sticky height (52px chips + 8/10px padding). The space
-     before/after the actual controls is 16px in normal flow. */
+  /* Stable 78px sticky height (60px equal tiles + 8/10px padding). */
   margin:0 0 6px;
   gap:var(--magic-space-small);
 }
