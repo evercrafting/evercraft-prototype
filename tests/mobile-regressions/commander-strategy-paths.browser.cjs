@@ -36,7 +36,7 @@ const rows=[
    });
    const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
    page.setDefaultTimeout(30000);
-   await page.goto(host.base+"#/cards/commanders",{waitUntil:"domcontentloaded"});
+   await page.goto(host.base+"#/cards/commanders?view=catalog",{waitUntil:"domcontentloaded"});
    await page.locator('[data-commander-strategy="Tokens"]').tap();
    const panel=page.locator(".commander-pathfinder");
    await panel.waitFor();

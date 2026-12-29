@@ -29,7 +29,7 @@ const cards=[row(1,"Fixture White","W"),row(2,"Fixture Black","B")];
     return route.fulfill({headers,status:404,json:{}});
    });
    const page=await context.newPage();page.on("pageerror",e=>errors.push(e.message));
-   await page.goto(server.base+"#/cards/commanders",{waitUntil:"domcontentloaded"});
+   await page.goto(server.base+"#/cards/commanders?view=catalog",{waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>document.querySelector("#cres")?.getAttribute("aria-busy")==="false"&&document.querySelector("[data-commander-community-slot]")?.communitySelection);
    await page.evaluate(async()=>{
     const {createCommunityDeckClient}=await import("/installed-social/community-decks-client.mjs"),{connectInstalledCommanderCommunity}=await import("/commander-intelligence/community-installed-host.mjs");

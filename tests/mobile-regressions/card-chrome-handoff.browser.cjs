@@ -9,7 +9,7 @@ async function assertCardChromeHandoff(page,base){
   const routes=[
     {name:"Deck Edit",hash:"#/list/gisa",root:".viewer",tile:"button.open",art:".viewer .slot:not(.side) .slide",close:".v-close"},
     {name:"Card Directory",hash:"#/cards",root:".cdsheet",tile:'[data-release-group="directory"] [data-cxpick]',art:'.cdsheet [data-a="directory-detail-enlarge"]',close:".cdx"},
-    {name:"Commander Discovery",hash:"#/cards/commanders",root:".cdsheet",tile:'[data-a="commander-discover-detail"]',art:'.cdsheet [data-a="directory-detail-enlarge"]',close:".cdx"},
+    {name:"Commander Discovery",hash:"#/cards/commanders?view=catalog",root:".cdsheet",tile:'[data-a="commander-discover-detail"]',art:'.cdsheet [data-a="directory-detail-enlarge"]',close:".cdx"},
     {name:"New Releases",hash:"#/new/previews",root:".cdsheet",tile:'[data-release-group="previews"] [data-cxpick]',art:'.cdsheet [data-a="directory-detail-enlarge"]',close:".cdx"}
   ];
   const errors=[];

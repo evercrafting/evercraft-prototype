@@ -8,6 +8,7 @@ const validContext=context=>context&&Number.isSafeInteger(context.generation)&&c
   (context.state==="guest"&&context.subject===null||context.state==="member"&&UUID.test(context.subject||""));
 const fallback=root=>{
   const doc=root.ownerDocument,h=doc.createElement("h2"),p=doc.createElement("p");
+  if(root.closest?.(".commander-public-page")){p.textContent="Public decks couldn’t load.";p.setAttribute("role","status");root.replaceChildren(p);return;}
   h.textContent="Community Decks";p.textContent="Public deck discovery is not available yet. Your unpublished decks stay private.";
   root.replaceChildren(h,p);
 };
@@ -67,16 +68,16 @@ export function connectInstalledCommanderCommunity({enabled=false,window,client,
         slot.communityDiscussionAllows=node=>discussion?.allows(node)===true;
       }
       view=mountCommanderCommunityView({enabled:true,root,client,admission,currentContext,accountEvents:window,cardName:name,resolveCard:owner.resolvePublicCard,renderArtwork:art,
-        openPublishedDeck:openPublishedDeck||(discussion?(id=>discussion?.open(id)):undefined),strategyLabel:strategyLabel||owner.communityStrategyLabel,styleChoices:owner.communityStyleChoices,readQuote:owner.readPublicPrintingQuote,priceEvents:owner});
+        openPublishedDeck:openPublishedDeck||(discussion?(id=>discussion?.open(id)):undefined),strategyLabel:strategyLabel||owner.communityStrategyLabel,styleChoices:owner.communityStyleChoices,publicOnly:owner.communityPublicOnly===true,initialFeed:owner.communityPublicFeed?.(),onStyleSelection:owner.communityStyleSelection,onObservedStyles:ids=>{for(const id of ids)owner.communityObservedStyles?.add(id);},onSignIn:()=>{if(currentContext()?.state==="guest")window.location.hash="#/signin";},readQuote:owner.readPublicPrintingQuote,priceEvents:owner});
       slot.communitySelectFeed=id=>view?.selectFeed(id);
     }
-    let strategy;
+    let strategy=typeof selection.strategyId==="string"&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(selection.strategyId)?selection.strategyId:undefined;
     try{if(selection.strategyLabel&&typeof (strategyId||owner.communityStrategyId)==="function")strategy=(strategyId||owner.communityStrategyId)(selection.strategyLabel);}catch{}
     const directQuery=String(selection.query||"").trim();
     // The existing verified broker query explicitly searches published title,
     // commander name and Oracle text. A recognized style is its exact server tag.
-    const styleSearch=!strategy&&directQuery&&owner.communityStyleChoices?.find(row=>row.label.toLowerCase()===directQuery.toLowerCase()||row.id===directQuery.toLowerCase());
-    const parent={identity:selection.identity||"",mode:selection.mode||"contains",query:directQuery,
+    const styleSearch=owner.communityPublicOnly!==true&&!strategy&&directQuery&&owner.communityStyleChoices?.find(row=>row.label.toLowerCase()===directQuery.toLowerCase()||row.id===directQuery.toLowerCase());
+    const parent={identity:selection.identity||"",mode:selection.mode||"contains",query:directQuery,serverColorMode:owner.communityPublicOnly===true,
       ...(directQuery?{communityText:true}:{}),...(styleSearch?{strategySearch:true}:{}),
       ...(selection.catalogFacet?{catalogFacet:selection.catalogFacet}:{}),...(Number.isInteger(selection.bracket)?{bracket:selection.bracket}:{}),...(selection.setup?{setup:selection.setup}:{}),...(Number.isInteger(selection.budgetMaxCents)?{budgetMaxCents:selection.budgetMaxCents}:{}),
       ...(strategy?{strategy}:selection.strategyLabel?{unsupportedStrategy:true}:styleSearch?{strategy:styleSearch.id}:{})};
@@ -88,7 +89,7 @@ export function connectInstalledCommanderCommunity({enabled=false,window,client,
     const ticket=search;
     // Synchronously retire the previous result before waiting for a changed
     // catalog search. No stale cards, query or private local data are shown.
-    if(parent.query&&!parent.strategySearch&&!parent.unsupportedStrategy&&typeof owner.resolvePublicSearch==="function"){
+    if(owner.communityPublicOnly!==true&&parent.query&&!parent.strategySearch&&!parent.unsupportedStrategy&&typeof owner.resolvePublicSearch==="function"){
       // Preserve the existing literal commander-catalog search (without the
       // selected combined deck identity). The broker separately searches deck
       // titles, commander names, and Oracle text, so a missing catalog match

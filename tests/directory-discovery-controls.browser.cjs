@@ -109,7 +109,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         await page.getByRole("button",{name:"Apply filters"}).tap();
         await page.locator(".directory-filter-form").waitFor({state:"hidden"});
         if(process.env.EVERCRAFT_QA_SCREENSHOTS) await page.screenshot({path:"/tmp/ec-discovery-cards-"+engine.name()+"-"+width+".png"});
-        await page.evaluate(()=>{location.hash="#/cards/commanders"});
+        await page.evaluate(()=>{location.hash="#/cards/commanders?view=catalog"});
         await page.getByRole("heading",{name:"Explore by strategy"}).waitFor();
         assert.equal(await page.locator(".commander-tabs").count(),0,"commander landing does not have category tabs");
         await page.locator("[data-commander-tab=all]").click();
