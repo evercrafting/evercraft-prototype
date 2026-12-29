@@ -34,7 +34,16 @@ const profiles=engine==="webkit"?[
     await useLocalLibrary(context,"Positioning QA",fixture);
     await context.route("**/*",r=>{
      const u=new URL(r.request().url());
-     return u.origin===new URL(host.base).origin||u.protocol==="data:"||u.protocol==="blob:"?r.continue():r.abort();
+     if(u.origin===new URL(host.base).origin||u.protocol==="data:"||u.protocol==="blob:")return r.continue();
+     // Aborting the Scryfall collection POST makes WebKit surface an uncaught
+     // access-control pageerror. Answer that endpoint with deterministic JSON
+     // and CORS headers; other external requests stay aborted.
+     if(u.hostname==="api.scryfall.com"&&u.pathname==="/cards/collection"){
+      const headers={"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":r.request().headers()["access-control-request-headers"]||"accept, content-type", "cache-control":"no-store"};
+      if(r.request().method()==="OPTIONS")return r.fulfill({status:204,headers});
+      return r.fulfill({status:200,headers,contentType:"application/json",body:JSON.stringify({object:"list",data:[],not_found:[],has_more:false})});
+     }
+     return r.abort();
     });
     const page=await context.newPage();page.setDefaultTimeout(10000);
     const errors=[];page.on("pageerror",e=>errors.push(e.message));
