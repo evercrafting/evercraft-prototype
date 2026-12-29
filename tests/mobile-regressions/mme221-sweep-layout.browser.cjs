@@ -75,7 +75,16 @@ function midwordBreaks(el){
         const deadline=Date.now()+10000;
         while(Date.now()<deadline){
           const border=await page.evaluate(sel=>{
-            const el=document.querySelector(sel);
+            let el=document.querySelector(sel);
+            if(!el&&sel==='[data-a="confirm-commander-target"]'){
+              // A background Analysis redraw removes the local test-only fallback panel.
+              // Remount that same fixture, unless the real application panel is present.
+              const panel=document.querySelector(".analysis-screen .deck-readiness-panel");
+              if(panel){
+                panel.insertAdjacentHTML("afterend",'<div data-commander-target-panel data-qa-confirm><button type="button" class="btn ec-action" data-a="confirm-commander-target">Confirm target</button></div>');
+                el=document.querySelector(sel);
+              }
+            }
             if(!el||!el.isConnected)return null;
             const cs=getComputedStyle(el);
             if(!cs.borderTopColor)return null;
@@ -97,20 +106,13 @@ function midwordBreaks(el){
         assert.ok(border.style==="none" || parseFloat(border.width)===0 || alpha<=0.06, engine+" "+width+" Analyze deck still has a stray outline "+JSON.stringify(border));
         // The target panel depends on published commander policy. Use its exact button markup
         // inside Analysis when that panel is unavailable locally, so this check always runs.
-        const inserted=await page.evaluate(()=>{
-          if(document.querySelector('[data-a="confirm-commander-target"]'))return false;
-          const panel=document.querySelector(".analysis-screen .deck-readiness-panel");
-          if(!panel)return false;
-          panel.insertAdjacentHTML("afterend",'<div data-commander-target-panel data-qa-confirm><button type="button" class="btn ec-action" data-a="confirm-commander-target">Confirm target</button></div>');
-          return true;
-        });
         try{
           const cb=await readBorder('[data-a="confirm-commander-target"]');
           const ca=alphaOf(cb.color);
           const gray=cb.color.replace(/s/g,'')==='rgb(49,49,49)';
           assert.ok(!gray && (cb.style==="none" || parseFloat(cb.width)===0 || ca<=0.06), engine+" "+width+" Confirm target still has a stray outline "+JSON.stringify(cb));
         }finally{
-          if(inserted)await page.evaluate(()=>document.querySelector("[data-qa-confirm]")?.remove());
+          await page.evaluate(()=>document.querySelector("[data-qa-confirm]")?.remove());
         }
       }
       const analyze=page.getByText("Analyze deck",{exact:true}).first();

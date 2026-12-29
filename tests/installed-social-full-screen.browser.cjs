@@ -986,8 +986,9 @@ async function verifyPresenceStartup(ctx){
   });
   // #455 makes Library the primary caption and the account name its eyebrow.
   assert.equal(layout.stacked,true);
-  assert.equal(layout.title,34,JSON.stringify(layout));
-  assert.equal(layout.possessive,17,JSON.stringify(layout));
+  // Dec 29: all hero titles share 28px; illustrated eyebrow captions are 13px.
+  assert.equal(layout.title,28,JSON.stringify(layout));
+  assert.equal(layout.possessive,13,JSON.stringify(layout));
   assert.equal(layout.weight,680);
   await page.goto(home+'#/profile');
   await page.getByRole('link',{name:'Edit Profile'}).click();
