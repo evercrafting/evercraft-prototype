@@ -10659,3 +10659,6 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 @media(max-width:359px){
  #app main.deck-overview .overview-identity .eyebrow{letter-spacing:0;}
 }
+
+/* Playtest commander status keeps the 13px caption minimum (small otherwise renders at 83%). */
+.pt-commander-meta small{font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);}
