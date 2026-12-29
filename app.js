@@ -17097,7 +17097,8 @@ function updateRenderedCoverMarkets(){
     const summary=deckCoverMarketSnapshot(deck,true);
     const amount=summary?deckMarketAmount(summary):"—",label=deckCoverMarketLabel(summary);
     if(node.textContent!==amount){node.textContent=amount;valueChanged=true;}
-    node.toggleAttribute("data-cover-price-missing",!(summary&&summary.priced));
+    if(summary&&summary.priced)delete node.dataset.coverPriceMissing;
+    else node.dataset.coverPriceMissing="";
     if(node.title!==label){node.title=label;node.setAttribute("aria-label",label)}
   }
   if(valueChanged)deckCoverMarketChangeHandler?.();
