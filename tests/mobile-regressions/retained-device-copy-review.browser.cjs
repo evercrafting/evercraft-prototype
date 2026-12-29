@@ -9,6 +9,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
 const fixture=`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/styles.css"></head><body><main id="installed-account-settings" data-settings-mode="account"></main><script type="module">
 import {mountGuestConsent} from '/account-sync/guest-consent-ui.mjs';
 import {createGuestAdoption} from '/account-sync/guest-adoption.mjs';
+import {createRetainedCopyPublication} from '/account-sync/installed-backup.mjs';
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const scope={subject:id(1),generation:1};
 let writes=0;
@@ -20,11 +21,17 @@ const adoption=createGuestAdoption({currentScope:()=>scope,readGuestDeck:s=>sour
   if(d.id==='bad-print')throw Error('Exact card identity or printing unavailable');
   return resolver;
 },enqueueGuestCopy:async()=>{writes++;return {existing:false,record:{}};}});
-window.copyFixture={writes:()=>writes,dispose:mountGuestConsent({window,account:{syncScope:()=>scope},adoption,
- source:{list:()=>entries.map(({id,name,kind})=>({id,name,kind})),completeSelection:()=>false},activate:()=>false})};
+const publicWrites=[],revision='a'.repeat(64);
+const publication=createRetainedCopyPublication({currentScope:()=>scope,
+ readCopies:async()=>[{id:id(10),name:'Verified deck',revision},{id:id(11),name:'Another verified deck',revision}],
+ prepareOwner:async(deck,options)=>{if(options.expectedRevision!==revision)throw Error('Revision must be pinned');return {
+ active:false,publish:async options=>{if(options.confirmed!==true)throw Error('Explicit confirmation required');publicWrites.push(deck);}
+ };}});
+window.copyFixture={writes:()=>writes,publicWrites:()=>publicWrites,dispose:mountGuestConsent({window,account:{syncScope:()=>scope},adoption,
+ source:{list:()=>entries.map(({id,name,kind})=>({id,name,kind})),completeSelection:()=>false},activate:()=>false,publication})};
 </script></body></html>`;
 (async()=>{
- const allowed=new Set(['/styles.css','/account-sync/guest-consent-ui.mjs','/account-sync/guest-adoption.mjs','/account-sync/canonical-codec.mjs']);
+ const allowed=new Set(['/styles.css','/account-sync/guest-consent-ui.mjs','/account-sync/guest-adoption.mjs','/account-sync/canonical-codec.mjs','/account-sync/installed-backup.mjs','/account-sync/guest-device-source.mjs','/account-sync/native-catalog.mjs']);
  const server=http.createServer(async(req,res)=>{
   try{if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(fixture);return;}
    if(!allowed.has(req.url)){res.writeHead(404).end();return;}
@@ -65,7 +72,17 @@ window.copyFixture={writes:()=>writes,dispose:mountGuestConsent({window,account:
   assert.equal(await page.evaluate(()=>window.copyFixture.writes()),1);
   await panel.getByRole('button',{name:'Done',exact:true}).tap();
   assert.equal(await entry.isVisible(),true);
-  console.log('Retained device failed batch selection, explicit retry and verified-only queue PASS: '+(wk?'WebKit':'Chromium'));
+  await panel.getByRole('button',{name:'Review copied decks for publishing',exact:true}).tap();
+  await panel.getByText('Another verified deck · 100 cards',{exact:true}).waitFor();
+  const publish=panel.getByRole('button',{name:'Publish selected decks',exact:true});
+  assert.equal(await publish.isEnabled(),false);
+  assert.deepEqual(await page.evaluate(()=>window.copyFixture.publicWrites()),[]);
+  await panel.getByRole('checkbox',{name:'Verified deck',exact:true}).check();
+  await publish.tap();
+  await panel.getByText('1 published · 0 already public.',{exact:true}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>window.copyFixture.publicWrites()),['00000000-0000-4000-8000-000000000010']);
+  assert.equal(await panel.getByRole('link',{name:'View Commander Discovery',exact:true}).getAttribute('href'),'#/cards/commanders');
+  console.log('Retained device failed batch selection, explicit retry, verified-only queue and explicit selected publishing PASS: '+(wk?'WebKit':'Chromium'));
   await context.close();
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1});

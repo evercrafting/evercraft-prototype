@@ -1,7 +1,7 @@
 import {createNativeCatalog} from './native-catalog.mjs';
 import {openInstalledShellLibrary} from './shell-library.mjs';
 import {createAccountShellMount} from './shell-mount.mjs';
-import {createInstalledBackupPort,recordVerifiedDeviceTransfer} from './installed-backup.mjs';
+import {createInstalledBackupPort,recordVerifiedDeviceTransfer,createRetainedCopyPublication} from './installed-backup.mjs';
 import {mountAccountPreferences} from './preference-panel.mjs';
 import {mountAccountProfile} from './profile-panel.mjs';
 import {createDeviceStateStore} from './device-state.mjs';
@@ -11,7 +11,7 @@ import {createInstalledCollectionsSurface} from '../collections/collection-insta
 import {createInstalledSocialProfileWriter,createVerifiedProfileReader,createAccountProfileSync,openAccountProfileStore} from './profile-sync.mjs';
 import {createAccountFeatureRuntime} from './feature-runtime.mjs';
 import {bindAccountSyncLifecycle} from './lifecycle.mjs';
-import {openAccountOutbox,hasPendingGuestCopies} from './outbox.mjs';
+import {openAccountOutbox,hasPendingGuestCopies,listSyncedGuestCopies} from './outbox.mjs';
 
 // The ordinary installed bootstrap does not enable this integration until
 // every route's durable writer has passed protected candidate acceptance.
@@ -229,7 +229,19 @@ export function connectRetainedDeviceBackup({account,client,window,isCurrent,ope
     }
     return profileOpening;
   }
-  const backup=createInstalledBackupPort({
+  const publication=createRetainedCopyPublication({
+    currentScope:current,
+    async readCopies(verifiedScope){
+      const storage=await openOutbox(window.indexedDB);
+      try{return await listSyncedGuestCopies({storage,scope:verifiedScope,isCurrent:()=>!!current()});}
+      finally{storage.close();}
+    },
+    prepareOwner:(...args)=>{
+      if(!current()||typeof window.EvercraftCommunityDeckVisibility!=='function')throw Error('Public deck publishing unavailable');
+      return window.EvercraftCommunityDeckVisibility(...args);
+    }
+  });
+  const backup=createInstalledBackupPort({publication,
     lifecycle:{guestAdoption(options){
       let adoption=null;
       return {
