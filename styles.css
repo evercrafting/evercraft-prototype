@@ -9706,14 +9706,17 @@ body .ec-notice[data-discovery-add] .ec-notice-actions :is(button,a){min-height:
 .directory-archive.commander-public-page .community-style-section{display:grid;gap:10px}
 .directory-archive.commander-public-page .community-style-rail{gap:8px}
 .directory-archive.commander-public-page .community-style-rail .community-style-card{
-  flex:0 0 calc((100% - 24px)/4);min-width:0;min-height:0;aspect-ratio:.9;border-radius:12px;border:0;place-items:end start
+  flex:0 0 calc((100% - 24px)/4);min-width:78px;min-height:0;aspect-ratio:1.05;border-radius:12px;border:0;place-items:end start
 }
 .directory-archive.commander-public-page .community-style-label{max-width:100%;color:#eee;font-size:clamp(9px,2.75vw,13px);font-weight:650;text-align:left}
-.directory-archive.commander-public-page .community-style-atlas{position:absolute;inset:0;background-image:url(img/discovery-strategy-atlas.webp?v=real-cards-8b23c5367030);background-size:200% 500%;background-position:var(--tile-x) var(--tile-y);background-repeat:no-repeat}
+.directory-archive.commander-public-page .community-style-atlas{position:absolute;inset:0;background-image:url(img/discovery-strategy-atlas.webp?v=real-cards-8b23c5367030);background-size:auto 1300%;background-position:var(--tile-x) var(--tile-y);background-repeat:no-repeat}
 .directory-archive.commander-public-page .community-style-atlas::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#000b,transparent 70%)}
 .directory-archive.commander-public-page img[data-public-art]{opacity:0;transition:opacity 130ms ease-out}
 .directory-archive.commander-public-page img[data-public-art=ready]{opacity:1}
-.public-commander-filter .commander-mana-dial{display:grid;gap:8px;background:#171717;border-radius:18px;padding:12px 14px 14px;min-width:0}
+.public-commander-filter > *{align-self:start}
+.public-commander-filter label{align-content:start;align-self:start}
+.public-commander-filter label:has(select[name="strategy"]){grid-column:1/-1}
+.public-commander-filter .commander-mana-dial{grid-column:1/-1;display:grid;gap:8px;background:#171717;border-radius:18px;padding:12px 14px 14px;min-width:0}
 
 .public-commander-filter .commander-mana-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .public-commander-filter .commander-mana-heading h2{font-size:17px;letter-spacing:-.02em;font-weight:650;margin:0;color:var(--text)}
@@ -9736,6 +9739,18 @@ body .ec-notice[data-discovery-add] .ec-notice-actions :is(button,a){min-height:
 
 .public-commander-filter .commander-mana-wheel{width:min(100%,252px)}
 .public-commander-filter .commander-mana-heading h2{font-weight:700}
+.directory-archive.commander-public-page .community-catalog-link{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid var(--ec-tonal-divider);border-radius:14px;color:var(--text);text-decoration:none;background:var(--ec-tonal-control);min-height:58px;margin-top:8px}
+.directory-archive.commander-public-page .community-catalog-link span{display:grid;gap:4px}
+.directory-archive.commander-public-page .community-catalog-link strong{font-size:14px}
+.directory-archive.commander-public-page .community-catalog-link small{font-size:12px;color:var(--soft)}
+.directory-archive.commander-public-page .community-catalog-link svg{flex:none;width:17px;height:17px}
+.directory-archive.commander-public-page .community-owner-publish{display:grid;gap:6px;padding:12px;border:1px solid var(--ec-tonal-divider);border-radius:14px;background:var(--ec-tonal-control)}
+.directory-archive.commander-public-page .community-owner-publish p{margin:0;font-size:12px;line-height:1.4;color:var(--soft)}
+.directory-archive.commander-public-page .community-owner-publish button{min-height:44px}
+.directory-archive.commander-public-page .community-owner-publish a.btn{display:flex;align-items:center;justify-content:center;min-height:44px}
+.directory-archive.commander-public-page:has(.community-deck-preview) .community-owner-publish:not([data-publish-incomplete]){display:none}
+.directory-archive.commander-public-page .community-owner-publish .community-publish-result{color:var(--text)}
+
 @media(prefers-reduced-motion:reduce){
  .directory-archive.commander-public-page .public-feed-tabs::before,
  .directory-archive.commander-public-page img[data-public-art]{transition:none}

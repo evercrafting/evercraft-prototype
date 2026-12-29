@@ -8943,6 +8943,65 @@ const publicCommanderTabs=[["for-you","For You"],["trending","Trending"],["new",
 const publicCommanderDefaults=()=>({query:"",feed:"for-you",identity:"",mode:"contains",bracket:"",strategy:"",budget:""});
 let publicCommanderState=publicCommanderDefaults();
 function publicCommanderRoute(){return M.base==="cards"&&M.id==="commanders"&&!["catalog","for-you"].includes(M.q.view)}
+// Only acknowledged, fully saved account-owned Commander lists are eligible.
+function publicCommanderReadyDecks(mounted=accountShellDocument){
+  if(!mounted||mounted.state!=="ready"||!mounted.guard()||typeof window.EvercraftCommunityDeckVisibility!=="function")return [];
+  return mounted.states.flatMap(row=>{
+    const deck=h.decks[row.deckId];
+    if(row.state!=="cached"||!exactArtworkPrinting(row.deckId)||!deck||deck.kind==="showcase")return [];
+    try{return de(deck.cards,deck).ok?[{id:row.deckId,name:deck.name}]:[];}catch{return [];}
+  });
+}
+function publicCommanderOwnerMarkup(){
+  const candidates=publicCommanderReadyDecks();
+  if(!candidates.length){
+    // Installed devices can have a real signed-in social profile while their
+    // deck library is still local. Offer the existing verified adoption flow.
+    if(!accountShellDocument&&window.EvercraftAccount?.snapshot?.()?.state==="signed-in"){
+      const complete=Object.values(h.decks||{}).filter(deck=>{
+        try{return deck.kind!=="showcase"&&de(deck.cards,deck).ok;}catch{return false;}
+      }).length;
+      if(complete)return '<section class="community-owner-publish" aria-label="Sync your decks"><a class="btn ec-action ec-action--primary" href="#/settings/account">Sync device decks to publish</a><p>'+complete+' complete '+(complete===1?'deck is':'decks are')+' saved on this device. Copy them to your account before publishing.</p></section>';
+    }
+    return "";
+  }
+  return '<section class="community-owner-publish" aria-label="Publish your decks"><button class="btn ec-action ec-action--primary" type="button" data-a="commander-publish-ready">Publish complete decks</button><p>Share your '+candidates.length+' saved 100-card '+(candidates.length===1?'deck':'decks')+' publicly with your username.</p><p class="community-publish-result" role="status" aria-live="polite" hidden></p></section>';
+}
+I["commander-publish-ready"]=async function(){
+  if(!publicCommanderRoute())return;
+  const mounted=accountShellDocument,button=document.querySelector(".community-owner-publish [data-a='commander-publish-ready']");
+  if(!mounted||!button||button.disabled||mounted.communityPublishing||!mounted.guard())return;
+  const candidates=publicCommanderReadyDecks(mounted);
+  if(!candidates.length)return;
+  const panel=button.closest(".community-owner-publish"),status=panel.querySelector(".community-publish-result");
+  const current=()=>accountShellDocument===mounted&&mounted.guard()&&publicCommanderRoute()&&panel.isConnected;
+  const show=message=>{if(current()){status.hidden=false;status.textContent=message;}};
+  function profileRequired(){
+    show("Set your username and profile visibility to public first. ");
+    if(current()){
+      const link=document.createElement("a");link.href="#/profile/edit";link.textContent="Edit Profile";link.className="link";status.append(link);
+    }
+  }
+  if(ownerProfileIsPrivate()||!profileUsername()){profileRequired();return;}
+  mounted.communityPublishing=true;button.disabled=true;panel.dataset.publishIncomplete="";
+  try{
+    const {publishReadyCommanderDecks}=await import("./commander-intelligence/community-view.mjs");
+    if(!current())return;
+    const {published,already,failed,stopped,profilePrivate}=await publishReadyCommanderDecks({
+      candidates,prepare:id=>window.EvercraftCommunityDeckVisibility(id),current,
+      onProgress:(index,total)=>show("Publishing "+index+" of "+total+"…")
+    });
+    if(stopped||!current())return;
+    if(profilePrivate){profileRequired();return;}
+    show(published+" published"+(already?" · "+already+" already public":"")+(failed?" · "+failed+" could not be verified; retry after checking the saved lists.":"."));
+    if(!failed)delete panel.dataset.publishIncomplete;
+    // Refresh the same verified public feed; never render private rows as public.
+    document.querySelector("[data-commander-community-slot]")?.communityReload?.();
+  }catch{show("Could not verify publishing. Please retry.");}finally{
+    mounted.communityPublishing=false;
+    if(current()){button.disabled=false;restrictMountedAccountControls();}
+  }
+};
 function publicCommanderMarkup(){
   const placeholder="Search commanders, decks, or styles";
   return ae({back:"#/cards",title:"Commander Discovery",hideMenu:true,right:'<button type="button" class="ib ec-floating-control" data-a="commander-public-saved" aria-label="Saved Decks">'+commanderJourneyIcons.save+'</button>'})+
@@ -8950,7 +9009,9 @@ function publicCommanderMarkup(){
     primaryArtwork("commanders","directory-hero",'<div class="primary-banner-caption archive-title"><span class="commander-hero-eyebrow" data-illustrated-subtitle>Community Decks</span><h1 id="cards-title">Commander Discovery</h1></div>')+
     '<div class="sec cards-surface directory-surface"><section class="directory-masthead archive-masthead" aria-labelledby="cards-title"><div class="directory-search archive-search"><label class="search big">'+m.search+'<span class="vh">'+o(placeholder)+'</span><input id="cq" type="search" maxlength="160" placeholder="'+o(placeholder)+'" value="'+o(publicCommanderState.query)+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><button type="button" class="directory-filter-button" data-a="commander-public-filter" aria-label="Advanced filters" aria-haspopup="dialog">'+directoryIcon("filters")+'</button></div>'+
     '<div class="community-feed-tabs public-feed-tabs" role="group" aria-label="Community Decks feed" style="--public-index:'+publicCommanderTabs.findIndex(([id])=>id===publicCommanderState.feed)+'">'+publicCommanderTabs.map(([id,label])=>'<button type="button" data-a="commander-public-tab" data-feed="'+id+'" aria-pressed="'+(id===publicCommanderState.feed)+'">'+label+'</button>').join("")+'</div></section>'+
-    '<section id="cres" class="commander-community-slot commander-journey journey-discovery" data-commander-community-slot><div class="journey-community"><p role="status">Public decks couldn’t load.</p></div></section></div></main>';
+    publicCommanderOwnerMarkup()+
+    '<section id="cres" class="commander-community-slot commander-journey journey-discovery" data-commander-community-slot><div class="journey-community"><p role="status">Public decks couldn’t load.</p></div></section>'+
+    '<a class="community-catalog-link" href="#/cards/commanders?view=catalog"><span><strong>Explore commander cards</strong><small>Browse the full Commander catalog</small></span>'+m.next+'</a></div></main>';
 }
 function bindPublicCommanderDiscovery(input,slot){
   const presentation=sharedPublicDeckPresentation();
@@ -9006,8 +9067,8 @@ I["commander-public-filter"]=function(){
   le('<div class="pk-head"><h3>Filters</h3><button class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><form class="directory-filter-form public-commander-filter">'+
     commanderManaDialMarkup()+
     options("bracket","Bracket floor",[["","Any"],...Array.from({length:5},(_,i)=>[String(i+1),String(i+1)])],state.bracket)+
-    options("strategy","Style",[["","Any"],...[...styles].sort((a,b)=>a[1].localeCompare(b[1]))],state.strategy)+
     options("budget","Price",[["","Any"],...([50,100,250,500,1000,2500].map(n=>[String(n*100),"Under $"+n.toLocaleString("en-US")]))],state.budget)+
+    options("strategy","Style",[["","Any"],...[...styles].sort((a,b)=>a[1].localeCompare(b[1]))],state.strategy)+
     '<div class="directory-filter-actions"><button type="button" class="btn sm ec-action ec-action--secondary" data-public-reset>Reset filters</button><button type="submit" class="btn sm ec-action ec-action--primary">Apply filters</button></div></form>',"picker directory-filter-sheet");
   const form=document.querySelector(".public-commander-filter");
   const dial=form.querySelector(".commander-mana-dial");
@@ -29114,7 +29175,7 @@ function mountedBrowseAllows(mounted,node){
   if(href&&node.closest?.("#app main,.cdsheet")&&/^(?:https:\/\/|\.\/privacy\.html|privacy\.html)/.test(href)&&node.matches("a"))return true;
   if(route==="cards"&&M.id==="commanders"&&node.closest?.("#app>.bar")&&node.matches?.("button[data-a='commander-public-saved']"))return true;
   if(node.closest?.("#app main")){
-    if(route==="cards"&&publicCommanderRoute()&&node.closest(".commander-public-page")&&node.matches?.("button[data-a='commander-public-filter'],button[data-a='commander-public-tab'][data-feed]"))return true;
+    if(route==="cards"&&publicCommanderRoute()&&node.closest(".commander-public-page")&&node.matches?.("button[data-a='commander-public-filter'],button[data-a='commander-public-tab'][data-feed],button[data-a='commander-publish-ready']"))return true;
     if(["cards","new","home"].includes(route)&&node.matches?.("button[data-cxpick],button[data-a='commander-discover-detail'],button[data-a='directory-detail-enlarge']"))return true;
     if(route==="cards"&&M.id==="commanders"&&node.closest('.directory-archive[data-archive-mode="commanders"]')&&
       node.matches?.("button[data-dial-color],button[data-dial-mode],button[data-dial-reset],button[data-journey],button[data-a='commander-build'],button[data-commander-facets],button[data-commander-facet-page],button[data-commander-facet-retry],button[data-commander-path-role]"))return true;
