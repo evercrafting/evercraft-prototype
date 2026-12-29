@@ -74,12 +74,12 @@ async function assertCompactCenter(tile){
  if(g.creditBottom!==null)assert(Math.abs(g.creditBottom-layoutTargets.compactCreditBottom)<=1&&g.creditGap>=1&&!g.creditMenuOverlap,"Credit is centered horizontally and stays at its configured bottom inset without touching the stats or menu: "+JSON.stringify(g));
  assert(g.artCenter<=1.5,"Artwork aligned within its compact tile: "+JSON.stringify(g));
  if(g.flags.count){
-  assert(!g.flags.hidden&&g.flags.statusOnly&&g.flags.badgesFit&&!g.flags.overlap&&g.flags.top>=0&&g.flags.top<=13&&(g.flags.lastOnly?g.flags.right>=0&&g.flags.right<=3:g.flags.right>=9&&g.flags.right<=14),
+  assert(!g.flags.hidden&&g.flags.statusOnly&&g.flags.badgesFit&&!g.flags.overlap&&g.flags.top>=0&&g.flags.top<=13&&(g.flags.lastOnly?g.flags.right>=4&&g.flags.right<=6:g.flags.right>=9&&g.flags.right<=14),
     "Status badges fit the top-right corner without overlapping the art, copy, menu or credit: "+JSON.stringify(g));
   assert(!g.flags.badgeOverlap,"Actual status badges do not touch the deck content or options: "+JSON.stringify(g));
   if(g.flags.pinCenter!==null)assert(g.flags.pinCenter<=2&&g.flags.pinTop<=1,"Pin keeps its original upper-right centerline and vertical position: "+JSON.stringify(g));
   if(g.flags.lastOffset!==null){
-    if(g.flags.lastOnly)assert(g.flags.lastMenuRail<=1.5,"Standalone Last opened stays centered in the options rail without changing the compact row height: "+JSON.stringify(g));
+    if(g.flags.lastOnly)assert(g.flags.lastMenuRail<=5.5,"Standalone Last opened stays above the options rail with clearance from the card edge and without changing the compact row height: "+JSON.stringify(g));
     else assert(Math.abs(g.flags.lastOffset-layoutTargets.compactLastOpenedLift)<=.5&&g.flags.lastClearance>=3,"Pinned Last opened rises by its configured offset and clears the commander/mana row: "+JSON.stringify(g));
   }
  }else assert(g.flags.hidden,"No empty status element on unflagged decks");

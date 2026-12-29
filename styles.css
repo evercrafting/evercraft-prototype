@@ -11881,17 +11881,13 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 #app .decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-more{
  grid-area:1/3/5/4;align-self:center;justify-self:end;
 }
-/* A latest-opened unpinned deck has the same row height. Its status lives in
-   the options rail, which fits both complete words at the caption size. */
-#app .decks-screen[data-library-layout=list] #dlist>.library-cover:not(:has(>.dt-flags>.pin-tag)):has(>.dt-flags>.lo-tag){
- --ec-library-last-rail:60px;
- grid-template-columns:var(--ec-library-list-art) minmax(0,1fr) var(--ec-library-last-rail);
-}
-#app .decks-screen[data-library-layout=list] #dlist>.library-cover:not(:has(>.dt-flags>.pin-tag)):has(>.dt-flags>.lo-tag)>.dt-more{
- justify-self:center;
+/* Every ordinary row shares one options rail wide enough for Last opened.
+   Options remain in their original position, aligned with pinned rows. */
+#app .decks-screen[data-library-layout=list] #dlist>.library-cover:not(:has(>.dt-flags>.pin-tag)){
+ grid-template-columns:var(--ec-library-list-art) minmax(0,1fr) 50px;
 }
 #app .decks-screen[data-library-layout=list] #dlist>.library-cover:not(:has(>.dt-flags>.pin-tag))>.dt-flags:has(>.lo-tag){
- position:absolute;grid-area:auto;inset:4px 2px auto auto;inline-size:60px;max-inline-size:60px;margin:0;
+ position:absolute;grid-area:auto;inset:4px 4px auto auto;inline-size:50px;max-inline-size:50px;margin:0;
  display:flex;justify-content:center;
 }
 :root body #app .decks-screen[data-library-layout=list] #dlist>.library-cover:not(:has(>.dt-flags>.pin-tag))>.dt-flags>.lo-tag{
