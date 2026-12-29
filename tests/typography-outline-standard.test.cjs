@@ -126,6 +126,8 @@ const BORDER_EXCEPT=[
  {why:"protected Deck Edit palette", sel:/#listmain|\.adder\b|deck-options-sheet|deck-export-sheet|deck-card-actions|ec-card-grid-gc/},
  {why:"Google sign-in button branding", sel:/\.gbtn/},
  {why:"primary Silver White action edge", sel:/ec-action--primary|\.pri\b|primary/},
+ {why:"approved card-image rim that depicts the card edge", sel:/directory-card-art|ec-card-grid-frame|cardimg|\.lb-img/},
+ {why:"Color identity wheel rings are part of the dial design", sel:/mana-ring|mana-pip|dial/},
 ];
 const borderExcept=sel=>BORDER_EXCEPT.some(e=>e.sel.test(sel));
 

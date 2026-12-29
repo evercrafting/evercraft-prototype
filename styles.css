@@ -9754,6 +9754,50 @@ body .ec-notice[data-discovery-add] .ec-notice-actions :is(button,a){min-height:
 .analysis-compact .analysis-pill-bracket i,.analysis-compact .analysis-tensions>strong{color:var(--analysis-orange)}
 .analysis-compact .analysis-pill-bracket i{background:var(--analysis-orange)}
 
+/* EverCraft no-outline rule (Dec 28, 2026): remove only stray/unintended gray or white outlines and boxed
+   frames on pills, chips, buttons, cards and panels that shouldn't have them. Surfaces separate by fill and depth;
+   at most a 6% white hairline. Intentional design strokes stay: Color identity wheel rings, dividers between rows,
+   selected-state indicators, keyboard focus rings, approved card-image rims, semantic colors, QR codes, and the
+   protected Deck Edit (#listmain, .adder) palette. */
+:root{--ec-hairline:rgba(255,255,255,.06)}
+#dock .cap.tabs>.cap-in{border-color:var(--ec-hairline)}
+.dtile{border-color:rgba(var(--deck-rgb),.06)}
+.glassbtn{border-color:var(--ec-hairline)}
+.home-page .home-coming .magic-feature.home-coming-banner,
+.magic-screen .magic-expansion-card,
+.magic-screen .magic-preview-set-tab,
+.magic-screen .magic-preview-set-tab-all,
+.magic-screen .magic-preview-set-banner,
+.magic-screen .magic-expansion-cinematic,
+.magic-screen .precon-release.box,
+.explore-destination-icon,.explore-exit,.deck-scan-trigger,
+.directory-archive[data-archive-mode="commanders"] .community-deck-bookmark,
+.cards-surface .cxbar .seg,.cards-surface .cxfit:not(.on),
+.profile-edit-mark,.lb .lb-flip,.directory-enlarge,
+body .ec-notice,.ec-notice,
+:is(.card-detail-panel,.sheet.picker:has(#pkprev),.scan-price-result),
+.card-detail-panel .card-panel-mini,
+.sheet:is(.deck-options-sheet,.deck-export-sheet) .pk-head .ib,
+.deck-export-sheet .ptext,
+.invite-page main,.join-page main{border-color:var(--ec-hairline)}
+/* Selected set tab keeps its own selected edge (selected-state exception). */
+.analysis-compact :is(.analysis-compact-rerun,.analysis-score-info)::before{border-color:var(--ec-hairline)}
+.analysis-compact .analysis-compact-pill::before{border-color:transparent}
+.directory-enlarge::before{border-color:var(--ec-hairline)}
+/* Card Directory grid art rim (approved Option 1 hairline rim) is an intentional card-image rim and is kept. */
+#staging-friends :is(.chat-sheet[open],.chat-sheet.chat-actions),
+#staging-friends[data-thread=true] .social-composer,
+#staging-friends .emoji-sheet[open],
+#staging-friends .social-shell .reaction-counts button:not([aria-pressed=true]),
+#staging-friends .chat-viewer button,
+#staging-friends .social-inbox-heading .social-unread-filter,
+#staging-friends .chat-actions[open],
+#staging-friends .social-connect-lookup input{border-color:var(--ec-hairline,#ffffff0f)}
+#staging-friends[data-thread=true] .chat-dock .social-composer{border-color:var(--ec-hairline,#ffffff0f)}
+/* No-outline rule follow-up: segmented rails/switches use the 6% hairline at most. */
+:root :is(.magic-screen .cards-surface .cxbar .seg.magic-tabs,.directory-archive .seg.directory-tabs.directory-category-rail,.directory-archive .seg.commander-tabs.directory-category-rail,.cards-surface .cxbar .seg),
+:root:root :is(.library-layout-switch,.directory-layout){border-color:var(--ec-hairline)}
+
 /* Commander Discovery: owner-approved public feed, distinct from the retained
    explicit commander-card catalog route. Never change Deck Edit/shared paint. */
 .directory-archive.commander-public-page{--public-gap:clamp(8px,2.5vw,16px)}
@@ -9835,6 +9879,34 @@ body .ec-notice[data-discovery-add] .ec-notice-actions :is(button,a){min-height:
 }
 .directory-archive.commander-public-page .community-style-label{max-width:100%;color:#eee;font-size:var(--ec-type-caption);font-weight:var(--ec-weight-650);text-align:left}
 .directory-archive.commander-public-page .community-style-atlas{position:absolute;inset:0;background-image:url(img/discovery-strategy-atlas.webp?v=real-cards-8b23c5367030);background-size:auto 1300%;background-position:var(--tile-x) var(--tile-y);background-repeat:no-repeat}
+.directory-archive.commander-public-page .community-style-atlas::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#000b,transparent 70%)}
+.directory-archive.commander-public-page img[data-public-art]{opacity:0;transition:opacity 130ms ease-out}
+.directory-archive.commander-public-page img[data-public-art=ready]{opacity:1}
+.public-commander-filter > *{align-self:start}
+.public-commander-filter label{align-content:start;align-self:start}
+.public-commander-filter label:has(select[name="strategy"]){grid-column:1/-1}
+.public-commander-filter .commander-mana-dial{grid-column:1/-1;display:grid;gap:8px;background:#171717;border-radius:18px;padding:12px 14px 14px;min-width:0}
+
+.public-commander-filter .commander-mana-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.public-commander-filter .commander-mana-heading h2{font-size:var(--ec-type-headline);letter-spacing:-.02em;font-weight:var(--ec-weight-650);margin:0;color:var(--text)}
+.public-commander-filter .commander-mana-heading button{min-height:44px;border:0;background:transparent;color:var(--ec-brand-silver-text);font:inherit;font-size:var(--ec-type-caption);padding-inline:8px}
+.public-commander-filter .commander-mana-wheel{width:min(100%,238px);aspect-ratio:1;position:relative;margin-inline:auto;isolation:isolate}
+.public-commander-filter .commander-mana-ring{position:absolute;inset:10%;border-radius:50%;border:1px solid #55504a;background:radial-gradient(circle,rgba(179,158,125,.055),transparent 69%);pointer-events:none}
+.public-commander-filter .commander-mana-ring:after{content:"";position:absolute;inset:17%;border-radius:50%;border:1px solid #393630}
+.public-commander-filter .commander-mana-pip{position:absolute;left:var(--dial-x);top:var(--dial-y);width:52px;height:52px;min-width:44px;min-height:44px;transform:translate(-50%,-50%);display:grid;place-items:center;border:1px solid #494643;background:#232220;border-radius:50%;color:var(--text);padding:8px;touch-action:manipulation;transition:background-color 150ms ease,border-color 150ms ease}
+.public-commander-filter .commander-mana-pip svg{width:31px;height:31px;opacity:.7;transition:transform 150ms ease,opacity 150ms ease}
+.public-commander-filter .commander-mana-pip[aria-pressed="true"]{background:var(--ec-brand-silver-highlight);border-color:var(--ec-brand-silver);box-shadow:0 0 0 2px var(--ec-brand-silver-highlight)}
+.public-commander-filter .commander-mana-pip[aria-pressed="true"] svg{opacity:1;transform:scale(1.08)}
+.public-commander-filter .commander-mana-center{position:absolute;inset:29% 19%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;pointer-events:none}
+.public-commander-filter .commander-mana-center strong{color:var(--ec-cinematic-champagne);font-size:var(--ec-type-caption);line-height:var(--ec-leading-x1-25);font-weight:var(--ec-weight-650);max-width:100%;overflow-wrap:anywhere}
+.public-commander-filter .commander-mana-selected{display:flex;justify-content:center;gap:3px;flex-wrap:wrap;min-height:18px}
+.public-commander-filter .commander-mana-selected svg{width:18px;height:18px}
+.public-commander-filter .commander-mana-mode{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;background:var(--ec-tonal-control,#252525);border-radius:12px}
+.public-commander-filter .commander-mana-mode button{min-width:0;min-height:44px;border:0;background:transparent;border-radius:9px;font:inherit;font-size:var(--ec-type-caption);font-weight:var(--ec-weight-600);color:var(--muted);transition:background-color 150ms ease,color 150ms ease}
+.public-commander-filter .commander-mana-mode button[aria-pressed="true"]{color:var(--text);background:var(--ec-tonal-control-active,#38393b)}
+.public-commander-filter .commander-mana-dial button:focus-visible{outline:2px solid var(--ec-brand-silver);outline-offset:3px}
+
+.public-commander-filter .commander-mana-wheel{width:min(100%,252px)}
 .public-commander-filter .commander-mana-heading h2{font-weight:var(--ec-weight-700)}
 .directory-archive.commander-public-page .community-catalog-link{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid var(--ec-tonal-divider);border-radius:14px;color:var(--text);text-decoration:none;background:var(--ec-tonal-control);min-height:58px;margin-top:8px}
 .directory-archive.commander-public-page .community-catalog-link span{display:grid;gap:4px}
@@ -10148,48 +10220,3 @@ img.ec-card-scan-extra-clip{
 @media not all and (forced-colors:active){
  :root:not([data-ec-input-pointer]) :is(.magic-tabs,.directory-category-rail,.decks-screen .library-layout-switch,.directory-archive .directory-layout,.magic-screen .directory-layout,.synergy-screen .directory-layout)>:is(a,button):is(.on,[aria-selected=true],[aria-pressed=true]):focus-visible{outline-color:var(--ec-brand-silver-ink)}
 }
-
-/* EverCraft no-outline rule (Dec 28, 2026): pills, chips, buttons, cards and panels separate by fill and depth.
-   Light edges are at most a 6% white hairline. Exceptions: keyboard focus, selected/primary silver edges,
-   semantic warning/error/success, QR codes, and the protected Deck Edit (#listmain, .adder) palette. */
-:root{--ec-glass-edge:rgba(255,255,255,.06);--ec-popup-edge:rgba(255,255,255,.06);--ec-hairline:rgba(255,255,255,.06)}
-#listmain,.adder,.deck-options-sheet,.deck-export-sheet,.deck-card-actions{--ec-glass-edge:rgba(255,255,255,.13);--ec-popup-edge:rgba(255,255,255,.12)}
-#dock .cap.tabs>.cap-in{border-color:var(--ec-hairline)}
-.dtile{border-color:rgba(var(--deck-rgb),.06)}
-.glassbtn{border-color:var(--ec-hairline)}
-.home-page .home-coming .magic-feature.home-coming-banner,
-.magic-screen .magic-expansion-card,
-.magic-screen .magic-preview-set-tab,
-.magic-screen .magic-preview-set-tab-all,
-.magic-screen .magic-preview-set-banner,
-.magic-screen .magic-expansion-cinematic,
-.magic-screen .precon-release.box,
-.explore-destination-icon,.explore-exit,.deck-scan-trigger,
-.directory-archive[data-archive-mode="commanders"] .community-deck-bookmark,
-.cards-surface .cxbar .seg,.cards-surface .cxfit:not(.on),
-.profile-edit-mark,.lb .lb-flip,.directory-enlarge,
-body .ec-notice,.ec-notice,
-:is(.card-detail-panel,.sheet.picker:has(#pkprev),.scan-price-result),
-.card-detail-panel .card-panel-mini,
-.sheet:is(.deck-options-sheet,.deck-export-sheet) .pk-head .ib,
-.deck-export-sheet .ptext,
-.invite-page main,.join-page main{border-color:var(--ec-hairline)}
-/* Selected set tab keeps its own selected edge (selected-state exception). */
-.analysis-compact :is(.analysis-compact-rerun,.analysis-score-info)::before{border-color:var(--ec-hairline)}
-.analysis-compact .analysis-compact-pill::before{border-color:transparent}
-.directory-enlarge::before{border-color:var(--ec-hairline)}
-.cards-page .directory-results.directory-grid>.fitem-row>.directory-card>.directory-card-art{box-shadow:0 0 0 1px var(--ec-hairline),0 10px 22px rgba(0,0,0,.9),0 2px 6px rgba(0,0,0,.7)}
-.directory-page .directory-card-art{box-shadow:inset 0 0 0 1px var(--ec-hairline)}
-#staging-friends :is(.chat-sheet[open],.chat-sheet.chat-actions),
-#staging-friends[data-thread=true] .social-composer,
-#staging-friends .emoji-sheet[open],
-#staging-friends .social-shell .reaction-counts button:not([aria-pressed=true]),
-#staging-friends .chat-viewer button,
-#staging-friends .social-inbox-heading .social-unread-filter,
-#staging-friends .chat-actions[open],
-#staging-friends .social-connect-lookup input{border-color:var(--ec-hairline,#ffffff0f)}
-#staging-friends[data-thread=true] .chat-dock .social-composer{border-color:var(--ec-hairline,#ffffff0f)}
-/* No-outline rule follow-up: segmented rails/switches and the expansion foot divider use the 6% hairline at most. */
-:root :is(.magic-screen .cards-surface .cxbar .seg.magic-tabs,.directory-archive .seg.directory-tabs.directory-category-rail,.directory-archive .seg.commander-tabs.directory-category-rail,.cards-surface .cxbar .seg),
-:root:root :is(.library-layout-switch,.directory-layout){border-color:var(--ec-hairline)}
-.magic-screen .magic-expansion-cinematic .magic-expansion-foot .magic-feature-product{border-left-color:var(--ec-hairline)}

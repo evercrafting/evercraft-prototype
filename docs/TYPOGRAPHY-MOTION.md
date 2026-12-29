@@ -216,8 +216,14 @@ Nothing readable may be below 13px. If larger text causes truncation at 375px, l
 
 ## Permanent no-outline rule (owner directive, Dec 28, 2026)
 
-Never add stray gray or white outline borders, rings, or boxed frames around pills, chips, buttons, cards, panels, sheets, or card images. Separate surfaces with fill and depth (a slightly lighter graphite fill, soft shadow). At most a barely visible hairline of 6% white (`--ec-hairline: rgba(255,255,255,.06)`). Orange/flame is the single accent for emphasis; data bars are orange on a dark gray track.
+Remove only **stray or unintended** gray or white outline borders, rings, or boxed frames on things that shouldn't have them, such as the Analysis Strategy/Bracket pill ring or random bordered pills, chips, buttons, cards and panels. Separate those surfaces with fill and depth (a slightly lighter graphite fill, soft shadow). At most a barely visible hairline of 6% white (--ec-hairline: rgba(255,255,255,.06)). Orange/flame is the single accent for emphasis; data bars are orange on a dark gray track.
 
-Allowed exceptions: the keyboard-only `:focus-visible` ring while focused; selected/primary Silver White edges on selected controls; semantic warning/error/success colors; QR codes (white quiet zone); and the protected Deck Edit palette (`#listmain`, `.adder`, deck option/export sheets), which must not be changed.
+**This is not a no-outlines-everywhere rule.** Do not strip intentional design strokes that are part of a component. These stay:
+- Color identity wheel rings: the node rings, the connecting circle and the inner circle.
+- Dividers and separators between rows or sections.
+- Selected-state indicators and selected/primary Silver White edges.
+- Keyboard-only focus-visible rings while focused, and input focus rings.
+- Approved card-image rims that depict card borders (for example the Card Directory grid art rim).
+- Semantic warning/error/success colors, QR codes (white quiet zone), and the protected Deck Edit palette (#listmain, .adder, deck option/export sheets), which must not be changed.
 
 Both rules are enforced by `tests/typography-outline-standard.test.cjs`.
