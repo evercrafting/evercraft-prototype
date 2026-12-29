@@ -9011,7 +9011,7 @@ function publicCommanderMarkup(){
     '<div class="sec cards-surface directory-surface"><section class="directory-masthead archive-masthead" aria-labelledby="cards-title"><div class="directory-search archive-search"><label class="search big">'+m.search+'<span class="vh">'+o(placeholder)+'</span><input id="cq" type="search" maxlength="160" placeholder="'+o(placeholder)+'" value="'+o(publicCommanderState.query)+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><button type="button" class="directory-filter-button" data-a="commander-public-filter" aria-label="Advanced filters" aria-haspopup="dialog">'+directoryIcon("filters")+'</button></div>'+
     '<div class="community-feed-tabs public-feed-tabs" role="group" aria-label="Community Decks feed" style="--public-index:'+publicCommanderTabs.findIndex(([id])=>id===publicCommanderState.feed)+'">'+publicCommanderTabs.map(([id,label])=>'<button type="button" data-a="commander-public-tab" data-feed="'+id+'" aria-pressed="'+(id===publicCommanderState.feed)+'">'+label+'</button>').join("")+'</div></section>'+
     publicCommanderOwnerMarkup()+
-    '<section id="cres" class="commander-community-slot commander-journey journey-discovery" data-commander-community-slot><div class="journey-community"><p role="status">Public decks couldn’t load.</p></div></section>'+
+    '<section id="cres" class="commander-community-slot commander-journey journey-discovery" data-commander-community-slot><div class="journey-community" data-community-admission-state="pending"><p role="status" aria-live="polite">Loading public decks…</p></div></section>'+
     '<a class="community-catalog-link" href="#/cards/commanders?view=catalog"><span><strong>Explore commander cards</strong><small>Browse the full Commander catalog</small></span>'+m.next+'</a></div></main>';
 }
 function bindPublicCommanderDiscovery(input,slot){
@@ -9043,6 +9043,19 @@ function bindPublicCommanderDiscovery(input,slot){
     slot.dispatchEvent(new CustomEvent("evercraft:commander-community-selection",{bubbles:true}));
   }
   slot.communityPublicRefresh=sync;
+  // A missing/slow bootstrap is not a failed feed. Offer a bounded, explicit
+  // reconnect instead of a blank shelf or a premature error; never clear data.
+  setTimeout(()=>{
+    const root=slot.querySelector(".journey-community");
+    if(!slot.isConnected||slot.communityMounted||root?.dataset.communityAdmissionState!=="pending"||root.querySelector("button"))return;
+    const state=root.querySelector("p");
+    if(!state)return;
+    state.textContent="Still connecting to public decks…";
+    const retry=document.createElement("button");retry.type="button";retry.textContent="Retry";
+    retry.className="btn sm ec-action ec-action--secondary";retry.dataset.communityAdmissionRetry="";
+    retry.addEventListener("click",()=>{if(!slot.isConnected)return;if(typeof slot.communityRetryAdmission==="function")void slot.communityRetryAdmission();else location.reload();});
+    root.append(retry);
+  },12000);
   slot.communityPublicFeed=()=>publicCommanderState.feed;
   slot.communityStyleSelection=id=>{publicCommanderState.strategy=publicCommanderState.strategy===id?"":id;sync()};
   input.addEventListener("input",()=>{publicCommanderState.query=input.value;clearTimeout(timer);timer=setTimeout(sync,140)});
@@ -9056,7 +9069,7 @@ function selectPublicCommanderFeed(id){
   const rail=document.querySelector(".public-feed-tabs"),slot=document.querySelector("[data-commander-community-slot]");
   if(rail){rail.style.setProperty("--public-index",publicCommanderTabs.findIndex(([key])=>key===id));for(const button of rail.querySelectorAll("[data-feed]"))button.setAttribute("aria-pressed",String(button.dataset.feed===id));}
   if(slot?.communityMounted&&typeof slot.communitySelectFeed==="function")void slot.communitySelectFeed(id);
-  else if(slot){const state=slot.querySelector(".journey-community p");if(state)state.textContent=id==="saved"?"Saved decks couldn’t load.":"Public decks couldn’t load.";}
+  // A pending or failed admission keeps its own truthful status. Changing tabs is not a network failure.
 }
 I["commander-public-tab"]=({feed})=>selectPublicCommanderFeed(feed);
 I["commander-public-filter"]=function(){
@@ -29224,6 +29237,9 @@ function mountedBrowseAllows(mounted,node){
   if(route==="cards"&&M.id==="commanders"&&node.closest?.("#app>.bar")&&node.matches?.("button[data-a='commander-public-saved']"))return true;
   if(node.closest?.("#app main")){
     if(route==="cards"&&publicCommanderRoute()&&node.closest(".commander-public-page")&&node.matches?.("button[data-a='commander-public-filter'],button[data-a='commander-public-tab'][data-feed],button[data-a='commander-publish-ready']"))return true;
+    if(route==="cards"&&publicCommanderRoute()&&node.matches?.("button[data-community-admission-retry]")&&
+      node.closest(".commander-public-page .journey-community[data-community-admission-state]")&&
+      node.closest("[data-commander-community-slot]")?.communityMounted!==true)return true;
     if(["cards","new","home"].includes(route)&&node.matches?.("button[data-cxpick],button[data-a='commander-discover-detail'],button[data-a='directory-detail-enlarge']"))return true;
     if(route==="cards"&&M.id==="commanders"&&node.closest('.directory-archive[data-archive-mode="commanders"]')&&
       node.matches?.("button[data-dial-color],button[data-dial-mode],button[data-dial-reset],button[data-journey],button[data-a='commander-build'],button[data-commander-facets],button[data-commander-facet-page],button[data-commander-facet-retry],button[data-commander-path-role]"))return true;
