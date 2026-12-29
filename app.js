@@ -3174,16 +3174,20 @@ function decklistCardMenuTrigger(menu){
     ||(typeof cardQuickSessions!=="undefined"&&cardQuickSessions.get(menu)?.ctx?.trigger)
     ||null;
 }
+function decklistCardMenuPose(box,{width,height,left,top},fallback){
+  if(!box||box.width<2||box.height<2||!(width>2)||!(height>2)||!Number.isFinite(left)||!Number.isFinite(top))
+    return fallback;
+  return "translate3d("+(box.left-left)+"px,"+(box.top-top)+"px,0) scale("+(box.width/width)+","+(box.height/height)+")";
+}
 function decklistCardMenuTriggerTransform(menu,trigger=decklistCardMenuTrigger(menu)){
   const fallback=compactPopupTiming(menu).scale;
   if(!menu?.style)return fallback;
   const width=menu.offsetWidth,height=menu.offsetHeight;
   const left=parseFloat(menu.style.left),top=parseFloat(menu.style.top);
   const box=trigger&&trigger.getClientRects?.().length?trigger.getBoundingClientRect():null;
-  if(!box||box.width<2||box.height<2||!(width>2)||!(height>2)||!Number.isFinite(left)||!Number.isFinite(top))
-    return fallback;
-  menu.style.transformOrigin="0 0";
-  return "translate3d("+(box.left-left)+"px,"+(box.top-top)+"px,0) scale("+(box.width/width)+","+(box.height/height)+")";
+  const pose=decklistCardMenuPose(box,{width,height,left,top},fallback);
+  if(pose!==fallback)menu.style.transformOrigin="0 0";
+  return pose;
 }
 function settleDecklistCardMenuMotion(menu){
   if(!menu?.isConnected||menu.dataset.dismissing)return;
@@ -11247,12 +11251,20 @@ function cardQuickActionMenu(context,actions,riskyAction){
     (riskyAction?'<div class="ec-card-quick-danger-zone">'+riskyAction+'</div>':'')+"</div>";
   // A native tap target ensures iOS synthesizes the dismissal click.
   backdrop.addEventListener("click",event=>{event.stopPropagation();dismissSheet(menu);});
+  // Snapshot the stationary underlay before mounting the overlay changes
+  // body selectors, inert state and focus. Size the detached menu first;
+  // read the untransformed dimensions once after mount, not after modal focus.
+  const anchor=readDecklistCardMenuAnchor();
+  const animate=!!menu.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const triggerBox=animate&&trigger?.getClientRects().length?trigger.getBoundingClientRect():null;
+  sizeDecklistCardMenu(menu,anchor);
   mountShellOverlay(backdrop,menu);
-  placeDecklistCardMenu(menu);
+  const motion=animate?compactPopupTiming(menu):null;
+  const geometry=positionDecklistCardMenu(menu,anchor);
+  const collapsed=motion?decklistCardMenuPose(triggerBox,geometry,motion.scale):null;
   activateCoreModal(menu,trigger,menu.querySelector(".ec-card-quick-action")||menu);
-  if(menu.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
-    const {timing}=compactPopupTiming(menu);
-    const collapsed=decklistCardMenuTriggerTransform(menu,trigger);
+  if(motion){
+    const {timing}=motion;
     const list=menu.querySelector(".deck-card-actions-list");
     menu.style.transformOrigin="0 0";
     menu.style.transform=collapsed;
@@ -11271,7 +11283,7 @@ function cardQuickActionMenu(context,actions,riskyAction){
 }
 // The compact menu's anchor belongs to the viewport/dock, never the card.
 // Different action counts grow upward from the same bottom edge.
-function placeDecklistCardMenu(menu){
+function readDecklistCardMenuAnchor(){
   const vv=window.visualViewport,edge=8;
   const vx=vv?vv.offsetLeft:0,vy=vv?vv.offsetTop:0;
   const vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight;
@@ -11283,10 +11295,24 @@ function placeDecklistCardMenu(menu){
   const dockEnd=dockBox&&dockBox.height>0&&dockBox.top-edge>=minY+44?dockBox.top-edge:Infinity;
   const bottom=Math.min(safeEnd,dockEnd);
   const width=Math.min(248,Math.max(0,vw-2*edge));
+  return {width,minY,bottom,left:vx+(vw-width)/2};
+}
+function sizeDecklistCardMenu(menu,{width,minY,bottom,left}){
   menu.style.minInlineSize=menu.style.inlineSize=menu.style.maxInlineSize=width+"px";
   menu.style.maxBlockSize=Math.max(0,bottom-minY)+"px";
-  menu.style.left=vx+(vw-width)/2+"px";
-  menu.style.top=Math.max(minY,bottom-menu.offsetHeight)+"px";
+  menu.style.left=left+"px";
+}
+function positionDecklistCardMenu(menu,{minY,bottom,left}){
+  // Both dimensions are read in one layout phase before applying top.
+  const height=menu.offsetHeight,width=menu.offsetWidth;
+  const top=Math.max(minY,bottom-height);
+  menu.style.top=top+"px";
+  return {width,height,left,top};
+}
+function placeDecklistCardMenu(menu){
+  const anchor=readDecklistCardMenuAnchor();
+  sizeDecklistCardMenu(menu,anchor);
+  positionDecklistCardMenu(menu,anchor);
 }
 function syncDecklistCardMenuAnchor(){
   const menu=document.querySelector(".deck-card-menu:not([data-dismissing])");
