@@ -24,7 +24,7 @@
   display:flex;align-items:center;gap:.18rem
 }
 #staging-friends .emoji-head input{
-  box-sizing:border-box;font:400 16px system-ui;min-width:0;flex:1;border-radius:24px;
+  box-sizing:border-box;font:400 var(--ec-type-body) var(--font);min-width:0;flex:1;border-radius:24px;
   background:#2b2b2b;border:0;padding:.6rem .92rem;color:#fff;height:44px
 }
 #staging-friends .emoji-head input::placeholder{color:#b9b9c1}
@@ -32,7 +32,7 @@
   display:grid;place-content:center;min-width:0;background:transparent;color:white;border:none;
   padding:0;margin:0;font:26px/1 var(--ec-emoji);width:44px;min-height:44px;border-radius:50%;cursor:pointer
 }
-#staging-friends .emoji-label{font:600 .85rem system-ui;color:#c8c8cd;margin:.75rem .3rem .35rem}
+#staging-friends .emoji-label{font:600 var(--ec-type-subhead) var(--font);color:#c8c8cd;margin:.75rem .3rem .35rem}
 #staging-friends .emoji-grid{
   display:grid;grid-template-columns:repeat(auto-fit,minmax(43px,1fr));grid-auto-rows:46px;align-content:start;
   overflow:auto;overscroll-behavior:contain;min-height:0;flex:1;scrollbar-width:thin
@@ -57,7 +57,7 @@
 #staging-friends li:is([data-mine=true],[data-sender=self]) .reaction-counts{justify-content:end}
 #staging-friends .social-shell .reaction-counts button{
   display:block;padding:.22rem .54rem;min-height:34px;min-width:42px;background:#242424;color:#fff;cursor:pointer;
-  border:1px solid #ffffff1f;border-radius:1.1rem;font:600 .9rem/1.25 system-ui;box-shadow:0 2px 5px #0003
+  border:1px solid var(--ec-hairline,#ffffff0f);border-radius:1.1rem;font:600 var(--ec-type-headline)/1.25 system-ui;box-shadow:0 2px 5px #0003
 }
 #staging-friends .social-shell .reaction-counts button[aria-pressed=true]{background:#424242;border-color:#dddde1}
 #staging-friends .reaction-person{padding:.35rem .2rem;gap:1rem}

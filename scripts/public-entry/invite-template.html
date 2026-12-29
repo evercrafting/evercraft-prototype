@@ -23,24 +23,24 @@
 <meta name="twitter:description" content="Build and analyze Commander decks. Stay connected with your playgroup.">
 <meta name="twitter:image" content="https://joinevercraft.com/invite/social-v2.jpg">
 <link rel="stylesheet" href="../fonts/inter.css">
-<style>
+<style>:root{--ec-type-body:17px;--ec-type-subhead:15px;--ec-type-caption:13px;--ec-type-title3:20px}
   :root { color-scheme:dark; font-family:Inter,system-ui,sans-serif; background:#101216; color:#f5f2ec; }
   * { box-sizing:border-box; }
   body { min-height:100vh; min-height:100svh; margin:0; display:grid; place-items:center; padding:max(20px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left)); background:radial-gradient(ellipse at 56% 0, #26292f, transparent 68%),#101216; }
-  main { width:min(100%, 468px); border:1px solid #ffffff2d; border-radius:24px; overflow:hidden; background:#1a1d22; box-shadow:0 24px 62px #0008; }
+  main { width:min(100%, 468px); border:1px solid rgba(255,255,255,.06); border-radius:24px; overflow:hidden; background:#1a1d22; box-shadow:0 24px 62px #0008; }
   .art { min-height:176px; position:relative; isolation:isolate; background:#292532 url('../img/decks-cloud-canyon.webp') center 46% / cover no-repeat; }
   .art::after { content:""; position:absolute; inset:0; background:linear-gradient(0deg,#1a1d22 0%,#1a1d2200 46%); z-index:-1; }
-  .identity { position:absolute; bottom:10px; left:24px; display:flex; align-items:center; gap:10px; background:#14161bf0; border:1px solid #ffffff36; padding:8px 12px 8px 8px; border-radius:14px; }
+  .identity { position:absolute; bottom:10px; left:24px; display:flex; align-items:center; gap:10px; background:#14161bf0; border:1px solid rgba(255,255,255,.06); padding:8px 12px 8px 8px; border-radius:14px; }
   .identity img { display:block; }
   .body { padding:12px 24px 24px; }
-  .eyebrow { margin:0 0 8px; color:#c0c3c9; text-transform:uppercase; letter-spacing:.15em; font-size:.72rem; font-weight:650; }
+  .eyebrow { margin:0 0 8px; color:#c0c3c9; text-transform:uppercase; letter-spacing:.15em; font-size:var(--ec-type-caption); font-weight:650; }
   h1 { margin:0; font-size:clamp(1.7rem,7.7vw,2.3rem); font-weight:760; line-height:1.08; letter-spacing:-.04em; }
   .description { color:#ccd0d5; line-height:1.55; margin:12px 0 22px; }
   .join { min-height:50px; display:flex; align-items:center; justify-content:center; gap:10px; text-decoration:none; font-weight:730; border-radius:12px; background:#f5eee2; color:#17191c; }
   .join:focus-visible { outline:2px solid #fff; outline-offset:4px; }
   .join:hover { background:#fffaf1; }
   .join:active { background:#dbd6cb; }
-  .helper { text-align:center; color:#b6bbc3; font-size:.81rem; line-height:1.4; margin:12px 0 0; }
+  .helper { text-align:center; color:#b6bbc3; font-size:var(--ec-type-subhead); line-height:1.4; margin:12px 0 0; }
 </style>
 </head>
 <body>
