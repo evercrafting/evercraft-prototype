@@ -58,8 +58,14 @@ assert(["chromium","webkit"].includes(engine));
     const frame=now=>{
      const r=button.getBoundingClientRect();
      frames.push({scale:Number(getComputedStyle(glyph).scale)||1,delta:Math.abs(r.width-base.width)+Math.abs(r.height-base.height)});
-     if(now-start<330)requestAnimationFrame(frame);else window.dotResult=frames;
-    };requestAnimationFrame(frame);
+     const active=document.getAnimations().some(a=>a.id==="evercraft-shared-tap-feedback"&&(a.playState==="running"||a.pending));
+     if(now-start<330||(active&&now-start<1500))requestAnimationFrame(frame);else window.dotResult=frames;
+    };
+    // Document capture starts the real press animation before this bubbles.
+    // Include that presented state because WebKit can coalesce the first frame.
+    const initial=button.getBoundingClientRect();
+    frames.push({scale:Number(getComputedStyle(glyph).scale)||1,delta:Math.abs(initial.width-base.width)+Math.abs(initial.height-base.height)});
+    requestAnimationFrame(frame);
    },{once:true});
   });
   await dot.tap();
