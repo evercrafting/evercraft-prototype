@@ -9241,7 +9241,7 @@ function discoveryPrintingsMarkup(){
     return '<button data-cdp="'+a.id+'" class="'+(on?"on":"")+'" aria-pressed="'+on+'"><img'+displayedCardAttrs(Ke(a),84)+' alt="'+o((a.set_name||a.set||"")+" #"+(a.collector_number||a.cn||""))+'" width="146" height="204" loading="lazy"><span>'+o(String(a.set||"").toUpperCase())+" #"+o(a.collector_number||a.cn||"")+"</span></button>";
   }).join("");
 }
-function ut(e,t){t=t||{};var n=t.directoryCard||$(e);if(n){var a=t.collectionInspect?[]:Object.keys(h.decks).map(function(l){return h.decks[l]}).filter(function(l){return l.kind!=="showcase"}),r=t.collectionInspect?null:t.deck||(E&&E.kind!=="showcase"?E.id:Mn());(!h.decks[r]||h.decks[r].kind==="showcase")&&(r=a[0]&&a[0].id),q={s:e,c:n,p:t.collectionInspect?t.scanPrinting:null,collectionInspect:!!t.collectionInspect,commanderDiscover:!!t.commanderDiscover,tileArt:t.tileArt,tileFull:t.tileFull,tileReleaseGroup:t.tileReleaseGroup,directoryFace:t.directoryFace||null,directory:!!t.collectionInspect||(M.base==="cards"&&!!t.directoryCard)||!!t.directoryCard?.directoryPrintingRow,fin:Ne[t.returnFinish]?t.returnFinish:n.fin&&n.fin[0]||"nonfoil",deck:r,adderSource:t.adderSource,cameraMatch:!!t.cameraMatch,scanReference:t.scanReference||"",scanPrinting:t.scanPrinting||null};if(!t.collectionInspect&&!t.cameraMatch){const seeded=provisionalDiscoveryPrinting(n,t.tileArt,t.tileFull,!!t.reuseCardDetail);if(seeded){q.list=seeded.list;q.p=seeded.p;if(q.p.finishes?.length&&!q.p.finishes.includes(q.fin))q.fin=q.p.finishes[0];}if(t.returnPrinting){
+function ut(e,t){t=t||{};var n=t.directoryCard||$(e);if(n){var a=t.collectionInspect?[]:Object.keys(h.decks).map(function(l){return h.decks[l]}).filter(function(l){return l.kind!=="showcase"}),r=t.collectionInspect?null:t.deck||(E&&E.kind!=="showcase"?E.id:Mn());(!h.decks[r]||h.decks[r].kind==="showcase")&&(r=a[0]&&a[0].id),q={s:e,c:n,p:t.collectionInspect?t.scanPrinting:null,collectionInspect:!!t.collectionInspect,commanderDiscover:!!t.commanderDiscover,tileArt:t.tileArt,tileFull:t.tileFull,tileReleaseGroup:t.tileReleaseGroup,directoryFace:t.directoryFace||null,directory:!!t.collectionInspect||(M.base==="cards"&&!!t.directoryCard)||!!t.directoryCard?.directoryPrintingRow,fin:Ne[t.returnFinish]?t.returnFinish:n.fin&&n.fin[0]||"nonfoil",deck:r,adderSource:t.adderSource,cameraMatch:!!t.cameraMatch,scanReference:t.scanReference||"",scanPrinting:t.scanPrinting||null};if(!t.collectionInspect&&!t.cameraMatch){const seeded=provisionalDiscoveryPrinting(n,t.tileArt,t.tileFull,!!t.reuseCardDetail||!!(t.directoryCard&&n.sid));if(seeded){q.list=seeded.list;q.p=seeded.p;if(q.p.finishes?.length&&!q.p.finishes.includes(q.fin))q.fin=q.p.finishes[0];}if(t.returnPrinting){
       q.p=t.returnPrinting;
       q.list=[q.p,...(q.list||[]).filter(row=>row.id!==q.p.id)];
       q.fin=q.p.finishes.includes(q.fin)?q.fin:q.p.finishes[0];
@@ -9282,7 +9282,10 @@ function ut(e,t){t=t||{};var n=t.directoryCard||$(e);if(n){var a=t.collectionIns
       q.list=scanned?[scanned,...rows.filter(card=>card.id!==scanned.id)]:rows;
       const matched=rows.find(card=>n.sid?card.id===n.sid:card.set.toUpperCase()===n.set&&String(card.collector_number)===String(n.cn))||null;
       const keepExplicit=!!(selected||ge(n)?.id||n.directoryPrintingRow&&matched&&isPaperPrinting(matched));
-      const returned=q.fullscreenReturnPrinting;
+      // A browse tile is a physical printing, not an Oracle default. The
+      // synchronous seed (or a user-selected printing) owns the selection even
+      // if the provider omits newly revealed or promotional prints.
+      const returned=q.fullscreenReturnPrinting||(t.directoryCard&&n.sid?q.p?.id||n.sid:null);
       const retained=returned&&(rows.find(card=>card.id===returned)||(q.p?.id===returned?q.p:null));
       if(retained&&!rows.some(card=>card.id===retained.id))q.list=[retained,...rows];
       q.p=retained||selected||(keepExplicit?matched:(matched&&isRegularPaperPrinting(matched)?matched:selectRegularPaperPrinting(rows)||matched))||null;
@@ -17953,7 +17956,11 @@ function enlargedSelection(image){
     }
     return {card:q.c,printing:null,...release,directoryDetail:true};
   }
-  const slug=zd(image),card=(image.dataset.directoryArt?Et.exactCards?.get(image.dataset.directoryArt):null)||(slug?$(slug):null);
+  const slug=zd(image),exactKey=image.dataset.directoryArt;
+  const tile=image.closest("[data-directory-exact],[data-magic-preview-exact],[data-magic-printing-exact],[data-home-exact]");
+  const card=exactKey?(discoveryIdentityCard(tile)||Et.exactCards?.get(exactKey)||
+    magicPreviewExactCards.get(exactKey)||magicPrintingExactCards.get(exactKey)||homeExactCards.get(exactKey)):slug?$(slug):null;
+  if(exactKey&&!card)return null;
   if(card&&image.dataset.releaseArt)
     return releaseViewerEntry(card,image.dataset.releaseArt,image.dataset.releaseSid,image.dataset.releaseKey);
   const combo=!!image.closest(".combo-card");
@@ -20992,7 +20999,7 @@ function releaseViewerEntry(card,large,id,key){
   return {card,printing:{large,id,layout,reverse},key,release:true};
 }
 function releaseViewerKey(card){
-  return card.directoryPrintingRow?.identity||revealPrintKey(card)||card.s;
+  return card.directoryPrintingRow?.identity||card.sid||revealPrintKey(card)||card.s;
 }
 function releaseViewerArt(card){
   return visibleCardArt(card,"large")||no(searchCardThumbnail(card));
@@ -21252,7 +21259,7 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const gridIndicators=!list&&!options.synergyProvisional?cardGridIndicators(isDeckGameChanger(exact,null),null,{layout:"directory-card-indicators"}):"";
   const lang=directoryMetadataText(exact.lang);
   const language=/^[a-z]{2,3}$/i.test(lang)&&lang.toLowerCase()!=="en"?lang.toUpperCase():"";
-  const date=!magicPreview&&exact.preview?directoryReleaseLabel(exact.released):"";
+  const date=(!magicPreview||options.mixedReleaseDates)&&exact.preview?directoryReleaseLabel(exact.released):"";
   const set=directoryMetadataText(exact.set).toUpperCase();
   const collector=Number.isSafeInteger(exact.cn)&&exact.cn>=0?String(exact.cn):directoryMetadataText(exact.cn);
   const released=magicMatch?directoryReleaseLabel(exact.released):"";
@@ -21264,7 +21271,7 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
     match?'<span class="card-fit-line"><em class="fits1">Could fit '+o(match.deck.name.split(/[:,]/)[0])+'</em>'+(matches.length>1?'<span class="card-fit-count">+'+(matches.length-1)+' more</span>':"")+'</span>':"";
   const printMeta=[(printing||magicPreview||magicMatch||commanderRow)&&set&&collector&&set+" #"+collector,!exact.preview&&!iconFinish&&finish===Ne.nonfoil&&finish,language].filter(Boolean).join(" · ");
   const printLabel=printMeta?'<small class="directory-print-id">'+o(printMeta)+'</small>':"";
-  const printDetails=printLabel+(released?'<small class="directory-print-id">Released '+o(released)+'</small>':"");
+  const printDetails=printLabel+(released?'<small class="directory-print-id">Released '+o(released)+'</small>':magicPreview&&date?'<small class="directory-print-id">'+o(date)+'</small>':"");
   const listFinish=!exact.preview&&finish||"";
   const listFinishSparkle=listFinish&&/^(foil|etched)$/.test(exact.fin?.[0]||"")?viewerFinishSparkle(exact.fin[0]):"";
   const listSubtitle=[date?"Releases "+date:"",released?"Released "+released:"",listFinishSparkle?'<span class="card-panel-finish directory-list-finish">'+listFinishSparkle+o(listFinish)+'</span>':listFinish?o(listFinish):"",language?o(language):""].filter(Boolean).join(" · ");
@@ -21823,12 +21830,12 @@ function refreshMagicFeed(){
 }
 function magicScrollKey(route,query){
   const id=route||"";
-  if(id==="previews"&&query?.all==="1")return "new"+id+"?all=1";
+  if(!id||id==="previews")return "newpreviews";
   if(id==="precons"&&query?.set&&!query.release)return "new"+id+"?set="+encodeURIComponent(query.set)+"&day="+encodeURIComponent(query.day||"");
   return "new"+id;
 }
 function magicExpandedRoute(route){
-  return (route==="previews"&&M.q.all==="1")||["releases","printings","lair"].includes(route)?route:null;
+  return ["releases","printings","lair"].includes(route)?route:null;
 }
 function magicFeed(tab,detail){
   if(!G){Xr();return catalogStatus('Loading…',true)}
@@ -22017,7 +22024,7 @@ window.addEventListener("focus",refreshMagicCountdowns);
 function Qd(route){
   // Keep discovery search when returning from a detail or another page. Explicit
   // product links still show their target, not a stale search-results screen.
-  if(location.hash!==lastMagicRoute&&(M.q.release||M.q.set||["releases","printings","lair"].includes(route)||M.q.all==="1")){
+  if(location.hash!==lastMagicRoute&&(M.q.release||M.q.set||["releases","printings","lair"].includes(route)||(M.q.all==="1"&&!magicPreviewRoute(route)))){
     magicSearch="";magicSearchTab=null;magicFeedWindow={key:"",size:18};
   }
   lastMagicRoute=location.hash;
@@ -22038,18 +22045,21 @@ function Qd(route){
 }
 const magicPrintingExactCards=new Map();
 let magicFeedWindow={key:"",size:18};
+function magicPreviewRoute(route){return !route||route==="previews";}
+function magicFeedPageKey(){return magicPreviewRoute(M.id)?"previews":M.id+"?"+(M.q.all||"");}
 function magicFeedRows(rows,expanded,compact){
-  const key=M.id+"?"+(M.q.all||"");
-  const limit=expanded?(key===magicFeedWindow.key?magicFeedWindow.size:18):compact;
+  const key=magicFeedPageKey();
+  const limit=expanded?Math.max(compact,key===magicFeedWindow.key?magicFeedWindow.size:18):compact;
   return {rows:rows.slice(0,limit),more:rows.length>limit,limit};
 }
 function magicFeedPager(page){
   return page.more?progressiveBrowseMarkup("magic-feed-page","Load more cards"):"";
 }
 function advanceMagicFeed(results,tail,manual){
-  if(M.base!=="new"||!magicExpandedRoute(M.id)||magicSearch.trim()||!results.contains(tail))return;
-  const key=M.id+"?"+(M.q.all||"");
-  const before=magicFeedWindow.key===key?magicFeedWindow.size:18;
+  if(M.base!=="new"||(!magicPreviewRoute(M.id)&&!magicExpandedRoute(M.id))||magicSearch.trim()||!results.contains(tail))return;
+  const key=magicFeedPageKey();
+  const visible=magicPreviewRoute(M.id)?results.querySelectorAll('[data-release-group="previews"] [data-magic-preview-exact]').length:0;
+  const before=Math.max(visible,magicFeedWindow.key===key?magicFeedWindow.size:18);
   const scroll=results.closest(".magic-screen");
   const position=scroll?.scrollTop;
   magicFeedWindow={key,size:before+18};
@@ -22123,7 +22133,7 @@ function magicLowerFeedSection(key,title,rows,empty,more=""){
       '<p class="empty">'+o(empty)+'</p>')+'</section>';
 }
 function eu(route){
-  let output=!route||route==="previews"?magicPreviewGroups(exactUpcomingCards(),route==="previews"):"";
+  let output=!route||route==="previews"?magicPreviewGroups(exactUpcomingCards()):"";
   if(!route||route==="releases"){
     const page=magicFeedRows(oo(),!!route,4);
     if(page.rows.length||route==="releases"){
@@ -22699,7 +22709,7 @@ function magicNextFeaturedRelease(allowText=false){
 function releaseViewportKey(role,id){return "release-viewport:"+role+":"+id}
 function releaseViewportMarker(role,id){return ' data-release-surface-key="'+o(releaseViewportKey(role,id))+'"'}
 function stageReleaseViewportArtwork(route,priority="low"){
-  if(!G||G.error||route.base!=="new"||route.id&&route.id!=="previews"||route.q?.all==="1")return [];
+  if(!G||G.error||route.base!=="new"||route.id&&route.id!=="previews")return [];
   const upcoming=magicUpcomingExpansions();
   const selected=route.q?.release?.startsWith("expansion:")?magicExpansionRecords().find(row=>row.id===route.q.release):null;
   const hero=selected||upcoming[0];
@@ -22707,7 +22717,7 @@ function stageReleaseViewportArtwork(route,priority="low"){
   const add=(role,id,art)=>{if(art?.path)descriptors.push([releaseViewportKey(role,id),art.path])};
   if(hero)add("hero",hero.id,expansionArtworkFor(hero));
   for(const item of upcoming.filter(row=>row.id!==hero?.id).slice(0,3))add("rail",item.id,expansionArtworkFor(item));
-  const groups=magicPreviewPresentationGroups(magicPreviewBalanced(Ma(true)).slice(0,8)).slice(0,2);
+  const groups=magicPreviewPresentationGroups(Ma(true)).slice(0,2);
   for(const group of groups)add("tab",group.id,magicPreviewSetArtwork(group));
   if(groups[0])add("group",groups[0].id,magicPreviewSetArtwork(groups[0]));
   const allowed=new Set(descriptors.map(row=>row[0]));
@@ -22853,19 +22863,46 @@ function magicGroupBy(items,keyOf){
 }
 const magicPreviewExactCards=new Map();
 function magicPreviewPresentationGroups(cards){
-  const releaseMetadata=new Map((G?.previews||[]).map(entry=>[entry.id,entry.set]));
-  // Combine related products only when the existing release catalog declares
-  // the same parent and release date. Never infer a date or movement between sets.
+  // The exact-print feed has per-print IDs rather than editorial IDs. Resolve
+  // parent relationships by set code from the same authoritative product
+  // catalog, not by the ID of whichever preview happened to be promoted.
+  const metadata=new Map();
+  for(const item of [...(G?.previews||[]),...(G?.precons||[]),...(G?.expansions||[])]){
+    const set=item.set;
+    if(!set?.code)continue;
+    const code=set.code.toLowerCase(),previous=metadata.get(code);
+    metadata.set(code,{name:set.name||previous?.name,parent:set.parent_set_code?.toLowerCase()||previous?.parent});
+  }
+  for(const [code,set] of Object.entries(G?.sets||{})){
+    if(!metadata.has(code))metadata.set(code,{name:set.name,parent:set.parent_set_code?.toLowerCase()});
+  }
+  // The compact preview feed can precede the product catalog. Only infer
+  // a Commander companion when exactly one same-day set has the full base
+  // title; unrelated promos and crossovers remain separate.
+  const titles=new Map();
+  for(const card of cards){
+    const key=String(card.setName||"").trim().toLowerCase()+"|"+card.released;
+    if(!titles.has(key))titles.set(key,new Set());
+    if(card.set)titles.get(key).add(card.set.toLowerCase());
+  }
+  for(const card of cards){
+    const own=String(card.set||"").toLowerCase(),title=String(card.setName||"").trim().toLowerCase();
+    if(!own||metadata.get(own)?.parent||!title.endsWith(" commander"))continue;
+    const candidates=titles.get(title.replace(/ commander$/,"")+"|"+card.released);
+    if(candidates?.size===1&&!candidates.has(own))metadata.set(own,{name:card.setName,parent:[...candidates][0]});
+  }
   const groups=new Map();
   for(const card of cards){
-    const set=releaseMetadata.get(card.feedId);
-    const code=set?.parent_set_code||set?.code||card.set;
+    const own=String(card.set||"").toLowerCase();
+    const set=metadata.get(own);
+    const code=set?.parent||own||String(card.setName||"").toLowerCase();
     const day=Number.isFinite(releaseDay(card.released))?card.released:"";
-    const key=String(code||card.setName).toLowerCase()+"|"+day;
-    if(!groups.has(key))groups.set(key,{id:key,title:card.setName||card.set,rows:[],release:day});
-    const group=groups.get(key);
-    if(set?.code===code&&card.setName)group.title=card.setName;
-    else if(!group.rows.length&&set?.parent_set_code)group.title=String(group.title).replace(/ Commander$/,"");
+    if(!groups.has(code))groups.set(code,{id:code,title:metadata.get(code)?.name||
+      (set?.parent?String(card.setName||card.set).replace(/ Commander$/i,""):card.setName||card.set),rows:[],release:"",lastRelease:""});
+    const group=groups.get(code);
+    if(own===code&&card.setName)group.title=card.setName;
+    if(day&&(!group.release||day<group.release))group.release=day;
+    if(day&&(!group.lastRelease||day>group.lastRelease))group.lastRelease=day;
     group.rows.push(card);
   }
   const byReveal=(a,b)=>String(b.pv?.previewed_at||"").localeCompare(String(a.pv?.previewed_at||""))||
@@ -22875,8 +22912,7 @@ function magicPreviewPresentationGroups(cards){
     return group;
   });
 }
-function magicPreviewBalanced(cards){
-  const groups=magicPreviewPresentationGroups(cards);
+function magicPreviewBalanced(cards,groups=magicPreviewPresentationGroups(cards)){
   const result=[];
   const longest=Math.max(0,...groups.map(group=>group.rows.length));
   for(let offset=0;offset<longest;offset++)
@@ -22981,8 +23017,11 @@ function magicPreviewSetArtwork(group){
 function magicPreviewSetTabs(groups){
   if(!groups.length)return "";
   if(magicPreviewSetTab!=="all"&&!groups.some(group=>group.id===magicPreviewSetTab))magicPreviewSetTab="all";
-  const tabs=[{id:"all",label:"All",art:null}].concat(groups.map(group=>({
-    id:group.id,label:magicPreviewSetShortName(group.title),art:magicPreviewSetArtwork(group)
+  const labels=groups.map(group=>magicPreviewSetShortName(group.title));
+  const tabs=[{id:"all",label:"All",art:null}].concat(groups.map((group,index)=>({
+    id:group.id,label:labels.filter(label=>label===labels[index]).length>1?
+      (groups.filter(row=>row.title===group.title).length>1?group.title+" ("+group.id.toUpperCase()+")":group.title):labels[index],
+    title:group.title,art:magicPreviewSetArtwork(group)
   })));
   return '<div class="magic-preview-set-tabs" role="tablist" aria-label="Revealed sets">'+
     tabs.map(tab=>{
@@ -22990,17 +23029,18 @@ function magicPreviewSetTabs(groups){
       const image=tab.art?'<img src="'+o(tab.art.path)+'" alt="" loading="eager" decoding="sync"'+releaseViewportMarker("tab",tab.id)+expansionArtworkAttributes(tab.art)+'>':"";
       return '<button type="button" class="magic-preview-set-tab'+(tab.id==="all"?" magic-preview-set-tab-all":"")+
         (on?" on":"")+(tab.art||tab.id==="all"?"":" magic-preview-set-tab-fallback")+
-        '" data-a="magic-preview-set" data-v="'+o(tab.id)+'" data-set="'+o(magicPreviewSetCode({id:tab.id}))+'" role="tab" aria-selected="'+on+'">'+
+        '" data-a="magic-preview-set" data-v="'+o(tab.id)+'" data-set="'+o(magicPreviewSetCode({id:tab.id}))+'" title="'+o(tab.title||tab.label)+'" role="tab" aria-selected="'+on+'">'+
         image+'<b>'+o(tab.label)+'</b></button>';
     }).join("")+'</div>';
 }
 function magicPreviewSetBanner(group){
   const art=magicPreviewSetArtwork(group);
   const date=Number.isFinite(releaseDay(group.release))?group.release:"";
+  const multiple=group.lastRelease&&group.lastRelease!==date;
   return '<div class="magic-preview-group-heading magic-preview-set-banner'+(art?"":" magic-preview-set-banner-fallback")+'" data-set="'+o(magicPreviewSetCode(group))+'">'+
     (art?'<img src="'+o(art.path)+'" alt="" loading="eager" decoding="sync"'+releaseViewportMarker("group",group.id)+expansionArtworkAttributes(art)+(art.width?' width="'+art.width+'" height="'+art.height+'"':"")+'>':"")+
     '<div class="magic-preview-set-banner-copy"><p class="magic-kicker">NEW CARDS</p><h3>'+o(group.title)+'</h3>'+
-    (date?'<p class="magic-preview-set-banner-date">Releases <time datetime="'+o(date)+'">'+o(Ot(date))+'</time></p>':"")+
+    (date?'<p class="magic-preview-set-banner-date">'+(multiple?"Releases from ":"Releases ")+'<time datetime="'+o(date)+'">'+o(Ot(date))+'</time>'+(multiple?" · Multiple dates":"")+'</p>':"")+
     '</div></div>';
 }
 let magicPreviewScrollFrame=0;
@@ -23072,22 +23112,24 @@ function magicPreviewScrollToSet(id){
   const stickyBottom=stickTop+(tabs?.offsetHeight||0);
   magicPreviewAnimateScroll(screen,screen.scrollTop+section.getBoundingClientRect().top-stickyBottom);
 }
-function magicPreviewGroups(cards,all=false){
+function magicPreviewGroups(cards){
   const list=h.prefs.magicPreviewLayout==="list";
   const toggle=magicReleaseLayoutSwitch(list,"Preview");
-  const page=magicFeedRows(magicPreviewBalanced(cards),all,8);
+  const allGroups=magicPreviewPresentationGroups(cards);
+  const page=magicFeedRows(magicPreviewBalanced(cards,allGroups),true,Math.max(18,allGroups.length));
+  const mounted=new Set(page.rows);
   const heading='<div class="magic-preview-heading"><h2 class="vh2 magic-section-title">Recently Revealed <span class="n">'+cards.length+'</span></h2><div class="magic-feed-controls">'+
-    (!all&&page.more?magicFeedMore("previews?all=1","See all revealed cards"):"")+toggle+'</div></div>';
+    toggle+'</div></div>';
   if(!cards.length)return heading+'<p class="empty">No recent card reveals. Check Commander Precons or Secret Lair for upcoming products.</p>';
   const decks=directoryFitDecks(discoveryDecks());
-  const groups=magicPreviewPresentationGroups(page.rows);
+  const groups=allGroups.map(group=>({...group,rows:group.rows.filter(card=>mounted.has(card))}));
   let index=0;
   return heading+magicPreviewSetTabs(groups)+groups.map(group=>
     '<section class="magic-group magic-preview-group" data-magic-feed-group="'+o(group.id)+'">'+
     magicPreviewSetBanner(group)+
     '<ul class="directory-results magic-preview-results '+(list?"directory-list":"directory-grid directory-caption-grid")+'" data-release-group="previews">'+
-    group.rows.map(card=>directoryCard(card,list,card.reprint?[]:De(card,decks),index++,null,false,{magicPreview:true,alignCaptions:!list})).join("")+'</ul></section>').join("")+
-    (all?magicFeedPager(page):"");
+    group.rows.map(card=>directoryCard(card,list,card.reprint?[]:De(card,decks),index++,null,false,{magicPreview:true,alignCaptions:!list,mixedReleaseDates:group.lastRelease!==group.release})).join("")+'</ul></section>').join("")+
+    magicFeedPager(page);
 }
 I["magic-preview-set"]=function({v}){
   if(M.base!=="new"||typeof v!=="string"||!v)return;
@@ -23285,7 +23327,7 @@ Me.new=function(){
    const results=Bt.querySelector(".magic-screen #cres");
    syncMagicCardDensity(results);
    const screen=results?.closest(".magic-screen");
-   if(results&&screen&&magicExpandedRoute(M.id)&&!results.dataset.progressiveBound){
+   if(results&&screen&&(magicPreviewRoute(M.id)||magicExpandedRoute(M.id))&&!results.dataset.progressiveBound){
      results.dataset.progressiveBound="true";
      bindProgressiveBrowse(results,screen,(tail,manual)=>advanceMagicFeed(results,tail,manual));
    }

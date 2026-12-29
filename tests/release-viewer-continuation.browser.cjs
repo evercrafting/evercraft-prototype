@@ -21,12 +21,11 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.stack||e.message));page.setDefaultTimeout(12000);
    await page.clock.setFixedTime(new Date("2026-12-13T17:00:00Z"));
    await page.goto(server.base+"#/new/previews");
-   const link=page.getByRole("link",{name:"See all revealed cards"});
-   await link.tap();
+   await page.locator(".magic-preview-heading").first().waitFor();
+   assert.equal(await page.getByRole("link",{name:"See all revealed cards"}).count(),0);
    const screen=page.locator(".magic-screen");
    const tiles=screen.locator("[data-magic-preview-exact]");
-   // The prior preview route initially has 8 rows while the expanded route
-   // is being mounted. Wait for its complete initial window, then assert it.
+   // The unified preview page mounts its first bounded window directly.
    await page.waitForFunction(()=>document.querySelectorAll(".magic-screen [data-magic-preview-exact]").length===18);
    assert.equal(await tiles.count(),18);
    const first=await tiles.first().elementHandle();

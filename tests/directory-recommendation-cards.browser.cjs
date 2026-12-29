@@ -35,7 +35,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
     assert((await darkhold.locator(".directory-card-art").boundingBox()).width>=104);
     await darkhold.scrollIntoViewIfNeeded();
     await page.waitForFunction(()=>[...document.querySelectorAll(".directory-rec")].find(el=>el.innerText.includes("The Darkhold"))?.querySelector("img")?.naturalWidth>0);
-    assert.match(await darkhold.locator(".directory-card-art img").getAttribute("data-release-key"),/mdd\//);
+    assert.equal(await darkhold.locator(".directory-card-art img").getAttribute("data-release-key"),await darkhold.locator(".directory-card-art img").getAttribute("data-release-sid"));
     const why=darkhold.locator(".directory-rec-why");
     assert.equal(await why.getAttribute("open"),null);
     await why.locator("summary").tap();
