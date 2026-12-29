@@ -10714,3 +10714,7 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 .lo-tag,
 .deck-masthead .sortsel #dsort,
 .deck-masthead .sortsel #dsort option{word-spacing:.08em}
+
+/* MME-221: Analyze deck kept a 13% white box. Separate it by fill only. */
+.deck-readiness .deck-readiness-action{border-color:transparent}
+.analysis-screen [data-a="confirm-commander-target"]{border-color:transparent}

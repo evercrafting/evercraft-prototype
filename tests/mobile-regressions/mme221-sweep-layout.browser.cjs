@@ -68,6 +68,51 @@ function midwordBreaks(el){
 
             await page.goto(host.base+"#/analysis/gandalf",{waitUntil:"domcontentloaded"});
       await guest();
+      const readinessAction=page.locator(".deck-readiness-action").first();
+      assert.ok(await readinessAction.isVisible().catch(()=>false), engine+" "+width+" Analyze deck button missing");
+      // Analysis can redraw while commander policy data loads. Always read the current mounted button.
+      const readBorder=async selector=>{
+        const deadline=Date.now()+10000;
+        while(Date.now()<deadline){
+          const border=await page.evaluate(sel=>{
+            const el=document.querySelector(sel);
+            if(!el||!el.isConnected)return null;
+            const cs=getComputedStyle(el);
+            if(!cs.borderTopColor)return null;
+            return {color:cs.borderTopColor,width:cs.borderTopWidth,style:cs.borderTopStyle};
+          },selector);
+          if(border)return border;
+          await page.waitForTimeout(100);
+        }
+        assert.fail(engine+" "+width+" could not read computed border for "+selector);
+      };
+      const alphaOf=color=>{
+        const m=color.match(/rgba?(([^)]+))/); if(!m)return 1;
+        const parts=m[1].split(",").map(x=>parseFloat(x));
+        return parts.length>3?parts[3]:1;
+      };
+      {
+        const border=await readBorder(".deck-readiness-action");
+        const alpha=alphaOf(border.color);
+        assert.ok(border.style==="none" || parseFloat(border.width)===0 || alpha<=0.06, engine+" "+width+" Analyze deck still has a stray outline "+JSON.stringify(border));
+        // The target panel depends on published commander policy. Use its exact button markup
+        // inside Analysis when that panel is unavailable locally, so this check always runs.
+        const inserted=await page.evaluate(()=>{
+          if(document.querySelector('[data-a="confirm-commander-target"]'))return false;
+          const panel=document.querySelector(".analysis-screen .deck-readiness-panel");
+          if(!panel)return false;
+          panel.insertAdjacentHTML("afterend",'<div data-commander-target-panel data-qa-confirm><button type="button" class="btn ec-action" data-a="confirm-commander-target">Confirm target</button></div>');
+          return true;
+        });
+        try{
+          const cb=await readBorder('[data-a="confirm-commander-target"]');
+          const ca=alphaOf(cb.color);
+          const gray=cb.color.replace(/s/g,'')==='rgb(49,49,49)';
+          assert.ok(!gray && (cb.style==="none" || parseFloat(cb.width)===0 || ca<=0.06), engine+" "+width+" Confirm target still has a stray outline "+JSON.stringify(cb));
+        }finally{
+          if(inserted)await page.evaluate(()=>document.querySelector("[data-qa-confirm]")?.remove());
+        }
+      }
       const analyze=page.getByText("Analyze deck",{exact:true}).first();
       if(await analyze.isVisible().catch(()=>false)){await analyze.click(); await page.waitForTimeout(2500);}
       const analysis=await page.evaluate(()=>{
