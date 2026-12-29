@@ -10819,6 +10819,51 @@ body.has-dock.chrome #app>main.screen.deck-overview,
  overflow:hidden;pointer-events:none;
 }
 
+/* Library list has two intentional sizing roles. Pinned rows are featured,
+   not merely ordinary rows with extra empty space. Keep their art lane and
+   minimum row together; the copy and 44px menu retain their aligned rails.
+   The full-card fallback keeps its existing intrinsic portrait aspect. */
+#app .decks-screen[data-library-layout=list] #dlist>.library-cover{
+ --ec-library-list-art:clamp(68px,21vw,84px);
+ --ec-library-list-row:144px;
+ grid-template-columns:var(--ec-library-list-art) minmax(0,1fr) var(--ec-control-touch);
+ min-block-size:var(--ec-library-list-row);
+}
+#app .decks-screen[data-library-layout=list] #dlist>.library-cover:has(>.dt-flags>.pin-tag){
+ --ec-library-list-art:clamp(84px,25vw,100px);
+ --ec-library-list-row:168px;
+}
+/* Every metadata state uses the same copy lane, never the options lane. */
+#app .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta{
+ inline-size:100%;width:100%;max-inline-size:100%;
+ justify-content:center;
+}
+@media(max-width:479px){
+ /* Reserve the approved two-row phone stats area even for a draft or
+    missing price, keeping the title and artist credit in the same slots. */
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta{
+  min-block-size:48px;display:flex;flex-wrap:wrap;align-content:flex-start;
+  justify-content:center;gap:4px 10px;margin:6px 0 0;
+ }
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta>.chip{
+  margin-inline:0;padding-inline:1px;gap:3px;flex:none;
+ }
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score]) .dt-meta{
+  margin:6px 0 0;gap:4px 10px;
+ }
+}
+@media(max-width:359px){
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover{--ec-library-list-art:52px}
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover:has(>.dt-flags>.pin-tag){--ec-library-list-art:68px}
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta,
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score]) .dt-meta{
+  min-block-size:40px;margin:3px 0 0;gap:2px 6px;
+ }
+ #app .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta>.chip{
+  height:18px;
+ }
+}
+
 /* New Releases card names use two aligned lines. */
 #app .magic-screen .magic-preview-results.directory-grid .directory-card-name,
 #app .magic-screen .magic-preview-results.directory-caption-grid .directory-card-name{
