@@ -1,8 +1,7 @@
 const assert=require('node:assert/strict'),{test}=require('node:test'),vm=require('node:vm'),fs=require('node:fs');
 const app=fs.readFileSync('app.js','utf8');
 const extract=(from,to)=>app.slice(app.indexOf('function '+from+'('),app.indexOf('function '+to+'('));
-const source=extract('decklistCardMenuPose','decklistCardMenuTriggerTransform')+
-  extract('compactPopupTiming','decklistCardMenuTrigger')+
+const source=extract('compactPopupTiming','settleDecklistCardMenuMotion')+
   extract('cardQuickActionMenu','syncDecklistCardMenuAnchor');
 function fixture({reduced=false,vw=390,vh=844,vx=0,vy=0,dockTop=760,dockHeight=60,safeTop=47,safeBottom=34,height=112,box={left:300,top:120,width:44,height:44}}={}){
   const events=[],animations=[];let mounted=false,locked=false;
@@ -22,7 +21,7 @@ function fixture({reduced=false,vw=390,vh=844,vx=0,vy=0,dockTop=760,dockHeight=6
       mounted=true;events.push('mount');
     },activateCoreModal(m,t,initial){assert.equal(m,menu);assert.equal(t,trigger);assert.equal(initial,action);assert(mounted);events.push('focus');locked=true;},
     syncFloatingNotice(){events.push('notice');},settleDecklistCardMenuMotion(){},dismissSheet(){}};
-  const api=vm.runInNewContext(source+';({cardQuickActionMenu,readDecklistCardMenuAnchor,sizeDecklistCardMenu,positionDecklistCardMenu,placeDecklistCardMenu,decklistCardMenuPose})',context);
+  const api=vm.runInNewContext(source+';({cardQuickActionMenu,readDecklistCardMenuAnchor,sizeDecklistCardMenu,positionDecklistCardMenu,placeDecklistCardMenu})',context);
   return {api,menu,trigger,events,animations,list,open:()=>api.cardQuickActionMenu({card:{n:'Commander'},trigger},['<button>Change commander</button>'],null)};
 }
 test('compact menu pre-sizes before mount and captures geometry before the accessibility lock, preserving the exact anchored entrance',()=>{

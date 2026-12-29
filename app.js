@@ -3174,20 +3174,15 @@ function decklistCardMenuTrigger(menu){
     ||(typeof cardQuickSessions!=="undefined"&&cardQuickSessions.get(menu)?.ctx?.trigger)
     ||null;
 }
-function decklistCardMenuPose(box,{width,height,left,top},fallback){
+function decklistCardMenuTriggerTransform(menu,trigger=decklistCardMenuTrigger(menu),measured){
+  const fallback=measured?.fallback??compactPopupTiming(menu).scale;
+  if(!menu?.style)return fallback;
+  const {width,height,left,top}=measured??{width:menu.offsetWidth,height:menu.offsetHeight,left:parseFloat(menu.style.left),top:parseFloat(menu.style.top)};
+  const box=measured?measured.box:trigger&&trigger.getClientRects?.().length?trigger.getBoundingClientRect():null;
   if(!box||box.width<2||box.height<2||!(width>2)||!(height>2)||!Number.isFinite(left)||!Number.isFinite(top))
     return fallback;
+  menu.style.transformOrigin="0 0";
   return "translate3d("+(box.left-left)+"px,"+(box.top-top)+"px,0) scale("+(box.width/width)+","+(box.height/height)+")";
-}
-function decklistCardMenuTriggerTransform(menu,trigger=decklistCardMenuTrigger(menu)){
-  const fallback=compactPopupTiming(menu).scale;
-  if(!menu?.style)return fallback;
-  const width=menu.offsetWidth,height=menu.offsetHeight;
-  const left=parseFloat(menu.style.left),top=parseFloat(menu.style.top);
-  const box=trigger&&trigger.getClientRects?.().length?trigger.getBoundingClientRect():null;
-  const pose=decklistCardMenuPose(box,{width,height,left,top},fallback);
-  if(pose!==fallback)menu.style.transformOrigin="0 0";
-  return pose;
 }
 function settleDecklistCardMenuMotion(menu){
   if(!menu?.isConnected||menu.dataset.dismissing)return;
@@ -4191,6 +4186,7 @@ function playSharedTapPress(event,activatedGlyph=null){
       if(animation.playState!=="idle")animation.cancel();
     };
     animation.finished.then(settled,settled);
+    return state;
   }catch{restoreGlyph?.(); /* Feedback must never gate an ordinary tap. */ }
 }
 function moveSharedTapPress(event){
@@ -11255,13 +11251,16 @@ function cardQuickActionMenu(context,actions,riskyAction){
   // body selectors, inert state and focus. Size the detached menu first;
   // read the untransformed dimensions once after mount, not after modal focus.
   const anchor=readDecklistCardMenuAnchor();
-  const animate=!!menu.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const triggerBox=animate&&trigger?.getClientRects().length?trigger.getBoundingClientRect():null;
+  let animate=false,triggerBox=null;
+  if(menu.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+    animate=true;
+    triggerBox=trigger?.getClientRects().length?trigger.getBoundingClientRect():null;
+  }
   sizeDecklistCardMenu(menu,anchor);
   mountShellOverlay(backdrop,menu);
   const motion=animate?compactPopupTiming(menu):null;
   const geometry=positionDecklistCardMenu(menu,anchor);
-  const collapsed=motion?decklistCardMenuPose(triggerBox,geometry,motion.scale):null;
+  const collapsed=motion?decklistCardMenuTriggerTransform(menu,trigger,{...geometry,box:triggerBox,fallback:motion.scale}):null;
   activateCoreModal(menu,trigger,menu.querySelector(".ec-card-quick-action")||menu);
   if(motion){
     const {timing}=motion;
@@ -11283,6 +11282,11 @@ function cardQuickActionMenu(context,actions,riskyAction){
 }
 // The compact menu's anchor belongs to the viewport/dock, never the card.
 // Different action counts grow upward from the same bottom edge.
+function placeDecklistCardMenu(menu){
+  const anchor=readDecklistCardMenuAnchor();
+  sizeDecklistCardMenu(menu,anchor);
+  positionDecklistCardMenu(menu,anchor);
+}
 function readDecklistCardMenuAnchor(){
   const vv=window.visualViewport,edge=8;
   const vx=vv?vv.offsetLeft:0,vy=vv?vv.offsetTop:0;
@@ -11308,11 +11312,6 @@ function positionDecklistCardMenu(menu,{minY,bottom,left}){
   const top=Math.max(minY,bottom-height);
   menu.style.top=top+"px";
   return {width,height,left,top};
-}
-function placeDecklistCardMenu(menu){
-  const anchor=readDecklistCardMenuAnchor();
-  sizeDecklistCardMenu(menu,anchor);
-  positionDecklistCardMenu(menu,anchor);
 }
 function syncDecklistCardMenuAnchor(){
   const menu=document.querySelector(".deck-card-menu:not([data-dismissing])");
@@ -11349,6 +11348,28 @@ function contextForCardActions(trigger,surface,slug){
     (surface!=="adder"||adder.isConnected&&He.historyEntry===entry&&He.deck===deck);
   return {surface,slug,card,printing,finish,trigger,deck,writable,inDeck,commander,protectedCard,valid,route,viewer};
 }
+// The accepted Deck Edit menu tap owns its visual feedback separately
+// from ordinary passive pointer gestures. Give the synchronously compressed
+// glyph a paint opportunity before letting its rebound elapsed time advance.
+// The menu and accessibility action have already completed synchronously.
+function presentDecklistAcceptedPress(trigger){
+  const state=playSharedTapPress(null,trigger);
+  const animation=state?.animation,scope=state?.scope;
+  if(!animation||!scope||typeof requestAnimationFrame!=="function"||typeof cancelAnimationFrame!=="function"||
+     typeof animation.pause!=="function"||typeof animation.play!=="function")return;
+  try{animation.pause();}catch{return;}
+  let frame;
+  scope.signal.addEventListener("abort",()=>{if(frame!==undefined)cancelAnimationFrame(frame);frame=undefined;},{once:true});
+  frame=requestAnimationFrame(()=>{
+    if(scope.signal.aborted||sharedTapPress!==state)return;
+    frame=requestAnimationFrame(()=>{
+      frame=undefined;
+      if(scope.signal.aborted||sharedTapPress!==state)return;
+      if(!trigger.isConnected){cancelSharedTapPress();return;}
+      try{animation.play();}catch{cancelSharedTapPress();}
+    });
+  });
+}
 function openCardQuickActions(trigger,surface,slug){
   if(document.querySelector(".sheet"))return false;
   const ctx=contextForCardActions(trigger,surface,slug);
@@ -11366,7 +11387,7 @@ function openCardQuickActions(trigger,surface,slug){
   // Keep the previously available unclamped name, type, legal and attribution
   // information for non-editable cards without inventing deck mutations.
   const sheet=surface==="decklist"?cardQuickActionMenu(ctx,actions,riskyAction):cardQuickActionSheet(ctx,actions,riskyAction);
-  if(surface==="decklist")playSharedTapPress(null,trigger);
+  if(surface==="decklist")presentDecklistAcceptedPress(trigger);
   if(surface==="viewer"){
     const facts=document.createElement("div");
     facts.className="ec-card-quick-facts";
