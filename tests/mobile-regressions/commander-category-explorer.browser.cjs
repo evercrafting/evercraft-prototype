@@ -44,7 +44,7 @@ const raw=r=>({id:r.oracle_id,oracle_id:r.oracle_id,name:r.name,type_line:r.type
      return route.fulfill({status:404,headers,contentType:"application/json",body:"{}"});
     });
     const page=await ctx.newPage();page.setDefaultTimeout(30000);const errors=[];page.on("pageerror",e=>errors.push(e.message));
-    await page.goto(server.base+"#/cards/commanders",{waitUntil:"domcontentloaded"});
+    await page.goto(server.base+"#/cards/commanders?view=catalog",{waitUntil:"domcontentloaded"});
     const button=page.getByRole("button",{name:/Explore mechanics & strategies/});
     await button.tap();
     const dialog=page.getByRole("dialog",{name:"Explore categories"});

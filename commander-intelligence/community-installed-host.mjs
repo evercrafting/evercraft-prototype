@@ -8,6 +8,7 @@ const validContext=context=>context&&Number.isSafeInteger(context.generation)&&c
   (context.state==="guest"&&context.subject===null||context.state==="member"&&UUID.test(context.subject||""));
 const fallback=root=>{
   const doc=root.ownerDocument,h=doc.createElement("h2"),p=doc.createElement("p");
+  if(root.closest?.(".commander-public-page")){p.textContent="Public decks couldn’t load.";p.setAttribute("role","status");root.replaceChildren(p);return;}
   h.textContent="Community Decks";p.textContent="Public deck discovery is not available yet. Your unpublished decks stay private.";
   root.replaceChildren(h,p);
 };
@@ -67,10 +68,10 @@ export function connectInstalledCommanderCommunity({enabled=false,window,client,
         slot.communityDiscussionAllows=node=>discussion?.allows(node)===true;
       }
       view=mountCommanderCommunityView({enabled:true,root,client,admission,currentContext,accountEvents:window,cardName:name,resolveCard:owner.resolvePublicCard,renderArtwork:art,
-        openPublishedDeck:openPublishedDeck||(discussion?(id=>discussion?.open(id)):undefined),strategyLabel:strategyLabel||owner.communityStrategyLabel,styleChoices:owner.communityStyleChoices,readQuote:owner.readPublicPrintingQuote,priceEvents:owner});
+        openPublishedDeck:openPublishedDeck||(discussion?(id=>discussion?.open(id)):undefined),strategyLabel:strategyLabel||owner.communityStrategyLabel,styleChoices:owner.communityStyleChoices,publicOnly:owner.communityPublicOnly===true,initialFeed:owner.communityPublicFeed?.(),onStyleSelection:owner.communityStyleSelection,onObservedStyles:ids=>{for(const id of ids)owner.communityObservedStyles?.add(id);},onSignIn:()=>{if(currentContext()?.state==="guest")window.location.hash="#/signin";},readQuote:owner.readPublicPrintingQuote,priceEvents:owner});
       slot.communitySelectFeed=id=>view?.selectFeed(id);
     }
-    let strategy;
+    let strategy=typeof selection.strategyId==="string"&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(selection.strategyId)?selection.strategyId:undefined;
     try{if(selection.strategyLabel&&typeof (strategyId||owner.communityStrategyId)==="function")strategy=(strategyId||owner.communityStrategyId)(selection.strategyLabel);}catch{}
     const directQuery=String(selection.query||"").trim();
     // The existing verified broker query explicitly searches published title,

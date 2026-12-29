@@ -37,7 +37,7 @@ const rows=[card(1,"Dial Fixture Exact",["W","B"],"Whenever you attack, draw a c
      return route.fulfill({status:404,headers,json:{}});
     });
     const page=await context.newPage();page.on("pageerror",e=>errors.push(e.message));
-    await page.goto(server.base+"#/cards/commanders",{waitUntil:"domcontentloaded"});
+    await page.goto(server.base+"#/cards/commanders?view=catalog",{waitUntil:"domcontentloaded"});
     const dial=page.locator(".commander-mana-dial"),panel=page.locator("#cres");
     await dial.waitFor();
     await page.waitForFunction(()=>document.querySelector("#cres")?.getAttribute("aria-busy")==="false");

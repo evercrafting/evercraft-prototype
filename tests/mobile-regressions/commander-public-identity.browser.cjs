@@ -39,7 +39,7 @@ const exact=card(1,"Identity Fixture Exact",["W","B"]),extra=card(2,"Identity Fi
     });
     const page=await context.newPage();const errors=[];page.on("pageerror",error=>errors.push(error.message));
     page.setDefaultTimeout(25000);
-    await page.goto(server.base+"#/cards/commanders",{waitUntil:"domcontentloaded"});
+    await page.goto(server.base+"#/cards/commanders?view=catalog",{waitUntil:"domcontentloaded"});
     const chooser=page.locator(".commander-mana-dial");
     await chooser.waitFor();
     await page.waitForFunction(()=>document.querySelector("#cres")?.getAttribute("aria-busy")==="false");
@@ -77,7 +77,7 @@ const exact=card(1,"Identity Fixture Exact",["W","B"]),extra=card(2,"Identity Fi
     assert.equal(await page.locator("[data-commander-identity]").count(),0);
     // Fresh DOM reusing a settled cached page must not remain busy or lose its
     // readiness marker when the catalog has already finished.
-    await page.goto(server.base+"#/cards/commanders",{waitUntil:"domcontentloaded"});
+    await page.goto(server.base+"#/cards/commanders?view=catalog",{waitUntil:"domcontentloaded"});
     await chooser.waitFor();
     await page.waitForFunction(()=>document.querySelector("#cres")?.getAttribute("aria-busy")==="false");
     assert.deepEqual(errors,[]);

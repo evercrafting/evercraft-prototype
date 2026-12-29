@@ -46,7 +46,7 @@ const rows=[
    const page=await context.newPage(),errors=[],failed=[];page.on("pageerror",e=>errors.push(e.message));
    page.on("requestfailed",request=>{if(request.url().includes("api.scryfall.com"))failed.push([request.url(),request.failure()?.errorText])});
    page.setDefaultTimeout(30000);
-   await page.goto(host.base+"#/cards/commanders",{waitUntil:"domcontentloaded"});
+   await page.goto(host.base+"#/cards/commanders?view=catalog",{waitUntil:"domcontentloaded"});
    const panel=page.locator("#cres .commander-journey");
    // Capture the actual mobile render of these deterministic synthetic QA rows.
    // These screenshots validate layout, not real artwork identity.
