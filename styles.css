@@ -9840,44 +9840,6 @@ body.chrome #app>.bar:not(.over):not(.scrolled):has(+main.directory-archive[data
 
 .directory-archive[data-archive-mode="commanders"] .journey-community-pair-art{display:grid;grid-template-columns:1fr 1fr;overflow:hidden}.directory-archive[data-archive-mode="commanders"] .journey-community-pair-art>img{position:relative;inset:auto;width:100%;height:100%;object-fit:cover;min-width:0}
 
-/* Complete card scans can have white JPEG/WebP pixels outside the physical
-   rounded corners (e.g. Soul Warden MM3). Clip only the raster at the same
-   proportional radius as the detail/flight/fullscreen card. The surrounding
-   fixed-radius grid frame owns the approved single rim and cached shadow;
-   never add a second stroke, change the card ratio, or reload the artwork.
-   A fixed-radius thumbnail retains its existing minimum corner rounding. */
-.directory-card-art > img,
-.ec-card-grid-frame > img,
-.tk-img > img,
-.sheet.picker .pk-grid .pim > img,
-.scan-print-choice img,
-img[data-commander-full-card]{
-  border-radius:var(--cr);
-}
-#listmain[data-decklist-layout=grid] #decklist-results .gc>.open>img.cardimg,
-#listmain[data-decklist-layout=grid] #decklist-results .tk-img>img,
-.home-page .home-commander-grid img,
-.home-page .home-fit-card img,
-:is(.analysis-screen,.deck-overview,.composition-gallery) .analysis-card-gallery.directory-grid img,
-.adder[data-ad-layout=grid] .ad-inspect>img{
-  border-radius:max(var(--ec-card-grid-radius),4.6%) / max(var(--ec-card-grid-radius),3.4%);
-}
-
-/* The shared 4.6% / 3.4% scan clip and existing frame remain the
-   default for all card surfaces. Synergy's verified pale-backed scans
-   need slightly stronger inner rounding; future confirmed backing
-   issues can reuse this opt-in without changing unrelated card geometry. */
-:root{--ec-card-scan-radius-x:6%;--ec-card-scan-radius-y:4.4%}
-:is(.synergy-results,.synergy-owned-results,.synergy-provisional-results) .directory-card-art > img,
-img.ec-card-scan-extra-clip{
-  border-radius:var(--ec-card-scan-radius-x) / var(--ec-card-scan-radius-y);
-}
-
-/* Selected browsing pills need dark keyboard ink against the silver face. */
-@media not all and (forced-colors:active){
- :root:not([data-ec-input-pointer]) :is(.magic-tabs,.directory-category-rail,.decks-screen .library-layout-switch,.directory-archive .directory-layout,.magic-screen .directory-layout,.synergy-screen .directory-layout)>:is(a,button):is(.on,[aria-selected=true],[aria-pressed=true]):focus-visible{outline-color:var(--ec-brand-silver-ink)}
-}
-
 /* Owner-approved Analysis mockup: isolated from every other deck surface. */
 .analysis-screen.analysis-compact{
   --analysis-ivory:#eeeae1;--analysis-muted:#a5a3a0;--analysis-orange:#eeb06d;
@@ -9998,3 +9960,41 @@ img.ec-card-scan-extra-clip{
 .analysis-detail-sheet .analysis-history-list li+li,.analysis-detail-sheet .analysis-past-runs{border-color:var(--ec-glass-edge)}
 .analysis-compact .analysis-pill-bracket i,.analysis-compact .analysis-tensions>strong{color:var(--analysis-orange)}
 .analysis-compact .analysis-pill-bracket i{background:var(--analysis-orange)}
+
+/* Complete card scans can have white JPEG/WebP pixels outside the physical
+   rounded corners (e.g. Soul Warden MM3). Clip only the raster at the same
+   proportional radius as the detail/flight/fullscreen card. The surrounding
+   fixed-radius grid frame owns the approved single rim and cached shadow;
+   never add a second stroke, change the card ratio, or reload the artwork.
+   A fixed-radius thumbnail retains its existing minimum corner rounding. */
+.directory-card-art > img,
+.ec-card-grid-frame > img,
+.tk-img > img,
+.sheet.picker .pk-grid .pim > img,
+.scan-print-choice img,
+img[data-commander-full-card]{
+  border-radius:var(--cr);
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.open>img.cardimg,
+#listmain[data-decklist-layout=grid] #decklist-results .tk-img>img,
+.home-page .home-commander-grid img,
+.home-page .home-fit-card img,
+:is(.analysis-screen,.deck-overview,.composition-gallery) .analysis-card-gallery.directory-grid img,
+.adder[data-ad-layout=grid] .ad-inspect>img{
+  border-radius:max(var(--ec-card-grid-radius),4.6%) / max(var(--ec-card-grid-radius),3.4%);
+}
+
+/* The shared 4.6% / 3.4% scan clip and existing frame remain the
+   default for all card surfaces. Synergy's verified pale-backed scans
+   need slightly stronger inner rounding; future confirmed backing
+   issues can reuse this opt-in without changing unrelated card geometry. */
+:root{--ec-card-scan-radius-x:6%;--ec-card-scan-radius-y:4.4%}
+:is(.synergy-results,.synergy-owned-results,.synergy-provisional-results) .directory-card-art > img,
+img.ec-card-scan-extra-clip{
+  border-radius:var(--ec-card-scan-radius-x) / var(--ec-card-scan-radius-y);
+}
+
+/* Selected browsing pills need dark keyboard ink against the silver face. */
+@media not all and (forced-colors:active){
+ :root:not([data-ec-input-pointer]) :is(.magic-tabs,.directory-category-rail,.decks-screen .library-layout-switch,.directory-archive .directory-layout,.magic-screen .directory-layout,.synergy-screen .directory-layout)>:is(a,button):is(.on,[aria-selected=true],[aria-pressed=true]):focus-visible{outline-color:var(--ec-brand-silver-ink)}
+}

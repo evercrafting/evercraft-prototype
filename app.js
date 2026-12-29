@@ -3097,7 +3097,7 @@ function le(content,classes,{fromDeckOptions=false,fromCardActions=false,returnF
   if(swipe){
     // Scope the premium pull to known utility surfaces. Card detail, printing,
     // card quick actions, decklist controls and other card workspaces keep ec().
-    const utilityPull=sheet.matches(".newdeck,.import-route-sheet,.directory-filter-sheet,.fit-deck-sheet,.profile-menu,.settings-cache-sheet,.settings-deletion-sheet,.analysis-feedback-sheet,.score-proof-sheet,.analysis-deck-combo-sheet")||
+    const utilityPull=sheet.matches(".newdeck,.import-route-sheet,.directory-filter-sheet,.fit-deck-sheet,.profile-menu,.settings-cache-sheet,.settings-deletion-sheet,.analysis-feedback-sheet,.score-proof-sheet,.analysis-deck-combo-sheet,.analysis-detail-sheet")||
       (["home","decks"].includes(M.base)&&(sheet.matches(".deck-options-sheet,.deck-export-sheet")||
         !!sheet.querySelector("[data-share-id],[data-a=deldeckgo]")));
     if(nonCardMotion||utilityPull){sheet.dataset.nonCardMotion="true";bindNonCardSheetPull(sheet,gesture||{});}
@@ -13249,7 +13249,7 @@ function analysisSectionTitle(label,right="",focus=false){
   return '<div class="analysis-section-title"><h2 class="h3"'+(focus?' tabindex="-1"':"")+'>'+label+'</h2>'+right+'</div>';
 }
 function openAnalysisDetail(title,body,trigger){
-  const sheet=le('<div class="pk-head"><h3>'+o(title)+'</h3><button type="button" class="ib ec-floating-control" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+body,"analysis-detail-sheet",{returnFocus:trigger,nonCardMotion:true});
+  const sheet=le('<div class="pk-head"><h3>'+o(title)+'</h3><button type="button" class="ib ec-floating-control" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+body,"analysis-detail-sheet",{returnFocus:trigger});
   Qa(sheet);
   if(accountShellDocument)restrictMountedAccountControls();
   return sheet;
