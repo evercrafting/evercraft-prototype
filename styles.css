@@ -8520,7 +8520,7 @@ body:not(:has(#listmain)) .notification-sheet .notify-actions>button[aria-presse
 }
 .magic-screen .magic-preview-set-tab-all{
   align-items:center;justify-content:center;min-width:64px;padding:0 16px;
-  background:#1a1a1a;border-color:rgba(255,255,255,.16);color:#f3efe7;box-shadow:none;
+  background:#1a1a1a;border-color:transparent;color:#f3efe7;box-shadow:none;
 }
 .magic-screen .magic-preview-set-tab-all::after{display:none}
 .magic-screen .magic-preview-set-tab-all b{color:#f3efe7}
@@ -10721,8 +10721,18 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 
 /* Names wrap between words. Only a word wider than its tile is ellipsized. */
 #app :is(.directory-card-name .ec-name-word,.home-commander-grid .ec-name-word,.community-style-label .community-style-word){
- display:inline-block;max-width:100%;vertical-align:top;white-space:nowrap;
+ display:inline-block;flex:0 0 auto;max-width:100%;vertical-align:baseline;white-space:nowrap;
  overflow:hidden;text-overflow:ellipsis;line-height:inherit;
+}
+#app .synergy-screen .directory-grid .directory-card-name{
+ display:block;-webkit-line-clamp:unset;line-clamp:unset;flex-shrink:0;
+}
+#app .synergy-screen .directory-grid .directory-card-name>b,
+#app .home-page .home-commander-grid b,
+#app .directory-archive[data-archive-mode="commanders"] .community-style-label,
+#app .magic-screen .magic-preview-results.directory-grid .directory-card-name>b{
+ display:flex!important;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;
+ column-gap:.25em;row-gap:0;-webkit-line-clamp:unset;line-clamp:unset;
 }
 #app .synergy-screen .directory-grid .directory-card-name,
 #app .synergy-screen .directory-grid .directory-card-name>b,
@@ -10730,9 +10740,9 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 #app .directory-archive[data-archive-mode="commanders"] .community-style-rail button{
  overflow-wrap:normal;word-break:normal;-webkit-hyphens:manual;hyphens:manual;
 }
-#app .synergy-screen .directory-grid .directory-card-name>b{width:100%;}
+#app .synergy-screen .directory-grid .directory-card-name>b{width:100%;max-height:100%;overflow:hidden;}
 #app .directory-archive[data-archive-mode="commanders"] .community-style-label{
- display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;
+ display:flex;width:100%;max-height:calc(2 * 1.2em + 12px);
  overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;
 }
 @media(max-width:430px){
@@ -10751,7 +10761,13 @@ body.has-dock.chrome #app>main.screen.deck-overview,
  #app .home-page .home-commander-grid b{
   width:100%;font-size:var(--ec-type-subhead);line-height:var(--ec-leading-subhead);
   -webkit-line-clamp:3;line-clamp:3;height:calc(3 * var(--ec-leading-subhead));
-  overflow-wrap:normal;word-break:normal;hyphens:manual;text-wrap:balance;
+  overflow-wrap:normal;word-break:normal;hyphens:manual;text-wrap:wrap;
+ }
+}
+@media(max-width:359px){
+ #app .home-page .home-commander-grid{column-gap:6px;}
+ #app .home-page .home-commander-grid b{
+  font-size:var(--ec-type-subhead);font-weight:var(--ec-weight-450);
  }
 }
 @media(max-width:359px){
@@ -10787,13 +10803,14 @@ body.has-dock.chrome #app>main.screen.deck-overview,
  border-color:transparent;background:transparent;box-shadow:none;
 }
 #app .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta>.chip:has(>[data-cover-price-missing]){
- visibility:hidden;
+ visibility:hidden;position:absolute;inline-size:1px;min-inline-size:0;block-size:1px;padding:0;margin:0;
+ overflow:hidden;pointer-events:none;
 }
 
 /* New Releases card names use two aligned lines. */
 #app .magic-screen .magic-preview-results.directory-grid .directory-card-name,
 #app .magic-screen .magic-preview-results.directory-caption-grid .directory-card-name{
- display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;
+ display:block;-webkit-line-clamp:unset;line-clamp:unset;
  width:100%;box-sizing:border-box;font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);
  height:calc(2 * var(--ec-leading-caption));block-size:calc(2 * var(--ec-leading-caption));
  min-height:calc(2 * var(--ec-leading-caption));min-block-size:calc(2 * var(--ec-leading-caption));
@@ -10806,13 +10823,13 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 
 /* Separate these controls with their existing fill and depth. */
 #app .analysis-screen [data-a="confirm-commander-play"],
-#app .import-deck button.btn.import-primary,
+.import-deck button.btn.import-primary,
 #app .magic-screen .magic-preview-set-tab-all,
 #app #listmain .gc>.qb,
 #app .chip.draft{
  border-color:transparent;
 }
-#app .pk-head:has(#import-route-title)>.ec-sheet-close:not(:focus-visible){
+.pk-head:has(#import-route-title)>.ec-sheet-close:not(:focus-visible){
  border-color:transparent;box-shadow:none;outline:none;
 }
 #app .chip.draft{
