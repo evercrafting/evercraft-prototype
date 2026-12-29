@@ -157,7 +157,7 @@ async function verify(base,engine,width){
     await page.getByRole("navigation",{name:"Discovery mode"}).getByRole("link",{name:"Cards",exact:true}).tap();
     await page.getByRole("searchbox",{name:"Find your next card"}).waitFor();
     assert.equal(await page.locator('.discovery-route-nav, .directory-discovery-modes, a[href="#/cards/commanders"]').count(),0,"Card Directory omits Commander Discovery");
-    await page.evaluate(()=>{location.hash="#/cards/commanders"});
+    await page.evaluate(()=>{location.hash="#/cards/commanders?view=catalog"});
     await search.waitFor();
     // A discovery mode switch is ephemeral; restore meaningful routes in the route-visits suite.
     await search.fill("Test");

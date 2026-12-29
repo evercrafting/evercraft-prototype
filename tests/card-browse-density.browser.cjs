@@ -140,7 +140,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     await page.getByRole("button",{name:"List view",exact:true}).tap();await page.locator("#cres .directory-list").first().waitFor();
     await trigger.tap();await grid.waitFor();assert.equal(await columns(),1);
     await page.reload();await grid.waitFor();assert.equal(await columns(),1);
-    await page.goto(server.base+"#/cards/commanders");
+    await page.goto(server.base+"#/cards/commanders?view=catalog");
     await page.locator("[data-commander-tab=all]").first().click();
     await grid.locator(".directory-card").first().waitFor();
     await page.waitForFunction(()=>document.querySelector("#cres").getAttribute("aria-busy")==="false");

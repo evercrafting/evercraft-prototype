@@ -20,7 +20,7 @@ const sizes=(process.env.EVERCRAFT_QA_SIZES||"390x844,320x568,1440x900").split("
 const RAILS=[
   {name:"Explore",route:"#/new/previews",sel:".magic-tabs",tabs:["Card Previews","Commander Precons","Secret Lair"],panel:"#cres"},
   {name:"Card Directory",route:"#/cards",sel:".directory-tabs",tabs:["Recently Released","Upcoming Cards","New Printings"],panel:"#directory-panel"},
-  {name:"Commander Discovery",route:"#/cards/commanders",sel:".commander-tabs",tabs:["All","Build-around","Focused","New"],panel:".commander-results",browseAll:true},
+  {name:"Commander Discovery",route:"#/cards/commanders?view=catalog",sel:".commander-tabs",tabs:["All","Build-around","Focused","New"],panel:".commander-results",browseAll:true},
 ];
 
 async function railState(page,sel){

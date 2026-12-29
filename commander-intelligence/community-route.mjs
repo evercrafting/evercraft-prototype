@@ -12,7 +12,8 @@ function parentSelection(input={}){
   const identity=input.identity??"",mode=input.mode==="commander-exact"||input.mode==="exact"?"exact":"contains";
   const canonical=communityFeedParams({identity,bracket:input.bracket,strategy:input.strategy,budgetMaxCents:input.budgetMaxCents});
   const filters={identity:identity==="C"?"C":canonical.colors?.join("")??"",mode};
-  if(input.sort==="top")filters.sort="top";
+  if(["top","weekly","saved"].includes(input.sort))filters.sort=input.sort;
+  if(input.serverColorMode===true)filters.serverColorMode=true;
   if(canonical.budgetMaxCents!=null)filters.budgetMaxCents=canonical.budgetMaxCents;
   if(input.bracket!=null)filters.bracket=input.bracket;
   if(input.strategy!=null)filters.strategy=input.strategy;

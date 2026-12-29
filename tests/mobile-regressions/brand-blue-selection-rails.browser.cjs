@@ -49,7 +49,7 @@ const inactive=':scope > :is(a,button):not(.on,[aria-selected=true],[aria-presse
     await visit('#/new/previews');await choose('.magic-tabs');
     await visit('#/cards');await choose('.directory-tabs');await choose('.directory-archive .directory-layout');
     await visit('#/decks');await choose('.library-layout-switch');await choose('.library-layout-switch');
-    await visit('#/cards/commanders');await page.getByText('Browse all commanders',{exact:true}).first().tap();
+    await visit('#/cards/commanders?view=catalog');await page.getByText('Browse all commanders',{exact:true}).first().tap();
     await rail('.commander-tabs');await choose('.directory-archive .directory-layout');
     await visit('#/list/gisa');await page.locator('#listmain').waitFor();
     await page.getByRole('button',{name:'Decklist options',exact:true}).tap();
