@@ -28,7 +28,7 @@ function verified(id,{finish,setCode=id.setCode,printingId=id.printingId,collect
 // Each prepared resolver is bound to the particular immutable deck draft;
 // never store one global "selected printing" that two editors can race on.
 export function createNativeCatalog({readCard,findCard,lookupExact}){
-  async function exact({name,printing_id,set_code,collector_number,finish},base){
+  async function exact({name,printing_id,set_code,collector_number,finish},base,readExact=lookupExact){
     let card=base,id;
     const wanted={name,printing_id,set_code,collector_number,finish};
     try{id=identity(card);}catch{}
@@ -36,7 +36,7 @@ export function createNativeCatalog({readCard,findCard,lookupExact}){
       // A partial selected print without a UUID or full set/collector pair
       // cannot prove the exact printing; do not turn it into a named search.
       if(!uuid(printing_id)&&!(nonempty(set_code)&&nonempty(collector_number)))throw unavailable();
-      card=await lookupExact({printingId:printing_id??null,setCode:set_code??null,collectorNumber:collector_number??null});
+      card=await readExact({printingId:printing_id??null,setCode:set_code??null,collectorNumber:collector_number??null});
       id=identity(card);if(!match(wanted,id))throw unavailable();
     }
     return {card,id};
@@ -56,35 +56,64 @@ export function createNativeCatalog({readCard,findCard,lookupExact}){
     return {...verified(id,{printingId:row.printing_id??id.printingId,setCode:row.set_code??id.setCode,
       collectorNumber:row.collector_number??id.collectorNumber,finish:row.finish}),card:clone(card)};
   }
-  async function prepareDeck(deck){
-    const resolved=new Map();
+  async function prepareDeck(deck,{batchLookup,signal}={}){
+    const resolved=new Map(),entries=[];
+    const check=()=>{if(signal?.aborted)throw signal.reason??Error('Exact card review cancelled');};
+    const query=w=>({printingId:w.printing_id??null,setCode:w.set_code??null,collectorNumber:w.collector_number??null});
+    const queryKey=q=>JSON.stringify([q.printingId,q.setCode,q.collectorNumber]);
+    // First pass uses only the immutable deck and its exact local catalogue.
+    // Deduplicate remote requests by identity, not by card name or slug.
+    const pending=new Map(),remote=new Map();
     for(const [key,qty] of Object.entries(deck.cards??{})){
+      check();
       if(qty===0)continue;
       if(!slug(key)||!Number.isSafeInteger(qty)||qty<0)throw unavailable();
       const base=readCard(key);
       if(!base||base.s!==key||!nonempty(base.n))throw unavailable();
       const selected=deck.pr?.[key]??null;
+      let wanted;
       if(selected!==null){
-        const wanted={name:base.n,printing_id:selected.id||null,set_code:selected.set??null,
+        wanted={name:base.n,printing_id:selected.id||null,set_code:selected.set??null,
           collector_number:selected.cn==null?null:String(selected.cn),finish:selected.finish};
         if(!(uuid(wanted.printing_id)||nonempty(wanted.set_code)&&nonempty(wanted.collector_number))||
           !(wanted.finish===null||validFinish(wanted.finish)))throw unavailable();
-        const {id}=await exact(wanted,base);
-        if(id.slug!==key)throw unavailable();
-        resolved.set(key,{selection:clone(selected),result:verified(id,{
-          printingId:wanted.printing_id??id.printingId,setCode:wanted.set_code??id.setCode,
-          collectorNumber:wanted.collector_number??id.collectorNumber,finish:wanted.finish})});
       }else{
-        // The actual bundled data includes legacy set/collector/finish
-        // records without a Scryfall UUID. Resolve that EXACT printing via
-        // its existing coordinates, never a current named-card default.
+        // Legacy bundled rows may have coordinates but no Scryfall UUID.
+        // Verify those exact coordinates, never the current named default.
         const finish=base.fin?.[0];
         if(!validFinish(finish))throw unavailable();
-        const {id}=await exact({name:base.n,printing_id:base.sid??null,set_code:base.set??null,
-          collector_number:base.cn==null?null:String(base.cn),finish},base);
-        if(id.slug!==key)throw unavailable();
-        resolved.set(key,{selection:null,result:verified(id,{finish})});
+        wanted={name:base.n,printing_id:base.sid??null,set_code:base.set??null,
+          collector_number:base.cn==null?null:String(base.cn),finish};
       }
+      entries.push({key,base,selected,wanted});
+      if(typeof batchLookup==='function'){
+        let local=false;
+        try{local=match(wanted,identity(base));}catch{}
+        if(!local){
+          if(!uuid(wanted.printing_id)&&!(nonempty(wanted.set_code)&&nonempty(wanted.collector_number)))throw unavailable();
+          const q=query(wanted);pending.set(queryKey(q),q);
+        }
+      }
+    }
+    if(typeof batchLookup==='function'){
+      const requests=[...pending.values()];
+      for(let offset=0;offset<requests.length;offset+=75){
+        check();
+        const chunk=requests.slice(offset,offset+75);
+        const rows=await batchLookup(chunk,{signal});check();
+        if(!Array.isArray(rows)||rows.length!==chunk.length)throw unavailable();
+        for(let i=0;i<chunk.length;i++)remote.set(queryKey(chunk[i]),rows[i]);
+      }
+    }
+    const readExact=typeof batchLookup==='function'?async q=>remote.get(queryKey(q)):lookupExact;
+    for(const {key,base,selected,wanted} of entries){
+      check();
+      const {id}=await exact(wanted,base,readExact);check();
+      if(id.slug!==key)throw unavailable();
+      const result=selected===null?verified(id,{finish:wanted.finish}):verified(id,{
+        printingId:wanted.printing_id??id.printingId,setCode:wanted.set_code??id.setCode,
+        collectorNumber:wanted.collector_number??id.collectorNumber,finish:wanted.finish});
+      resolved.set(key,{selection:clone(selected),result});
     }
     return (key,selected)=>{
       const entry=resolved.get(key);

@@ -94,9 +94,30 @@ export function mountGuestConsent({window,account,adoption,source,activate,publi
           const selected=boxes.filter(b=>b.checked).map(b=>b.value);
           if(!selected.length)return;
           const reviewing=++step;review.disabled=true;boxes.forEach(b=>b.disabled=true);
+          const selectAll=fields.querySelector('button');if(selectAll)selectAll.disabled=true;
+          fields.setAttribute('aria-busy','true');
           tell('Checking exact cards and saved deck data…');
+          // A review has made no durable writes. If the catalogue or account
+          // library stops responding, invalidate it and restore the exact
+          // selection; late completions cannot expose a confirmation.
+          let watchdog;
+          const restoreSelection=message=>{
+            if(!active(reviewing))return;
+            adoption.cancel();selectionStep=++step;
+            boxes.forEach(box=>box.disabled=false);review.disabled=false;
+            if(selectAll)selectAll.disabled=false;
+            fields.removeAttribute('aria-busy');tell(message);
+          };
+          const arm=()=>{
+            clearTimeout(watchdog);
+            watchdog=setTimeout(()=>restoreSelection('Verification stopped responding. Try reviewing the same selection again. No device decks were changed.'),35000);
+          };
+          arm();
           try{
-            const plan=await adoption.prepare(selected);
+            const plan=await adoption.prepare(selected,{onProgress:({index,total})=>{
+              if(!active(reviewing)||!Number.isSafeInteger(index)||total!==selected.length||index<1||index>total)return;
+              tell('Checking exact cards and saved deck data… Deck '+index+' of '+total+'.');arm();
+            }});
             if(!active(reviewing))return;
             if(!Array.isArray(plan.decks)||plan.decks.length!==selected.length||!plan.decks.every(d=>selected.includes(d.sourceId)))throw Error('Invalid copy review');
             const results=doc.createElement('ul');
@@ -139,16 +160,14 @@ export function mountGuestConsent({window,account,adoption,source,activate,publi
             if(!active(reviewing))return;
             const failures=Array.isArray(error?.deckFailures)?error.deckFailures.filter(row=>
               selected.includes(row?.sourceId)&&Object.hasOwn(reviewReasons,row?.reason)):[];
-            if(!failures.length){reset();tell('Could not verify selected decks. Review again; no device decks were changed.');return;}
+            if(!failures.length){restoreSelection('Could not verify selected decks. Review again; no device decks were changed.');return;}
             // Keep every previously selected checkbox; the owner, not the
             // verifier, decides which decks to retry or leave on the device.
-            adoption.cancel();selectionStep=++step;
-            boxes.forEach(box=>box.disabled=false);review.disabled=false;
             const names=new Map(list.map(row=>[row.id,row.name]));
             const detail=failures.map(row=>names.get(row.sourceId)+' — '+reviewReasons[row.reason]).join('; ');
             const extra=Number.isSafeInteger(error.unchecked)&&error.unchecked>0?' '+error.unchecked+' more deck(s) not checked.':'';
-            tell('Could not verify: '+detail+'.'+extra+' No device decks were changed. Change your selection or try again.');
-          }
+            restoreSelection('Could not verify: '+detail+'.'+extra+' No device decks were changed. Change your selection or try again.');
+          }finally{clearTimeout(watchdog);}
         });
       }catch{if(active(id)){reset();tell('Could not read saved device decks. No device decks were changed.');}}
     });
