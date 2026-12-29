@@ -47,7 +47,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVE
     gridGap:r(cards[1]).left-r(cards[0]).right,
     gridRowGap:cards.length>3?r(cards[3]).top-Math.max(...cards.slice(0,3).map(e=>r(e).bottom)):null,
     groupVisualGap:groups.length>1?r(groups[1]).top-Math.max(...[...groups[0].querySelectorAll(".directory-card")].map(e=>r(e).bottom)):null,
-    footerDateSafe:[...date.children].every(e=>r(e).right<=r(link).left+1),
+    footerDateSafe:[...date.children].every(e=>r(e).bottom<=r(link).top+1||r(e).right<=r(link).left+1),
     headingSingleLine:r(title).height<=parseFloat(getComputedStyle(title).lineHeight)+1};
   });
   const close=(actual,expected,label)=>assert(Math.abs(actual-expected)<=1,label+": "+JSON.stringify(spacing));
@@ -57,6 +57,13 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVE
   if(spacing.groupVisualGap!==null)assert(spacing.groupVisualGap>=31,"groups require at least 32px visual separation: "+JSON.stringify(spacing));
   assert(spacing.footerDateSafe,"countdown text must not cross into neighboring footer controls");
   assert(spacing.headingSingleLine,"Recently Revealed must not wrap at normal text sizes");
+  const heroText=await hero.evaluate(card=>{
+   const h=card.querySelector('.magic-feature-copy h3').getBoundingClientRect(),credit=card.querySelector('.magic-expansion-hero figcaption'),art=card.querySelector('.magic-expansion-hero').getBoundingClientRect();
+   const range=document.createRange();range.selectNodeContents(credit);const c=range.getBoundingClientRect();
+   const foot=card.querySelector('.magic-expansion-foot'),f=foot.getBoundingClientRect();
+   return {titleBottom:h.bottom,creditTop:c.top,titleTop:h.top,artTop:art.top,contained:[...foot.querySelectorAll('.magic-feature-date>*,.magic-feature-product,.release-product-actions')].every(e=>{const r=e.getBoundingClientRect();return r.left>=f.left-1&&r.right<=f.right+1&&r.top>=f.top-1&&r.bottom<=f.bottom+1;})};
+  });
+  assert(heroText.titleTop>=heroText.artTop-1&&heroText.titleBottom<=heroText.creditTop+1&&heroText.contained,"Release title, artwork credit and footer controls never overlap: "+JSON.stringify(heroText));
   const signature=async(root,selectors)=>root.evaluate((node,selectors)=>Object.fromEntries(selectors.map(sel=>{
    const e=node.querySelector(sel),s=getComputedStyle(e),b=e.getBoundingClientRect();
    return [sel,{style:Object.fromEntries(["display","gridTemplateColumns","gap","padding","borderTopWidth","borderTopStyle","borderTopLeftRadius","backgroundColor","color","fontSize","fontWeight","objectFit"].map(k=>[k,s[k]])),size:[Math.round(b.width*10)/10,Math.round(b.height*10)/10]}];
@@ -66,7 +73,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVE
   const footerGeometry=()=>hero.evaluate(card=>{
    const rect=s=>card.querySelector(s).getBoundingClientRect();
    const face=rect('.magic-bell-face'),foot=rect('.magic-expansion-foot'),link=rect('.magic-feature-product'),date=rect('.magic-feature-date'),target=rect('.release-reminder');
-   return {inset:card.getBoundingClientRect().right-face.right,footerInset:foot.right-face.right,faceLeft:face.left,linkLeft:link.left,overlap:date.right>link.left+1||link.right>face.left+1,target:target.height};
+   return {inset:card.getBoundingClientRect().right-face.right,footerInset:foot.right-face.right,faceLeft:face.left,linkLeft:link.left,overlap:(date.right>link.left+1&&date.bottom>link.top+1)||link.right>face.left+1,target:target.height};
   });
   const reminder=hero.getByRole('checkbox',{name:/Remind me at release/});const unchecked=await footerGeometry();
   assert(Math.abs(unchecked.footerInset-10)<=1&&!unchecked.overlap&&unchecked.target>=44,JSON.stringify(unchecked));

@@ -11101,8 +11101,8 @@ function overviewRatings(deck,run){
   const label=historical?"Last verified":row?row.label+" minimum":"Unverified";
   return '<div class="duo overview-ratings"><a class="glass sc" href="#/analysis/'+o(deck.id)+'" aria-label="View analysis">'+
     '<div class="k overview-rating-title">EverCraft Score</div><div class="row">'+overviewScoreDial(run.score)+'</div></a>'+
-    '<a class="glass br" href="#/analysis/'+o(deck.id)+'?section=bracket"><div class="k overview-rating-title">Commander Bracket</div><div class="row">'+
-    overviewBracketEmblem(ordinal)+'<span class="brs"><strong class="overview-bracket-label">'+o(label)+'</strong>'+
+    '<a class="glass br" href="#/analysis/'+o(deck.id)+'?section=bracket" title="Commander Bracket"><div class="k overview-rating-title"><span aria-hidden="true">Bracket</span><span class="vh">Commander Bracket</span></div><div class="row">'+
+    overviewBracketEmblem(ordinal)+'<span class="brs"><strong class="overview-bracket-label"'+(row?' title="'+o(label)+'"><span aria-hidden="true">'+o(row.label)+'</span><span class="vh">'+o(label)+'</span>':'>'+o(label))+'</strong>'+
     '<span class="why"><span>Why this bracket?</span>'+m.next+'</span></span></div></a></div>';
 }
 function overviewCommanderEntry(commanders,cover,deck){

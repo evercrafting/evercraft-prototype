@@ -75,7 +75,7 @@
 #staging-friends .social-thread li>time,#staging-friends .social-delivery{color:#c4cad1;font-size:var(--ec-type-caption)}
 #staging-friends .social-thread-status{color:#cbd0d6;font-size:var(--ec-type-body)}
 #staging-friends .social-thread-status:empty{display:none}
-#staging-friends .social-composer{position:sticky;bottom:0;z-index:1;background:#202020;border-color:var(--social-accent);box-shadow:0 -.45rem 1.25rem #161616bb}
+#staging-friends .social-composer{position:sticky;bottom:0;z-index:1;background:#202020;border-color:var(--ec-hairline);box-shadow:0 -.45rem 1.25rem #161616bb}
 #staging-friends .social-composer textarea{resize:vertical;max-height:8rem;min-height:44px}
 #staging-friends .social-composer .btn{justify-self:end}
 @media(prefers-reduced-motion:reduce){#staging-friends *{scroll-behavior:auto!important;transition:none!important}}
