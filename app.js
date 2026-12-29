@@ -4093,62 +4093,55 @@ function playSharedTapPress(event,activatedGlyph=null){
   const activatedSvg=activatedGlyph?.querySelector(":scope > svg")||sharedEllipsisGlyph(activatedGlyph);
   let restoreGlyph=null;
   try{
-    // A rapid repeat continues from the visible scale, rather than snapping.
-    const priorStyle=previous?.face===face?getComputedStyle(face):null;
-    const priorScale=priorStyle?.scale,priorOpacity=priorStyle?.opacity;
     const glyphOnly=face.matches('.ec-card-quick-trigger[data-quick-from="decklist"]')||!!sharedEllipsisGlyph(face);
-    const priorGlyph=priorStyle?.getPropertyValue("--ec-dot-press-scale").trim();
-    cancelSharedTapPress();
-    const resting=getComputedStyle(face);
-    const baseScale=resting.scale==="none"?"1":resting.scale;
-    const baseOpacity=Number(resting.opacity);
-    const scale=priorScale&&priorScale!=="none"?priorScale:baseScale;
-    const opacity=priorOpacity??String(baseOpacity);
-    // The control still owns cancellation and rapid-repeat continuity, but
-    // the registered property is inherited only by its SVG: hit box, glass
-    // and surrounding card never move. Give even a sub-frame tap an
-    // immediately compressed glyph; the accepted action reinforces the same
-    // pulse while the menu opens, then settles to rest. No click delay.
-    const glyphStart=priorGlyph&&Number(priorGlyph)<.94?priorGlyph:".90";
-    // WebKit's natural tap can coalesce the parent's inherited property
-    // during the modal focus/inert update. Once the menu is mounted, animate
-    // the SVG's own scale directly so its first presented frame is already
-    // pressed; hold the tiny compression briefly and release smoothly.
-    // The existing pointerdown owner remains intact for cancel/move and
-    // intermediate press feedback; the accepted tap owns only the SVG.
-    // Use the broadly supported SVG transform for the accepted pulse, not
-    // a second animation of the individual scale property. Commit its first
-    // compressed frame synchronously before WebKit's next paint: even when
-    // modal inert/focus changes coalesce animation start, the actual glyph
-    // already has the pressed geometry. Restore only our inline declaration.
     let animation;
     if(activatedSvg?.animate){
-      const style=activatedSvg.style,prior=style.getPropertyValue("transform"),priority=style.getPropertyPriority("transform");
-      const compressed="scale(.84)";
-      style.setProperty("transform",compressed);
-      const pressedDeclaration=style.getPropertyValue("transform");
+      // The accepted click is already mounted. No computed-style or
+      // layout reads are needed here: a modal can otherwise force a second
+      // full document layout before the first visible press frame.
+      cancelSharedTapPress();
+      const style=activatedSvg.style,prior=style.getPropertyValue("scale"),priority=style.getPropertyPriority("scale");
+      const compressed=".84";
+      style.setProperty("scale",compressed);
+      const pressedDeclaration=style.getPropertyValue("scale");
       restoreGlyph=()=>{
         if(!restoreGlyph)return;
         restoreGlyph=null;
-        if(style.getPropertyValue("transform")!==pressedDeclaration)return;
-        if(prior)style.setProperty("transform",prior,priority);else style.removeProperty("transform");
+        if(style.getPropertyValue("scale")!==pressedDeclaration)return;
+        if(prior)style.setProperty("scale",prior,priority);else style.removeProperty("scale");
       };
+      // The real glyph is compressed synchronously even if WebKit
+      // coalesces animation start with modal focus/inert. Animate the same
+      // scale property on every ellipsis, never the outer control.
       animation=activatedSvg.animate([
-        {transform:compressed,offset:0},
-        {transform:"scale(.82)",offset:.22,easing:"linear"},
-        {transform:compressed,offset:.56,easing:timing.curve},
-        {transform:"scale(1)",offset:1}
+        {scale:compressed,offset:0},
+        {scale:".82",offset:.22,easing:"linear"},
+        {scale:compressed,offset:.56,easing:timing.curve},
+        {scale:"1",offset:1}
       ],{duration:Math.max(duration,240),fill:"both"});
-    }else animation=face.animate(glyphOnly?[
-      {"--ec-dot-press-scale":glyphStart,offset:0,easing:timing.curve},
-      {"--ec-dot-press-scale":".82",offset:timing.press/duration,easing:timing.curve},
-      {"--ec-dot-press-scale":".85",offset:.52,easing:timing.curve},
-      {"--ec-dot-press-scale":"1",offset:1}
-    ]:[
-      {scale,opacity,offset:0,easing:timing.curve},
-      {scale:timing.scale,opacity:String(baseOpacity*timing.opacity),offset:timing.press/duration,easing:timing.curve},
-      {scale:baseScale,opacity:String(baseOpacity),offset:1}
-    ],{duration,fill:"none"});
+    }else{
+      // A rapid repeat continues from the visible scale, rather than snapping.
+      const priorStyle=previous?.face===face?getComputedStyle(face):null;
+      const priorScale=priorStyle?.scale,priorOpacity=priorStyle?.opacity;
+      const priorGlyph=priorStyle?.getPropertyValue("--ec-dot-press-scale").trim();
+      cancelSharedTapPress();
+      const resting=getComputedStyle(face);
+      const baseScale=resting.scale==="none"?"1":resting.scale;
+      const baseOpacity=Number(resting.opacity);
+      const scale=priorScale&&priorScale!=="none"?priorScale:baseScale;
+      const opacity=priorOpacity??String(baseOpacity);
+      const glyphStart=priorGlyph&&Number(priorGlyph)<.94?priorGlyph:".90";
+      animation=face.animate(glyphOnly?[
+        {"--ec-dot-press-scale":glyphStart,offset:0,easing:timing.curve},
+        {"--ec-dot-press-scale":".82",offset:timing.press/duration,easing:timing.curve},
+        {"--ec-dot-press-scale":".85",offset:.52,easing:timing.curve},
+        {"--ec-dot-press-scale":"1",offset:1}
+      ]:[
+        {scale,opacity,offset:0,easing:timing.curve},
+        {scale:timing.scale,opacity:String(baseOpacity*timing.opacity),offset:timing.press/duration,easing:timing.curve},
+        {scale:baseScale,opacity:String(baseOpacity),offset:1}
+      ],{duration,fill:"none"});
+    }
     const scope=new AbortController();
     const state=sharedTapPress={face,animation,scope,restoreGlyph,id:event?.pointerId,x:event?.clientX,y:event?.clientY,routeLink:!!event?.target?.closest?.(sharedTapRouteLink)};
     animation.id="evercraft-shared-tap-feedback";
