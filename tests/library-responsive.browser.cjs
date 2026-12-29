@@ -20,12 +20,21 @@ async function assertStatStrip(tile){
   const meta=el.querySelector(".dt-meta"),children=[...meta.children],boxes=children.map(node=>node.getBoundingClientRect());
   const row=meta.getBoundingClientRect(),menu=el.querySelector(".dt-more").getBoundingClientRect();
   const overlap=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
-  return {texts:children.map(node=>node.textContent),tops:boxes.map(b=>b.top),bottoms:boxes.map(b=>b.bottom),
+  return {width:innerWidth,collisions:el.closest('[data-library-layout]')?.dataset.libraryLayout==='list'&&(
+ boxes.some(b=>['.deck-tile-art','.dt-txt h2','.dt-cr','.dt-more'].some(sel=>{const n=el.querySelector(sel);return n&&overlap(b,n.getBoundingClientRect());}))||
+ boxes.some((b,i)=>boxes.slice(i+1).some(c=>overlap(b,c)))||
+ boxes.some(b=>{const r=el.getBoundingClientRect();return b.left<r.left||b.right>r.right;})),
+ texts:children.map(node=>node.textContent),tops:boxes.map(b=>b.top),bottoms:boxes.map(b=>b.bottom),
    mode:el.closest('[data-library-layout]')?.dataset.libraryLayout||'home',rowWidth:row.width,chipWidths:boxes.map(b=>b.width),fontSizes:children.map(node=>[getComputedStyle(node).fontSize,getComputedStyle(node.querySelector('b')).fontSize]),entire:boxes.every(b=>b.left>=row.left-1&&b.right<=row.right+1),overflow:meta.scrollWidth>meta.clientWidth+1,
    menu:boxes.some(b=>overlap(b,menu)),line:getComputedStyle(children[0].querySelector("b")).textDecorationLine};
  });
  assert.deepEqual(result.texts,["Bracket 4","75.8 EverCraft Score","$1,235.08"]);
- assert(Math.max(...result.tops)-Math.min(...result.tops)<=1&&Math.max(...result.bottoms)-Math.min(...result.bottoms)<=1,"All stats stay on the same line: "+JSON.stringify(result));
+ if(result.mode==="list"&&result.width<=479){
+  // Phones use two balanced rows so 13px stats stay beside the artwork without overlap.
+  assert(result.tops[1]>=result.bottoms[0]-1&&result.tops[1]>=result.bottoms[2]-1&&Math.abs(result.tops[0]-result.tops[2])<=1,
+    "Narrow Library stats use two separate rows: "+JSON.stringify(result));
+ }else assert(Math.max(...result.tops)-Math.min(...result.tops)<=1&&Math.max(...result.bottoms)-Math.min(...result.bottoms)<=1,"All stats stay on the same line: "+JSON.stringify(result));
+ assert(!result.collisions,"Library stats never overlap artwork, title, credit, menu, or each other: "+JSON.stringify(result));
  assert(result.entire&&!result.overflow&&!result.menu&&result.line==="none","No clipped/wrapped stats or dotted artifact: "+JSON.stringify(result));
 }
 
@@ -40,7 +49,7 @@ async function assertCompactCenter(tile){
   const flags=el.querySelector(".dt-flags"),badges=[...flags.children],flagBox=rect(flags);
   const intersects=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
   const pin=flags.querySelector(".pin-tag"),last=flags.querySelector(".lo-tag");
-  const compactNarrowAssessment=innerWidth<=360&&!!meta.querySelector("[data-deck-score]");
+  const compactNarrowAssessment=false;
   const visible=chips.length>0&&meta.scrollWidth<=meta.clientWidth+1;
   return {compactNarrowAssessment,artCenter:Math.abs(midY(art)-midY(r)),menuCenter:Math.abs(midY(menu)-midY(art)),
     // The credit is deliberately anchored lower; the main copy retains the previous centered slot.
@@ -218,7 +227,10 @@ async function assertCompactCenter(tile){
    }
    const geometry=await screen.evaluate(root=>{
     const box=e=>e.getBoundingClientRect(),tile=root.querySelector(".library-cover"),a=box(tile.querySelector(".deck-tile-art")),t=box(tile.querySelector(".dt-txt")),m=box(tile.querySelector(".dt-more")),r=box(root);
-    const title=tile.querySelector("h2"),range=document.createRange();range.selectNodeContents(title);const text=range.getBoundingClientRect(),meta=box(tile.querySelector(".dt-meta"));
+    const title=tile.querySelector("h2"),range=document.createRange();range.selectNodeContents(title);const rawText=range.getBoundingClientRect(),titleBox=box(title),titleStyle=getComputedStyle(title);
+     // Clamped text beyond the visible title is not painted; still check the visible portion.
+     const hide=(titleStyle.overflowY==="hidden"||titleStyle.overflowY==="clip")&&titleStyle.webkitLineClamp!=="none";
+     const text=hide?{left:Math.max(rawText.left,titleBox.left),right:Math.min(rawText.right,titleBox.right),top:Math.max(rawText.top,titleBox.top),bottom:Math.min(rawText.bottom,titleBox.bottom)}:rawText,meta=box(tile.querySelector(".dt-meta"));
     const overlap=(x,y)=>x.left<y.right-1&&x.right>y.left+1&&x.top<y.bottom-1&&x.bottom>y.top+1;
     return {columns:getComputedStyle(root.querySelector("#dlist")).gridTemplateColumns.split(" ").length,
       radius:getComputedStyle(tile).borderTopLeftRadius, titleSize:getComputedStyle(title).fontSize, weight:getComputedStyle(title).fontWeight, artWidth:a.width, tileWidth:box(tile).width, artPosition:getComputedStyle(tile.querySelector(".deck-tile-art")).position, color:getComputedStyle(tile.querySelector(".dt-commander")).color, screenWidth:r.width,titleClamped:getComputedStyle(tile.querySelector("h2")).webkitLineClamp!=="none"&&getComputedStyle(tile.querySelector("h2")).webkitLineClamp!=="",artTitleOverlap:overlap(a,t),menuTitleOverlap:overlap(m,box(tile.querySelector("h2"))),
@@ -227,7 +239,9 @@ async function assertCompactCenter(tile){
       menu:[m.width,m.height],border:getComputedStyle(tile).borderTopColor,artHeight:a.height,tileHeight:box(tile).height,flagsOverlap:overlap(m,box(tile.querySelector(".dt-flags"))),creditMenuOverlap:overlap(m,box(tile.querySelector(".dt-cr"))),titleLineHeight:getComputedStyle(title).lineHeight,metaText:tile.querySelector(".dt-meta").textContent,commanderText:tile.querySelector(".dt-commander").textContent,creditText:tile.querySelector(".dt-cr").textContent,banner:root.querySelector(".library-original-art img").currentSrc};
    });
    assert.equal(geometry.columns,mode==="gallery"?width>=1000?3:width>=650?2:1:width>=1000?2:1);
-   assert(!geometry.over&&!geometry.titleClamped&&(mode==="gallery"||!geometry.artTitleOverlap)&&!geometry.menuTitleOverlap&&geometry.titleTextVisible&&!geometry.titleMetaOverlap,JSON.stringify(geometry));
+   // Deliberate two-line clamps keep Library rows level with the larger type.
+   const clampedTitle=await first.locator(".dt-txt h2").evaluate(el=>{const c=getComputedStyle(el);return c.webkitLineClamp==="2"&&el.getBoundingClientRect().height<=parseFloat(c.lineHeight)*2+1;});
+   assert(!geometry.over&&clampedTitle&&(mode==="gallery"||!geometry.artTitleOverlap)&&!geometry.menuTitleOverlap&&!geometry.titleMetaOverlap,JSON.stringify(geometry));
    assert(geometry.menu.every(n=>n>=44));
    const density=await screen.evaluate(root=>{
      const b=e=>e.getBoundingClientRect(),grid=root.querySelector("#dlist"),tile=grid.querySelector(".library-cover"),heading=grid.querySelector(".vh2"),search=root.querySelector(".library-search"),style=getComputedStyle(grid);

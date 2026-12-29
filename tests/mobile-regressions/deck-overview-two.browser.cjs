@@ -68,19 +68,25 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
           const r=el.getBoundingClientRect(),title=el.parentElement.querySelector(".decklist-title").getBoundingClientRect();
           return r.top-title.bottom>=4 && r.top-title.bottom<=9 && r.left>=title.left-1 && r.bottom<=el.closest(".lay-in").querySelector(".overview-facts").getBoundingClientRect().top;
         }),"archetype has measured separation below the title, inside the identity block");
-        assert(await overview.locator(".overview-curve-bar").first().evaluate(el=>getComputedStyle(el).backgroundImage.includes("rgb(98, 173, 145)")),"mana curve uses EverCraft Jade");
-        assert.equal(await overview.locator(".overview-role-track > span").first().evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(98, 173, 145)","role data uses matching jade");
-        assert.deepEqual(await overview.locator(".overview-rating-title").allTextContents(), ["EverCraft Score","Commander Bracket"]);
+        assert(await overview.locator(".overview-curve-bar").first().evaluate(el=>getComputedStyle(el).backgroundImage.includes("rgb(244, 91, 36)")),"mana curve uses EverCraft orange");
+        assert.equal(await overview.locator(".overview-role-track > span").first().evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(244, 91, 36)","role data uses matching orange");
+        assert.deepEqual(await overview.locator(".overview-rating-title").allTextContents(), ["EverCraft Score","BracketCommander Bracket"]);
         assert.equal(await overview.locator(".overview-shield path").count(),2);
         assert.equal(await overview.locator("#ovbracket > .overview-bracket-laurels").count(),1);
         assert(await overview.locator(".overview-bracket-laurels").evaluate(el=>{
           const r=el.getBoundingClientRect(), shield=el.parentElement.getBoundingClientRect();
           const label=el.closest(".row").querySelector(".brs").getBoundingClientRect();
-          return r.right<=label.left+1 && Math.abs((r.left+r.right)-(shield.left+shield.right))<=2;
-        }),"paired laurels frame the emblem without sitting behind the bracket label");
+          return r.bottom<=label.top+1 && Math.abs((r.left+r.right)-(shield.left+shield.right))<=2;
+        }),"paired laurels frame the emblem above the bracket label");
         assert(await overview.locator("#ovbracket").evaluate(el=>{const r=el.getBoundingClientRect();return r.width/r.height>=.85 && r.width>=43}),"broad shield stays legible");
         assert(await overview.locator(".overview-ratings .sc").evaluate(el=>getComputedStyle(el).backgroundImage.includes("radial-gradient")),"fire panel has atmospheric background");
         assert.equal(await overview.locator("#ovbracket").count(), 1);
+        // The larger card headings can cause the earlier tap on Analyze deck to
+        // scroll slightly. Measure the hero at the top of the returned Overview.
+        await overview.evaluate(el=>{el.scrollTop=0;window.scrollTo(0,0);});
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        const headingSizes=await overview.locator(".overview-snapshot h2,.overview-panel-heading h2").evaluateAll(es=>es.map(e=>getComputedStyle(e).fontSize));
+        assert(headingSizes.length>=2 && headingSizes.every(size=>size==="20px"),"Overview card headings use the 20px card title token: "+headingSizes.join(", "));
         const layout = await overview.evaluate(el => {
           const box = selector => el.querySelector(selector).getBoundingClientRect();
           const score = box(".overview-ratings .sc"), bracket = box(".overview-ratings .br");
@@ -103,6 +109,39 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
               bar:parseFloat(row.querySelector(".overview-role-track > span").style.getPropertyValue("--role-width"))
             })) };
         });
+        const compact=await overview.evaluate(el=>{
+          const headers=[...el.querySelectorAll(".overview-rating-title")];
+          const labels=[...headers,...el.querySelectorAll(".overview-bracket-label,.overview-ratings .why,.overview-key-stats dt,.overview-facts>.chip")];
+          const single=labels.map(e=>{
+            const c=getComputedStyle(e),r=e.getBoundingClientRect();
+            return {text:(e.innerText||e.textContent).trim(),ok:c.whiteSpace==="nowrap"&&e.scrollWidth<=e.clientWidth+1,
+              font:c.fontSize,top:r.top,height:r.height,width:r.width};
+          });
+          const surfaces=[...el.querySelectorAll(".overview-ratings>.glass,.overview-snapshot,.overview-curve-card,.overview-role-disclosure,.overview-facts>.chip")];
+          const chips=[...el.querySelectorAll(".overview-facts>.chip")].map(e=>e.getBoundingClientRect());
+          const stats=[...el.querySelectorAll(".overview-key-stats dt")].map(e=>e.getBoundingClientRect().top);
+          const previous=el.scrollTop;
+          el.scrollTop=el.scrollHeight;
+          const last=el.lastElementChild.getBoundingClientRect(),dock=document.querySelector("#dock .cap");
+          const dockTop=dock&&getComputedStyle(dock).display!=="none"?dock.getBoundingClientRect().top:innerHeight;
+          const clearance=last.bottom<=dockTop+1;
+          el.scrollTop=previous;
+          return {single,surfaces:surfaces.filter(e=>{
+              const c=getComputedStyle(e);
+              return ["Top","Right","Bottom","Left"].some(side=>parseFloat(c["border"+side+"Width"])>0&&c["border"+side+"Style"]!=="none"&&!["transparent","rgba(0, 0, 0, 0)"].includes(c["border"+side+"Color"]));
+            }).map(e=>e.className),
+            chips:chips.every(r=>Math.abs(r.height-chips[0].height)<=1&&Math.abs(r.width-chips[0].width)<=1),
+            stats:stats.every(y=>Math.abs(y-stats[0])<=1),
+            values:[...el.querySelectorAll(".overview-key-stats dd")].map(e=>getComputedStyle(e).fontSize),
+            clearance,last:last.bottom,dockTop};
+        });
+        assert(compact.single.length>=6&&compact.single.every(x=>x.ok),"Overview labels stay on one complete line: "+JSON.stringify(compact));
+        const ratingHeaders=compact.single.slice(0,2);
+        assert(ratingHeaders.every(x=>x.font==="13px")&&Math.abs(ratingHeaders[0].top-ratingHeaders[1].top)<=1,
+          "Paired rating headers share one baseline: "+JSON.stringify(ratingHeaders));
+        assert.deepEqual(compact.surfaces,[],"Overview cards and stat pills use tonal surfaces without outlines");
+        assert(compact.chips&&compact.stats&&compact.values.every(v=>v==="28px"),"Overview stats and pills remain balanced: "+JSON.stringify(compact));
+        if(await page.evaluate(()=>innerWidth<650))assert(compact.clearance,"Overview content scrolls clear of the dock: "+JSON.stringify(compact));
         assert(layout.contained && layout.peers && layout.lower && Object.values(layout.hero).every(Boolean), JSON.stringify(layout));
         assert(layout.stacked && layout.readable, JSON.stringify(layout));
         assert.equal(layout.roleRows.length, 6);

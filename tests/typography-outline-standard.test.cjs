@@ -384,3 +384,12 @@ test("Overview and Settings headings use their title tokens",()=>{
   for(const size of sizes)assert.equal(size,"var("+token+")",sel);
  }
 });
+
+test("avatar and combo selectors retain their class prefixes",()=>{
+ const styles=strip(readFileSync(path.join(root,"styles.css"),"utf8"));
+ const selectors=[...styles.matchAll(/([^{}]+)\{/g)].map(m=>m[1].trim());
+ for(const sel of [".avatar.lg",".avatar.xl",".infinite-combo-chip .combo-chevron"]){
+  assert.ok(selectors.includes(sel),"missing class selector "+sel);
+  assert.ok(!selectors.includes(sel.slice(1)),"class selector lost its leading dot "+sel);
+ }
+});

@@ -220,3 +220,24 @@
 .collection-deck-ownership li p,.collection-deck-ownership-note{font-size:var(--ec-type-body);color:var(--muted,#a3abb3)}
 .collection-deck-ownership-body [hidden]{display:none}
 
+
+/* Three-column binder tiles use compact shared type and aligned actions. */
+#collections-preview .binder-preview-grid{align-items:stretch}
+#collections-preview .binder-preview-grid li{align-content:start}
+#collections-preview .binder-preview-grid li>strong{
+ font-size:var(--ec-type-subhead);line-height:var(--ec-leading-subhead);
+ height:calc(2 * var(--ec-leading-subhead));min-block-size:calc(2 * var(--ec-leading-subhead));
+ overflow-wrap:break-word;
+}
+#collections-preview .binder-preview-grid li>p{
+ margin:0;font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);
+}
+#collections-preview .binder-preview-grid li>strong+p{
+ height:calc(3 * var(--ec-leading-caption));
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;overflow-wrap:normal;
+}
+#collections-preview .binder-preview-grid li>button.binder-copy-action{
+ margin-block-start:auto;align-self:end;
+ font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
