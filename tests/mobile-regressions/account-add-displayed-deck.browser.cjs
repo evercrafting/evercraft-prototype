@@ -23,7 +23,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
 const EXPOSE=true;
 (async()=>{
   const engine=process.env.EVERCRAFT_QA_ENGINE==='webkit'?webkit:chromium;
-  const browser=await engine.launch({headless:true,...process.env.CHROMIUM_PATH&&engine===chromium?{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']}:{}}); 
+  const browser=await engine.launch({headless:true,...process.env.EVERCRAFT_QA_CHROMIUM&&engine===chromium?{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']}:{}});
   try{
     const device=process.env.EVERCRAFT_SIGNIN_DEVICE;
     const ctx=await browser.newContext({...device&&devices[device]?devices[device]:{viewport:{width:390,height:844}},serviceWorkers:'block'});
@@ -72,9 +72,8 @@ const EXPOSE=true;
       if(url.origin!==origin||route.request().method()!=='GET')return route.abort();
       const file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname)));
       if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});
-      if(url.pathname==='/'&&true){let html=fs.readFileSync(file,'utf8');html=html.replaceAll('script.integrity = "sha256-" + btoa(','script.integrity = undefined && "sha256-" + btoa(');return route.fulfill({contentType:'text/html',body:html});}
-      if(url.pathname==='/account-sync/shell-mount.mjs'&&true){let js=fs.readFileSync(file,'utf8');js=js.replace("if(!entry?.editable||JSON.stringify(rendererDeck(entry.projection.deck))!==JSON.stringify(expected))throw expired();","if(!entry?.editable||JSON.stringify(rendererDeck(entry.projection.deck))!==JSON.stringify(expected)){console.error('MME220CMP',JSON.stringify({check:check(),current:current(),isCurrent:isCurrent(),idOk:idOk(id),eid:expected?.id===id,nid:next?.id===id,editable:entry?.editable,entry:!!entry}));window.__proj=JSON.stringify(rendererDeck(entry?.projection?.deck||{}));window.__exp=JSON.stringify(expected);throw expired();}");return route.fulfill({contentType:'application/javascript',body:js});}
-      if(url.pathname==='/app.js'&&true){let js=fs.readFileSync(file,'utf8');js=js.replace('let accountShellDocument=null;','let accountShellDocument=null;window.__mmeH=()=>h;');js=js.replace('const deck=h.decks[approval.deck.id];','const deck=h.decks[approval.deck.id];window.__snap=JSON.stringify(deck);window.__appr=JSON.stringify(approval.deck);console.error("MME220SNAP",Object.keys(deck).join(","),Object.keys(approval.deck).join(","),deck.art,deck.unresolved);');js=js.replace('catch(error){result={reason:error?.name==="LibraryConflictError"','catch(error){console.error("MME220ADD",error?.name,error?.message,error?.stack);result={reason:error?.name==="LibraryConflictError"');return route.fulfill({contentType:'application/javascript',body:js});}
+      if(url.pathname==='/'){let html=fs.readFileSync(file,'utf8');html=html.replaceAll('script.integrity = "sha256-" + btoa(','script.integrity = undefined && "sha256-" + btoa(');return route.fulfill({contentType:'text/html',body:html});}
+      if(url.pathname==='/app.js'){let js=fs.readFileSync(file,'utf8');js=js.replace('let accountShellDocument=null;','let accountShellDocument=null;window.__mmeH=()=>h;');return route.fulfill({contentType:'application/javascript',body:js});}
       return route.fulfill({contentType:mime[path.extname(file)]||'application/octet-stream',path:file});
     });
     await ctx.addInitScript(()=>{
@@ -109,7 +108,7 @@ const EXPOSE=true;
       phase=label+'-navigate'
     }
     page.on('requestfailed',r=>console.log('failed',r.url(),r.failure()?.errorText));await page.goto(origin+'/?test=1#/decks');
-    page.on('pageerror',e=>console.log('PE',e.message));page.on('console',m=>console.log('C',m.type(),m.text().slice(0,200)));console.log('URL',page.url());await page.screenshot({path:'/workspace/mme220-addfix-notes/boot.png'}).catch(()=>{});try{await page.waitForFunction(()=>!!window.EvercraftAccountSyncPorts&&!!window.__ec?.persistSafe&&!!document.querySelector('main.decks-screen'),null,{timeout:90000});}
+    page.on('pageerror',e=>console.log('PE',e.message));console.log('URL',page.url());try{await page.waitForFunction(()=>!!window.EvercraftAccountSyncPorts&&!!window.__ec?.persistSafe&&!!document.querySelector('main.decks-screen'),null,{timeout:90000});}
     catch(error){console.error('Classic fixture boot',await page.evaluate(()=>({hasPorts:!!window.EvercraftAccountSyncPorts,hasPersistence:!!window.__ec?.persistSafe,hasLibrary:!!document.querySelector('main.decks-screen')})),errors);throw error;}
     const guest=await page.evaluate(P=>{
       if(!window.__ec.persistSafe())throw Error('ordinary guest persistence not available');
@@ -242,20 +241,14 @@ const EXPOSE=true;
     if(process.env.MODE==='remoteprint') fixtureCards=fixtureCards.map(c=>c.commander?{...c,printing_id:'dc4b4ac5-aad4-488e-b5e1-7ccc52a936c9',set_code:'sld',collector_number:'2607'}:c);
     const fixtureArgs={A,D,T,C,ts,cards:fixtureCards};
     await page.evaluate(connectFixture,{...fixtureArgs,collectionsEnabled:false,showConflict:process.env.MODE==='conflict'||process.env.MODE==='server'});
-    await page.locator('.library-cover').first().waitFor({timeout:30000}).catch(async e=>{await page.screenshot({path:'/workspace/mme220-addfix-notes/mountfail.png'});console.log('BODY',await page.evaluate(()=>document.body.innerText.slice(0,800)));throw e;});
-    console.log(engine,'account mounted', await page.evaluate(()=>document.querySelectorAll('.library-cover').length));
-    console.log('MODE', process.env.MODE||'base', 'decks', await page.evaluate(()=>Object.values(window.__mmeH().decks).map(d=>({name:d.name,cmd:d.cmd,n:Object.values(d.cards).reduce((a,b)=>a+b,0),keys:Object.keys(d)}))));
+    await page.locator('.library-cover').first().waitFor({timeout:30000}) .catch(async e=>{console.log('BODY',await page.evaluate(()=>document.body.innerText.slice(0,800)));throw e;});
     await page.evaluate(()=>{location.hash='#/cards';});
     await page.getByRole('heading',{name:'Card Directory',exact:true}).waitFor();
     await page.waitForTimeout(1500);
-    const tiles=await page.evaluate(()=>[...document.querySelectorAll('[data-cxpick],[data-directory-art]')].slice(0,10).map(e=>e.tagName+' '+e.className.toString().slice(0,40)+' '+(e.dataset.cxpick||'')));
-    console.log('tiles',tiles);
     await page.locator('#cq').fill('Court of Ambition');
     const tile=page.locator('[data-cxpick="court-of-ambition"]').first();
     await tile.waitFor({timeout:15000}).catch(()=>console.log('no sol ring tile'));
     if(await tile.count()){await tile.click();await page.waitForTimeout(2000);}
-    const btns=await page.evaluate(()=>[...document.querySelectorAll('button,a')].filter(e=>e.getClientRects().length&&/add/i.test(e.textContent+' '+(e.getAttribute('aria-label')||''))).map(e=>e.tagName+' '+e.className.toString().slice(0,70)+' | '+e.textContent.trim().slice(0,40)+' | '+(e.getAttribute('aria-label')||'')+' | disabled='+e.disabled));
-    console.log(btns.join('\n'));
     global.blockSave=process.env.BLOCKSAVE==='1';
     if(process.env.PRESET==='runs'){console.log('preset', await page.evaluate(()=>{const d=Object.values(window.__mmeH().decks)[0]; d.runs=[{score:60,from:'engine'}]; return JSON.stringify(d.runs);}));}
     const chooser=page.locator('dialog.discovery-deck-selector');
@@ -266,10 +259,12 @@ const EXPOSE=true;
       await chooser.waitFor({state:'detached'});
     }
     await launch.click();await chooser.waitFor();
-    const mode=process.env.MUTATE||'opened';
+    const mode=process.env.MUTATE||'combined';
     await page.evaluate((mode)=>{
       const deck=Object.values(window.__mmeH().decks)[0];
-      if(mode==='opened') deck.opened=Date.now();
+      if(mode==='opened'||mode==='combined') deck.opened=Date.now();
+      if(mode==='combined'){deck.runs=[{score:60,from:'engine'}];deck.art='x';}
+      if(mode==='combined'){const copy={};for(const k of Object.keys(deck).reverse())copy[k]=deck[k];for(const k of Object.keys(deck))delete deck[k];Object.assign(deck,copy);}
       if(mode==='runs') deck.runs=[{score:60,from:'engine'}];
       if(mode==='reorder'){const copy={};for(const k of Object.keys(deck).reverse())copy[k]=deck[k];for(const k of Object.keys(deck))delete deck[k];Object.assign(deck,copy);}
       if(mode==='extra') deck.art='x';

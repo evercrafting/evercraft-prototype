@@ -33,6 +33,23 @@ async function openLibrary(browser,host,width){
     return route.fulfill({status:404,body:"{}",contentType:"application/json",headers});
   });
   const page=await context.newPage();
+  await context.addInitScript(()=>{
+    window.__qaFocusFrames=[];
+    const check=()=>{
+      const e=document.activeElement;
+      if(e&&e.matches("[tabindex],dialog,.sheet-scroll,.card-panel-extras")&&
+         !e.matches("input,textarea,select,[contenteditable]")&&
+         document.documentElement.hasAttribute("data-ec-input-pointer")){
+        const cs=getComputedStyle(e);
+        if(!["none","hidden"].includes(cs.outlineStyle)&&parseFloat(cs.outlineWidth)>0){
+          const name=String(e.id||e.className||e.tagName);
+          if(!window.__qaFocusFrames.includes(name))window.__qaFocusFrames.push(name);
+        }
+      }
+      requestAnimationFrame(check);
+    };
+    requestAnimationFrame(check);
+  });
   page.setDefaultTimeout(25000);
   return {context,page};
 }
@@ -53,13 +70,71 @@ async function assertNoScrollRing(page){
   const ringState=await page.evaluate(()=>{
     const scroll=document.querySelector(".cdsheet .sheet-scroll");
     if(!scroll)return {missing:true};
-    scroll.focus({focusVisible:true});
-    const cs=getComputedStyle(scroll);
-    return {missing:false,active:document.activeElement===scroll,style:cs.outlineStyle,width:cs.outlineWidth};
+    const previous=document.activeElement;
+    scroll.focus({preventScroll:true,focusVisible:true});
+    const active=document.activeElement===scroll;
+    const style=getComputedStyle(scroll).outlineStyle;
+    const fixture=document.createElement("div");
+    for(const [tag,cls,tab] of [
+      ["div","sheet-scroll","0"],["div","card-panel-extras","0"],
+      ["section","", "0"],["main","","-1"],["h2","","-1"],
+      ["dialog","","-1"],["div","social-region","0"]
+    ]){
+      const e=document.createElement(tag);e.className=cls;e.setAttribute("tabindex",tab);if(tag==="dialog")e.setAttribute("open","");
+      fixture.append(e);
+    }
+    scroll.append(fixture);
+    let social=document.getElementById("staging-friends");
+    let temporarySocial=null;
+    if(!social){
+      social=temporarySocial=document.createElement("div");
+      social.id="staging-friends";
+      fixture.append(social);
+    }
+    const socialRegion=document.createElement("section");
+    socialRegion.id="qa-social-region";
+    socialRegion.tabIndex=0;
+    social.append(socialRegion);
+    const required=new Set([...fixture.querySelectorAll("[tabindex]"),socialRegion]);
+    const samples=new Set([scroll,...document.querySelectorAll("[tabindex],dialog")]);
+    const rings=[];
+    for(const e of samples){
+      if(e.matches("input,textarea,select,[contenteditable]"))continue;
+      e.focus({preventScroll:true,focusVisible:true});
+      if(document.activeElement!==e){
+        if(required.has(e))rings.push("could not focus "+String(e.id||e.className||e.tagName));
+        continue;
+      }
+      const cs=getComputedStyle(e);
+      if(!["none","hidden"].includes(cs.outlineStyle)&&parseFloat(cs.outlineWidth)>0)
+        rings.push(String(e.id||e.className||e.tagName));
+    }
+    fixture.remove();
+    socialRegion?.remove();
+    if(previous instanceof HTMLElement&&previous.isConnected)previous.focus({preventScroll:true});
+    else scroll.blur();
+    return {missing:false,active,style,rings};
   });
   assert.equal(ringState.missing,false);
   assert.equal(ringState.active,true);
   assert.equal(ringState.style,"none","sheet-scroll focus ring must not paint");
+  assert.deepEqual(ringState.rings,[],"pointer interaction must not paint rings on sheets or focusable regions");
+  assert.deepEqual(await page.evaluate(()=>window.__qaFocusFrames||[]),[],"no container focus ring should appear during interaction");
+}
+
+async function assertKeyboardFocus(page){
+  await page.keyboard.press("Tab");
+  const state=await page.evaluate(()=>{
+    const scroll=document.querySelector(".cdsheet .sheet-scroll");
+    scroll.focus({preventScroll:true,focusVisible:true});
+    const scrollStyle=getComputedStyle(scroll).outlineStyle;
+    const control=document.querySelector(".cdsheet .browse-card-quick-add");
+    control.focus({preventScroll:true,focusVisible:true});
+    return {pointer:document.documentElement.hasAttribute("data-ec-input-pointer"),scrollStyle,controlStyle:getComputedStyle(control).outlineStyle};
+  });
+  assert.equal(state.pointer,false);
+  assert.notEqual(state.scrollStyle,"none","keyboard navigation keeps the scroll region focus indicator");
+  assert.notEqual(state.controlStyle,"none","keyboard navigation keeps control focus indicators");
 }
 
 (async()=>{
@@ -85,6 +160,7 @@ async function assertNoScrollRing(page){
     const cards=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.cards);
     assert.equal(cards["sol-ring"],1,"card should be added after repeated sheet open/close");
     await assertNoScrollRing(page);
+    await assertKeyboardFocus(page);
     await context.close();
 
     const failed=await openLibrary(browser,host,width);

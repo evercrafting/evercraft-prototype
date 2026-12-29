@@ -377,7 +377,7 @@ const SHELL_INTEGRITY = {
   "app.js?v=5.0.release-a99f6143e1b80da48f1012ba59e24237f46454ee38fb41ee943200cf316527d4-diagnostics1-device-decklist-publication1": "sha256-qZ9hQ+G4DaSPEBK6WeJCN/RkVO44+0HulDIAzzFlJ9Q=",
   "data5.js?v=5.0.mobilepolish18i-headers62-synergy-art-sid1": "sha256-EAfrHgOqMXnQagFiIKJ3ODTQNlmD9WDYoQmcCczgKi4=",
   "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-MXbTgCh0L+6ugEnkcRK29/i2IaKcxWWUyVO+AoO/wJk=",
-  "styles.css?v=release-5e143548e989f3ed305a-commander-polish": "sha256-HtnCnAvG+oIrJQ2wkeVyhtBl9WDOz4mxtW1W4VtF16M=",
+  "styles.css?v=release-5e143548e989f3ed305a-commander-polish": "sha256-tnxjbdIv32N8VWaKVdkmb6b37DAwaytIm2u+Aw6N0UQ=",
   "installed-dock-viewport.css?v=4": "sha256-FmQYmGTN49xjRFg0EoV46iFiqZkMnH7Y+6HgK/r+zkE=",
   "deck-stat-chips.css": "sha256-v4nQfmPC1jdFjDi1lS1aTjYzuntBANdI6Dqzr13R010=",
   "fonts/inter.css": "sha256-JTAMc699rcch4jK9aYXyTXS/2a3hn8mB1y6ObYPU/k4=",
