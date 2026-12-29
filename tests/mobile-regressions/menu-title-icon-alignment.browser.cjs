@@ -37,6 +37,14 @@ async function checkRows(rows,label){
    near(cy(icon),row.title.top+row.titleLine/2,msg+' icon on first title line');
    assert(icon.left>=row.row.left-1&&icon.right<=row.row.right+1,msg+' icon inside row');
   }
+  if(row.lead){
+   assert.equal(row.lead.width,20,msg+' leading icon width');
+   assert.equal(row.lead.height,20,msg+' leading icon height');
+  }
+  if(row.next){
+   assert.equal(row.next.width,14,msg+' trailing chevron width');
+   assert.equal(row.next.height,14,msg+' trailing chevron height');
+  }
   if(row.lead)assert(row.lead.right<=row.title.left-1,msg+' leading icon separated');
   if(row.next)assert(row.next.left>=row.title.right-1,msg+' trailing glyph separated');
   for(const {text,rail} of row.text)assert(text.left>=rail.left-1.5&&text.right<=rail.right+1.5,msg+' full label within own rail');
@@ -93,6 +101,19 @@ async function checkRows(rows,label){
     const newDeck=p.locator('.sheet.newdeck');await newDeck.waitFor();
     await checkRows(newDeck.locator('.create-deck-option'),label+' New Deck');
     await newDeck.getByRole('button',{name:'Close New Deck'}).click();await newDeck.waitFor({state:'hidden'});
+    await p.goto(host.base+'#/cards/commanders');
+    const catalog=p.locator('.community-catalog-link:visible');
+    await catalog.waitFor();
+    await p.evaluate(()=>document.fonts.ready);
+    const catalogGeometry=await catalog.evaluate(n=>{
+     const box=e=>e.getBoundingClientRect().toJSON(),title=n.querySelector('strong');
+     return {row:box(n),title:box(title),chevron:box(n.querySelector(':scope>svg')),line:parseFloat(getComputedStyle(title).lineHeight)};
+    });
+    near(cy(catalogGeometry.chevron),catalogGeometry.title.top+catalogGeometry.line/2,label+' Discovery catalog chevron on first title line');
+    assert.equal(catalogGeometry.chevron.width,14,label+' Discovery catalog chevron width');
+    assert.equal(catalogGeometry.chevron.height,14,label+' Discovery catalog chevron height');
+    assert(catalogGeometry.row.height>=44,label+' Discovery catalog target');
+    assert(catalogGeometry.chevron.right<=catalogGeometry.row.right+1&&catalogGeometry.chevron.left>=catalogGeometry.title.right-1,label+' Discovery catalog chevron containment');
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),label+' no page overflow');
     assert.deepEqual(errors,[],label+' page errors');
     console.log(label+' Home + Library deck-options, pin/unpin, New Deck icon/title rails PASS');

@@ -230,6 +230,8 @@ const minTarget=(r,label)=>assert(r.width>=43.9&&r.height>=43.9,label+' '+JSON.s
     near(center(attachment.icon),attachment.title.top+attachment.line/2,engine+' '+width+' attachment icon/title alignment');
     near(center(attachment.plus),attachment.title.top+attachment.line/2,engine+' '+width+' attachment plus/title alignment');
     near(attachment.title.left,attachment.detail.left,engine+' '+width+' attachment detail rail');
+    assert.equal(attachment.icon.width,20,engine+' '+width+' attachment icon width');
+    assert.equal(attachment.icon.height,20,engine+' '+width+' attachment icon height');
     const verifyDisclosures=async(selector,label)=>{
      await settle();
      const rows=await page.locator(selector).evaluateAll(nodes=>nodes.map(n=>{

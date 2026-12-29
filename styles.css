@@ -5407,7 +5407,7 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 }
 .deck-options-sheet .dmore{display:grid;gap:0;padding:2px 0 3px}
 .deck-options-sheet .printbtn{
-  display:grid;grid-template-columns:18px minmax(0,1fr) 18px;
+  display:grid;grid-template-columns:20px minmax(0,1fr) 14px;
   align-items:start;align-content:center;column-gap:12px;
   margin:0;padding:8px 9px;min-height:53px;
   border:0;border-bottom:1px solid var(--ec-tonal-divider);border-radius:9px;background:transparent;
@@ -5415,7 +5415,8 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .deck-options-sheet .printbtn>span{grid-column:2;grid-row:1;min-width:0;overflow-wrap:anywhere}
 .deck-options-sheet .printbtn>svg:first-child{grid-column:1;grid-row:1}
 .deck-options-sheet .printbtn>span+svg:last-child{grid-column:3;grid-row:1}
-.deck-options-sheet .printbtn>svg{margin-block-start:calc((var(--ec-leading-body) - 18px)/2)}
+.deck-options-sheet .printbtn>svg:first-child{width:20px;height:20px;margin-block-start:calc((var(--ec-leading-body) - 20px)/2)}
+.deck-options-sheet .printbtn>span+svg:last-child{width:14px;height:14px;margin-block-start:calc((var(--ec-leading-body) - 14px)/2)}
 .deck-options-sheet .printbtn:last-child,.deck-options-sheet .printbtn:has(+ .menu-div){border-bottom:0}
 .deck-options-sheet .printbtn:active,.deck-options-sheet .printbtn:focus-visible{background:#ffffff0c}
 .deck-options-sheet .printbtn small{white-space:normal;color:#c1bfba;line-height:var(--ec-leading-subhead)}
@@ -5423,14 +5424,17 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
    Card panels keep their independently reviewed geometry; artwork and
    illustrated icon tiles are separate roles, not navigation glyphs. */
 .printbtn:has(>svg:first-child+span):has(>span>b+small):not(.deck-options-sheet *,.card-detail-panel *,.viewer *){
-  display:grid;grid-template-columns:18px minmax(0,1fr);
+  display:grid;grid-template-columns:20px minmax(0,1fr);
   align-content:center;align-items:start;
 }
 .printbtn:has(>svg:first-child+span):has(>span>b+small):has(>span+svg:last-child):not(.deck-options-sheet *,.card-detail-panel *,.viewer *){
-  grid-template-columns:18px minmax(0,1fr) 18px;
+  grid-template-columns:20px minmax(0,1fr) 14px;
 }
-.printbtn:has(>svg:first-child+span):has(>span>b+small):not(.deck-options-sheet *,.card-detail-panel *,.viewer *)>svg{
-  margin-block-start:calc((var(--ec-leading-body) - 18px)/2)
+.printbtn:has(>svg:first-child+span):has(>span>b+small):not(.deck-options-sheet *,.card-detail-panel *,.viewer *)>svg:first-child{
+  width:20px;height:20px;margin-block-start:calc((var(--ec-leading-body) - 20px)/2)
+}
+.printbtn:has(>svg:first-child+span):has(>span>b+small):not(.deck-options-sheet *,.card-detail-panel *,.viewer *)>span+svg:last-child{
+  width:14px;height:14px;margin-block-start:calc((var(--ec-leading-body) - 14px)/2)
 }
 .printbtn:has(>svg:first-child+span):has(>span>b+small):not(.deck-options-sheet *,.card-detail-panel *,.viewer *)>span small{
   white-space:normal;overflow-wrap:anywhere;
@@ -5882,7 +5886,7 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
   align-content:center;
   align-items:start;
   column-gap:12px;
-  padding-inline:12px;
+  padding-inline:2px;
 }
 .settings-hub .settings-row:has(>.settings-row-icon){grid-template-columns:20px minmax(0,1fr) 14px}
 .settings-hub .settings-row+.settings-row,.settings-hub .ec-switch-row,.settings-account-value+.settings-row{
@@ -5890,7 +5894,10 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
 }
 .settings-hub .settings-profile-entry{
   min-block-size:66px;
-  /* The featured fill keeps the same glyph/copy/chevron rails. */
+  /* Extend only the featured fill outward so its content shares the restored row rails. */
+  inline-size:calc(100% + 20px);
+  max-inline-size:none;
+  margin-inline:-10px;
   padding-inline:11px;
   border:1px solid transparent;
 }
@@ -6008,7 +6015,7 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
   cursor:pointer;
 }
 .feedback-form .feedback-picker span{min-width:0}
-.feedback-form .feedback-picker svg{width:18px;height:18px;margin-block-start:calc((var(--ec-leading-body) - 18px)/2);justify-self:center}
+.feedback-form .feedback-picker svg{width:20px;height:20px;margin-block-start:calc((var(--ec-leading-body) - 20px)/2);justify-self:center}
 .feedback-form .feedback-picker b{display:block;font-size:var(--ec-type-body);font-weight:var(--ec-weight-600)}
 .feedback-form .feedback-picker small{display:block;color:var(--muted);font-size:var(--ec-type-caption)}
 .feedback-form .feedback-add{font-size:var(--ec-type-title2);text-align:center;line-height:var(--ec-leading-x1)}
@@ -6156,12 +6163,12 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
 .newdeck .create-deck-option small {color:var(--muted)}
 .newdeck .create-deck-option .create-deck-icon,
 .scratch-builder .scratch-head .create-deck-icon {width:32px;height:32px;background:none;border:0;color:var(--text)}
-.newdeck .create-deck-option .create-deck-icon svg {width:18px;height:18px}
+.newdeck .create-deck-option .create-deck-icon svg {width:20px;height:20px}
 .newdeck .create-deck-option:has(>.create-deck-icon){
-  display:grid;grid-template-columns:32px minmax(0,1fr) 18px;align-content:center;align-items:start;
+  display:grid;grid-template-columns:32px minmax(0,1fr) 14px;align-content:center;align-items:start;
 }
 .newdeck .create-deck-option:has(>.create-deck-icon)>.create-deck-icon{height:var(--ec-leading-body)}
-.newdeck .create-deck-option:has(>.create-deck-icon)>svg:last-child{margin-block-start:calc((var(--ec-leading-body) - 18px)/2)}
+.newdeck .create-deck-option:has(>.create-deck-icon)>svg:last-child{width:14px;height:14px;margin-block-start:calc((var(--ec-leading-body) - 14px)/2)}
 .sheet.scratch-builder.new-deck-gesture {
   padding:0 max(12px,env(safe-area-inset-right,0px)) calc(6px + var(--sab,0px)) max(12px,env(safe-area-inset-left,0px));
 }
@@ -10021,7 +10028,7 @@ body .ec-notice.ec-notice-important{border-color:var(--ec-glass-edge)}
 .directory-archive.commander-public-page .community-catalog-link span{display:grid;gap:4px}
 .directory-archive.commander-public-page .community-catalog-link strong{font-size:var(--ec-type-body)}
 .directory-archive.commander-public-page .community-catalog-link small{font-size:var(--ec-type-caption);color:var(--soft)}
-.directory-archive.commander-public-page .community-catalog-link svg{flex:none;width:17px;height:17px}
+.directory-archive.commander-public-page .community-catalog-link svg{flex:none;width:14px;height:14px;align-self:flex-start;margin-block-start:calc((var(--ec-leading-body) - 14px)/2)}
 .directory-archive.commander-public-page .community-owner-publish{display:grid;gap:6px;padding:12px;border:1px solid var(--ec-tonal-divider);border-radius:14px;background:var(--ec-tonal-control)}
 .directory-archive.commander-public-page .community-owner-publish p{margin:0;font-size:var(--ec-type-caption);line-height:var(--ec-leading-x1-4);color:var(--soft)}
 .directory-archive.commander-public-page .community-owner-publish button{min-height:44px}
