@@ -377,7 +377,7 @@ const SHELL_INTEGRITY = {
   "app.js?v=5.0.release-633bc4cfe7bf4ade5c9dd93e49ad08d10bed100bf66ea30b23a2efe4279d9752-diagnostics1-retained-review-batches2": "sha256-YzvEz+e/St5cndk+Sa0I0QvtEAv2bqMLI6Lv5Cedl1I=",
   "data5.js?v=5.0.mobilepolish18i-headers62-synergy-art-sid1": "sha256-EAfrHgOqMXnQagFiIKJ3ODTQNlmD9WDYoQmcCczgKi4=",
   "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-MXbTgCh0L+6ugEnkcRK29/i2IaKcxWWUyVO+AoO/wJk=",
-  "styles.css?v=release-5e143548e989f3ed305a-commander-polish": "sha256-sumUz1mNHnYnL+IaGJRZfl+Xou8vrAVoiq8gpmKCQ/4=",
+  "styles.css?v=release-5e143548e989f3ed305a-commander-polish": "sha256-0HSdkMJQIZ/DSWlq08dqy5tOa8zrL2ZmeT9H62CckNg=",
   "installed-dock-viewport.css?v=4": "sha256-FmQYmGTN49xjRFg0EoV46iFiqZkMnH7Y+6HgK/r+zkE=",
   "deck-stat-chips.css": "sha256-v4nQfmPC1jdFjDi1lS1aTjYzuntBANdI6Dqzr13R010=",
   "fonts/inter.css": "sha256-JTAMc699rcch4jK9aYXyTXS/2a3hn8mB1y6ObYPU/k4=",

@@ -9827,6 +9827,20 @@ body .ec-notice,.ec-notice,
 :root :is(.magic-screen .cards-surface .cxbar .seg.magic-tabs,.directory-archive .seg.directory-tabs.directory-category-rail,.directory-archive .seg.commander-tabs.directory-category-rail,.cards-surface .cxbar .seg){border-color:var(--ec-hairline)}
 /* The layout switch keeps its approved 8% light glass rim (intentional component stroke). */
 
+/* At 320px the 13px list stats sit on a full-width row below the art, above the credit and menu. */
+@media(max-width:340px){
+ .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score]){position:relative}
+ .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score])>.dt-txt{position:static;margin-bottom:56px}
+ .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score]) .dt-meta{position:absolute;left:8px;right:4px;inline-size:auto;width:auto;max-inline-size:none;margin:0;justify-content:center;transform:translateY(34px)}
+}
+
+/* 13px Home Last opened stats stay on one line at 320px. */
+@media(max-width:340px){
+ .home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live>.dt-txt{padding-inline:4px}
+ .home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live .dt-meta{padding-inline-end:0;gap:2px;inline-size:calc(100% + 36px);max-inline-size:none}
+ .home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live .dt-meta>.chip{padding-inline:1px;gap:1px}
+}
+
 /* Commander Discovery: owner-approved public feed, distinct from the retained
    explicit commander-card catalog route. Never change Deck Edit/shared paint. */
 .directory-archive.commander-public-page{--public-gap:clamp(8px,2.5vw,16px)}
@@ -10248,18 +10262,4 @@ img.ec-card-scan-extra-clip{
 /* Selected browsing pills need dark keyboard ink against the silver face. */
 @media not all and (forced-colors:active){
  :root:not([data-ec-input-pointer]) :is(.magic-tabs,.directory-category-rail,.decks-screen .library-layout-switch,.directory-archive .directory-layout,.magic-screen .directory-layout,.synergy-screen .directory-layout)>:is(a,button):is(.on,[aria-selected=true],[aria-pressed=true]):focus-visible{outline-color:var(--ec-brand-silver-ink)}
-}
-
-/* At 320px the 13px list stats sit on a full-width row below the art, above the credit and menu. */
-@media(max-width:340px){
- .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score]){position:relative}
- .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score])>.dt-txt{position:static;margin-bottom:56px}
- .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score]) .dt-meta{position:absolute;left:8px;right:4px;inline-size:auto;width:auto;max-inline-size:none;margin:0;justify-content:center;transform:translateY(34px)}
-}
-
-/* 13px Home Last opened stats stay on one line at 320px. */
-@media(max-width:340px){
- .home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live>.dt-txt{padding-inline:4px}
- .home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live .dt-meta{padding-inline-end:0;gap:2px;inline-size:calc(100% + 36px);max-inline-size:none}
- .home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live .dt-meta>.chip{padding-inline:1px;gap:1px}
 }
