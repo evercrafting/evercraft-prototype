@@ -64,7 +64,7 @@ const silver='rgb(236, 236, 238)';
       assert(Math.abs(cell.icon.width-target)<.5&&Math.abs(cell.icon.height-target)<.5,JSON.stringify(cell));
       assert(cell.tile.width>=44&&cell.tile.height>=44,'Full-size tap target');
       assert.equal(cell.ink,silver);assert.equal(cell.label,silver);
-      assert(cell.size>=13&&cell.size<=15);
+      assert.equal(cell.size,17,"Explore choice labels use the 17px body token");
      }
      assert(g.last.top>=g.viewport.top-1&&g.last.bottom<=g.viewport.bottom+1,'Last row scrolls completely into view');
      assert(g.last.bottom<=g.exit.top+1,'Last row does not overlap fixed Close');

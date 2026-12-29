@@ -26,7 +26,7 @@
 }
 #staging-friends .ec-voice-clip{
   display:flex;align-items:center;gap:.4rem;width:min(58vw,15rem);max-width:100%;min-width:0;
-  color:inherit;font-size:.78rem;font-variant-numeric:tabular-nums
+  color:inherit;font-size:var(--ec-type-subhead);font-variant-numeric:tabular-nums
 }
 #staging-friends .social-group-log li>.ec-voice-clip{
   grid-column:1/-1;background:#262628;padding:.25rem .5rem;border-radius:1rem;box-sizing:border-box

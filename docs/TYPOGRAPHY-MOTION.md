@@ -175,3 +175,55 @@ The decoded Explore artwork plane stays fully visible and stationary on entry, w
 The December 23 physical follow-up reported that the prior atomic-artwork correction removed the intended heading entrance across Home, Library, Explore, Forge, Card Directory, Commander Discovery and New Releases. This was a regression, not an approved permanent removal. Preserve the shared illustrated title plan (600ms, 90ms intentional choreography delay, 7px rise, approved easing) and the existing 1500ms illustrated subtitle plan wherever the caption already has a subtitle. The title and subtitle use one entry clock; neither gates route mounting, input, artwork, or metadata. Prime only the caption's own initial pose, never the image or header geometry. Use the first visible entry clock after the actual decoded destination is mounted, including the mounted account library, with no additional font/catalog/policy/network wait. Every actual route change gets the cue; unchanged-route refreshes, search/filter, background reconciliation, scroll-restored entries and resume cannot replay it. Fresh Explore mounts play once and rapid reversal preserves the same clock. Reduced motion bypasses the cue. The approved art, fit, sizing, typography, data and navigation must remain intact.
 
 The release regression must validate both presence of the actual animation and the independently ready artwork, rather than treating stationary text as a performance success. Tests must verify each illustrated route's cue, exact frames/timing, no replay, early interruption, reduced motion, and repeated Explore exit opacity; changing or deleting this requirement requires an explicit owner-authorized visual change and matching regression evidence.
+
+## Permanent EverCraft typography standard (owner directive, Dec 28, 2026)
+
+Jonathan set one type scale for all of EverCraft, now and for every future change: every tab, Settings and its subpages, the side menu, sheets, modals, popovers, long-press/context menus, toasts, empty/error/offline/loading states, sign-in/onboarding, Social and messaging, profiles, Collections and Binders, Card Directory, Commander Discovery, Forge, Deck Library/Editor/Decklist, Overview/Analysis/Synergy, the card viewer, inputs/placeholders/validation, and the legal and public entry pages. Model: Apple HIG text styles, Inter font. **17px is the base for everything people read** (labels, values, list rows, advice, inputs). Do not introduce new raw font sizes.
+
+| Token | Size | Default weight | Line height | Use |
+| --- | --- | --- | --- | --- |
+| `--ec-type-large-title` (`--ec-type-page`) | 34px | 680–750 | 41px | Screen / page titles (Home, Library, Settings, Forge) |
+| `--ec-type-title1` | 28px | 700 | 34px | Large sheet and detail titles, legal page titles |
+| `--ec-type-title2` (`--ec-type-section`) | 22px | 650 | 28px | Section titles (What to fix first, Score breakdown, Mana & composition) |
+| `--ec-type-title3` | 20px | 600–650 | 25px | Card titles, EVERCRAFT Score header, sheet headers |
+| `--ec-type-headline` | 17px | 600 | 22px | Emphasized body: buttons, row titles, control labels |
+| `--ec-type-body` | 17px | 400 | 22px | Base: everything people read — labels, values, list rows, advice, inputs |
+| `--ec-type-subhead` (`--ec-type-footnote`) | 15px | 400–500 | 20px | Secondary text, pill and Reanalyze labels, "/ 30" denominators |
+| `--ec-type-caption` (`--ec-type-secondary`) | 13px | 400–600 | 18px | Captions: dates, counts, caveats, helper text. **Minimum readable size.** |
+| `--ec-type-tab` | 12px | 500–600 | 14px | Bottom dock tab labels only (iOS tab-bar convention) |
+| `--ec-type-score` | 34px | 650 | 1 | EverCraft Score number inside the flame ring |
+| `--ec-type-stat-lg` | 34px | 400–750 | 1 | Large stat numbers (effective lands, deck library name, readiness count) |
+
+Weights and line heights also come from tokens (`--ec-weight-*`, `--ec-leading-*`). Always reference a token (`font-size:var(--ec-type-body)`), never a raw px/rem value.
+
+### Role mapping
+- Screen title → large-title. Sheet/detail title → title1 or title3. Section heading → title2.
+- List rows, settings rows, menu items, message text, advice, form inputs and placeholders → body/headline 17px.
+- Buttons, pills, chips, segmented controls → headline 17px or subhead 15px for compact pills.
+- Metadata, timestamps, counts, captions under art → caption 13px (or subhead 15px when it is read as content).
+- Bottom dock labels → tab 12px.
+
+### Typography exceptions (the only allowed ones)
+- **Bottom dock tab labels, 12px** (`--ec-type-tab`): matches the iOS tab bar convention; labels are short and paired with icons.
+- **Avatar initials**: sized to the avatar circle (about 40% of its diameter), decorative identity marks, not reading text.
+- **Emoji glyphs** in the emoji picker and reactions: pictures, not text.
+- **Decorative glyphs** (`+`, chevrons, arrows in `::before`/`::after`): iconography, not text.
+- **Google sign-in button**: follows Google's branding specification.
+- **Public marketing/legal site display headlines** (`scripts/public-entry`, joinevercraft.com landing, privacy, terms): cinematic hero titles larger than the app scale; its body, nav and captions follow the same 17/15/13 scale.
+- **Hidden text** (`font-size:0`) used to hide labels visually.
+
+Nothing readable may be below 13px. If larger text causes truncation at 375px, let the text wrap or the area scroll; do not shrink below the token and do not redesign the layout.
+
+## Permanent no-outline rule (owner directive, Dec 28, 2026)
+
+Remove only **stray or unintended** gray or white outline borders, rings, or boxed frames on things that shouldn't have them, such as the Analysis Strategy/Bracket pill ring or random bordered pills, chips, buttons, cards and panels. Separate those surfaces with fill and depth (a slightly lighter graphite fill, soft shadow). At most a barely visible hairline of 6% white (--ec-hairline: rgba(255,255,255,.06)). Orange/flame is the single accent for emphasis; data bars are orange on a dark gray track.
+
+**This is not a no-outlines-everywhere rule.** Do not strip intentional design strokes that are part of a component. These stay:
+- Color identity wheel rings: the node rings, the connecting circle and the inner circle.
+- Dividers and separators between rows or sections.
+- Selected-state indicators and selected/primary Silver White edges.
+- Keyboard-only focus-visible rings while focused, and input focus rings.
+- Approved card-image rims that depict card borders (for example the Card Directory grid art rim).
+- Semantic warning/error/success colors, QR codes (white quiet zone), and the protected Deck Edit palette (#listmain, .adder, deck option/export sheets), which must not be changed.
+
+Both rules are enforced by `tests/typography-outline-standard.test.cjs`.

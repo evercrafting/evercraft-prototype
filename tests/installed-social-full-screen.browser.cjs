@@ -683,7 +683,7 @@ async function verifyPresenceStartup(ctx){
   assert.equal(await sendIcon.locator('svg').count(),1);
   const iconSize=await sendIcon.boundingBox();
   assert(iconSize.width>=44&&iconSize.height>=44);
-  assert.equal(await send.evaluate(el=>getComputedStyle(el).fontSize),'16px');
+  assert.equal(await send.evaluate(el=>getComputedStyle(el).fontSize),'17px');
   await send.fill('   ');
   assert(await sendIcon.isDisabled());
   const multiline='First line\nSecond line\nThird line';
@@ -986,8 +986,8 @@ async function verifyPresenceStartup(ctx){
   });
   // #455 makes Library the primary caption and the account name its eyebrow.
   assert.equal(layout.stacked,true);
-  assert(layout.title>=30&&layout.title<=32,JSON.stringify(layout));
-  assert(layout.possessive>=15&&layout.possessive<=16,JSON.stringify(layout));
+  assert.equal(layout.title,34,JSON.stringify(layout));
+  assert.equal(layout.possessive,17,JSON.stringify(layout));
   assert.equal(layout.weight,680);
   await page.goto(home+'#/profile');
   await page.getByRole('link',{name:'Edit Profile'}).click();

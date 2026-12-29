@@ -135,7 +135,7 @@ export function voicePlayer(root,context,buffer,signal){
   track.min='0';track.max=String(endTick);track.step='0.01';
   const bars=waveBars();
   wave.forEach((peak,i)=>setPeak(bars.children[i],peak));
-  time.style.cssText='min-width:4ch;font:500 14px system-ui;font-variant-numeric:tabular-nums;text-align:center';
+  time.style.cssText='min-width:4ch;font:500 var(--ec-type-subhead) var(--font);font-variant-numeric:tabular-nums;text-align:center';
   const scrub=document.createElement('div');
   scrub.style.cssText='position:relative;flex:1;min-width:72px;border-radius:10px;outline-offset:1px';
   track.style.cssText='position:absolute;inset:0;width:100%;height:100%;opacity:.01;margin:0';
@@ -248,7 +248,7 @@ export function mountVoice(root,{signal,send,canRecord=()=>true}){
   const mimeType=voiceFormat();
   if(signal.aborted||!mimeType||typeof send!=='function')return;
   const row=document.createElement('div');
-  row.style.cssText='display:flex;align-items:center;gap:4px;flex:1;min-width:0;flex-wrap:wrap;padding:4px;background:#202022;color:#fafafa;border-radius:26px;font:14px system-ui;font-variant-numeric:tabular-nums';
+  row.style.cssText='display:flex;align-items:center;gap:4px;flex:1;min-width:0;flex-wrap:wrap;padding:4px;background:#202022;color:#fafafa;border-radius:26px;font:var(--ec-type-subhead) var(--font);font-variant-numeric:tabular-nums';
   row.className='ec-voice-recorder';
   root.append(row);
   let session;
