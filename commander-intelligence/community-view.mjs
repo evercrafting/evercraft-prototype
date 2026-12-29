@@ -304,6 +304,8 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
     const state=el("p","journey-community-state");state.setAttribute("role","status");state.setAttribute("aria-live","polite");
     if(snapshot.status==="unavailable"){
       state.textContent=publicOnly?"Public decks couldn’t load.":"Public deck discovery is unavailable. Unpublished decks stay private.";
+    }else if(publicOnly&&snapshot.status==="idle"){
+      state.textContent="Loading public decks…";
     }else if(snapshot.status==="unsupported-strategy"){
       state.textContent="This strategy filter is not available for community decks yet.";
     }else if(snapshot.status==="waiting-catalog"){
@@ -315,6 +317,7 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
     }
     if(!publicOnly&&snapshot.view==="feed"&&!snapshot.configuration)body.append(feedTabs(snapshot));
     body.append(state);
+    if(publicOnly&&snapshot.status==="unavailable")body.append(action("Retry",()=>void applyFeed(),"retry","btn sm ec-action ec-action--secondary"));
     if(snapshot.view!=="feed"){
       body.append(el("h2","","Community Decks"));
       body.append(action("Back to builds",()=>route.returnToFeed(),"return"));
