@@ -759,7 +759,16 @@ function exactNativePreviewPNG(url,card,printing,back=false){
     if(back||!card)return "";
     const id=printing?.id||card.sid;
     if(!exactArtworkPrinting(id))return "";
-    const local=url.replace(/^\.\//,"").split(/[?#]/)[0];
+    let local=url.replace(/^\.\//,"").split(/[?#]/)[0];
+    // A decoded DOM image exposes an absolute URL, whereas the bundled
+    // manifest uses a relative one. Admit the exact same origin and scope.
+    if(typeof document!=="undefined"&&/^https?:/i.test(local)){
+      try{
+        const absolute=new URL(local,document.baseURI),scope=new URL(".",document.baseURI);
+        if(absolute.origin===scope.origin&&absolute.pathname.startsWith(scope.pathname))
+          local=absolute.pathname.slice(scope.pathname.length);
+      }catch{}
+    }
     if(local!=="img/upcoming/"+id+".webp"&&
        !(id===card.sid&&["img/"+card.s+".webp","img/"+card.s+"-lg.webp"].includes(local)))return "";
     return "https://cards.scryfall.io/png/front/"+id[0]+"/"+id[1]+"/"+id+".png";
@@ -17435,7 +17444,8 @@ function enlargedNeighborSources(view,card,printing){
     // A saved or release printing cannot borrow the base card's artwork.
     const exact=url=>url&&(!id||!url.startsWith("https://cards.scryfall.io/")||
       (url.includes("/front/")&&url.includes("/"+id+".")));
-    return [...new Set([printing.large,id&&We(id,"large"),printing.normal,id&&We(id,"normal")].filter(exact))];
+    return [...new Set([fullCardArtworkSource(printing.large,"large"),id&&We(id,"large"),
+      fullCardArtworkSource(printing.normal),id&&We(id,"normal")].filter(url=>exact(url)&&isReadableCardArtwork(url)))];
   }
   if(view.upgrades)return [...new Set([...synergyArtSources(card,view.deck),fullCardArtworkSource(tile)].filter(isReadableCardArtwork))];
   const normal=Te(card,false,view.deck);
@@ -17473,6 +17483,10 @@ function enlargedNeighbor(view,index){
       sources=enlargedNeighborSources(view,card,null);
     }
     neighbor.preferred=sources[0];
+    // The CDN's JPG can be an undersized preview while the exact PNG is
+    // readable. Try that face before declaring the neighbor unavailable.
+    if(typeof enlargedQualitySources==="function")
+      sources=[...new Set([...sources,...sources.flatMap(url=>enlargedQualitySources(url,card,printing,false))])];
     neighbor.failure=sources.length?"source-load-failed":"no-source";
     if(name&&!printing){
       // Do not settle a full-screen neighbor to a warmed 42px rail image.
@@ -17492,7 +17506,7 @@ function enlargedNeighbor(view,index){
         image.src=url;
         if(image.decode)await image.decode();
         if(!current())return false;
-        if(!image.naturalWidth){neighbor.failure="decode-failed";continue}
+        if(image.naturalWidth<488){neighbor.failure="undersized-scan";continue}
         neighbor.url=url;
         neighbor.decoded=true;
         return true;
@@ -17508,7 +17522,11 @@ function enlargedNeighbor(view,index){
     if(current()&&navigator.onLine!==false&&exactArtworkPrinting(id)){
       const exactSources=async()=>{
         const recovered=await recoverPrintingArtwork(sources[0],id,"large");
-        if(recovered||!current())return recovered;
+        if(!current())return null;
+        if(recovered){
+          try{const bitmap=await bn(recovered,neighbor.urgent);if(!current())return null;
+            if(bitmap?.naturalWidth>=488)return recovered;}catch{}
+        }
         try{
           const raw=await Ee("https://api.scryfall.com/cards/"+id);
           if(!current()||raw.id!==id||card.oid&&raw.oracle_id!==card.oid||nt(raw.name)!==nt(card.n))return null;
@@ -17516,7 +17534,12 @@ function enlargedNeighbor(view,index){
           for(const url of [images.large,images.normal,images.png]){
             if(!current())return null;
             if(!isReadableCardArtwork(url)||!/^https:\/\/cards\.scryfall\.io\//.test(url)||!url.includes("/front/")||!url.includes("/"+id+"."))continue;
-            try{await bn(url,neighbor.urgent);return url;}catch{}
+            try{
+              const bitmap=await bn(url,neighbor.urgent);
+              if(!current())return null;
+              if(bitmap&&bitmap.naturalWidth<488)continue;
+              return url;
+            }catch{}
           }
         }catch{}
         return null;
@@ -17525,7 +17548,7 @@ function enlargedNeighbor(view,index){
       if(current()&&recovered){
         try{
           image.src=recovered;if(image.decode)await image.decode();
-          if(current()&&image.naturalWidth){
+          if(current()&&image.naturalWidth>=488){
             recoveredPrintingArt.set(artworkRecoveryKey(sources[0],id,"large"),recovered);
             if(recoveredPrintingArt.size>200)recoveredPrintingArt.delete(recoveredPrintingArt.keys().next().value);
             neighbor.url=recovered;neighbor.decoded=true;return true;
@@ -17707,6 +17730,7 @@ function showEnlargedNeighbor(view,index,next,direction,animate=true){
   view.ty=0;
   view.back=false;
   prepareEnlargedNativePreview(view);
+  if(image.naturalWidth<672)queueEnlargedResolution(view,next.url);
   view.d.dataset.zoom="1";
   view.d.setAttribute("aria-label","Enlarged card: "+next.card.n);
   var flip=view.d.querySelector(".lb-flip");
@@ -17744,7 +17768,7 @@ function showEnlargedNeighbor(view,index,next,direction,animate=true){
     const settled=()=>{
       if(W!==view||view.slide!==slide)return;
       view.slide=null;
-      drainEnlargedSteps(view);settleEnlargedNativePreview(view);
+      drainEnlargedSteps(view);settleEnlargedResolution(view);settleEnlargedNativePreview(view);
     };
     slide.finished.then(settled,settled);
   }
@@ -18209,7 +18233,7 @@ function sameEnlargedSource(a,b){
   try{return new URL(a,document.baseURI).href===new URL(b,document.baseURI).href}catch{return a===b}
 }
 function visibleEnlargedSource(image,selection,preferred){
-  if(!image.complete||!image.naturalWidth||!image.naturalHeight||image.hidden)return null;
+  if(!image.complete||image.naturalWidth<488||!image.naturalHeight||image.hidden)return null;
   const source=image.currentSrc||image.getAttribute("src");
   if(!source||/^data:image/i.test(source)&&selection.printing)return null;
   const raw=image.getAttribute("src");
@@ -18233,6 +18257,23 @@ function visibleEnlargedSource(image,selection,preferred){
   }
   if(selection.printing||selection.printingPreview||selection.carousel)return null;
   return sameEnlargedSource(source,raw)?raw:source;
+}
+// Source quality is decided from the actual image dimensions, not a filename
+// or an assumed CDN tier. Only the same card, printing and face may promote.
+function enlargedQualitySources(source,card,printing,back=false){
+  if(!source)return [];
+  const match=source.match(/^https:\/\/cards\.scryfall\.io\/(small|normal|large|png)\/(front|back)\/([a-f0-9])\/([a-f0-9])\/([a-f0-9-]{36})\.(?:jpg|png)([?#].*)?$/i);
+  const selected=printing?.id;
+  if(match&&exactArtworkPrinting(match[5])){
+    if(selected&&selected!==match[5]||match[2]!== (back?"back":"front"))return [];
+    const base=match[2]+"/"+match[3]+"/"+match[4]+"/"+match[5];
+    const png="https://cards.scryfall.io/png/"+base+".png"+(match[6]||"");
+    const big="https://cards.scryfall.io/large/"+base+".jpg"+(match[6]||"");
+    return [...new Set([match[1]==="png"?source:big,png,match[1]!=="small"?source:null].filter(Boolean))];
+  }
+  const png=typeof exactNativePreviewPNG==="function"?exactNativePreviewPNG(source,card,printing,back):"";
+  const large=typeof fullCardArtworkSource==="function"?fullCardArtworkSource(source,"large"):source;
+  return [...new Set([large,png,source].filter(url=>url&&!/^data:image|\/small\/|(?:^|\/)img\/t\/|[?&]version=small(?:&|$)/i.test(url)))];
 }
 function settleEnlargedNativePreview(view){
   const request=view.nativePreviewRequest;
@@ -18280,7 +18321,7 @@ function settleEnlargedResolution(view){
      view.artSettle||view.requestedIndex!=null||view.s!==1||view.nativeLiftImage===view.img||view.img!==request.image||view.c!==request.card||
      view.i!==request.index||view.back!==request.back||next.isConnected)return;
   view.resolutionRequest=null;
-  if(!next.naturalWidth||next.naturalWidth<old.naturalWidth||next.naturalHeight<old.naturalHeight)return;
+  if(next.naturalWidth<488||next.naturalWidth<old.naturalWidth||next.naturalHeight<old.naturalHeight)return;
   // Replace the *decoded* DOM image, not its URL. The frame, matte, rim,
   // transform and focus remain untouched; no crossfade or second animation.
   next.className="lb-img";next.alt=old.alt;next.draggable=false;
@@ -18292,18 +18333,30 @@ function settleEnlargedResolution(view){
   settleEnlargedNativePreview(view);
 }
 function queueEnlargedResolution(view,source){
-  if(!source||sameEnlargedSource(source,view.lo))return;
-  const request={source,image:view.img,card:view.c,index:view.i,back:view.back};
+  const sources=enlargedQualitySources(source,view.c,view.printing,view.back).filter(url=>!sameEnlargedSource(url,view.lo));
+  if(!sources.length)return;
+  const request={source:null,image:view.img,card:view.c,index:view.i,back:view.back};
   view.resolutionRequest=request;
-  bn(source,true,true).then(async image=>{
-    if(W!==view||view.resolutionRequest!==request||view.img!==request.image)return;
-    if(image.isConnected){
-      image=image.cloneNode(false);image.removeAttribute("srcset");image.removeAttribute("sizes");
-      try{await image.decode?.()}catch{return}
+  const valid=()=>W===view&&view.resolutionRequest===request&&view.img===request.image;
+  (async()=>{
+    for(const url of sources){
+      if(!valid())return;
+      let image;
+      try{
+        image=await bn(url,true,true);
+        if(!valid())return;
+        if(image.isConnected){
+          image=image.cloneNode(false);image.removeAttribute("srcset");image.removeAttribute("sizes");
+          await image.decode?.();
+        }
+      }catch{continue}
+      if(!valid())return;
+      if(image.naturalWidth<Math.max(488,view.img.naturalWidth)||image.naturalHeight<view.img.naturalHeight||
+         image.naturalWidth===view.img.naturalWidth&&image.naturalHeight===view.img.naturalHeight)continue;
+      request.source=url;request.bitmap=image;settleEnlargedResolution(view);
+      return;
     }
-    if(W!==view||view.resolutionRequest!==request||view.img!==request.image)return;
-    request.bitmap=image;settleEnlargedResolution(view);
-  }).catch(()=>{}); // A failed upgrade never obscures the already visible card.
+  })().catch(()=>{}); // Failed high-resolution sources never obscure an admitted exact face.
 }
 function warmCurrentDetailResolution(){
   if(navigator.connection?.saveData)return;
@@ -18314,7 +18367,8 @@ function warmCurrentDetailResolution(){
   const shown=image.getAttribute("src");
   // Only the selected detail, never the entire printings strip or browse grid.
   // The normal image gets its own ready cache entry before the next tap.
-  Zn([shown,preferred,touchRouteMedia.matches?exactNativePreviewPNG(preferred,selection?.card,selection?.printing,selection?.back):""],false);
+  const candidates=enlargedQualitySources(preferred,selection?.card,selection?.printing,selection?.back);
+  Zn([shown,...candidates.slice(0,2)],false);
 }
 function Sa(e,showBack=false,stabilizing=false){
   if(W){
@@ -18352,25 +18406,27 @@ function Sa(e,showBack=false,stabilizing=false){
   const nativeReady=nativeSource&&readyArtwork.get(nativeSource);
   if(nativeReady?.naturalWidth>=Math.max(745,e.naturalWidth||0)&&nativeReady.naturalHeight>=Math.max(1000,e.naturalHeight||0)){open(nativeReady,nativeSource);return}
   const cached=readyArtwork.get(url);
-  if(cached?.naturalWidth){open(cached);return}
+  if(cached?.naturalWidth>=488){open(cached);return}
   // Never await a remote large/PNG request before honoring a tap when the
   // exact face is already decoded on screen (or in the existing cache).
   const shown=visibleEnlargedSource(e,selection,url);
   if(shown){
     const bitmap=readyArtwork.get(shown);
-    open(bitmap?.naturalWidth?bitmap:e,shown);return;
+    open(bitmap?.naturalWidth>=488?bitmap:e,shown);return;
   }
   for(const source of selection.printingPreview||[]){
     const bitmap=readyArtwork.get(source);
-    if(bitmap?.naturalWidth){open(bitmap,source);return}
+    if(bitmap?.naturalWidth>=488){open(bitmap,source);return}
   }
   async function load(){
-    for(const source of selection.printingPreview||[url]){
+    const sources=[...new Set([url,...(selection.printingPreview||[])].flatMap(source=>
+      enlargedQualitySources(source,selection.card,selection.printing,selection.back)))];
+    for(const source of sources){
       if(pendingCardOpen!==intent||!e.isConnected)return;
       const image=await bn(source,true).catch(()=>null);
-      if(image){open(image,source);return}
+      if(image?.naturalWidth>=488){open(image,source);return}
     }
-    throw new Error("Artwork unavailable");
+    throw new Error("Readable artwork unavailable");
   }
   load().catch(()=>{
     if(pendingCardOpen!==intent||!e.isConnected)return;
@@ -18713,8 +18769,20 @@ async function Gd(){
   button?.setAttribute("aria-busy","true");
   try{
     const printing=view.printing;
-    const url=await decodedFaceArtwork(back?reverse:view.front,
-      back?reverseFaceArtwork(card,printing,false):null);
+    const requested=back?reverse:view.front;
+    let url=await decodedFaceArtwork(requested,back?reverseFaceArtwork(card,printing,false):null);
+    const first=cachedArtworkBitmap(url);
+    if(first&&first.naturalWidth<488){
+      let readable=null;
+      for(const candidate of enlargedQualitySources(url,card,printing,back)){
+        if(!current())return;
+        try{const bitmap=await bn(candidate,true,true);
+          if(bitmap?.naturalWidth>=488){readable=candidate;break}
+        }catch{}
+      }
+      if(!readable)throw new Error("Readable face unavailable");
+      url=readable;
+    }
     await animateCardTurn(view.img,current,()=>{
       view.back=back;view.nativeLiftImage=null;view.nativeResizePending=false;
       updateFaceControl(button,reverse,back);
@@ -18741,6 +18809,7 @@ async function Gd(){
     if(view.faceTurn===turn){
       view.faceTurn=null;
       button?.removeAttribute("aria-busy");
+      if(W===view&&view.img.naturalWidth<672)queueEnlargedResolution(view,view.lo);
       settleEnlargedNativePreview(view);
     }
   }
