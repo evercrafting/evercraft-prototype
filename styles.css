@@ -9533,23 +9533,40 @@ body.chrome #app>.bar:not(.over):not(.scrolled):has(+main.directory-archive[data
 }
 .viewer.synergy-card-viewer .card-panel-attribution a{display:flex;align-items:center;min-block-size:44px}
 
-/* Shared public card inspections: the ellipsis is a real add-to-deck shortcut.
-   The title is always readable; activating the dots never changes its size.
-   Reserve the same trailing column on printing changes, including unavailable
-   printings, and retain the existing 44px tap target. */
-.cdsheet .browse-quick-add-panel .card-detail-name-row{
-  grid-template-columns:minmax(0,1fr) 44px;align-items:start;gap:6px
+/* Explicit quick add, no hidden menu or reserved ellipsis column. The
+   primary material is EverCraft Silver White, not Deck Edit's palette. */
+.cdsheet .browse-quick-add-panel .card-detail-name-row{grid-template-columns:minmax(0,1fr)}
+.cdsheet .browse-quick-add-panel .card-panel-name{display:block;block-size:auto;overflow:visible;margin:0}
+.btn.ec-quick-add:not(:disabled){
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:44px;max-width:100%;padding:7px 12px;white-space:nowrap;
+  border:1px solid var(--ec-brand-silver-edge);background:var(--ec-brand-silver-fill);
+  color:var(--ec-brand-silver-ink);font-weight:680;font-size:.875rem
 }
-.cdsheet .browse-quick-add-panel .card-panel-name{
-  display:block;block-size:auto;overflow:visible;padding-block-start:8px;margin:0
+.btn.ec-quick-add[hidden]{display:none}
+.viewer.synergy-card-viewer .card-panel-market .ec-quick-add{margin:0}
+.discovery-selector-frame .pk-head .discovery-add-preview{
+  width:34px;height:47px;flex:0 0 34px;object-fit:contain;border-radius:4px;align-self:center
 }
-.cdsheet .browse-quick-add-panel .browse-card-quick-add{
-  justify-self:end;align-self:start;--ec-floating-glyph:17px;color:var(--text)
+.discovery-selector-frame .pk-head>div{flex:1}
+.discovery-selector-decks>button[data-adding]{background:rgba(173,177,181,.12);border-radius:8px}
+.discovery-deck-selector .discovery-add-flight{
+  position:absolute;z-index:4;pointer-events:none;object-fit:contain;transform-origin:center;border-radius:4px
 }
-.cdsheet .browse-quick-add-panel .browse-card-quick-add[hidden]{visibility:hidden;display:grid;pointer-events:none}
-.ec-card-quick-trigger[data-quick-from="browse"]>svg{scale:var(--ec-dot-press-scale,1)}
-.ec-card-quick-trigger[data-quick-from="browse"]:active:not(:disabled){scale:1}
-.ec-card-quick-trigger[data-quick-from="browse"]:active:not(:disabled)::before{background:var(--ec-floating-glass)}
+.discovery-selector-decks>button:focus-visible,.ec-quick-add:focus-visible,
+:root:not([data-ec-input-pointer]) .ec-quick-add:focus{
+  outline:2px solid var(--ec-input-focus);outline-offset:2px
+}
+/* WebKit may assign :focus-visible to programmatically restored focus
+   several frames after a pointer interaction. Hide only the navigation
+   outline in pointer modality, never selected borders, art frames, or
+   keyboard focus. High contrast/forced-color native indicators remain. */
+@media not all and (forced-colors:active){
+  :root[data-ec-input-pointer] :is(button,a[href],summary,[role=button],[role=tab],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],[role=link]):focus{
+    outline:none!important
+  }
+}
+
 
 /* The exact source is useful secondary metadata, not another primary action. */
 .cdsheet .cd-links,

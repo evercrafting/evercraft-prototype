@@ -3942,6 +3942,14 @@ function rememberFieldPointer(event){
 }
 document.addEventListener("pointerdown",rememberFieldPointer,{capture:true,passive:true});
 if(!window.PointerEvent)document.addEventListener("touchstart",rememberFieldPointer,{capture:true,passive:true});
+// A keyboard-generated activation has detail=0; do not turn it into a pointer
+// activation. Native pointer clicks after a restored dialog focus keep their modality.
+document.addEventListener("click",event=>{
+  if(!event.isTrusted||event.detail===0)return;
+  const root=document.documentElement;
+  if(!root.hasAttribute("data-ec-input-pointer"))
+    root.setAttribute("data-ec-input-pointer",event.pointerType||"mouse");
+},{capture:true,passive:true});
 
 // Touch-only native browser callouts are not app actions. Keep actual links,
 // clicks, focus, scrolling and the component-owned hold handlers untouched.
@@ -4072,7 +4080,7 @@ function sharedTapMotionTiming(){
 }
 function cancelSharedTapPress(){
   const state=sharedTapPress;sharedTapPress=null;
-  if(state){state.scope.abort();state.animation.cancel();}
+  if(state){state.scope.abort();state.restoreGlyph?.();state.animation.cancel();}
 }
 function beginSharedTapPress(event){playSharedTapPress(event)}
 function playSharedTapPress(event,activatedGlyph=null){
@@ -4083,47 +4091,59 @@ function playSharedTapPress(event,activatedGlyph=null){
   const previous=sharedTapPress;
   const timing=sharedTapMotionTiming(),duration=timing.press+timing.feedback;
   const activatedSvg=activatedGlyph?.querySelector(":scope > svg")||sharedEllipsisGlyph(activatedGlyph);
+  let restoreGlyph=null;
   try{
-    // A rapid repeat continues from the visible scale, rather than snapping.
-    const priorStyle=previous?.face===face?getComputedStyle(face):null;
-    const priorScale=priorStyle?.scale,priorOpacity=priorStyle?.opacity;
     const glyphOnly=face.matches('.ec-card-quick-trigger[data-quick-from="decklist"]')||!!sharedEllipsisGlyph(face);
-    const priorGlyph=priorStyle?.getPropertyValue("--ec-dot-press-scale").trim();
-    cancelSharedTapPress();
-    const resting=getComputedStyle(face);
-    const baseScale=resting.scale==="none"?"1":resting.scale;
-    const baseOpacity=Number(resting.opacity);
-    const scale=priorScale&&priorScale!=="none"?priorScale:baseScale;
-    const opacity=priorOpacity??String(baseOpacity);
-    // The control still owns cancellation and rapid-repeat continuity, but
-    // the registered property is inherited only by its SVG: hit box, glass
-    // and surrounding card never move. Give even a sub-frame tap an
-    // immediately compressed glyph; the accepted action reinforces the same
-    // pulse while the menu opens, then settles to rest. No click delay.
-    const glyphStart=priorGlyph&&Number(priorGlyph)<.94?priorGlyph:".90";
-    // WebKit's natural tap can coalesce the parent's inherited property
-    // during the modal focus/inert update. Once the menu is mounted, animate
-    // the SVG's own scale directly so its first presented frame is already
-    // pressed; hold the tiny compression briefly and release smoothly.
-    // The existing pointerdown owner remains intact for cancel/move and
-    // intermediate press feedback; the accepted tap owns only the SVG.
-    const animation=activatedSvg?.animate?activatedSvg.animate([
-      {scale:".84",offset:0},
-      {scale:".82",offset:.22,easing:"linear"},
-      {scale:".84",offset:.50,easing:timing.curve},
-      {scale:"1",offset:1}
-    ],{duration:Math.max(duration,260),fill:"both"}):face.animate(glyphOnly?[
-      {"--ec-dot-press-scale":glyphStart,offset:0,easing:timing.curve},
-      {"--ec-dot-press-scale":".82",offset:timing.press/duration,easing:timing.curve},
-      {"--ec-dot-press-scale":".85",offset:.52,easing:timing.curve},
-      {"--ec-dot-press-scale":"1",offset:1}
-    ]:[
-      {scale,opacity,offset:0,easing:timing.curve},
-      {scale:timing.scale,opacity:String(baseOpacity*timing.opacity),offset:timing.press/duration,easing:timing.curve},
-      {scale:baseScale,opacity:String(baseOpacity),offset:1}
-    ],{duration,fill:"none"});
+    let animation;
+    if(activatedSvg?.animate){
+      // The accepted click is already mounted. No computed-style or
+      // layout reads are needed here: a modal can otherwise force a second
+      // full document layout before the first visible press frame.
+      cancelSharedTapPress();
+      const style=activatedSvg.style,prior=style.getPropertyValue("scale"),priority=style.getPropertyPriority("scale");
+      const compressed=".84";
+      style.setProperty("scale",compressed);
+      const pressedDeclaration=style.getPropertyValue("scale");
+      restoreGlyph=()=>{
+        if(!restoreGlyph)return;
+        restoreGlyph=null;
+        if(style.getPropertyValue("scale")!==pressedDeclaration)return;
+        if(prior)style.setProperty("scale",prior,priority);else style.removeProperty("scale");
+      };
+      // The real glyph is compressed synchronously even if WebKit
+      // coalesces animation start with modal focus/inert. Animate the same
+      // scale property on every ellipsis, never the outer control.
+      animation=activatedSvg.animate([
+        {scale:compressed,offset:0},
+        {scale:".82",offset:.22,easing:"linear"},
+        {scale:compressed,offset:.56,easing:timing.curve},
+        {scale:"1",offset:1}
+      ],{duration:Math.max(duration,240),fill:"both"});
+    }else{
+      // A rapid repeat continues from the visible scale, rather than snapping.
+      const priorStyle=previous?.face===face?getComputedStyle(face):null;
+      const priorScale=priorStyle?.scale,priorOpacity=priorStyle?.opacity;
+      const priorGlyph=priorStyle?.getPropertyValue("--ec-dot-press-scale").trim();
+      cancelSharedTapPress();
+      const resting=getComputedStyle(face);
+      const baseScale=resting.scale==="none"?"1":resting.scale;
+      const baseOpacity=Number(resting.opacity);
+      const scale=priorScale&&priorScale!=="none"?priorScale:baseScale;
+      const opacity=priorOpacity??String(baseOpacity);
+      const glyphStart=priorGlyph&&Number(priorGlyph)<.94?priorGlyph:".90";
+      animation=face.animate(glyphOnly?[
+        {"--ec-dot-press-scale":glyphStart,offset:0,easing:timing.curve},
+        {"--ec-dot-press-scale":".82",offset:timing.press/duration,easing:timing.curve},
+        {"--ec-dot-press-scale":".85",offset:.52,easing:timing.curve},
+        {"--ec-dot-press-scale":"1",offset:1}
+      ]:[
+        {scale,opacity,offset:0,easing:timing.curve},
+        {scale:timing.scale,opacity:String(baseOpacity*timing.opacity),offset:timing.press/duration,easing:timing.curve},
+        {scale:baseScale,opacity:String(baseOpacity),offset:1}
+      ],{duration,fill:"none"});
+    }
     const scope=new AbortController();
-    const state=sharedTapPress={face,animation,scope,id:event?.pointerId,x:event?.clientX,y:event?.clientY,routeLink:!!event?.target?.closest?.(sharedTapRouteLink)};
+    const state=sharedTapPress={face,animation,scope,restoreGlyph,id:event?.pointerId,x:event?.clientX,y:event?.clientY,routeLink:!!event?.target?.closest?.(sharedTapRouteLink)};
     animation.id="evercraft-shared-tap-feedback";
     // Track movement only during this physical contact. No idle pointer work,
     // no scroll interception, no added delay to pointerup/click.
@@ -4146,10 +4166,11 @@ function playSharedTapPress(event,activatedGlyph=null){
     // or cached route node; do not leave a finished transform in WebKit.
     const settled=()=>{
       scope.abort();if(sharedTapPress===state)sharedTapPress=null;
+      restoreGlyph?.();
       if(animation.playState!=="idle")animation.cancel();
     };
     animation.finished.then(settled,settled);
-  }catch{ /* Feedback must never gate an ordinary tap. */ }
+  }catch{restoreGlyph?.(); /* Feedback must never gate an ordinary tap. */ }
 }
 function moveSharedTapPress(event){
   const state=sharedTapPress;
@@ -4176,6 +4197,9 @@ sharedTapReduced.addEventListener("change",event=>{if(event.matches)cancelShared
 
 document.addEventListener("keydown",event=>{
   if(event.key==="Tab")document.documentElement.removeAttribute("data-ec-input-pointer");
+},true);
+document.addEventListener("keydown",event=>{
+  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Home","End","PageUp","PageDown"].includes(event.key)&&!event.isComposing)document.documentElement.removeAttribute("data-ec-input-pointer");
 },true);
 document.addEventListener("keydown",event=>{
   if(event.key!=="Enter"||event.defaultPrevented||event.isComposing||event.keyCode===229||
@@ -9037,7 +9061,7 @@ function ut(e,t){t=t||{};var n=t.directoryCard||$(e);if(n){var a=t.collectionIns
       q.fin=q.p.finishes.includes(q.fin)?q.fin:q.p.finishes[0];
     }
     if(t.reuseCardDetail)q.fullscreenReturnPrinting=q.p?.id||n.sid;
-    if(n.oid)Ur(n).catch(function(){});}q.freezeDetailIdentity=!t.cameraMatch&&M.base!=="scan";q.browseQuickAdd=browseDetailQuickAddSurface(q);var s=t.collectionInspect||t.sharedMotion?[]:t.homeFit?homeDiscoveryMatches(n):De(n,M.base==="cards"?directoryFitDecks():undefined),i=Se[n.s];le('<div class="cd"><button class="ec-floating-control ib cdx" data-a="closesheet" aria-label="Close card detail">'+m.x+'</button><div class="cd-head"><div class="cd-img" id="cdimg">'+yi()+'</div><div class="cd-meta card-detail-panel'+(q.browseQuickAdd?" browse-quick-add-panel":"")+'"><div class="card-detail-name-row"><h3 class="card-panel-name" title="'+o(n.n)+'">'+o(n.n)+'</h3>'+(q.browseQuickAdd?browseDetailQuickAddMarkup(n,q):cardFullNameControl(true))+'</div>'+detailTypeLineMarkup(n,q.p)+'<div class="cd-legal-group"><p class="cd-leg" id="cdleg">'+Zs(n,true)+"</p>"+(isDeckGameChanger(n,E)?'<span class="gcword">Game Changer</span>':"")+'</div><div id="card-release-info">'+directoryPreviewNotice(n,i)+'</div><div class="cd-price prc"><span class="prc-r"'+(t.cameraMatch?' id="scan-confirmed-price" hidden':"")+'><span id="cdtcgw">'+$a(n,Or(),"cdtcg")+"</span>"+(t.collectionInspect?collectionInspectPriceMarkup(n,q.p,q.fin):livePriceMarkup(n,null,q.fin,{tag:"b",id:"cdprice",split:true,directoryDetail:q.directory,preorder:n.preview||i&&i.status==="preview"}))+'</span><small id="cdfin"><span id="cdfinish">'+detailFinishMarkup(q.fin)+'</span> \xB7 <span id="cdset">'+o(n.set+" #"+n.cn)+'</span></small></div><div class="cd-detail-extras" aria-label="Card availability and actions">'+(!t.collectionInspect&&M.base!=="scan"?'<div id="discovery-card-action">'+(t.commanderDiscover?(commanderDetailsAction(n)):discoveryAction(n,i))+'</div>':"")+(!t.collectionInspect&&M.base!=="scan"?'<div class="directory-detail-actions">'+directoryPrintingActions(n.directoryPrintingRow)+'</div>':"")+'</div></div></div>'+(t.collectionInspect?"":((t.directoryCard?'<h4 class="h3 directory-printings-heading">Printings</h4>':'<h4 class="h3" style="margin-top:14px">Printings <small class="mut">alt art, promos, Secret Lair, finishes</small></h4>')+'<div class="strip" id="cdstrip">'+discoveryPrintingsMarkup()+'</div>'+(t.directoryCard?'<h4 class="h3 directory-finish-heading">Finish</h4>':'')+'<div class="fin" id="cdfins" role="radiogroup" aria-label="Finish"></div>'))+(M.base==="scan"?'<div class="scan-price-actions"><button id="scan-price-save" class="btn ec-action ec-action--primary" data-a="save-price-check" disabled'+(t.cameraMatch?" hidden":"")+'>Save price check</button>'+(t.cameraMatch?'<p class="credit">Select the artwork on your card, then confirm its set, collector number, and finish.</p>'+(t.scanReference?'<div class="scan-print-reference">'+scanReferenceMarkup(t.scanReference)+'<span>Your scan</span></div>':"")+'<button id="scan-confirm-printing" class="btn pri" data-a="confirm-camera-printing" disabled>Confirm printing and view price</button>':"")+'<p id="scan-price-status" class="credit" role="status"></p><span id="scan-price-success" class="vh" role="status" aria-atomic="true"></span></div>':"") +(t.collectionInspect?"":cardDeckFitDetails(s,q.adderSource||["list","deck"].includes(M.base)?n:null,t.commanderDiscover?"commander":t.homeFit||M.base==="new"?"potential":"general",n)+(t.sharedMotion?'<div class="discovery-deferred-fits"></div>':""))+'<p class="cd-links"><a class="link" id="cd-scryfall" '+(t.priceCheck||t.scanPrinting?'aria-disabled="true"':externalHref(n.uri,scryfallHosts))+' target="_blank" rel="noopener noreferrer">View on Scryfall</a></p></div>',"picker cdsheet"+(t.directoryCard?" directory-card-detail":"")+(t.sharedMotion?" discovery-shared-open discovery-shared-transition":""),{reuseCardDetail:t.reuseCardDetail}),refreshPreviewFaceControl(document.getElementById("cdimg"),document.querySelector(".cd-meta")),q.p?qr():warmCurrentDetailResolution(),syncDetailTypeLine(q.p),t.sheetY&&requestAnimationFrame(function(){vr(t.sheetY)});
+    if(n.oid)Ur(n).catch(function(){});}q.freezeDetailIdentity=!t.cameraMatch&&M.base!=="scan";q.browseQuickAdd=browseDetailQuickAddSurface(q);var s=t.collectionInspect||t.sharedMotion?[]:t.homeFit?homeDiscoveryMatches(n):De(n,M.base==="cards"?directoryFitDecks():undefined),i=Se[n.s];le('<div class="cd"><button class="ec-floating-control ib cdx" data-a="closesheet" aria-label="Close card detail">'+m.x+'</button><div class="cd-head"><div class="cd-img" id="cdimg">'+yi()+'</div><div class="cd-meta card-detail-panel'+(q.browseQuickAdd?" browse-quick-add-panel":"")+'"><div class="card-detail-name-row"><h3 class="card-panel-name" title="'+o(n.n)+'">'+o(n.n)+'</h3>'+(q.browseQuickAdd?"":cardFullNameControl(true))+'</div>'+detailTypeLineMarkup(n,q.p)+'<div class="cd-legal-group"><p class="cd-leg" id="cdleg">'+Zs(n,true)+"</p>"+(isDeckGameChanger(n,E)?'<span class="gcword">Game Changer</span>':"")+'</div><div id="card-release-info">'+directoryPreviewNotice(n,i)+'</div><div class="cd-price prc"><span class="prc-r"'+(t.cameraMatch?' id="scan-confirmed-price" hidden':"")+'><span id="cdtcgw">'+$a(n,Or(),"cdtcg")+"</span>"+(t.collectionInspect?collectionInspectPriceMarkup(n,q.p,q.fin):livePriceMarkup(n,null,q.fin,{tag:"b",id:"cdprice",split:true,directoryDetail:q.directory,preorder:n.preview||i&&i.status==="preview"}))+'</span><small id="cdfin"><span id="cdfinish">'+detailFinishMarkup(q.fin)+'</span> \xB7 <span id="cdset">'+o(n.set+" #"+n.cn)+'</span></small></div><div class="cd-detail-extras" aria-label="Card availability and actions">'+(!t.collectionInspect&&M.base!=="scan"?'<div id="discovery-card-action">'+(t.commanderDiscover?commanderDetailsAction(n)+(q.browseQuickAdd?browseDetailQuickAddMarkup(n,q):""):q.browseQuickAdd?browseDetailQuickAddMarkup(n,q):discoveryAction(n,i))+'</div>':"")+(!t.collectionInspect&&M.base!=="scan"?'<div class="directory-detail-actions">'+directoryPrintingActions(n.directoryPrintingRow)+'</div>':"")+'</div></div></div>'+(t.collectionInspect?"":((t.directoryCard?'<h4 class="h3 directory-printings-heading">Printings</h4>':'<h4 class="h3" style="margin-top:14px">Printings <small class="mut">alt art, promos, Secret Lair, finishes</small></h4>')+'<div class="strip" id="cdstrip">'+discoveryPrintingsMarkup()+'</div>'+(t.directoryCard?'<h4 class="h3 directory-finish-heading">Finish</h4>':'')+'<div class="fin" id="cdfins" role="radiogroup" aria-label="Finish"></div>'))+(M.base==="scan"?'<div class="scan-price-actions"><button id="scan-price-save" class="btn ec-action ec-action--primary" data-a="save-price-check" disabled'+(t.cameraMatch?" hidden":"")+'>Save price check</button>'+(t.cameraMatch?'<p class="credit">Select the artwork on your card, then confirm its set, collector number, and finish.</p>'+(t.scanReference?'<div class="scan-print-reference">'+scanReferenceMarkup(t.scanReference)+'<span>Your scan</span></div>':"")+'<button id="scan-confirm-printing" class="btn pri" data-a="confirm-camera-printing" disabled>Confirm printing and view price</button>':"")+'<p id="scan-price-status" class="credit" role="status"></p><span id="scan-price-success" class="vh" role="status" aria-atomic="true"></span></div>':"") +(t.collectionInspect?"":cardDeckFitDetails(s,q.adderSource||["list","deck"].includes(M.base)?n:null,t.commanderDiscover?"commander":t.homeFit||M.base==="new"?"potential":"general",n)+(t.sharedMotion?'<div class="discovery-deferred-fits"></div>':""))+'<p class="cd-links"><a class="link" id="cd-scryfall" '+(t.priceCheck||t.scanPrinting?'aria-disabled="true"':externalHref(n.uri,scryfallHosts))+' target="_blank" rel="noopener noreferrer">View on Scryfall</a></p></div>',"picker cdsheet"+(t.directoryCard?" directory-card-detail":"")+(t.sharedMotion?" discovery-shared-open discovery-shared-transition":""),{reuseCardDetail:t.reuseCardDetail}),refreshPreviewFaceControl(document.getElementById("cdimg"),document.querySelector(".cd-meta")),q.p?qr():warmCurrentDetailResolution(),syncDetailTypeLine(q.p),t.sheetY&&requestAnimationFrame(function(){vr(t.sheetY)});
     var opened=q,requested=t.priceCheck,scanned=t.scanPrinting;
     if(t.sharedMotion){
       const fitSlot=document.querySelector(".cdsheet .discovery-deferred-fits"),route=M.base;
@@ -9157,14 +9181,14 @@ function yi(){
 }
 function qr(){var e=document.getElementById("cdstrip");
   if(q.p?.finishes?.length&&!q.p.finishes.includes(q.fin))q.fin=q.p.finishes[0];
-  syncBrowseDetailQuickAdd(q);
   const primary=document.getElementById("discovery-card-action");
   if(primary){
     if(q.adderStatus&&(q.adderStatus.finish!==q.fin||q.adderStatus.printing!==q.p?.id)){
       q.adderApproval=null;q.adderStatus=null;primary.querySelector(".adder-printing-status")?.remove();
     }
-    const next=q.commanderDiscover?commanderDetailsAction(q.c):discoveryAction(q.c,Se[q.c.s]);
-    if(q.commanderDiscover?primary.commanderMarkup!==next:(!!next)!==!!primary.firstElementChild){primary.innerHTML=next;primary.commanderMarkup=next}
+    const next=q.commanderDiscover?commanderDetailsAction(q.c)+(q.browseQuickAdd?browseDetailQuickAddMarkup(q.c,q):""):q.browseQuickAdd?browseDetailQuickAddMarkup(q.c,q):discoveryAction(q.c,Se[q.c.s]);
+    if(q.commanderDiscover?primary.commanderMarkup!==next:q.browseQuickAdd?!primary.querySelector(".browse-card-quick-add"):(!!next)!==!!primary.firstElementChild){primary.innerHTML=next;primary.commanderMarkup=next}
+    syncBrowseDetailQuickAdd(q);
     const status=document.getElementById("cdleg");
     const exact=discoverySelection(q)?.card;
     if(status&&exact)status.innerHTML=Zs({...exact,legal:exact.legal||"unverified"},true);
@@ -9237,8 +9261,8 @@ function browseDetailQuickAddReady(context){
 }
 function browseDetailQuickAddMarkup(card,context){
   const ready=browseDetailQuickAddReady(context);
-  return '<button type="button" class="ib ec-floating-control ec-card-quick-trigger browse-card-quick-add" data-quick-from="browse" data-a="cdtargets" aria-haspopup="dialog" aria-label="Choose a deck for '+o(card.n)+'"'+
-    (ready?"":" hidden disabled")+'>'+m.more+'</button>';
+  return '<button type="button" class="btn ec-action ec-action--primary discovery-add browse-card-quick-add ec-quick-add" data-quick-from="browse" data-a="cdtargets" aria-haspopup="dialog" aria-label="Choose a deck for '+o(card.n)+'"'+
+    (ready?"":" hidden disabled")+'>'+ (m.plus||"") +'Add to Deck</button>';
 }
 function syncBrowseDetailQuickAdd(context){
   if(!context?.browseQuickAdd)return;
@@ -9350,18 +9374,24 @@ async function commitMountedDiscoveryAddition(mounted,picker,selection,approval)
   // selected printing and preserves the original hidden boards and history.
   const key=approval.eligibility.slug;
   if(!approval.eligibility.count)te[key]={...selection.card,s:key};
-  const receipt=await mounted.actions.mutateDisplayedDeck({id:deck.id,expected:approval.deck,next:result.after,isCurrent:current});
+  const editor=picker.editor;
+  const receipt=editor?.id===deck.id?
+    await mounted.actions.save(editor.handle,{...structuredClone(editor.base),cards:result.after.cards,pr:result.after.pr,
+      newAt:result.after.newAt,edited:result.after.edited,status:result.after.status},{pinned:editor.pinned,allowUndo:true}):
+    await mounted.actions.mutateDisplayedDeck({id:deck.id,expected:approval.deck,next:result.after,isCurrent:current});
   return {...result,receipt};
 }
 async function undoMountedDiscoveryAddition(mounted,receipt,route){
+  const editor=mounted.editor,synergyEditor=synergyQuickAddEditor(mounted);
   const current=()=>accountShellDocument===mounted&&mounted.guard()&&mounted.state==="ready"&&
-    !mounted.editor&&!mounted.operation&&location.hash===route;
+    (!mounted.editor||mounted.editor===editor&&synergyQuickAddEditor(mounted)===synergyEditor&&!!synergyEditor)&&!mounted.operation&&location.hash===route;
   if(!current()||!receipt.undo)return;
   try{
     await mounted.actions.undoDisplayedDeck({id:receipt.deckId,token:receipt.undo,isCurrent:current});
     if(!current())return;
+    if(synergyEditor&&mounted.editor===synergyEditor)synergyEditor.phase="reloading";
     await mounted.actions.refresh();
-    if(current())confirmSuccess("Addition undone on this device");
+    if(accountShellDocument===mounted&&mounted.guard()&&location.hash===route)confirmSuccess("Addition undone on this device");
   }catch{
     if(current())A({title:"Couldn’t undo safely",detail:"Review the latest saved deck before trying again.",tone:"warning"},false);
   }
@@ -9381,6 +9411,38 @@ I.adderdetailadd=function(data,button){
   if(detail)applyAdderPrinting(null,detail);
 };
 let discoveryRecentDeck="";
+function synergyQuickAddEditor(mounted){
+  const editor=mounted?.editor;
+  return editor&&editor.route==="synergy"&&editor.phase==="editing"&&E?.id===editor.id&&!Dt()&&!ot.running?editor:null;
+}
+function synergyQuickAddMarkup(card){
+  return '<button type="button" class="btn ec-action ec-action--primary ec-quick-add synergy-quick-add" data-a="synergy-quick-add" aria-haspopup="dialog" aria-label="Add '+o(card.n)+' to deck">Add to Deck</button>';
+}
+I["synergy-quick-add"]=async function(data,button){
+  const detail=button.closest(".viewer.synergy-card-viewer"),card=L.list[L.i],mounted=accountShellDocument;
+  const editor=mounted?synergyQuickAddEditor(mounted):null;
+  if(!detail||M.base!=="synergy"||!card||mounted&&(!editor||!mounted.guard()||mounted.operation||mounted.discoveryPicker)||button.disabled)return;
+  const route=location.hash,context=L.ctx;
+  const current=()=>detail.isConnected&&M.base==="synergy"&&location.hash===route&&L.ctx===context&&
+    L.list[L.i]?.s===card.s&&accountShellDocument===mounted&&(!mounted||mounted.guard()&&synergyQuickAddEditor(mounted)===editor);
+  const artwork=detail.querySelector(".slot:not(.side) img.hi.on")?.dataset.viewerArt;
+  const id=upgradeArtworkPrinting(card,artwork||upgradeImage(card));
+  if(!exactArtworkPrinting(id)){A({title:"Printing unavailable",detail:"This card’s exact printing could not be verified.",tone:"warning"},false);return;}
+  button.disabled=true;button.setAttribute("aria-busy","true");
+  let selection;
+  try{
+    const raw=await Ee("https://api.scryfall.com/cards/"+id);
+    if(!current())return;
+    if(raw.id!==id||!isPaperPrintingFor(raw,card.oid||raw.oracle_id)||nt(raw.name)!==nt(card.n))throw Error("Printing mismatch");
+    const exact=Wt(raw),finish=raw.finishes.includes("nonfoil")?"nonfoil":raw.finishes.find(value=>Object.hasOwn(Ne,value));
+    selection=discoverySelection({c:{...exact,s:card.s},p:raw,fin:finish});
+    if(!selection||commanderLegalFor(selection.card)!=="legal"||!discoveryIdentityKnown(selection.card))throw Error("Legality not verified");
+  }catch{
+    if(current())A({title:"Card couldn’t be verified",detail:"Check the printing and Commander legality before adding.",tone:"warning"},false);
+    return;
+  }finally{if(button.isConnected){button.disabled=false;button.removeAttribute("aria-busy");}}
+  if(current())openDiscoveryDeckPicker(button,detail,context,selection,current,editor);
+};
 I.cdtargets=function(data,button){
   const detail=button.closest(".cdsheet"),context=q,selection=discoverySelection(context),mounted=accountShellDocument;
   if(button.matches(".browse-card-quick-add")&&!browseDetailQuickAddReady(context))return;
@@ -9390,10 +9452,15 @@ I.cdtargets=function(data,button){
     A({title:"Printing couldn’t be verified",detail:"Choose a printing and finish, then try again.",tone:"warning"},false);
     return;
   }
-  if(document.querySelector(".discovery-deck-selector"))return;
+  const route=location.hash;
+  openDiscoveryDeckPicker(button,detail,context,selection,()=>q===context&&detail.isConnected&&location.hash===route,null);
+};
+function openDiscoveryDeckPicker(button,detail,context,selection,sourceCurrent,editor){
+  const mounted=accountShellDocument;
+  if(document.querySelector(".discovery-deck-selector")||!sourceCurrent())return;
   const dialog=document.createElement("dialog");
   dialog.className="discovery-deck-selector";
-  const picker=mounted?{dialog,detail,context,route:location.hash,busy:false}:null;
+  const picker=mounted?{dialog,detail,context,sourceCurrent,editor,route:location.hash,busy:false}:null;
   if(picker)mounted.discoveryPicker=picker;
   dialog.setAttribute("aria-labelledby","discovery-deck-selector-title");
   dialog.innerHTML='<div class="discovery-selector-frame"><div class="ec-sheet-chrome discovery-selector-chrome">'+sheetGripMarkup()+
@@ -9401,16 +9468,16 @@ I.cdtargets=function(data,button){
     '<button type="button" class="ec-floating-control ib ec-sheet-close" aria-label="Close deck selection">'+m.x+'</button></header></div>'+
     '<label class="search">'+m.search+'<span class="vh">Search decks</span><input type="search" placeholder="Search decks" autocomplete="off"></label>'+
     '<div class="discovery-selector-scroll"><div class="discovery-selector-decks" role="group" aria-label="Destination decks"></div></div>'+
-    '<footer><p role="status"></p><button class="btn ec-action ec-action--primary" type="button" disabled>Add to Deck</button></footer></div>';
+    '<footer><p role="status">Choose a deck to add this card.</p></footer></div>';
   dialog.querySelector("header small").textContent=selection.card.n+" · "+selection.print.set.toUpperCase()+" #"+selection.print.cn+" · "+Ne[selection.print.finish];
   const close=dialog.querySelector("header button"),search=dialog.querySelector("input"),
-    list=dialog.querySelector(".discovery-selector-decks"),submit=dialog.querySelector("footer button"),
+    list=dialog.querySelector(".discovery-selector-decks"),
     live=dialog.querySelector("footer p");
   const scroll=dialog.querySelector(".discovery-selector-scroll");
   const choices=Object.values(h.decks).filter(deck=>discoveryDeckAllowed(deck)&&(!mounted||mounted.states.some(row=>row.deckId===deck.id&&row.editable))).map(deck=>({
     deck, eligibility:discoveryDeckEligibility(deck,selection.card,selection.print), commanders:Array.isArray(deck.cmd)?Ae(deck).join(" + "):""
   }));
-  let rows=[],approval=null,saving=false;
+  let rows=[],saving=false;
   function draw(){
     const needle=search.value.toLocaleLowerCase().trim();
     rows=choices.filter(({deck,commanders})=>(deck.name+" "+commanders).toLocaleLowerCase().includes(needle));
@@ -9418,56 +9485,50 @@ I.cdtargets=function(data,button){
     rows.sort((a,b)=>rank(a)-rank(b)||a.deck.name.localeCompare(b.deck.name)||a.commanders.localeCompare(b.commanders)||a.deck.id.localeCompare(b.deck.id));
     list.innerHTML=rows.length?rows.map(({deck,eligibility,commanders},index)=>{
       const summary=[commanders,deck.plan?ce[deck.plan]?.label:""].filter(Boolean).join(" · ");
-      return '<button type="button" data-deck-row="'+index+'" aria-pressed="false"'+(eligibility.reason?' disabled':"")+'>'+
+      return '<button type="button" data-deck-row="'+index+'" aria-label="'+o(deck.name+(eligibility.draft?" · Add as draft":""))+'"'+(eligibility.reason?' disabled':"")+'>'+
         discoveryDeckCommanderArt(deck)+'<span class="discovery-deck-copy"><b>'+o(deck.name)+'</b><small>'+o(summary)+'</small>'+
-        '<small class="'+(eligibility.reason?"":"discovery-compatible")+'">'+o(eligibility.reason||((eligibility.size)+" / 100"+(eligibility.draft?" · Draft only":"")))+'</small></span>'+
+        '<small class="'+(eligibility.reason?"":"discovery-compatible")+'">'+o(eligibility.reason||((eligibility.size)+" / 100"+(eligibility.draft?" · Adds as draft ("+(eligibility.size+1)+" / 100)":"")))+'</small></span>'+
         '<span class="discovery-deck-colors" aria-label="'+o(Ft(Array.isArray(deck.cmd)?deck.cmd.map(ee).filter(Boolean):[]).join(", ")||"Colorless")+'">'+un(Ft(Array.isArray(deck.cmd)?deck.cmd.map(ee).filter(Boolean):[]).map(color=>"{"+color+"}").join(""))+'</span></button>';
     }).join(""):'<p class="credit">No decks match your search.</p>';
     bindCommanderCoverFraming(list);
-    approval=null;submit.disabled=true;submit.textContent="Add to Deck";live.textContent="";
+    live.textContent="Choose a deck to add this card.";
   }
-  list.addEventListener("click",event=>{
+  search.addEventListener("input",()=>{if(!saving){draw();scroll.scrollTop=0}});
+  list.addEventListener("click",async event=>{
     const row=event.target.closest("[data-deck-row]");
-    if(!row||row.disabled)return;
+    if(saving||!row||row.disabled||!sourceCurrent()||picker&&!mountedDiscoveryPickerCurrent(mounted,picker))return;
     const choice=rows[Number(row.dataset.deckRow)];
     if(!choice||choice.eligibility.reason)return;
-    list.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed","false");
-    row.setAttribute("aria-pressed","true");
-    approval={...choice,deck:JSON.parse(JSON.stringify(choice.deck)),reference:choice.deck};
-    const {size,draft}=choice.eligibility;
-    const existingIssues=!!choice.deck.unresolved?.length||ta(Vl(choice.deck.cards,choice.deck,h.cardDB)).issues.some(issue=>issue.code!=="count");
-    live.textContent=draft?"This makes "+(size+1)+" / 100 cards. Remove "+(size+1-100)+(size===100?" card":" cards")+" to meet the size limit.":
-      existingIssues?"This deck still has construction issues. It will stay a draft.":"";
-    submit.textContent=draft?"Add to Draft":"Add to Deck";
-    submit.disabled=false;
-  });
-  search.addEventListener("input",()=>{draw();scroll.scrollTop=0});
-  submit.addEventListener("click",async()=>{
-    if(saving||!approval||q!==context||!detail.isConnected||picker&&!mountedDiscoveryPickerCurrent(mounted,picker))return;
-    const latest=discoverySelection(context);
-    if(!latest||!deckSaveEqual(latest.print,selection.print)||!deckSaveEqual(latest.card,selection.card)){
-      live.textContent="The printing or finish changed. Close and choose it again.";
-      submit.disabled=true;
-      return;
+    const approval={...choice,deck:JSON.parse(JSON.stringify(choice.deck)),reference:choice.deck};
+    if(!editor&&detail.matches(".cdsheet")){
+      const latest=discoverySelection(context);
+      if(!latest||!deckSaveEqual(latest.print,selection.print)||!deckSaveEqual(latest.card,selection.card)){
+        live.textContent="The printing or finish changed. Close and choose it again.";return;
+      }
     }
-    saving=true;submit.disabled=true;if(picker)picker.busy=true;
+    saving=true;if(picker)picker.busy=true;
+    search.disabled=true;close.disabled=true;
+    row.dataset.adding="";
+    live.textContent="Adding to "+choice.deck.name+"…";
     let result;
     try{result=mounted?await commitMountedDiscoveryAddition(mounted,picker,selection,approval):commitDiscoveryAddition(approval.reference,selection,approval);}
     catch(error){result={reason:error?.name==="LibraryConflictError"?"Saved decks changed. Reload to review the latest copy.":"Couldn’t add this card safely. Reopen the latest deck and try again."};}
-    finally{saving=false;if(picker)picker.busy=false;}
-    if(picker&&!mountedDiscoveryPickerCurrent(mounted,picker))return;
-    if(result.reason){live.textContent=result.reason;submit.disabled=false;return;}
+    if(!sourceCurrent()||picker&&!mountedDiscoveryPickerCurrent(mounted,picker)){if(dialog.open)dialog.close();return;}
+    if(result.reason){saving=false;if(picker)picker.busy=false;search.disabled=false;close.disabled=false;delete row.dataset.adding;live.textContent=result.reason;if(mounted)restrictMountedAccountControls();return;}
     discoveryRecentDeck=result.after.id;
+    if(result.receipt?.state!=="conflict")await animateDiscoveryAddition(dialog,row);
+    if(!dialog.open)return;
     dialog.close();
     if(mounted){
       // Drop the modal's snapshot before refreshing, never make an optimistic
       // cloud success claim or let an old account's async receipt show.
       if(mounted.discoveryPicker===picker)mounted.discoveryPicker=null;
+      if(editor&&mounted.editor===editor){editor.phase="reloading";if(result.receipt?.undo&&result.after.id===editor.id)mounted.undo={id:editor.id,token:result.receipt.undo};}
       await mounted.actions.refresh();
       if(accountShellDocument!==mounted||!mounted.guard()||location.hash!==picker.route)return;
       const receipt=result.receipt;
       if(receipt.state==="conflict"){A({title:"Card change needs review",detail:"Your change is saved on this device; the cloud copy conflicts.",tone:"warning"},false);return;}
-      const spec={title:"Card added on this device",container:detail,compactUndo:true,
+      const spec={title:"Card added on this device",container:detail.isConnected?detail:undefined,compactUndo:true,
         link:"#/list/"+receipt.deckId,
         ...(receipt.undo?{undo:()=>{void undoMountedDiscoveryAddition(mounted,receipt,picker.route);}}:{})};
       A(spec,true,true);
@@ -9482,19 +9543,44 @@ I.cdtargets=function(data,button){
       }},true,true);
   });
   draw();
+  const original=detail.querySelector("#cdimg img,.slot:not(.side) .slide img.hi.on,.slot:not(.side) .slide img.lo.on");
+  if(original?.complete&&original.naturalWidth){
+    const thumb=original.cloneNode(false);
+    thumb.removeAttribute("id");thumb.removeAttribute("srcset");thumb.removeAttribute("sizes");
+    thumb.src=original.currentSrc||original.src;thumb.className="discovery-add-preview";thumb.alt="";thumb.draggable=false;
+    dialog.querySelector("header").prepend(thumb);
+  }
   mountShellOverlay(dialog);
   dialog.showModal();
-  if(button.matches(".browse-card-quick-add"))playSharedTapPress(null,button);
-  ec(dialog,{chrome:dialog.querySelector(".discovery-selector-chrome"),chromeOnly:true,close:()=>dialog.close()});
+  if(button.matches(".ec-quick-add"))playSharedTapPress(null,button);
+  ec(dialog,{chrome:dialog.querySelector(".discovery-selector-chrome"),chromeOnly:true,close:()=>{if(!saving)dialog.close()}});
   dialog.addEventListener("click",event=>{if(event.target===dialog&&!saving)dialog.close()});
   dialog.addEventListener("cancel",event=>{if(saving)event.preventDefault();});
   dialog.addEventListener("keydown",event=>{if(event.key==="Escape")event.stopPropagation()});
   dialog.addEventListener("close",()=>{
-    if(picker&&mounted.discoveryPicker===picker){mounted.discoveryPicker=null;if(mounted.guard())void mounted.actions.refresh();}
+    if(picker&&mounted.discoveryPicker===picker){mounted.discoveryPicker=null;if(mounted.guard()&&!editor)void mounted.actions.refresh();}
     dialog.remove();
     if(button.isConnected)button.focus({preventScroll:true});
   },{once:true});
   close.addEventListener("click",()=>{if(!saving)dialog.close();});
+}
+async function animateDiscoveryAddition(dialog,row){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches||!dialog.isConnected||!row.isConnected)return;
+  const preview=dialog.querySelector(".discovery-add-preview"),target=row.querySelector(".discovery-deck-thumb")||row;
+  if(!preview?.complete||!preview.naturalWidth||!preview.animate)return;
+  const from=preview.getBoundingClientRect(),to=target.getBoundingClientRect();
+  if(!from.width||!to.width)return;
+  const motion=preview.cloneNode(false);
+  motion.className="discovery-add-flight";
+  const bounds=dialog.getBoundingClientRect();
+  Object.assign(motion.style,{left:(from.left-bounds.left-dialog.clientLeft)+"px",top:(from.top-bounds.top-dialog.clientTop)+"px",width:from.width+"px",height:from.height+"px"});
+  dialog.append(motion);
+  const dx=to.left+to.width/2-from.left-from.width/2,dy=to.top+to.height/2-from.top-from.height/2;
+  try{await motion.animate([
+    {transform:"translate(0,0) scale(1)",opacity:1},
+    {transform:"translate("+dx+"px,"+dy+"px) scale(.16)",opacity:0}
+  ],{duration:320,easing:"cubic-bezier(.22,.72,.18,1)",fill:"both"}).finished;}
+  catch{}finally{motion.remove();}
 }
 var Z={},deckCreationDrafts,deckCreationGeneration;
 function syncNewDeckIdentity(generation=window.EvercraftAccount?.snapshot?.()?.generation??0){
@@ -15909,7 +15995,7 @@ function Xt(){
     '<button data-dec="'+card.s+'" aria-label="Remove a copy"'+(!count?" disabled":"")+'>'+m.minus+'</button><span class="n" id="vqty">'+count+
     '</span><button data-inc="'+card.s+'" aria-label="Add a copy"'+(count>=limit?" disabled":"")+'>'+m.plus+'</button></div>':
     '<span class="tag n" id="vqty">'+(!count?"Removed":count+(count===1?" copy":" copies"))+"</span>"):
-    '<span class="tag">'+(commander?"Commander":"Not in your deck")+"</span>";
+    M.base==="synergy"&&!commander&&!inDeck?synergyQuickAddMarkup(card):'<span class="tag">'+(commander?"Commander":"Not in your deck")+"</span>";
   const marketUnresolved=(L.ctx?.synergy||L.ctx?.synergySnapshot)&&synergyPrintingId(card)!==card.sid&&!selected;
   // The finish and printing already appear in the Change printing row, and the
   // panel credit links to Scryfall, so the price carries no repeated subtitle.
@@ -17174,7 +17260,9 @@ function enlargedNeighborSources(view,card,printing){
   }
   if(view.upgrades)return [...new Set([...synergyArtSources(card,view.deck),fullCardArtworkSource(tile)].filter(isReadableCardArtwork))];
   const normal=Te(card,false,view.deck);
-  return [...new Set([no(Te(card,true,view.deck)),normal,tile].map(url=>fullCardArtworkSource(url)).filter(isReadableCardArtwork))];
+  const id=exactArtworkPrinting(card.sid)?card.sid:upgradeArtworkPrinting(card,normal);
+  return [...new Set([no(Te(card,true,view.deck)),normal,tile,id&&We(id,"large"),id&&We(id,"normal")]
+    .map(url=>fullCardArtworkSource(url)).filter(isReadableCardArtwork))];
 }
 function enlargedNeighbor(view,index){
   const release=view.releaseCards?.[index];
@@ -17232,6 +17320,38 @@ function enlargedNeighbor(view,index){
       }catch(error){
         neighbor.failure=error?.name==="ArtworkTimeoutError"?"source-timeout":
           error?.name==="EncodingError"?"decode-failed":"source-load-failed";
+      }
+    }
+    // The grid can contain a stale local scan URL or CDN response even
+    // when its printing is known. Recover the exact same face, not a
+    // different printing or a different card; retain the last decoded frame.
+    const id=printing?.id||upgradeArtworkPrinting(card,sources[0]);
+    if(current()&&navigator.onLine!==false&&exactArtworkPrinting(id)){
+      const exactSources=async()=>{
+        const recovered=await recoverPrintingArtwork(sources[0],id,"large");
+        if(recovered||!current())return recovered;
+        try{
+          const raw=await Ee("https://api.scryfall.com/cards/"+id);
+          if(!current()||raw.id!==id||card.oid&&raw.oracle_id!==card.oid||nt(raw.name)!==nt(card.n))return null;
+          const images=Ke(raw);
+          for(const url of [images.large,images.normal,images.png]){
+            if(!current())return null;
+            if(!isReadableCardArtwork(url)||!/^https:\/\/cards\.scryfall\.io\//.test(url)||!url.includes("/front/")||!url.includes("/"+id+"."))continue;
+            try{await bn(url,neighbor.urgent);return url;}catch{}
+          }
+        }catch{}
+        return null;
+      };
+      const recovered=await exactSources();
+      if(current()&&recovered){
+        try{
+          image.src=recovered;if(image.decode)await image.decode();
+          if(current()&&image.naturalWidth){
+            recoveredPrintingArt.set(artworkRecoveryKey(sources[0],id,"large"),recovered);
+            if(recoveredPrintingArt.size>200)recoveredPrintingArt.delete(recoveredPrintingArt.keys().next().value);
+            neighbor.url=recovered;neighbor.decoded=true;return true;
+          }
+        }catch{}
       }
     }
     return false;
@@ -28796,8 +28916,8 @@ function handleAccountOperation(mounted,button){
 }
 function mountedDiscoveryPickerCurrent(mounted,picker){
   return accountShellDocument===mounted&&mounted.state==="ready"&&mounted.guard()&&
-    mounted.discoveryPicker===picker&&!mounted.editor&&!mounted.operation&&location.hash===picker.route&&
-    picker.dialog.open&&picker.dialog.isConnected&&picker.detail.isConnected&&q===picker.context;
+    mounted.discoveryPicker===picker&&(!picker.editor?!mounted.editor:synergyQuickAddEditor(mounted)===picker.editor)&&!mounted.operation&&location.hash===picker.route&&
+    picker.dialog.open&&picker.dialog.isConnected&&picker.detail.isConnected&&picker.sourceCurrent();
 }
 function mountedDiscoveryPickerAllows(mounted,node){
   const picker=mounted.discoveryPicker;
@@ -28884,7 +29004,7 @@ function accountEditorControls(node){
   }
   const notice=mounted.discoveryNotice;
   if(notice&&notice===floatingNotice&&notice.node.isConnected&&notice.node.contains(node)&&
-     (node.matches?.('button')||mountedAccountDeckRoute(node.getAttribute?.('href')||''))&&!mounted.editor&&!mounted.operation)return true;
+     (node.matches?.('button')||mountedAccountDeckRoute(node.getAttribute?.('href')||''))&&(!mounted.editor||synergyQuickAddEditor(mounted))&&!mounted.operation)return true;
   if(mounted.operation){
     const op=mounted.operation;
     if(!op.sheet?.contains(node))return false;
@@ -28948,6 +29068,7 @@ function accountEditorControls(node){
     if(node.closest?.("main.synergy-screen")&&node.matches?.("#deck-synergy-query,#synergy-role-filter,summary,[data-a=synergy-layout],[data-a=synergy-more],[data-a=synergy-account-card]"))return true;
     if(node.closest?.(".synergy-account-sheet")&&node.matches?.("[data-a=closesheet],[data-a=synergy-detail-enlarge]"))return true;
     if(node.closest?.(".viewer[data-synergy-standalone]")&&node.matches?.("[data-a=close],[data-a=prev],[data-a=next],[data-a=flip]"))return true;
+    if(node.closest?.(".viewer[data-synergy-standalone]")&&node.matches?.("[data-a=synergy-quick-add]")&&synergyQuickAddEditor(mounted)===editor)return true;
     if(W?.sourceSurface?.matches(".viewer[data-synergy-standalone]")&&W.d.contains(node)&&node.matches?.(".lb-x,.lb-flip"))return true;
     if(W&&synergyDetailCards.has(W.srcImg?.closest(".synergy-account-sheet"))&&W.d.contains(node)&&node.matches?.(".lb-x,.lb-flip"))return true;
   }
