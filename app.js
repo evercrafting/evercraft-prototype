@@ -19027,11 +19027,18 @@ function saveOfficialProducts(value){
   const retained=(officialProducts?.sl||[]).filter(item=>!ids.has(item.id)&&
     (value.sl.length<officialProducts.sl.length&&secretLairSchedule(item)?.pending||/^(?:cancell?ed(?:_sale)?|postponed)$/.test(item.status||"")));
   if(retained.length)value={...value,sl:[...value.sl,...retained]};
-  const signature=JSON.stringify(value);
-  if(signature===officialProductSignature)return false;
+  // A source heartbeat is not a product-content change. Keep it for freshness
+  // without remounting artwork or resetting the active release screen.
+  const {checkedAt,...content}=value;
+  const signature=JSON.stringify(content);
+  if(signature===officialProductSignature){
+    officialProducts=value;
+    try{localStorage.setItem(officialProductKey,JSON.stringify(value))}catch{}
+    return false;
+  }
   officialProducts=value;
   officialProductSignature=signature;
-  try{localStorage.setItem(officialProductKey,signature)}catch{}
+  try{localStorage.setItem(officialProductKey,JSON.stringify(value))}catch{}
   return true;
 }
 function combineOfficialProducts(kind){
@@ -19058,7 +19065,13 @@ function validSharedReleaseFeed(feed){
     feed.prints.every(row=>Array.isArray(row)&&
       names([row[0],row[2],row[3],row[7]])&&exactArtworkPrinting(row[1])&&exactArtworkPrinting(row[8])&&
       Number.isFinite(releaseDay(row[4]))&&Array.isArray(row[5])&&Array.isArray(row[6])&&(row[10]===undefined||/^[a-z]{2,3}$/i.test(row[10])))&&
-    new Set(feed.prints.map(row=>row[8])).size===feed.prints.length;
+    new Set(feed.prints.map(row=>row[8])).size===feed.prints.length&&
+    (feed.previewPrints===undefined||(Array.isArray(feed.previewPrints)&&feed.previewPrints.every(row=>
+      Array.isArray(row)&&row.length===18&&names([row[0],row[2],row[3],row[7],row[11],row[14],row[15]])&&
+      exactArtworkPrinting(row[1])&&exactArtworkPrinting(row[8])&&Number.isFinite(releaseDay(row[4]))&&
+      Array.isArray(row[5])&&Array.isArray(row[6])&&/^[a-z]{2,3}$/i.test(row[10])&&
+      (row[12]===""||Number.isFinite(releaseDay(row[12])))&&typeof row[13]==="boolean"&&
+      Array.isArray(row[16])&&typeof row[17]==="string")&&new Set(feed.previewPrints.map(row=>row[8])).size===feed.previewPrints.length));
 }
 const sharedPrintingsCache="ec5-shared-printings-v1";
 let sharedReleaseRetry,sharedReleaseRetryAttempt=0,sharedReleaseStale=false,sharedReleaseRestore;
@@ -19098,7 +19111,7 @@ async function restoreSharedPrintings(){
     }
     if(!sharedReleaseFeed&&validSharedReleaseFeed(feed)&&feed.printingCoverageDays===releaseWindows.printings&&
        recentlyReleased(feed.asOf,releaseWindows.printings)){
-      sharedReleaseFeed=feed;sharedReleaseSignature=JSON.stringify([feed.previews,feed.prints,feed.firstPaperReleases??null]);
+      sharedReleaseFeed=feed;sharedReleaseSignature=JSON.stringify([feed.previews,feed.prints,feed.previewPrints??null,feed.firstPaperReleases??null]);
       sharedReleaseStale=true;
       applyReleaseFeed(mergedReleaseFeed(),true);
     }
@@ -19124,7 +19137,9 @@ function coversRetainedPrintings(next,previous){
   if(!previous)return true;
   const printIds=new Set(next.prints.map(row=>row[8]));
   const lower=releaseDay(next.asOf)-(releaseWindows.printings-1)*releaseDayMs;
-  return previous.prints.every(row=>releaseDay(row[4])<lower||printIds.has(row[8]));
+  const previewIds=new Set((next.previewPrints||[]).map(row=>row[8]));
+  return previous.prints.every(row=>releaseDay(row[4])<lower||printIds.has(row[8]))&&
+    (previous.previewPrints||[]).every(row=>releaseDay(row[4])<lower||previewIds.has(row[8])||printIds.has(row[8]));
 }
 // Scryfall print IDs are authoritative. The old bundle sometimes only has the
 // edition coordinates; promote those aliases only when they identify one ID.
@@ -19163,10 +19178,11 @@ function mergedReleaseFeed(){
     const card={...row.card,s:nt(row.card.n)};
     previews.set(card.oid,curated?{...row,...curated,
       released:row.set.code===curated.set.code?row.released:curated.released,
+      pv:{...row.pv,...curated.pv,observed_at:row.pv?.observed_at||curated.pv?.observed_at},
       card:{...card,s:curated.card.s,sid:curated.card.sid,cn:curated.card.cn,uri:curated.card.uri}}:{...row,card});
   }
   const prints=canonicalReleasePrintings(bundledReleaseFeed.prints,sharedReleaseFeed.prints);
-  return {...bundledReleaseFeed,...products,error:0,previews:[...previews.values()],prints};
+  return {...bundledReleaseFeed,...products,error:0,previews:[...previews.values()],prints,previewPrints:sharedReleaseFeed.previewPrints};
 }
 let releaseRefreshRequest;
 async function refreshAnalysisReleases(){
@@ -19208,10 +19224,12 @@ async function readSharedReleases(checkBundled,onlyBundled=false){
     const current=validSharedReleaseFeed(next)&&recentlyReleased(next.asOf,2);
     if(current&&coversRetainedPrintings(next,sharedReleaseFeed)&&
        (!sharedReleaseFeed||releaseDay(next.asOf)>=releaseDay(sharedReleaseFeed.asOf))){
-      if(sharedReleaseStale)changed=true;
-      sharedReleaseStale=false;sharedReleaseRetryAttempt=0;
+      const sourceAge=Date.now()-Date.parse(next.checkedAt||"");
+      const late=next.checkedAt!==undefined&&(!Number.isFinite(sourceAge)||sourceAge>90*60000||sourceAge<-60000);
+      if(sharedReleaseStale!==late)changed=true;
+      sharedReleaseStale=late;sharedReleaseRetryAttempt=0;
       clearTimeout(sharedReleaseRetry);sharedReleaseRetry=null;
-      const signature=JSON.stringify([next.previews,next.prints,next.firstPaperReleases??null]);
+      const signature=JSON.stringify([next.previews,next.prints,next.previewPrints??null,next.firstPaperReleases??null]);
       sharedReleaseFeed=next;
       if(signature!==sharedReleaseSignature){
         sharedReleaseSignature=signature;
@@ -19285,7 +19303,9 @@ function discoveryAfterAnalysis(card,run){
   // The shared feed falls back to the release date when no preview date was
   // observed. That fallback alone doesn't prove this card was not evaluated.
   if(revealed===releaseDay(card.released)&&!card.pv?.outlet_url)return false;
-  return Number.isFinite(run.at)&&revealed>run.at&&revealed<=todayReleaseDay();
+  const observed=Date.parse(card.pv?.observed_at||"");
+  return Number.isFinite(run.at)&&(Number.isFinite(revealed)?
+    revealed>run.at&&revealed<=todayReleaseDay():observed>run.at&&observed<=Date.now());
 }
 function De(card,decks=discoveryDecks(),{homeReveal=false}={}){
   if(!decks.length||!card?.ot||!Array.isArray(card.ci))return [];
@@ -19309,8 +19329,11 @@ function De(card,decks=discoveryDecks(),{homeReveal=false}={}){
         // Unlike a full catalog browse, Home will only promote a newly
         // published preview when both the saved snapshot and a confirmed
         // chronology establish that it is genuinely new to this analysis.
-        const published=releaseDay(card.pv?.previewed_at);
-        if(!card.preview||!Number.isFinite(run.at)||published<=run.at||published>todayReleaseDay()||
+        const officialDate=releaseDay(card.pv?.previewed_at);
+        const observed=Date.parse(card.pv?.observed_at||"");
+        const published=Number.isFinite(officialDate)?officialDate:observed;
+        const upper=Number.isFinite(officialDate)?todayReleaseDay():Date.now();
+        if(!card.preview||!Number.isFinite(run.at)||published<=run.at||published>upper||
           !Number.isFinite(published)||!discoveryAfterAnalysis(card,run))return [];
       }else if(M.base!=="cards"||!discoveryAfterAnalysis(card,run))return [];
     }
@@ -20810,7 +20833,7 @@ function warmDirectoryThumbnails(view,urgent){
   }
   const grid=M.base==="cards"&&h.prefs.cxLayout!=="list";
   const rendition=url=>grid?fullCardArtworkSource(url,"large"):url;
-  const cards=view==="upcoming"?Ma():lo().slice(0,8);
+  const cards=view==="upcoming"?exactUpcomingCards():lo().slice(0,8);
   cards.slice(0,6).forEach((card,index)=>{
     const thumbnail=rendition(feedThumbnail(card));
     if(thumbnail)bn(thumbnail,urgent&&index<6).catch(()=>{
@@ -20935,7 +20958,7 @@ function warmMagicThumbnails(){
   // Do not run every analyzed deck/card fit just to warm images. The real
   // fit view remains authoritative; its rendered tiles use the existing
   // visible-card artwork observer. Only warm upcoming leads here.
-  const cards=Ma().slice(0,12).map(feedThumbnail).filter(Boolean);
+  const cards=Ma(true).slice(0,12).map(feedThumbnail).filter(Boolean);
   const releases=Object.values(releaseArtwork).map(art=>art[0]).filter(Boolean);
   const key=JSON.stringify([cards,releases]);
   if(key===magicThumbnailsWarmKey)return;
@@ -20962,7 +20985,7 @@ function releaseViewerEntries(list){
   if(group==="directory")return (Et.releaseViewer||[]).map(row=>row.targets?
     releaseViewerEntry(directoryPrintingCard(row),directoryPrintingArtwork(row),row.sid,row.identity||String(row.set).toLowerCase()+"/"+row.cn):
     feedCard(row)).filter(row=>row.printing.large);
-  if(group==="previews")return magicPreviewPresentationGroups(Ma()).flatMap(group=>group.rows).map(feedCard).filter(row=>row.printing.large);
+  if(group==="previews")return magicPreviewPresentationGroups(exactUpcomingCards()).flatMap(group=>group.rows).map(feedCard).filter(row=>row.printing.large);
   if(group==="releases")return oo().map(feedCard).filter(row=>row.printing.large);
   if(group==="printings")return Qr({forDecks:!!h.prefs.printingsFits}).map(printing);
   if(group==="lair")return Kd().map(({k,drop})=>feedCard(po(k,drop))).filter(row=>row.printing.large);
@@ -20995,7 +21018,31 @@ function es(card,options){
     '</small>'+(matches.length?'<span class="card-fit-line"><em class="fits1">Could fit '+o(options.compactFits?matches[0].deck.name.split(/[:,]/)[0]:io(matches))+'</em>'+(options.compactFits&&matches.length>1?'<span class="card-fit-count">+'+(matches.length-1)+' more</span>':'')+'</span>':"")+
     '</span>'+(preview?'<span class="tag iris preview-at-end">Preview</span>':m.next)+'</button>'+'</li>';
 }
-function Ma(){return xa().filter(function(e){return e.status==="preview"}).sort(function(e,t){return(t.pv&&t.pv.previewed_at||"")<(e.pv&&e.pv.previewed_at||"")?-1:1})}function oo(){const decks=discoveryDecks();return xa().filter(function(e){return e.status==="released"}).map(function(e){return[e,De(e,decks)]}).filter(function(e){return e[1].length}).sort(function(e,t){var n=e[1][0],a=t[1][0];return(a.strength==="strong")-(n.strength==="strong")||a.score-n.score}).map(function(e){return e[0]})}var La={released:"Recently Released",upcoming:"Upcoming Cards",printings:"New Printings"};function lo(){
+function exactUpcomingCards(){
+  if(!Array.isArray(G?.previewPrints))return Ma();
+  const today=todayReleaseDay(), exact=new Map(), byOracle=new Map();
+  for(const row of G.previews||[]){
+    if(row.rel_state!=="confirmed"||releaseDay(row.released)<=today)continue;
+    const card=releasePreviewCard(row);
+    if(card.sid)exact.set(card.sid,card);
+    if(!byOracle.has(card.oid)||!card.reprint)byOracle.set(card.oid,card);
+  }
+  for(const row of G.previewPrints){
+    const [name,oid,set,cn,released,finishes,promo,uri,sid,illustration,lang,setName,revealed,reprint,layout,tl,ci,mc]=row;
+    if(releaseDay(released)<=today)continue;
+    const same=exact.get(sid), base=same||byOracle.get(oid);
+    const card={ot:"",kw:[],faces:[{n:name,tl,mc,ot:""}],...base,s:nt(name),n:name,oid,tl,ci,mc,
+      sid,set:set.toUpperCase(),cn,setName,uri,lang,layout,fin:finishes,usd:null,reprint,
+      preview:true,status:"preview",statusLabel:"Preview",legal:"pending_release",released,relState:"confirmed",
+      pv:{...base?.pv,previewed_at:revealed||base?.pv?.previewed_at||""},
+      remote:{small:mn(sid,"small"),normal:mn(sid,"normal"),large:mn(sid,"large"),art:mn(sid,"art_crop")},
+      feedId:same?.feedId||"preview-print:"+sid};
+    exact.set(sid,card);
+  }
+  return [...exact.values()].sort((a,b)=>String(b.pv?.previewed_at||"").localeCompare(String(a.pv?.previewed_at||""))||
+    releaseDay(a.released)-releaseDay(b.released)||a.n.localeCompare(b.n)||String(a.cn).localeCompare(String(b.cn),undefined,{numeric:true})||a.sid.localeCompare(b.sid));
+}
+function Ma(exact=false){if(exact)return exactUpcomingCards();return xa().filter(function(e){return e.status==="preview"}).sort(function(e,t){return(t.pv&&t.pv.previewed_at||"")<(e.pv&&e.pv.previewed_at||"")?-1:1})}function oo(){const decks=discoveryDecks();return xa().filter(function(e){return e.status==="released"}).map(function(e){return[e,De(e,decks)]}).filter(function(e){return e[1].length}).sort(function(e,t){var n=e[1][0],a=t[1][0];return(a.strength==="strong")-(n.strength==="strong")||a.score-n.score}).map(function(e){return e[0]})}var La={released:"Recently Released",upcoming:"Upcoming Cards",printings:"New Printings"};function lo(){
   return xa().filter(card=>card.status==="released").sort((a,b)=>releaseDay(b.released)-releaseDay(a.released)||a.n.localeCompare(b.n));
 }
 function directoryEmpty(title,detail,actions=""){
@@ -21416,12 +21463,13 @@ function Jd(){
   const decks=directoryFitDecks(allDecks);
   if(!G){Xr();return directoryToolbar(view,allDecks,decks,null)+catalogStatus('Loading new releases…',true)}
   if(G.error)return directoryToolbar(view,allDecks,decks,null)+directoryEmpty("What’s new didn’t load","You can still search the full card catalog.");
-  const cards=view==="printings"?directoryUniqueCards(Qr({forDecks:!!h.prefs.printingsFits}),printing=>printing.card,directoryPrintingPreference).map(printing=>({card:printing.card,printing,matches:[]})):
-    directoryUniqueCards(view==="upcoming"?Ma():lo()).map(card=>({card,matches:De(card,decks)}));
+  const exactCoverage=Array.isArray(G.previewPrints);
+  const cards=view==="printings"?(exactCoverage?Qr({forDecks:!!h.prefs.printingsFits}):directoryUniqueCards(Qr({forDecks:!!h.prefs.printingsFits}),printing=>printing.card,directoryPrintingPreference)).map(printing=>({card:printing.card,printing,matches:[]})):
+    (exactCoverage&&view==="upcoming"?exactUpcomingCards():directoryUniqueCards(view==="upcoming"?Ma():lo())).map(card=>({card,matches:card.reprint?[]:De(card,decks)}));
   const matched=cards.filter(row=>row.matches.length);
   const visible=fits&&view!=="printings"?matched:cards;
   const size=visible.length;
-  const upcomingFallback=!visible.length&&!fits&&view==="released"?directoryUniqueCards(Ma()).slice(0,6):[];
+  const upcomingFallback=!visible.length&&!fits&&view==="released"?directoryUniqueCards(exactUpcomingCards()).slice(0,6):[];
   Et.releaseViewer=upcomingFallback.length?upcomingFallback:visible.map(({card,printing})=>printing||card);
   Et.viewerResults=view==="printings"?null:visible.map(({card})=>card.s);
   const link=view==="printings"?"#/new/printings":view==="upcoming"?"#/new/previews":"#/new/releases";
@@ -21431,7 +21479,7 @@ function Jd(){
       '<button class="btn sm" data-a="cxshowall">Show all cards</button>'+(allDecks.length?'<button class="btn sm" data-a="cxfitmanage">Choose decks</button>':'<a class="btn sm" href="#/decks">Open Decks</a>')):
     directoryEmpty("Nothing here yet",view==="printings"?"Newly released printings will appear here. You can turn off Fits my decks to see every printing.":"Try another tab or search the full card catalog.",
       '<button class="btn sm" data-a="cxsearchfocus">Search cards</button>');
-  const recommended=!fits&&view!=="printings"?matched.slice().sort((a,b)=>(b.matches[0].strength==="strong")-(a.matches[0].strength==="strong")||b.matches[0].score-a.matches[0].score).slice(0,3):[];
+  const recommended=!fits&&view!=="printings"?directoryUniqueCards(matched,row=>row.card).sort((a,b)=>(b.matches[0].strength==="strong")-(a.matches[0].strength==="strong")||b.matches[0].score-a.matches[0].score).slice(0,3):[];
   return directoryToolbar(view,allDecks,decks,matched.length,view==="printings"&&sharedReleaseStale?"Showing available printings. Checking for updates.":!fits&&view!=="printings"&&!decks.length?(allDecks.length?"Choose analyzed decks to check for fits.":"Analyze a saved deck to check for fits."):"")+'<section class="directory-section" id="directory-panel" role="tabpanel" aria-labelledby="directory-tab-'+view+'">'+
     '<div class="directory-heading-row"><h2 class="directory-heading" tabindex="-1">'+(upcomingFallback.length?La.upcoming:La[view])+'</h2>'+
     (view==="printings"?(size>limit?'<button type="button" class="link" data-a="cxallprint" aria-controls="directory-panel">See all '+m.next+'</button>':""):
@@ -21639,8 +21687,8 @@ function getMagicSearchIndex(){
   const day=todayReleaseDay();
   if(magicSearchIndex?.day===day)return magicSearchIndex.groups;
   var groups=[
-    ["previews",xa().map(function(card){
-      return {id:card.feedId,title:card.n,subtitle:card.setName,terms:[card.set],artwork:feedThumbnail(card)};
+    ["previews",[...exactUpcomingCards(),...lo()].map(function(card){
+      return {id:card.feedId,title:card.n,subtitle:card.setName,terms:[card.set,String(card.cn||"")],artwork:feedThumbnail(card)};
     })],
     ["precons",visiblePrecons().map(function(item){
       return {id:item.id,title:item.deck||item.title,subtitle:item.set.name,
@@ -21772,9 +21820,11 @@ function magicFeed(tab,detail){
   const linkedExpansion=expansionId?.startsWith("expansion:")?magicExpansionRecords().find(candidate=>candidate.id===expansionId):null;
   magicPreviewExactCards.clear();
   var feed=(detail?"":magicFeaturedRelease(linkedExpansion,{setLevel:true})+magicExpansionSchedule(linkedExpansion))+eu(detail);
+  if(sharedReleaseStale&&sharedReleaseFeed?.checkedAt)feed='<p class="directory-browse-note" role="status">Showing verified cards while release data catches up.</p>'+feed;
   var item=M.q.release&&G.previews.find(entry=>entry.id===M.q.release);
-  if(item&&!feed.includes('data-release-id="'+o(item.id)+'"')){
-    const card=releasePreviewCard(item);
+  const linkedCard=M.q.release&&exactUpcomingCards().find(card=>card.feedId===M.q.release);
+  if((item||linkedCard)&&!feed.includes('data-release-id="'+o(M.q.release)+'"')){
+    const card=linkedCard||releasePreviewCard(item);
     feed='<ul class="directory-results directory-list magic-preview-results">'+
       directoryCard(card,true,[],0,null,false,{magicLinked:true})+'</ul>'+feed;
   }
@@ -22053,7 +22103,7 @@ function magicLowerFeedSection(key,title,rows,empty,more=""){
       '<p class="empty">'+o(empty)+'</p>')+'</section>';
 }
 function eu(route){
-  let output=!route||route==="previews"?magicPreviewGroups(Ma(),route==="previews"):"";
+  let output=!route||route==="previews"?magicPreviewGroups(exactUpcomingCards(),route==="previews"):"";
   if(!route||route==="releases"){
     const page=magicFeedRows(oo(),!!route,4);
     if(page.rows.length||route==="releases"){
@@ -22637,7 +22687,7 @@ function stageReleaseViewportArtwork(route,priority="low"){
   const add=(role,id,art)=>{if(art?.path)descriptors.push([releaseViewportKey(role,id),art.path])};
   if(hero)add("hero",hero.id,expansionArtworkFor(hero));
   for(const item of upcoming.filter(row=>row.id!==hero?.id).slice(0,3))add("rail",item.id,expansionArtworkFor(item));
-  const groups=magicPreviewPresentationGroups(magicPreviewBalanced(Ma()).slice(0,8)).slice(0,2);
+  const groups=magicPreviewPresentationGroups(magicPreviewBalanced(Ma(true)).slice(0,8)).slice(0,2);
   for(const group of groups)add("tab",group.id,magicPreviewSetArtwork(group));
   if(groups[0])add("group",groups[0].id,magicPreviewSetArtwork(groups[0]));
   const allowed=new Set(descriptors.map(row=>row[0]));
@@ -23016,7 +23066,7 @@ function magicPreviewGroups(cards,all=false){
     '<section class="magic-group magic-preview-group" data-magic-feed-group="'+o(group.id)+'">'+
     magicPreviewSetBanner(group)+
     '<ul class="directory-results magic-preview-results '+(list?"directory-list":"directory-grid directory-caption-grid")+'" data-release-group="previews">'+
-    group.rows.map(card=>directoryCard(card,list,De(card,decks),index++,null,false,{magicPreview:true,alignCaptions:!list})).join("")+'</ul></section>').join("")+
+    group.rows.map(card=>directoryCard(card,list,card.reprint?[]:De(card,decks),index++,null,false,{magicPreview:true,alignCaptions:!list})).join("")+'</ul></section>').join("")+
     (all?magicFeedPager(page):"");
 }
 I["magic-preview-set"]=function({v}){
