@@ -9377,18 +9377,16 @@ body.chrome #app>.bar.over:has(+main.deck-overview){inset-inline-start:9px}
 
 /* Commander journey: a separate editorial surface, not another card grid.
    No changes to shared card images, page scroll, motion or selection chrome. */
-/* The illustrated caption still uses the shared stationary artwork and entry cue.
-   In Commander Discovery it forms the compact navigation row rather than a
-   second full-size billboard. The standard nav title takes over on scroll. */
-.directory-archive[data-archive-mode="commanders"]>.directory-hero{block-size:56px}
-.directory-archive[data-archive-mode="commanders"]>.directory-hero::after{background:linear-gradient(90deg,rgba(var(--bg-rgb),.97),rgba(var(--bg-rgb),.76) 72%,rgba(var(--bg-rgb),.76))}
-.directory-archive[data-archive-mode="commanders"]>.directory-hero>.primary-banner-caption{display:flex;align-items:center;align-self:stretch;inset:0;padding:0 16px}
-.directory-archive[data-archive-mode="commanders"]>.directory-hero #cards-title{font-size:16px;line-height:1.2;letter-spacing:-.01em;font-weight:650;margin:0}
+/* Full cinematic lead matches the shared primary header; no new scroll listener,
+   compositor layer or animation. The ordinary navigation bar takes over on scroll. */
+.directory-archive[data-archive-mode="commanders"]>.directory-hero{block-size:clamp(210px,54vw,360px)}
+.directory-archive[data-archive-mode="commanders"]>.directory-hero>.primary-banner-caption{display:grid;align-content:end;gap:5px;inset:auto 0 0;padding:16px var(--primary-art-gutter) 18px}
+.directory-archive[data-archive-mode="commanders"]>.directory-hero #cards-title{font-size:clamp(24px,6.8vw,40px);line-height:1.12;letter-spacing:-.035em;font-weight:680;margin:0;max-width:none}
+.directory-archive[data-archive-mode="commanders"] .commander-hero-eyebrow{font-size:11px;line-height:1.2;letter-spacing:.14em;font-weight:650;text-transform:uppercase}
 body.chrome #app>.bar:not(.over)+main.directory-archive[data-archive-mode="commanders"]{padding-top:var(--glass-bar-top);scroll-padding-top:var(--glass-bar-height)}
 body.chrome #app>.bar:not(.over):not(.scrolled):has(+main.directory-archive[data-archive-mode="commanders"]){background:transparent!important;border-bottom-color:transparent}
 body.chrome #app>.bar:not(.over):not(.scrolled):has(+main.directory-archive[data-archive-mode="commanders"]) .bar-title{visibility:hidden}
-body.chrome #app>.bar:not(.over)+main.directory-archive[data-archive-mode="commanders"]>.directory-hero{block-size:calc(var(--glass-bar-height) - var(--glass-bar-top))}
-body.chrome #app>.bar:not(.over)+main.directory-archive[data-archive-mode="commanders"]>.directory-hero>.primary-banner-caption{padding-inline:60px 16px}
+@media(min-width:650px){.directory-archive[data-archive-mode="commanders"]>.directory-hero{block-size:clamp(280px,31vw,360px)}}
 
 .directory-archive[data-archive-mode="commanders"].commander-journey-root>.directory-surface{display:flex;flex-direction:column;gap:0;padding-top:10px}
 .directory-archive[data-archive-mode="commanders"].commander-journey-root .archive-masthead{order:0;margin-top:0}
@@ -9447,6 +9445,47 @@ body.chrome #app>.bar:not(.over)+main.directory-archive[data-archive-mode="comma
 .directory-archive[data-archive-mode="commanders"] .journey-community-browser .journey-wide[aria-pressed="true"]{background:var(--ec-tonal-control-active,#38393b);color:var(--text)}
 .directory-archive[data-archive-mode="commanders"] .journey-community-browser .journey-wide:disabled{opacity:.5;cursor:default}
 .directory-archive[data-archive-mode="commanders"] .journey-community-build{display:grid;gap:8px;min-width:0;overflow-wrap:anywhere}
+
+/* Community Discovery editorial previews share the actual admitted publication,
+   exact card-art presentation, and standard tonal/silver controls. */
+.directory-archive[data-archive-mode="commanders"]>.directory-surface>.commander-mana-dial{order:1;margin:8px 0 14px}
+.directory-archive[data-archive-mode="commanders"].commander-journey-alternate>.directory-surface>.commander-mana-dial{display:none}
+.directory-archive[data-archive-mode="commanders"] .journey-discovery .journey-community-browser{gap:14px;min-width:0}
+.directory-archive[data-archive-mode="commanders"] .community-feed-tabs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.directory-archive[data-archive-mode="commanders"] .community-feed-tabs button{min-height:44px;border:1px solid var(--ec-tonal-divider,#343434);border-radius:999px;padding:0 clamp(9px,3vw,15px);background:var(--ec-tonal-control,#252525);font:inherit;font-size:12px;font-weight:650;white-space:nowrap;color:var(--muted)}
+.directory-archive[data-archive-mode="commanders"] .community-feed-tabs button[aria-pressed="true"]{background:var(--ec-brand-silver-fill);color:var(--ec-brand-silver-ink);border-color:var(--ec-brand-silver-edge)}
+.directory-archive[data-archive-mode="commanders"] .community-deck-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
+.directory-archive[data-archive-mode="commanders"] .community-deck-preview{position:relative;display:grid;grid-template-rows:auto 1fr auto;min-width:0;overflow:hidden;background:var(--ec-tonal-surface,#1b1b1b);border:1px solid var(--ec-tonal-divider,#343434);border-radius:17px}
+.directory-archive[data-archive-mode="commanders"] .community-deck-preview.is-featured{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr auto;min-height:170px}
+.directory-archive[data-archive-mode="commanders"] .community-deck-preview>.journey-art{border-radius:0;aspect-ratio:1.55;height:auto}
+.directory-archive[data-archive-mode="commanders"] .community-deck-preview.is-featured>.journey-art{grid-row:1/-1;aspect-ratio:auto;min-height:174px;height:100%}
+.directory-archive[data-archive-mode="commanders"] .community-deck-preview>.journey-art::after{background:linear-gradient(0deg,rgba(0,0,0,.32),transparent 50%)}
+.directory-archive[data-archive-mode="commanders"] .community-deck-preview .journey-art-caption{display:none}
+.directory-archive[data-archive-mode="commanders"] .community-deck-copy{display:grid;align-content:start;gap:5px;padding:10px;min-width:0}
+.directory-archive[data-archive-mode="commanders"] .community-deck-title{display:block;width:100%;border:0;background:transparent;text-align:left;font:inherit;font-weight:680;line-height:1.25;min-height:44px;padding:0;overflow-wrap:anywhere}
+.directory-archive[data-archive-mode="commanders"] .community-deck-name{display:block;min-width:0;overflow-wrap:anywhere;font-size:12px;color:var(--muted)}
+.directory-archive[data-archive-mode="commanders"] .community-deck-identity{display:flex;align-items:center;gap:3px;flex-wrap:wrap;min-height:17px}
+.directory-archive[data-archive-mode="commanders"] .community-deck-identity svg{width:15px;height:15px}
+.directory-archive[data-archive-mode="commanders"] .community-deck-stats{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;border-top:1px solid var(--ec-tonal-divider,#303030);padding-top:7px;margin-top:3px;font-size:11px;font-variant-numeric:tabular-nums;line-height:1.35;color:var(--muted)}
+.directory-archive[data-archive-mode="commanders"] .community-deck-stats span{white-space:nowrap}
+.directory-archive[data-archive-mode="commanders"] .community-deck-preview>.community-explore-builds{min-height:44px;border:0;background:transparent;padding:4px 10px;color:var(--ec-brand-silver-text);font:inherit;font-size:11px;text-align:left}
+.directory-archive[data-archive-mode="commanders"] .community-deck-bookmark{position:absolute;z-index:3;top:6px;right:6px;height:44px;width:44px;min-width:44px;border-radius:50%;display:grid;place-items:center;background:rgba(22,22,22,.86);border:1px solid rgba(255,255,255,.15);color:#ececee}
+.directory-archive[data-archive-mode="commanders"] .community-deck-bookmark[aria-pressed="true"]{background:var(--ec-brand-silver-fill);color:var(--ec-brand-silver-ink)}
+.directory-archive[data-archive-mode="commanders"] .community-deck-bookmark svg{height:19px;width:19px;fill:none;stroke:currentColor;stroke-width:1.8}
+.directory-archive[data-archive-mode="commanders"] .community-deck-bookmark[aria-pressed="true"] svg{fill:currentColor}
+.directory-archive[data-archive-mode="commanders"] .community-deck-preview.is-featured:has(>.community-deck-bookmark) .community-deck-copy{padding-top:54px}
+.directory-archive[data-archive-mode="commanders"] .community-deck-preview.is-featured .community-deck-bookmark{right:6px;left:auto}
+.directory-archive[data-archive-mode="commanders"] .community-style-rail{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;min-width:0;overscroll-behavior-inline:contain}
+.directory-archive[data-archive-mode="commanders"] .community-style-rail button{min-width:88px;min-height:62px;border-radius:12px;border:1px solid var(--ec-tonal-divider,#343434);background:var(--ec-tonal-control,#252525);padding:8px;color:var(--text);font:inherit;font-size:12px;font-weight:650;overflow-wrap:anywhere}
+.directory-archive[data-archive-mode="commanders"] .community-style-rail button[aria-pressed="true"]{background:var(--ec-brand-silver-fill);color:var(--ec-brand-silver-ink)}
+.directory-archive[data-archive-mode="commanders"] .community-style-rail .community-style-card{position:relative;display:grid;place-items:end center;flex:0 0 94px;min-height:88px;overflow:hidden;isolation:isolate;padding:0}
+.directory-archive[data-archive-mode="commanders"] .community-style-card>.journey-art{position:absolute;inset:0;aspect-ratio:auto;border-radius:inherit}
+.directory-archive[data-archive-mode="commanders"] .community-style-card>.journey-art::after{background:linear-gradient(0deg,rgba(0,0,0,.86),rgba(0,0,0,.04) 74%)}
+.directory-archive[data-archive-mode="commanders"] .community-style-card .journey-art-caption{display:none}
+.directory-archive[data-archive-mode="commanders"] .community-style-label{position:relative;z-index:2;padding:6px;line-height:1.2;overflow-wrap:anywhere}
+.directory-archive[data-archive-mode="commanders"] .community-style-card:has(>.journey-art) .community-style-label{color:#ececee;text-shadow:0 1px 4px #000}
+.directory-archive[data-archive-mode="commanders"] .community-style-card[aria-pressed="true"]{border-color:var(--ec-brand-silver-edge)}
+
 .directory-archive[data-archive-mode="commanders"] .journey-community-roster{min-width:0}
 .directory-archive[data-archive-mode="commanders"] .journey-community-roster summary{min-height:44px;align-content:center;font-size:13px;color:var(--text)}
 .directory-archive[data-archive-mode="commanders"] .journey-community-roster ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
