@@ -74,6 +74,7 @@ const noExternalHints = (name, bytes) => name === "/index.html"
     assert.equal(Number(await rowsByRole.filter({hasText:"Card flow"}).locator("b").innerText()), saved.engine.roleCounts.draw);
     assert.equal(await roles.locator("button,a,summary").count(),0,"role stats stay informational on Overview");
     await layout.getByRole("link",{name:"View analysis",exact:true}).tap();
+    await page.getByRole("button",{name:"All roles",exact:true}).tap();
     const allRoles=page.locator("#analysis-roles");
     await allRoles.locator(":scope > summary").tap();
     const resources=allRoles.locator(".analysis-role-group").filter({hasText:"Resources"});

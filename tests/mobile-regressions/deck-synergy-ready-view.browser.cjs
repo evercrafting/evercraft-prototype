@@ -25,7 +25,7 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   await page.getByText('Analysis ready',{exact:false}).first().waitFor({timeout:60000});
   await preload;
   assert.match(page.url(),/#\/analysis\/gisa/,'ranking module begins before Synergy is opened');
-  await page.getByRole('link',{name:'Explore Synergy'}).tap();
+  await page.locator('#capin').getByRole('link',{name:'Synergy',exact:true}).tap();
   const tiles=page.locator('.synergy-results [data-synergy-name]');
   await tiles.first().waitFor({timeout:60000});
   assert.equal(await page.getByRole('button',{name:'Refresh synergies'}).count(),0);

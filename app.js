@@ -3114,7 +3114,7 @@ function le(content,classes,{fromDeckOptions=false,fromCardActions=false,returnF
   if(swipe){
     // Scope the premium pull to known utility surfaces. Card detail, printing,
     // card quick actions, decklist controls and other card workspaces keep ec().
-    const utilityPull=sheet.matches(".newdeck,.import-route-sheet,.directory-filter-sheet,.fit-deck-sheet,.profile-menu,.settings-cache-sheet,.settings-deletion-sheet,.analysis-feedback-sheet,.score-proof-sheet,.analysis-deck-combo-sheet")||
+    const utilityPull=sheet.matches(".newdeck,.import-route-sheet,.directory-filter-sheet,.fit-deck-sheet,.profile-menu,.settings-cache-sheet,.settings-deletion-sheet,.analysis-feedback-sheet,.score-proof-sheet,.analysis-deck-combo-sheet,.analysis-detail-sheet")||
       (["home","decks"].includes(M.base)&&(sheet.matches(".deck-options-sheet,.deck-export-sheet")||
         !!sheet.querySelector("[data-share-id],[data-a=deldeckgo]")));
     if(nonCardMotion||utilityPull){sheet.dataset.nonCardMotion="true";bindNonCardSheetPull(sheet,gesture||{});}
@@ -10931,10 +10931,12 @@ function installedFeedbackForm(onPage=false){
     '<span class="vh" data-feedback-success role="status" aria-atomic="true"></span>'+
     '<button type="submit" class="btn feedback-submit">'+(onPage?'Submit feedback':'Submit')+'</button></form>';
 }
-function openFeedbackReview(category,description){
+const analysisFeedbackReviewScopes=new WeakMap();
+function openFeedbackReview(category,description,scope=null){
   if(document.querySelector(".feedback-review"))return;
   const dialog=document.createElement("dialog");
   dialog.className="feedback-review";
+  if(scope)analysisFeedbackReviewScopes.set(dialog,scope);
   dialog.setAttribute("aria-labelledby","feedback-review-title");
   dialog.innerHTML='<header class="pk-head"><h2 id="feedback-review-title" class="ec-dialog-entry-heading" tabindex="-1" autofocus>Help &amp; Feedback</h2>'+
     '<button class="ec-floating-control ib ec-sheet-close" type="button" aria-label="Close">'+m.x+'</button></header>'+
@@ -12867,7 +12869,7 @@ function md(report){
     '<p>Bracket is a separate assessment to discuss with your table. It doesn’t come from your EverCraft Score or predict wins.</p><ul class="analysis-reasons">'+evidence+'</ul>'+
     '<div class="analysis-source">'+(source?'<small>'+o(source)+'</small>':"")+
     '<a class="link" href="#/guide/brackets">Commander Brackets Guide</a></div></details>'+
-    analysisComboChecks(report.comboFlags||[],report.comboCheckComplete,E,true)+'</section>';
+    '</section>';
 }
 function analysisPlanSignals(report){
   const signals=report?.features||[];
@@ -12953,7 +12955,7 @@ function analysisEvidenceCards(rows,context){
 }
 document.addEventListener("toggle",event=>{
   const details=event.target;
-  if(!details.open||!details.closest?.(".analysis-screen,.deck-overview"))return;
+  if(!details.open||!details.closest?.(".analysis-screen,.deck-overview,.analysis-detail-sheet,.analysis-composition-sheet"))return;
   for(const template of details.querySelectorAll("template.analysis-lazy-evidence")){
     if(template.closest("details")!==details)continue;
     const content=template.content.firstElementChild;
@@ -12966,29 +12968,8 @@ function analysisRowsFor(roles,keys){
   for(const key of keys)for(const row of roles[key]||[])rows.set(row.c.s,row);
   return [...rows.values()];
 }
-function deckSynergyEvidence(run,deck){
-  const view=analysisEvidenceView(run,deck);
-  const {roles,rows}=view;
-  const synergyRoles={...roles,sacrificeOutlet:[],deathTrigger:[]};
-  for(const row of rows){
-    const rules=[row.c.ot,...(row.c.faces||[]).map(face=>face.ot)].filter(Boolean).join("\n");
-    if(/\bSacrifice (?:another|a) (?:nontoken )?creature:/i.test(rules))synergyRoles.sacrificeOutlet.push(row);
-    if(/\bwhenever (?:another |a |one or more )?(?:nontoken )?creatures?(?: you control)? (?:dies|die)\b/i.test(rules))synergyRoles.deathTrigger.push(row);
-  }
-  const pairings=[
-    ["Turn sacrifices into value","sacrificeOutlet","deathTrigger","Sacrificing a creature can trigger a payoff when it dies.","Check which creatures the payoff counts and whether the sacrifice outlet can use that creature."],
-    ["Get more tokens","token","doubler","A token doubler can help a single effect put more bodies on the board.","The doubler’s wording must cover the token being made."],
-    ["Turn tokens into pressure","token","anthem","Token makers give team-wide buffs more creatures to strengthen.","Check whether the buff applies to the tokens you actually make."],
-    ["Rebuild after a board wipe","wipe","rebuild","A token maker can help rebuild your board after a wipe.","Wait for the wipe to resolve. This pairing depends on being able to play the token maker at instant speed."]
-  ].filter(([,left,right])=>synergyRoles[left]?.some(first=>synergyRoles[right]?.some(second=>first.c.s!==second.c.s)));
-  // Specific, stable Oracle interactions. General role matches remain explicitly conditional.
-  const exactPairings=[
-    ["Turn Zombies into life drain","Ghoulcaller Gisa","Ayara, First of Locthwain","Each black Zombie Gisa creates under your control triggers Ayara.","Control Ayara as the Zombies enter. Each trigger makes each opponent lose 1 life and you gain 1 life."],
-    ["Keep artifact mana open","Gandalf the White","Sol Ring","Gandalf lets you cast artifact spells as though they had flash.","With Gandalf on the battlefield, you can wait until the end step to cast Sol Ring."]
-  ].flatMap(([title,left,right,description,details])=>{
-    const first=rows.find(row=>row.c.n===left),second=rows.find(row=>row.c.n===right);
-    return first&&second?[[title,description,details,first,second]]:[];
-  });
+function analysisAllRoleDetails(run,deck){
+  const view=analysisEvidenceView(run,deck),{roles}=view;
   const count=role=>Number.isFinite(view.counts[role])?view.counts[role]:roles[role]?.reduce((total,row)=>total+row.q,0)||0;
   const label=role=>analysisRoleLabels[role]||_e[role];
   const cardList=analysisEvidenceCards;
@@ -13008,21 +12989,7 @@ function deckSynergyEvidence(run,deck){
           (view.unmatchedEngineRoles.has(role)?'<p class="analysis-section-note">'+o(analysisUnmatchedRoleEvidence)+'</p>':"")+
           cardList(roles[role],"role-"+role))+'</details>').join("")+'</div></details>';
   }).join("");
-  const synergyArticle=(title,description,details,left,right,conditional=false)=>
-    '<article class="analysis-group analysis-synergy"><h3>'+o(title)+'</h3>'+
-    '<div class="analysis-synergy-pair">'+analysisArtworkGroup([left],"analysis-synergy",false)+
-    '<span class="analysis-synergy-plus" aria-hidden="true">+</span>'+analysisArtworkGroup([right],"analysis-synergy",false)+'</div>'+
-    '<p class="analysis-synergy-reason">'+(conditional?'<strong>Conditional pairing.</strong> ':'')+o(description)+'</p>'+
-    '<details class="analysis-disclosure"><summary aria-label="'+o("Prerequisites and limitations for "+title)+
-    '">Prerequisites and limitations</summary><p>'+o(details)+'</p></details></article>';
-  const combos=pairings.length||exactPairings.length?'<section class="sec" id="analysis-synergies"><h2 class="h3" tabindex="-1">Key Synergies</h2>'+
-    '<div class="analysis-synergy-list">'+exactPairings.map(([title,description,details,left,right])=>
-      synergyArticle(title,description,details,left,right)).join("")+pairings.slice(0,Math.max(0,3-exactPairings.length)).map(([title,left,right,description,details])=>{
-      const first=synergyRoles[left].find(row=>synergyRoles[right].some(other=>other.c.s!==row.c.s));
-      const second=synergyRoles[right].find(row=>row.c.s!==first.c.s);
-      return synergyArticle(title,description,details,first,second,true);
-    }).join("")+'</div></section>':"";
-  return {synergies:combos,roles:roleGroups?'<details class="analysis-disclosure" id="analysis-roles"><summary>All card roles</summary>'+roleGroups+'</details>':""};
+  return roleGroups?'<details class="analysis-disclosure" id="analysis-roles"><summary>All card roles</summary>'+roleGroups+'</details>':"";
 }
 const analysisRevealDuration=15000;
 function analysisRevealProgress(elapsed){
@@ -13493,7 +13460,11 @@ function jumpToAnalysis(section){
   heading.focus({preventScroll:true});
   target.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
 }
-I.analysisbracket=()=>jumpToAnalysis("bracket");
+I.analysisbracket=(_data,trigger)=>{
+  const report=ia(),run=ue();
+  if(M.base!=="analysis"||Ht()!=="current"||!report?.engine||!run)return;
+  openAnalysisDetail("Bracket details",md(report).replace(/<h2 class="h3" tabindex="-1">Bracket &amp; Combo Checks<\/h2>/,""),trigger);
+};
 const analysisComponentRoles={
   plan:["token","doubler","payoff","finisher","anthem","drain","altwin"],
   flow:["draw","tutor"],mana:["ramp"],interaction:["removal","counter","protection","wipe","wipe1","stax"],
@@ -13512,50 +13483,48 @@ function analysisTensionRows(view,tension){
   if(/tapped and untapped/i.test(tension))return view.rows.filter(row=>/enters? (?:the battlefield )?(?:un)?tapped/i.test(row.c.ot||"")).slice(0,8);
   return [];
 }
-function analysisInsights(run,report){
-  const view=analysisEvidenceView(run,E);
-  const proof=run.engine?.scoreEvidence;
-  if(!proof?.parts?.length){
-    return '<section class="sec" id="analysis-scores"><h2 class="h3" tabindex="-1">Deck Performance</h2>'+
-      '<p class="analysis-group analysis-evidence credit">Run analysis again to capture the breakdown and opening-hand odds for this deck.</p>'+analysisPlanSignals(report)+'</section>';
-  }
-  const parts=proof.parts;
-  const ranked=parts.slice().sort((left,right)=>left.points/left.max-right.points/right.max);
-  const lowest=ranked[0],highest=ranked[ranked.length-1];
-  const focus=analysisScoreReview[lowest.id];
-  const best=analysisScoreReview[highest.id];
-  const showFocus=!run.incomplete&&focus&&lowest.points/lowest.max<highest.points/highest.max;
-  const format=part=>part.points.toFixed(1)+' / '+part.max;
-  const hasWipeTension=proof.tensions?.some(tension=>/token production paired with a symmetric wipe/i.test(tension));
-  const recommendation=hasWipeTension?"Review any wipe that clears your own tokens. Check what you can hold back to rebuild.":focus?.action||"";
-  const insight=showFocus?'<section class="sec" id="analysis-insights"><h2 class="h3">Deck Insights</h2><dl class="analysis-insight-lines">'+
-    '<div><dt>Strongest area</dt><dd>'+o(best?.label||highest.title)+'</dd></div>'+
-    '<div><dt>Area to improve</dt><dd>'+o(focus.label)+'</dd></div></dl>'+
-    '<p class="analysis-insight-action">'+o(recommendation)+'</p>'+
-    (lowest.detail?'<details class="analysis-disclosure"><summary>Why this matters</summary><p>'+o(lowest.detail)+'</p></details>':"")+
-    '</section>':"";
-  return insight+
-    '<section class="sec" id="analysis-scores"><h2 class="h3" tabindex="-1">Deck Performance</h2>'+
-    '<div class="analysis-group analysis-breakdown"><div class="analysis-component-grid">'+
-    parts.map(part=>{
-      const rows=analysisComponentRows(view,part.id);
-      const status=part===lowest&&showFocus?"review":part===highest&&showFocus?"strength":"neutral";
-      return '<details class="analysis-disclosure analysis-component" data-signal="'+status+'"><summary><span>'+
-        o(analysisScoreReview[part.id]?.label||part.title)+'</span><strong class="n">'+format(part)+'</strong>'+
-        '<meter aria-label="'+o(part.title)+'" min="0" max="'+part.max+'" value="'+part.points+'"></meter></summary>'+
-        '<div class="analysis-component-detail"><p>'+o(part.detail)+'</p>'+
-        (rows.length?'<p class="analysis-eyebrow">Related cards · roles can overlap</p>'+analysisEvidenceCards(rows,"analysis-score-"+part.id):"")+
-        '</div></details>';
-    }).join("")+'</div>'+
-    (proof.tensionPenalty?'<details class="analysis-disclosure analysis-tensions"><summary><span>Deck tension</span><strong>−'+
-      proof.tensionPenalty.toFixed(1)+'</strong></summary><div class="analysis-component-detail">'+
-      (proof.tensions||[]).map(tension=>{
-        const rows=analysisTensionRows(view,tension);
-        return '<p>'+o(tension)+'</p>'+(rows.length?'<p class="analysis-eyebrow">Related cards</p>'+analysisEvidenceCards(rows,"analysis-tension"):"");
-      }).join("")+
-      '</div></details>':"")+
-    analysisPlanSignals(report)+'</div></section>';
+function compactAnalysisPoints(part){return Number.isInteger(part.points)?String(part.points):part.points.toFixed(1)}
+function analysisSectionTitle(label,right="",focus=false){
+  return '<div class="analysis-section-title"><h2 class="h3"'+(focus?' tabindex="-1"':"")+'>'+label+'</h2>'+right+'</div>';
 }
+function openAnalysisDetail(title,body,trigger){
+  const sheet=le('<div class="pk-head"><h3>'+o(title)+'</h3><button type="button" class="ib ec-floating-control" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+body,"analysis-detail-sheet",{returnFocus:trigger});
+  Qa(sheet);
+  if(accountShellDocument)restrictMountedAccountControls();
+  return sheet;
+}
+function analysisInsights(run){
+  const proof=run.engine?.scoreEvidence;
+  const order=["plan","flow","interaction","mana","timing","resilience"];
+  const parts=order.flatMap(id=>{
+    const part=proof?.parts?.find(row=>row.id===id);
+    return part&&Number.isFinite(part.points)&&Number.isFinite(part.max)&&part.max>0?[part]:[];
+  });
+  if(!parts.length)return "";
+  const ranked=parts.slice().sort((left,right)=>left.points/left.max-right.points/right.max);
+  const lowest=ranked[0],highest=ranked.at(-1);
+  const focus=analysisScoreReview[lowest.id],best=analysisScoreReview[highest.id];
+  const showFocus=!run.incomplete&&focus&&best&&lowest.points/lowest.max<highest.points/highest.max;
+  const points=part=>compactAnalysisPoints(part)+'<small> / '+o(part.max)+'</small>';
+  const hasWipeTension=lowest.id==="plan"&&proof.tensions?.some(tension=>/token production paired with a symmetric wipe/i.test(tension));
+  const advice=hasWipeTension?"Review any wipe that clears your own tokens. Check what you can hold back to rebuild.":focus?.action;
+  const insight=showFocus?'<section class="sec" id="analysis-insights">'+analysisSectionTitle("What to fix first")+
+    '<div class="analysis-compact-card"><div class="analysis-focus-pair"><div><small>Strongest area</small><div><strong>'+o(best.label)+'</strong><span class="n">'+points(highest)+'</span></div></div>'+
+    '<div class="analysis-attention"><small>Improve first</small><div><strong>'+o(focus.label)+'</strong><span class="n">'+points(lowest)+'</span></div></div></div>'+
+    (advice?'<p class="analysis-compact-advice"><b>'+o(focus.label)+':</b> '+o(advice)+'</p>':"")+'</div></section>':"";
+  return insight+'<section class="sec" id="analysis-scores">'+analysisSectionTitle("Score breakdown",'<span>Points earned</span>',true)+
+    '<div class="analysis-compact-card analysis-breakdown"><div class="analysis-component-grid">'+parts.map(part=>
+    '<div class="analysis-compact-score-row'+(showFocus&&part===lowest?' analysis-attention':'')+'"><span>'+o(analysisScoreReview[part.id]?.label||part.title)+'</span>'+
+    '<meter aria-label="'+o(analysisScoreReview[part.id]?.label||part.title)+'" min="0" max="'+part.max+'" value="'+part.points+'"></meter><strong class="n">'+points(part)+'</strong></div>').join("")+'</div>'+
+    (Number.isFinite(proof.tensionPenalty)&&proof.tensionPenalty>0?'<button type="button" class="analysis-compact-row analysis-tensions" data-a="analysis-tension" aria-haspopup="dialog"><span>Deck tension</span><strong class="n">−'+compactAnalysisPoints({points:proof.tensionPenalty})+'</strong>'+m.next+'</button>':"")+'</div></section>';
+}
+I["analysis-tension"]=(_data,trigger)=>{
+  const run=ue(),proof=run?.engine?.scoreEvidence;
+  if(M.base!=="analysis"||Ht()!=="current"||!proof?.tensionPenalty)return;
+  const view=analysisEvidenceView(run,E);
+  openAnalysisDetail("Deck tension",'<p class="analysis-detail-copy">'+o(compactAnalysisPoints({points:proof.tensionPenalty}))+' points deducted for conflicts in your deck.</p>'+
+    (proof.tensions||[]).map(tension=>'<div class="analysis-detail-group"><p>'+o(tension)+'</p>'+analysisArtworkGroup(analysisTensionRows(view,tension),"analysis-tension",false)+'</div>').join(""),trigger);
+};
 const contributionPlanGroups=new Map([
   ["flash-tokens","tokens"],["tokens","tokens"],["go-wide","tokens"],
   ["zombie-aristocrats","aristocrats"],["aristocrats","aristocrats"],
@@ -13635,7 +13604,7 @@ function showAnalysisFeedbackPrompt(deck,run){
      analysisFeedbackPrompted.get(deck)===run.inputsKey)return;
   const slot=document.querySelector(".analysis-feedback-slot");
   const entry=slot?.querySelector(".analysis-feedback-entry");
-  if(!entry||slot.querySelector(".analysis-feedback-prompt"))return;
+  if(!entry||slot.closest(".analysis-compact")||slot.querySelector(".analysis-feedback-prompt"))return;
   analysisFeedbackPrompted.set(deck,run.inputsKey);
   entry.hidden=true;
   slot.insertAdjacentHTML("beforeend",
@@ -13693,12 +13662,13 @@ I.analysisfeedback=()=>{
       notes.focus();
       return;
     }
-    openFeedbackReview("data",preview.value);
+    openFeedbackReview("data",preview.value,{deck:E,run});
   });
   refresh();
+  if(accountShellDocument)restrictMountedAccountControls();
 };
 function analysisHistory(deck,historical=false){
-  const runs=(deck.runs||[]).filter(run=>run?.manual===true).reverse();
+  const runs=compactAnalysisHistoryRuns(deck);
   if(!runs.length)return "";
   const entry=(run,latest=false,older=null)=>'<li><strong class="analysis-history-score n">'+run.score.toFixed(1)+'</strong>'+
     '<div><h3>'+(latest?(historical?"Previous analysis":"Latest analysis"):o(Oe(run.at)))+'</h3><p>'+
@@ -13755,12 +13725,14 @@ I["composition-open"]=function(data,trigger){
     Zn([...new Set(cards.map(({c})=>deckTileSource(c,As(c),deckTilePrinting(c,E)).url))],true);
   }
   const body=metric?compositionSheetBody(metric,data.metric,prime):
-    '<div class="analysis-metrics composition-more-grid">'+state.metrics.slice(6,10).map((item,index)=>compositionButton(item,index+6,"analysis-metric")).join("")+'</div>';
-  const sheet=le('<div class="pk-head"><h3>'+o(metric?.label||"More composition metrics")+
+    '<div class="analysis-metrics composition-more-grid">'+state.metrics.map((item,index)=>item.count!=="—"?compositionButton(item,index,"analysis-metric"):"").join("")+'</div>'+
+    analysisAllRoleDetails(state.run,state.deck);
+  const sheet=le('<div class="pk-head"><h3>'+o(metric?.label||"All roles")+
     '</h3><button class="ec-floating-control ib" data-a="closesheet" aria-label="Close breakdown">'+m.x+'</button></div>'+body,
     "analysis-composition-sheet"+(data.metric==="more"?" composition-more-sheet":""));
   sheet.dataset.metric=data.metric;
   Qa(sheet);
+  if(accountShellDocument)restrictMountedAccountControls();
 };
 function compositionSheetBody(metric,id,prime){
   const count=metric.count==="—"?"Count unavailable":metric.count+" "+(metric.count==="1"?"card":"cards");
@@ -13859,33 +13831,39 @@ function analysisSnapshotEvidence(run,deck){
         key?"No cards identified in this role.":"No examples were captured for this run."};
   });
   compositionWorkspace.metrics.push(...metrics);
-  const curve=Array.from({length:8},()=>[]);
-  for(const row of view.rows)if(!bt(row.c)&&Number.isFinite(row.c.mv)&&row.c.mv>=0)curve[Math.min(7,Math.floor(row.c.mv))].push(row);
-  const max=Math.max(1,...curve.map(quantity));
-  const bars=curve.map((rows,index)=>'<div><b class="n">'+quantity(rows)+'</b><i style="--an-curve-value:'+quantity(rows)/max*100+'%" aria-hidden="true"></i><span>'+index+(index===7?"+":"")+'</span></div>').join("");
-  return '<div class="analysis-metrics">'+metrics.slice(0,6).map((item,index)=>compositionButton(item,index,"analysis-metric")).join("")+
-    '</div><button type="button" class="composition-nav" data-a="composition-open" data-metric="more">More composition metrics'+m.next+
-    '</button><p class="analysis-section-note">Cards can count in more than one metric.</p>'+
-    '<details class="analysis-disclosure analysis-curve"><summary>Mana curve</summary><div class="analysis-curve-bars" aria-hidden="true">'+bars+'</div>'+
-    '<p class="analysis-section-note">Nonland front faces, including spell-front MDFCs. The commander is shown here but does not appear in the opening hand.</p>'+
-    curve.map((rows,index)=>rows.length?'<details class="analysis-disclosure"><summary>Mana value '+index+(index===7?"+":"")+' · '+quantity(rows)+'</summary>'+
-      analysisEvidenceCards(rows,"snapshot-curve-"+index)+'</details>':"").join("")+'</details>';
+  const known=view.rows.reduce((total,row)=>total+row.q,0)===run.count&&!run.incomplete;
+  const spells=view.rows.filter(row=>!bt(row.c));
+  const curve=Array.from({length:7},()=>0);
+  let curveMarkup="";
+  if(known&&spells.length&&spells.every(row=>Number.isFinite(row.c.mv)&&row.c.mv>=0)){
+    for(const row of spells)curve[Math.min(6,Math.max(0,Math.floor(row.c.mv)-1))]+=row.q;
+    const max=Math.max(...curve),total=curve.reduce((n,v)=>n+v,0);
+    const avg=spells.reduce((n,row)=>n+row.c.mv*row.q,0)/total;
+    const peak=curve.indexOf(max);
+    curveMarkup='<div class="analysis-compact-curve"><div class="analysis-curve-heading"><h3>Mana curve</h3><span>Avg. '+avg.toFixed(2)+' MV</span></div>'+
+      '<div class="analysis-curve-bars" role="img" aria-label="Mana curve: '+curve.map((n,i)=>(i===0?"0–1":i===6?"7+":i+1)+": "+n).join(", ")+'">'+curve.map((n,i)=>
+      '<div class="analysis-curve-column'+(i===peak?' analysis-attention':'')+'"><div class="analysis-curve-track"><div class="analysis-curve-fill" style="--curve-height:'+n/max*100+'%"><b class="n">'+n+'</b></div></div><span>'+(i===0?"0–1":i===6?"7+":i+1)+'</span></div>').join("")+'</div></div>';
+  }
+  const cards=metrics.slice(0,6).map((metric,index)=>metric.count!=="—"?'<button class="analysis-compact-role" type="button" data-a="composition-open" data-metric="'+index+'" aria-haspopup="dialog"><b class="n">'+o(metric.count)+'</b><span>'+o(metric.label)+'</span></button>':"").join("");
+  return curveMarkup+(cards?'<div class="analysis-compact-role-grid">'+cards+'</div>':"");
 }
-function analysisSnapshot(report,run,deck,roles=""){
-  const lands=kn(Ve(run.list,deck));
-  const opening=run.engine?.scoreEvidence?.openingLands;
-  const odds=opening?new Intl.NumberFormat(undefined,{style:"percent",maximumFractionDigits:1}).format(opening.atMostOne):"";
-  const view=analysisEvidenceView(run,deck);
-  const landRows=analysisComponentRows(view,"mana").filter(row=>landOptionKind(row.c));
+function analysisSnapshot(report,run,deck){
+  const view=analysisEvidenceView(run,deck),known=view.rows.reduce((total,row)=>total+row.q,0)===run.count&&!run.incomplete;
+  const lands=kn(view.rows), opening=run.engine?.scoreEvidence?.openingLands;
+  const odds=!run.incomplete&&Number.isFinite(opening?.atMostOne)&&opening.atMostOne>=0&&opening.atMostOne<=1?new Intl.NumberFormat("en-US",{style:"percent",maximumFractionDigits:1}).format(opening.atMostOne):"";
+  const caveats=[known&&lands.mdfc?landCompositionText(lands):"",known&&lands.tapped?lands.tapped+" tapped":"",known&&lands.cond?lands.cond+" conditional":"",...(known?lands.transform.map(name=>name.split(" // ")[0]+" as spell"):[]),odds?"before mulligans":""].filter(Boolean);
   compositionWorkspace={run,deck,metrics:[]};
-  compositionWorkspace.metrics.lands={label:"Effective lands",count:String(lands.eff),
-    explanation:"Lands and modal double-faced cards with a land face that can be played as land.",
-    groups:[{rows:landRows}],empty:"No land cards were identified."};
-  return '<section class="sec analysis-snapshot" id="analysis-plan"><h2 class="h3" tabindex="-1">Deck Composition</h2><div class="analysis-group analysis-snapshot-panel">'+
-    '<div class="analysis-mana"><button type="button" class="composition-nav composition-lands" data-a="composition-open" data-metric="lands">'+jr(lands,"anlands",true,"span")+m.next+'</button>'+
-    (odds?'<p class="analysis-opening"><strong>'+odds+'</strong> chance of opening with 0–1 land options. <span>Seven cards, before mulligans.</span></p>':"")+
-    '</div>'+
-    analysisSnapshotEvidence(run,deck)+roles+'</div></section>';
+  if(known)compositionWorkspace.metrics.lands={label:"Effective lands",count:String(lands.eff),
+    explanation:lands.lands+" lands"+(lands.mdfc?" + "+lands.mdfc+" land-faced MDFCs":"")+". Transforming spells are not land options.",
+    groups:[{rows:analysisComponentRows(view,"mana").filter(row=>landOptionKind(row.c))}],empty:"No land cards were identified."};
+  const body=analysisSnapshotEvidence(run,deck);
+  const numbers=(known?'<button type="button" class="analysis-land-stat" data-a="composition-open" data-metric="lands" aria-haspopup="dialog"><b class="n" id="anlands">'+lands.eff+'</b><span>Effective lands '+m.next+'</span></button>':"")+
+    (odds?'<div class="analysis-opening"><b class="n">'+odds+'</b><span>0–1 land opening hand</span></div>':"");
+  if(!body&&!numbers)return "";
+  const allRoles=compositionWorkspace.metrics.some(metric=>metric.count!=="—")?'<button class="analysis-all-roles" type="button" data-a="composition-open" data-metric="more" aria-haspopup="dialog">All roles '+m.next+'</button>':"";
+  return '<section class="sec analysis-snapshot" id="analysis-plan">'+analysisSectionTitle("Mana &amp; composition",allRoles,true)+
+    '<div class="analysis-compact-card analysis-snapshot-panel">'+(numbers?'<div class="analysis-compact-mana">'+numbers+'</div>':"")+
+    (caveats.length?'<p class="analysis-mana-caveat">'+o(caveats.join(" · "))+'</p>':"")+body+'</div></section>';
 }
 function scoreWordmark(){
   return '<img src="brand/evercraft-wordmark-ivory.svg" width="1203" height="231" alt="EverCraft"> <span>Score</span>';
@@ -13990,34 +13968,53 @@ function deckReadinessMarkup(deck,upgrades=false){
     (history?'<details class="deck-readiness-details deck-readiness-history" data-readiness-disclosure="history"><summary>Previous analysis preserved</summary>'+analysisHistory(deck,true)+'</details>':"")+
     '</section>'+'</main>';
 }
+function compactAnalysisHistoryRuns(deck){return (deck.runs||[]).filter(run=>run?.manual===true&&Number.isFinite(run.score)).slice().reverse()}
+I["analysis-history-open"]=(_data,trigger)=>{
+  if(M.base!=="analysis"||!E)return;
+  const runs=compactAnalysisHistoryRuns(E);
+  if(!runs.length)return;
+  const [latest,prior]=runs,model=latest.engine?.scoreEvidence?.version;
+  const comparable=prior&&model&&model===prior.engine?.scoreEvidence?.version&&!latest.incomplete&&!prior.incomplete&&latest.count===prior.count;
+  const delta=comparable?Math.round((latest.score-prior.score)*10)/10:null;
+  const trend=delta===null?"":'<p class="analysis-detail-copy">'+(delta===0?"Unchanged from the previous comparable analysis":(delta>0?"+":"−")+Math.abs(delta).toFixed(1)+" points since the previous analysis")+'</p>';
+  const body=analysisHistory(E,false).replace(/<h2 class="h3" tabindex="-1">Analysis History<\/h2>/,"").replace('<details class="analysis-disclosure analysis-past-runs">','<details class="analysis-disclosure analysis-past-runs" open>');
+  openAnalysisDetail("Analysis history",trend+body,trigger);
+};
+function analysisCompactActions(deck,run,report){
+  const flags=Array.isArray(report.comboFlags)?report.comboFlags:[];
+  const snapshot=globalThis.EvercraftComboCheck?.snapshot;
+  const matches=snapshot&&Array.isArray(snapshot.variants)?EvercraftComboCheck.matchComboVariants(comboDeckEntries(deck,run.list)):null;
+  const hasCombos=flags.length>0||matches?.length>0;
+  const coverage=report.comboCheckComplete?"Checked":"Partial coverage";
+  const comboInfo=matches&&!run.incomplete?coverage+' · '+matches.length+' matched'+(flags.length?' · '+flags.length+' flagged':""):flags.length?coverage+' · '+flags.length+' flagged':"";
+  const history=compactAnalysisHistoryRuns(deck);
+  const row=(action,title,detail)=>'<button type="button" class="analysis-compact-row analysis-compact-action" data-a="'+action+'" aria-haspopup="dialog"><span><strong>'+o(title)+'</strong><small>'+o(detail)+'</small></span>'+m.next+'</button>';
+  const rows=(comboInfo?row("analysis-deck-combos",hasCombos?"Known setups to review":"No known combos detected",comboInfo):"")+
+    (history.length?row("analysis-history-open","Analysis history","Latest "+history[0].score.toFixed(1)+(history.length>1?' · '+(history.length-1)+' earlier':"")):"");
+  return rows?'<section class="sec analysis-compact-actions" aria-label="More analysis"><div class="analysis-compact-card">'+rows+'</div></section>':"";
+}
 function yd(){
-  const deck=E;
-  const header=deckAnalysisHeader(deck);
-  const entering=ot.entryDeck===deck.id;
-  const run=ue(),state=Ht();
-  const a=state==="current"&&run&&!hasReadinessDraft(deck)?ia():null;
-  if(!a)return header+deckReadinessMarkup(deck);
-  const completion=ot.running?"Recalculating…":analysisCompletion?.id===deck.id&&analysisCompletion.at===run.at?analysisCompletionMarkup():analysisReveal?.id===deck.id?"Score calculated · Revealing result…":"";
-  const bracketReport=commanderDisplayReport(deck,run),bracketHint=bracketReport?.membership?.count??null,
-    lastBracket=bracketReport?null:commanderHistoricalBracket(deck,run);
-  const strategy=deckSynergyEvidence(run,deck);
-  const method=a.engine?'<button type="button" class="link analysis-method" data-a="scoreinfo">How it’s scored</button>':dr(run);
-  const hero='<section class="sec dial analysis-summary'+(entering?' analysis-entering':'')+'" aria-labelledby="analysis-score-title">'+
-    '<div class="analysis-summary-head">'+analysisScoreTitle()+method+'</div>'+
-    '<div class="analysis-hero-body"><div class="analysis-score-stage">'+analysisDial(a.score,deck,ot.running)+'</div>'+
-    '<div class="analysis-result"><p class="analysis-hero-plan"><small class="analysis-eyebrow">Deck strategy</small><strong>'+o((a.engine?commanderPlanPresentation(a,run).name:a.planLabel)||"Plan unclear")+'</strong></p><button type="button" class="analysis-bracket" data-a="analysisbracket">'+
-    '<span class="analysis-bracket-number n">'+(bracketHint===null&&!lastBracket?'':'Bracket ')+'<span id="anbracket">'+(lastBracket?.ordinal??commanderRunNumber(run))+'</span></span>'+
-    '<span class="analysis-bracket-copy"><b>'+(bracketHint===null?'Commander bracket floor':'Minimum bracket')+'</b><small>'+(lastBracket?'Last verified · Current assessment unverified':bracketHint===null?'Current policy unverified':bracketHint+(bracketHint===1?' Game Changer':' Game Changers'))+'</small></span>'+
-    '<span class="analysis-chevron" aria-hidden="true"></span></button>'+
-    '</div></div><div class="analysis-upgrades"><a class="btn ec-action ec-action--primary" href="#/synergy/'+deck.id+'">'+m.swap+'<span>Explore Synergy</span></a>'+
-    '<button type="button" class="btn ec-action ec-action--secondary" id="analysis-rerun" data-a="analyze"'+(ot.running?' disabled':'')+'>'+m.bars+
-    '<span>'+(ot.running?"Analyzing…":"Reanalyze")+'</span></button></div>'+
-    '<div class="analysis-meta"><p class="evald">'+run.count+' cards analyzed <span aria-hidden="true">·</span> <span class="when">'+o(Oe(run.at))+'</span></p>'+
-    '<div class="analysis-completion" id="analysis-completion" role="status">'+completion+'</div></div>'+
-    (a.incomplete?'<p class="analysis-coverage">Card data was incomplete for this run.</p>':"")+'</section>';
-  return header+'<main class="screen analysis-screen">'+hero+
-    (a.engine?analysisInsights(run,a)+analysisSnapshot(a,run,deck,strategy.roles):Ii(a))+strategy.synergies+
-    (a.engine?md(a):'<section class="sec"><h2 class="h3">Five parts of the score</h2>'+aa.map(function(l){var c=a.sections[l[0]];return'<div class="psec box"><div class="ph"><b>'+l[1]+'</b><span class="n">'+c.v.toFixed(1)+'<small>/20</small></span></div><div class="pbar"><i style="width:'+c.v*5+'%"></i></div><p>'+o(c.finding)+"</p><details><summary>Evidence</summary>"+wd(a,l[0])+"</details></div>"}).join("")+'</section><section class="sec"><h2 class="h3">Mana</h2>'+jr(a.lands,"anlands")+'<p class="credit">About '+a.rec+" effective lands suits an average mana value of "+a.avg.toFixed(2)+'.</p></section><section class="sec" id="bracket"><h2 class="h3" tabindex="-1">Why Bracket '+a.bracket+'?</h2><ul class="why2">'+a.bwhy.map(function(l){return"<li>"+o(l)+"</li>"}).join("")+a.missing.map(function(l){return'<li class="warn">'+o(l)+" The bracket is marked Incomplete.</li>"}).join("")+"</ul>"+(a.gc.length?'<div class="gcrow">'+a.gc.map(function(l){var c=rt.filter(function(u){return u.n===l})[0];return c?'<button data-card="'+c.s+'" data-ctx="gc" aria-label="Open '+o(l)+'">'+be(c)+'<span class="gccap">GC \xB7 '+o(l.split(",")[0])+"</span></button>":""}).join("")+"</div>":"")+'<p class="credit"><a class="link bracket-guide-link" href="#/guide/brackets">Commander Brackets Guide</a> \xB7 combos from Commander Spellbook, checked '+o(N.combosChecked)+" for the bundled cards.</p></section>")+analysisHistory(deck)+(a.engine?.scoreEvidence?.parts?.length?'<div class="analysis-feedback-slot"><button type="button" class="link analysis-feedback-entry" data-a="analysisfeedback"'+(ot.running||analysisReveal?.id===deck.id?' disabled':"")+'>Give analysis feedback</button></div>':"")+'</main>';
+  const deck=E,header=deckAnalysisHeader(deck),entering=ot.entryDeck===deck.id;
+  const run=ue(),state=Ht(),a=state==="current"&&run&&!hasReadinessDraft(deck)?ia():null;
+  if(!a||!Number.isFinite(a.score))return header+deckReadinessMarkup(deck);
+  const running=ot.running&&ot.deckId===deck.id;
+  const completion=running?"Recalculating…":analysisCompletion?.id===deck.id&&analysisCompletion.at===run.at?analysisCompletionMarkup():analysisReveal?.id===deck.id?"Score calculated · Revealing result…":"";
+  const official=commanderDisplayReport(deck,run),lastBracket=official?null:commanderHistoricalBracket(deck,run);
+  const bracket=official?commanderRunNumber(run,deck):lastBracket?.ordinal;
+  const bracketText=Number.isInteger(bracket)?'<b>Bracket <span id="anbracket">'+bracket+'</span></b> <span>'+(official?"minimum":"unverified")+'</span>':'<b id="anbracket">Bracket unverified</b>';
+  const strategy=(a.engine?commanderPlanPresentation(a,run).name:a.planLabel)||"";
+  const pill='<button type="button" class="analysis-bracket analysis-compact-pill" data-a="analysisbracket" aria-haspopup="dialog" aria-label="Assessed bracket details">'+
+    (strategy?'<span>Strategy <b>'+o(strategy)+'</b></span><span class="analysis-pill-divider"></span>':"")+'<span class="analysis-pill-bracket"><i aria-hidden="true"></i>'+bracketText+'</span>'+m.next+'</button>';
+  const metadata=[Number.isInteger(run.count)&&run.count>0?run.count+" cards":"",run.at&&Number.isFinite(Date.parse(run.at))?Oe(run.at):""].filter(Boolean).join(" · ");
+  const hero='<section class="sec dial analysis-summary analysis-compact-card'+(entering?' analysis-entering':'')+'" aria-labelledby="analysis-score-title">'+
+    '<div class="analysis-summary-head">'+analysisScoreTitle()+'<div class="analysis-head-actions"><button class="analysis-compact-rerun" type="button" data-a="analyze" id="analysis-rerun"'+(ot.running?' disabled':"")+'>'+m.refresh+'<span>'+(running?"Analyzing…":"Reanalyze")+'</span></button>'+
+    (a.engine?'<button type="button" class="analysis-score-info" data-a="scoreinfo" aria-label="How it’s scored" aria-haspopup="dialog"><span aria-hidden="true">i</span></button>':"")+'</div></div>'+
+    '<div class="analysis-score-stage">'+analysisDial(a.score,deck,false)+'</div>'+pill+
+    (metadata?'<p class="analysis-compact-meta">'+o(metadata)+'</p>':"")+'<div class="vh analysis-completion" id="analysis-completion" role="status">'+completion+'</div>'+
+    (a.incomplete?'<p class="analysis-coverage">Card data incomplete</p>':"")+'</section>';
+  return header+'<main class="screen analysis-screen analysis-compact">'+hero+
+    (a.engine?analysisInsights(run)+analysisSnapshot(a,run,deck)+analysisCompactActions(deck,run,a):"")+
+    (a.engine?.scoreEvidence?.parts?.length?'<div class="analysis-feedback-slot"><button type="button" class="link analysis-feedback-entry" data-a="analysisfeedback"'+(ot.running||analysisReveal?.id===deck.id?' disabled':"")+'>Give analysis feedback</button></div>':"")+'</main>';
 }
 var kd={flow:["ramp","draw","tutor"],plan:null,win:["finisher","anthem","drain","altwin"],inter:["removal","counter","wipe","wipe1","stax"],res:["protection","recursion","rebuild"]};function wd(e,t){var n=kd[t]||Object.keys((ce[e.plan]||ce.midrange).jobs);return n.filter(function(a){return e.jobCards[a]&&e.jobCards[a].length}).map(function(a){return'<p class="evh">'+_e[a]+" \xB7 "+e.jobCards[a].length+'</p><div class="evl">'+e.jobCards[a].map(function(r){var s=rt.filter(function(i){return i.n===r})[0];return s?'<button class="chip btnchip" data-card="'+s.s+'" data-ctx="ev">'+o(r.split(" // ")[0])+"</button>":""}).join("")+"</div>"}).join("")||'<p class="mut">Nothing in the list does this job.</p>'}var Y={key:null,res:null,goal:"all",budget:h.prefs.budget??null,all:!1,batch:[],preview:null,focus:null};function Ui(e){var t={},n=[];return N.cands.map(function(a){return N.cards[a]}).concat(e&&e.id==="gandalf"?[]:xa()).forEach(function(a){a&&!t[a.s]&&(t[a.s]=1,n.push(a))}),n}function pt(e){e=e||E;if(!e||Ht(e)!=="current"||!commanderRecommendationReport(e,ue(e)))return null;return Hl(e)}var jn={};function Gi(){var e=window.EvercraftUpgradeEngine;return e&&typeof e.genUpgrades=="function"?{gen:e.genUpgrades,v:"ext:"+(e.version||"?")}:{gen:sr,v:gt}}var Cd={"smothering-tithe>kindred-judgment":"Makes a Treasure whenever an opponent draws a card and doesn\u2019t pay two mana, which your token doublers and payoffs can use. Kindred Judgment is a one-shot typal wipe and doesn\u2019t make tokens or help the flash-token plan.","bennie-bracks-zoologist>galadriels-dismissal":"Draws a card at the end of any turn you made a token, which this list does often. Galadriel\u2019s Dismissal phases a creature out for a turn, or a whole team if you pay the kicker, and doesn\u2019t add to the token plan.","bennie-bracks-zoologist>galadriel-s-dismissal":"Draws a card at the end of any turn you made a token, which this list does often. Galadriel\u2019s Dismissal phases a creature out for a turn, or a whole team if you pay the kicker, and doesn\u2019t add to the token plan.","archivist-of-oghma>belladonna-took":"Flashes in and draws a card, and gains a life, whenever an opponent searches their library. Belladonna Took already turns the first three tokens each turn into life, a card, and counters, and the list has other token payoffs doing similar work.","idol-of-oblivion>windcrag-siege":"Draws a card every turn you make a token, and later becomes a 10/10. Windcrag Siege\u2019s Mardu mode only copies attack triggers, which Kaalia already gets.","morbid-opportunist>armageddon":"Draws a card the first time another creature dies each turn, which this list does through combat and removal. Armageddon destroys all lands, including yours, and doesn\u2019t support the cheat-attack plan.","skullclamp>rogues-gloves":"Equips for one mana and draws two cards whenever that creature dies, a cheap way to turn combat and chump blocks into cards. Rogue\u2019s Gloves only draws when the equipped creature deals combat damage to a player.","loran-of-the-third-path>unholy-annex":"Destroys an artifact or enchantment when it enters, and can tap to have you and an opponent each draw a card. Unholy Annex draws at your end step but makes you lose 2 life each time unless you control a Demon.","loran-of-the-third-path>unholy-annex-ritual-chamber":"Destroys an artifact or enchantment when it enters, and can tap to have you and an opponent each draw a card. Unholy Annex draws at your end step but makes you lose 2 life each time unless you control a Demon.","selfless-spirit>galadriels-dismissal":"Can be sacrificed to give your creatures indestructible for a turn, which protects Kaalia and the creatures she cheats in. Galadriel\u2019s Dismissal phases a creature out for a turn, or a whole team if you pay the kicker.","selfless-spirit>galadriel-s-dismissal":"Can be sacrificed to give your creatures indestructible for a turn, which protects Kaalia and the creatures she cheats in. Galadriel\u2019s Dismissal phases a creature out for a turn, or a whole team if you pay the kicker.","cemetery-reaper>pact-of-the-serpent":"Gives your other Zombies +1/+1 and can exile a creature card from a graveyard to make a Zombie token, which this sacrifice plan can use again. Pact of the Serpent is a one-shot spell that makes a player draw cards equal to their creatures of a chosen type and lose that much life.","warren-soultrader>sting-the-glinting-dagger":"Pays one life and a creature to make a Treasure, which this Zombie-sacrifice list can repeat. Sting gives one creature a power boost, haste, and a combat untap, and doesn\u2019t feed the sacrifice plan.","ashnods-altar>throne-of-the-god-pharaoh":"Sacrificing a creature adds two colorless mana, which this list can spend on Gisa and more Zombies. Throne of the God-Pharaoh drains opponents from your tapped creatures at the end step, but it doesn\u2019t make or sacrifice tokens.","gray-merchant-of-asphodel>crypt-ghast":"Hits every opponent for your devotion to black when it enters and gains you that much life, a direct payoff for a black Zombie list. Crypt Ghast adds extra black from Swamps and a little Extort drain, but it doesn\u2019t close a game the way the devotion drain does."};function Ed(e){var t=(e.inC&&e.inC.s||"")+">"+(e.out&&e.out.s||"");return Cd[t]||""}function Sd(e){return e=String(e||""),/\{[TQWUBRG0-9CXYZ]+\}|•\s|\n/.test(e)||/:\s*"/.test(e)}function xd(e){function t(n,a){if(!n)return"";var r=[];return n.faces&&n.faces.length&&n.faces.forEach(function(s){s.ot&&r.push((n.faces.length>1&&s.n?s.n+`
 `:"")+s.ot)}),!r.length&&n.ot&&r.push(n.ot),r.length?'<p class="prose ot"><b>'+o(a)+" \xB7 "+o(n.n)+"</b><br>"+o(r.join(`
@@ -14734,6 +14731,8 @@ I["analysis-deck-combos"]=function(_data,button){
   const state=synergyPageState(deck),view={comboShown:comboPageSize,comboQuery:""};
   let disposeBrowse;
   const sheet=le('<div class="pk-head"><h3>Deck combos &amp; engines</h3><button type="button" class="ib ec-floating-control" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
+    (run.engine?.comboFlags?.length?'<div class="analysis-detail-group"><h4>Potential interactions flagged by analysis</h4>'+run.engine.comboFlags.map(flag=>'<p><b>'+o((flag.cards||[]).join(" + "))+'</b> · '+o(gd(flag))+'</p>').join("")+'</div>':"")+
+    '<p class="analysis-detail-copy">Partial coverage. No match is not proof that the deck has no combos.</p>'+
     '<div class="directory-search"><label class="search big">'+m.search+'<input id="analysis-combo-query" type="search" aria-label="Search deck combos" placeholder="Find a combo or card" autocomplete="off"></label></div><div class="analysis-combo-browser" role="region" aria-label="Reviewed deck combos"><p role="status">Checking reviewed combos…</p></div>',
     "picker analysis-deck-combo-sheet",{returnFocus:button,onDismiss:()=>{disposeBrowse?.();K()}});
   const host=sheet.querySelector(".analysis-combo-browser"),scroll=sheet.querySelector(".sheet-scroll"),search=sheet.querySelector("#analysis-combo-query");
@@ -28810,6 +28809,7 @@ function mountedAccountStatus(main,message){
     (main.querySelector(".decklist-summary")||main).prepend(status);
   }
   status.textContent=message;
+  status.classList.toggle("vh",main.matches(".analysis-compact")&&message==="Account deck");
 }
 function accountEditorActive(mounted,editor){
   return accountShellDocument===mounted&&mounted.guard()&&mounted.editor===editor;
@@ -29224,13 +29224,18 @@ function mountedCollectionOverlayAllows(node){
   if(node.matches?.("a#cd-scryfall[target='_blank']"))return !!publicHttpsUrl(node.href,scryfallHosts);
   return false;
 }
+function accountAnalysisFeedbackControl(node){
+  const dialog=node?.closest?.("dialog.feedback-review"),scope=dialog&&analysisFeedbackReviewScopes.get(dialog);
+  return !!scope&&dialog.open&&accountShellDocument?.guard()&&accountShellDocument?.editor?.route==="analysis"&&
+    scope.deck===E&&scope.run===ue(E)&&Ht(E)==="current"&&node.matches?.("form[data-installed-feedback],#feedback-category,#fb,#feedback-shots,.feedback-picker,.feedback-submit,header button,.feedback-previews button");
+}
 function accountEditorControls(node){
   // Presentation-only alternate trigger/rows inherit the original select's
   // exact mounted-route admission. Never enable an account mutation.
   const pickerOwner=instantPickerOwners.get(node);
   if(pickerOwner)return pickerOwner.isConnected&&!pickerOwner.disabled&&accountEditorControls(pickerOwner);
   const mounted=accountShellDocument,editor=mounted?.editor;
-  if(mountedSocialAllows(node)||mountedUsernameAllows(node)||mountedSettingsAllows(node))return true;
+  if(mountedSocialAllows(node)||mountedUsernameAllows(node)||mountedSettingsAllows(node)||accountAnalysisFeedbackControl(node))return true;
   if(!mounted||mounted.state!=="ready"||!mounted.guard())return false;
   if(mountedCollectionsRouteActive()&&(mounted.collectionSurface.allowsEvent({type:"click",target:node})||mountedCollectionOverlayAllows(node)))return true;
   if(mounted.backupLink===node&&node.isConnected&&mounted.settings==="recovery"&&
@@ -29320,7 +29325,9 @@ function accountEditorControls(node){
     node.matches?.(".decklist-title-text,.decklist-rename-icon"))return true;
   if(["analysis","upgrades"].includes(editor.route)&&!Dt()&&!ot.running){
     if(editor.route==="analysis"&&Ht(E)==="current"){
-      if(node.closest?.("main.analysis-screen")&&node.matches?.("[data-a='plan'],[data-a='planok'],[data-a='analysis-deck-combos']"))return true;
+      if(node.closest?.("main.analysis-screen")&&node.matches?.("[data-a='plan'],[data-a='planok'],[data-a='analysis-deck-combos'],[data-a='analysisbracket'],[data-a='scoreinfo'],[data-a='composition-open'],[data-a='analysis-tension'],[data-a='analysis-history-open'],[data-a='analysisfeedback']"))return true;
+      if(node.closest?.(".analysis-feedback-sheet")&&node.matches?.("summary,[data-a='closesheet'],#analysis-feedback-notes,#analysis-feedback-report,#analysis-feedback-review,input[name='analysis-feedback-topic'],label"))return true;
+      if(node.closest?.(".analysis-detail-sheet,.analysis-composition-sheet,.score-proof-sheet")&&node.matches?.("summary,[data-a='closesheet'],[data-a='composition-open'],[data-a='analysisartlayout']"))return true;
       if(node.closest?.(".analysis-deck-combo-sheet")&&node.matches?.("#analysis-combo-query,summary,[data-a='closesheet'],[data-a='analysis-combo-more'],[data-a='synergy-account-card'][data-source='combo']"))return true;
       if(node.closest?.(".synergy-account-sheet")&&node.matches?.("[data-a='closesheet']"))return true;
       if(node.closest?.(".sheet")&&node.matches?.("[data-a='setplan']")&&Object.hasOwn(ce,node.dataset.v))return true;
@@ -29761,7 +29768,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       if(!guard()){event.preventDefault();event.stopImmediatePropagation();return;}
       // The registered actual dialog uses its own verified broker/session
       // lifecycle, including form submission. Never pass other DOM events.
-      if(mountedSocialAllows(event.target)||mountedUsernameAllows(event.target)||mountedSettingsAllows(event.target))return;
+      if(mountedSocialAllows(event.target)||mountedUsernameAllows(event.target)||mountedSettingsAllows(event.target)||accountAnalysisFeedbackControl(event.target))return;
       if(mountedCollectionsRouteActive()){
         if(mounted.collectionSurface.allowsEvent(event))return;
         const control=event.target?.closest?.("button,input,select,textarea,a,summary,label,img[data-lb]");
