@@ -133,8 +133,11 @@ const profiles=engine==="webkit"?[
       assert.equal(t.clipped,false,label+"token name and stats fully visible "+JSON.stringify(t));
       if(t.stats)assert.ok(t.stats.top>=t.top-1&&t.stats.bottom<=t.bottom+1&&t.stats.left>=t.left-1&&t.stats.right<=t.right+1,
         label+"token stats contained "+JSON.stringify(t));
-      for(const other of tokens)if(Math.abs(t.top-other.top)<=1)
-        assert.ok(Math.abs(t.height-other.height)<=1,label+"token tiles in a row have equal heights");
+      for(const other of tokens){
+        if(Math.abs(t.top-other.top)<=1)
+          assert.ok(Math.abs(t.height-other.height)<=1,label+"token tiles in a row have equal heights");
+        assert.ok(Math.abs(t.height-other.height)<=1,label+"token tiles across rows have equal heights "+JSON.stringify([t.height,other.height]));
+      }
     }
 
     await open("#/import",".import-deck");

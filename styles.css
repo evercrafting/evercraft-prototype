@@ -11711,9 +11711,10 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 }
 
 /* Keep token names and their separate power/toughness metadata fully visible. */
+/* Reserve two name lines plus the stats line so every token tile keeps one height. */
 :root body #app #sec-Tokens .tk-grid{align-items:stretch}
 :root body #app #sec-Tokens .tk-grid>.tk .tk-t b{
- display:block;height:auto;min-height:calc(2 * var(--ec-leading-subhead));
+ display:block;height:auto;min-height:calc(2 * var(--ec-leading-subhead) + var(--ec-leading-caption));
  overflow:visible;-webkit-line-clamp:unset;line-clamp:unset;
 }
 :root body #app #sec-Tokens .tk-grid>.tk .tk-t b>.n{
