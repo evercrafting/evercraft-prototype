@@ -41,6 +41,7 @@ const remote=process.env.EVERCRAFT_FOOTER_URL;
      dockTop:dock&&r(dock).height?+r(dock).top.toFixed(1):null,copyBottom:+r(copy).bottom.toFixed(1),
      controls:[...aside.querySelectorAll("a,button")].map(el=>{const par=el.closest("p.evercraft-footer-notice,p.evercraft-footer-source")||aside,c=cs(el),pc=cs(par);return {text:el.textContent.trim(),tag:el.tagName,size:parseFloat(c.fontSize),line:parseFloat(c.lineHeight),parentSize:parseFloat(pc.fontSize),parentLine:parseFloat(pc.lineHeight),height:+r(el).height.toFixed(2)};}),
      noticeLinks:[...aside.querySelectorAll("a")].map(a=>[a.textContent.trim(),a.getAttribute("href")]),
+     legalColor:cs(legal).color,panelInk:cs(panel).color,brandColor:cs(brand).color,legalUnderline:cs(legal).textDecorationLine.includes("underline"),legalHeight:+r(legal).height.toFixed(1),
      legalHref:legal.getAttribute("href"),legalText:legal.textContent.trim(),brandText:brand.textContent.trim(),copyText:copy.textContent.trim(),
      p1Text:norm(p1.innerText),p2Text:norm(p2.innerText),panels:document.querySelectorAll(".evercraft-footer-panel").length};
    });
@@ -48,25 +49,29 @@ const remote=process.env.EVERCRAFT_FOOTER_URL;
    const label=(wk?"WebKit":"Chromium")+" "+width+"px "+(remote||"local")+" ";
    assert.equal(m.panels,1,label+JSON.stringify(m));
    for(const size of [m.p1,m.p2]){
-    assert.ok(size<=12&&size>=10.5,label+"disclaimer font-size "+size+"px outside 10.5-12px "+JSON.stringify(m));
+    assert.equal(size,13,label+"disclaimer font-size "+size+"px is not the 13px caption role "+JSON.stringify(m));
     assert.ok(size<m.body,label+"disclaimer must be smaller than body copy");
    }
    assert.ok(m.lh1>=1.4&&m.lh1<=1.5&&m.lh2>=1.4&&m.lh2<=1.5,label+"line-height ratio "+JSON.stringify(m));
    assert.ok(m.gap>=8&&m.gap<=12,label+"paragraph gap "+m.gap);
    assert.ok(m.noticesToFooter>=20,label+"spacing above EverCraft row "+m.noticesToFooter);
-   assert.equal(m.brand,16,label+"brand size unchanged");
+   assert.equal(m.brand,17,label+"brand size unchanged");
    assert.equal(m.copy,13,label+"copyright size unchanged");
-   assert.equal(m.legal,14,label+"Legal & Credits size unchanged");
+   assert.equal(m.legal,13,label+"Legal & Credits uses the 13px caption role");
    assert.ok(!m.panelOverflow&&!m.docOverflow,label+"overflow "+JSON.stringify(m));
    if(m.dockTop!==null)assert.ok(m.copyBottom<m.dockTop,label+"footer must clear the bottom dock "+JSON.stringify(m));
    assert.deepEqual(m.controls.map(c=>c.text),["Fan Content Policy","Scryfall"],label+"notice controls "+JSON.stringify(m.controls));
    for(const c of m.controls){
     assert.ok(Math.abs(c.size-c.parentSize)<0.01,label+c.text+" font-size "+c.size+"px differs from its paragraph "+c.parentSize+"px "+JSON.stringify(m.controls));
     assert.ok(Math.abs(c.line-c.parentLine)<0.01,label+c.text+" line-height "+c.line+"px differs from its paragraph "+c.parentLine+"px "+JSON.stringify(m.controls));
-    assert.ok(Math.abs(c.size-11.5)<0.01&&c.size<=12,label+c.text+" font-size "+c.size+"px is not the 11.5px disclaimer size");
+    assert.ok(Math.abs(c.size-13)<0.01,label+c.text+" font-size "+c.size+"px is not the 13px caption disclaimer size");
     assert.ok(Math.abs(c.line/c.size-1.45)<0.01,label+c.text+" line-height ratio "+(c.line/c.size));
    }
    assert.deepEqual(m.noticeLinks,[["Fan Content Policy","https://company.wizards.com/en/legal/fancontentpolicy"],["Scryfall","https://scryfall.com"]],label+"notice links");
+   assert.equal(m.legalColor,m.panelInk,label+"Legal & Credits uses the muted footer secondary ink "+JSON.stringify([m.legalColor,m.panelInk]));
+   assert.notEqual(m.legalColor,m.brandColor,label+"Legal & Credits is not bright body ink");
+   assert.ok(m.legalUnderline,label+"Legal & Credits keeps its underline");
+   assert.ok(m.legalHeight>=43.9,label+"Legal & Credits keeps a 44px target "+m.legalHeight);
    assert.equal(m.legalHref,"./privacy.html#artwork-credits");assert.equal(m.legalText,"Legal & Credits");
    assert.equal(m.brandText,"EverCraft™");assert.equal(m.copyText,"© 2026 EverCraft");
    assert.equal(m.p1Text,"EverCraft is unofficial Fan Content permitted under the Wizards of the Coast Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. © Wizards of the Coast LLC.");
@@ -74,8 +79,9 @@ const remote=process.env.EVERCRAFT_FOOTER_URL;
    // Text zoom keeps the disclaimer proportional (rem-based) and free of overflow.
    const zoom=await page.addStyleTag({content:"html{font-size:200%}"});
    const z=await measure();
-   for(const c of z.controls)assert.ok(Math.abs(c.size-c.parentSize)<.1&&Math.abs(c.line-c.parentLine)<.1&&Math.abs(c.size-23)<.1,label+"zoom "+c.text+" "+JSON.stringify(z.controls));
-   assert.ok(Math.abs(z.p1-2*m.p1)<.1&&Math.abs(z.p2-2*m.p2)<.1,label+"zoom scaling "+JSON.stringify(z));
+   for(const c of z.controls)assert.ok(Math.abs(c.size-c.parentSize)<.1&&Math.abs(c.line-c.parentLine)<.1&&Math.abs(c.size-13)<.1,label+"zoom "+c.text+" "+JSON.stringify(z.controls));
+   // Type tokens are fixed px values, so 200% root text leaves the caption role at 13px without overflow.
+   assert.ok(Math.abs(z.p1-m.p1)<.1&&Math.abs(z.p2-m.p2)<.1&&z.p1===13,label+"zoom keeps the caption role "+JSON.stringify(z));
    assert.ok(!z.panelOverflow&&!z.docOverflow,label+"zoom overflow "+JSON.stringify(z));
    await zoom.evaluate(el=>el.remove());
    assert.deepEqual(errors,[],label+"page errors");
