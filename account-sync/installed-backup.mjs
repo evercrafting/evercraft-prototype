@@ -6,16 +6,16 @@ import {mountGuestConsent} from './guest-consent-ui.mjs';
 // explicitly enabled lifecycle is supplied and the settings entry is mounted.
 // The existing shell must supply bundled public cards and existing exact-print
 // request/decoder ports; never use its mutable account projection as a source.
-export function createInstalledBackupPort({lifecycle,storage,decodeLibrary,readBundledCards,lookupExact,activate,publication}){
+export function createInstalledBackupPort({lifecycle,storage,decodeLibrary,readBundledCards,lookupExact,lookupExactBatch,activate,publication}){
   const source=createGuestDeviceSource({storage,decodeLibrary});
   const adoption=lifecycle.guestAdoption({
     readGuestDeck:source.readGuestDeck,
-    prepareDeck(draft,original){
-      const bundled=readBundledCards()??{},cached=original.cardDB??{};
+    prepareDeck(draft,original,{signal}={}){
+      const bundled=readBundledCards(Object.keys(draft.cards??{}))??{},cached=original.cardDB??{};
       const own=(map,key)=>Object.hasOwn(map,key)?map[key]:null;
       const readCard=key=>own(bundled,key)??own(cached,key);
       const findCard=name=>Object.values(bundled).find(card=>card?.n===name)??Object.values(cached).find(card=>card?.n===name)??null;
-      return createNativeCatalog({readCard,findCard,lookupExact}).prepareDeck(draft);
+      return createNativeCatalog({readCard,findCard,lookupExact}).prepareDeck(draft,{batchLookup:lookupExactBatch,signal});
     }
   });
   let dispose=null;
