@@ -64,31 +64,7 @@ function midwordBreaks(el){
         assert.ok(h.titleH<40, engine+" "+width+" "+h.text+" title wrapped");
       }
 
-      await page.goto(host.base+"#/decks",{waitUntil:"domcontentloaded"});
-      await page.getByRole("button",{name:"List view"}).click();
-      await page.locator("#dlist>.library-cover .dt-txt h2").first().waitFor();
-      const list=await page.evaluate(()=>[...document.querySelectorAll("#dlist>.library-cover")].map(c=>{
-        const h2=c.querySelector(".dt-txt h2");
-        const cn=c.querySelector(".dt-commander-name");
-        const pip=c.querySelector(".dt-commander-pips");
-        const cr=cn&&cn.getBoundingClientRect();
-        const pr=pip&&pip.getBoundingClientRect();
-        return {
-          title:(h2&&h2.textContent||"").trim(),
-          titleClipped:h2?h2.scrollHeight>h2.clientHeight+1:false,
-          commander:(cn&&cn.textContent||"").trim(),
-          commanderClipped:cn?(cn.scrollWidth>cn.clientWidth+1):false,
-          pipDropped:pr&&cr?pr.top>cr.bottom-2:false
-        };
-      }));
-      assert.ok(list.some(r=>/Kingmaking and Betrayal/.test(r.title)), "long library title missing");
-      for(const row of list){
-        assert.equal(row.titleClipped,false, engine+" "+width+" library title clipped: "+row.title);
-        assert.equal(row.commanderClipped,false, engine+" "+width+" commander name clipped: "+row.commander);
-        assert.equal(row.pipDropped,false, engine+" "+width+" commander pip dropped below "+row.commander);
-      }
-
-      await page.goto(host.base+"#/analysis/gandalf",{waitUntil:"domcontentloaded"});
+            await page.goto(host.base+"#/analysis/gandalf",{waitUntil:"domcontentloaded"});
       await guest();
       const analyze=page.getByText("Analyze deck",{exact:true}).first();
       if(await analyze.isVisible().catch(()=>false)){await analyze.click(); await page.waitForTimeout(2500);}

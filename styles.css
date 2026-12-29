@@ -10705,21 +10705,6 @@ body.has-dock.chrome #app>main.screen.deck-overview,
  .analysis-screen.analysis-compact .analysis-summary-head{flex-wrap:nowrap;column-gap:6px;margin-inline:-8px;}
  .analysis-screen.analysis-compact .analysis-compact-rerun{padding-inline:4px;}
 }
-.decks-screen[data-library-layout=list] #dlist>.library-cover .dt-txt h2{
- -webkit-line-clamp:3;line-clamp:3;
- max-height:calc(3 * var(--ec-type-headline) * 1.22);
- overflow-wrap:break-word;word-break:normal;
-}
-@media(min-width:1000px){
- .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-txt h2{
-  height:auto;max-height:calc(3 * var(--ec-type-headline) * 1.22);
- }
-}
-.decks-screen[data-library-layout=list] #dlist>.library-cover .dt-txt .dt-commander{flex-wrap:nowrap;align-items:center;}
-.decks-screen[data-library-layout=list] #dlist>.library-cover .dt-txt .dt-commander-name,
-.decks-screen[data-library-layout=list] #dlist>.library-cover .dt-txt .dt-commander-name span{
- white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:normal;word-break:normal;
-}
 .synergy-screen .directory-grid .directory-card-name,
 .synergy-screen .directory-grid .directory-card-name>b{
  overflow-wrap:normal;word-break:normal;hyphens:manual;
