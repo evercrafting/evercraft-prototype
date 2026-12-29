@@ -1,5 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {createCommunityDeckClient} from "../installed-social/community-decks-client.mjs";
 import {communityFeedParams} from "../commander-intelligence/community-discovery.mjs";
 import {createCommanderCommunityRoute} from "../commander-intelligence/community-route.mjs";
@@ -40,4 +41,20 @@ test("route sends exact public filters without changing legacy filter request sh
   assert.deepEqual(calls[0],{sort:"saved",query:"tokens",colors:["W"],colorMode:"exact"});
   assert.equal(route.snapshot().publications[0].id,deck.id);
   route.dispose();
+});
+
+test("public feed paint is independent of the protected catalog editorial section",()=>{
+  const source=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
+  const publicAt=source.indexOf("/* Commander Discovery: owner-approved public feed");
+  const editorialAt=source.indexOf("/* Commander Discovery editorial redesign.");
+  const scanAt=source.indexOf("/* Complete card scans can have white JPEG/WebP pixels",editorialAt);
+  assert(publicAt>=0 && publicAt<editorialAt && editorialAt<scanAt,"separate public and catalog paint while preserving scan clipping order");
+  const css=source.slice(publicAt,editorialAt).replace(/\/\*[\s\S]*?\*\//g,"");
+  const selectors=[...css.matchAll(/([^{}]+)\{/g)].map(match=>match[1].trim()).filter(selector=>!selector.startsWith("@media"));
+  assert(selectors.length>20);
+  for(const selector of selectors.flatMap(group=>group.split(",").map(s=>s.trim()))){
+    assert(/^(?:\.directory-archive(?:\[data-archive-mode="commanders"\])?\.commander-public-page(?=[\s>{.:\[]|$)|\.public-commander-filter\s)/.test(selector),selector);
+  }
+  assert.match(css,/\.directory-archive\[data-archive-mode="commanders"\]\.commander-public-page \.archive-masthead\s*\{[^}]*gap:12px/,
+    "public masthead stays more specific than later catalog rules across viewports");
 });
