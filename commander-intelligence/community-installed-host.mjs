@@ -76,8 +76,8 @@ export function connectInstalledCommanderCommunity({enabled=false,window,client,
     const directQuery=String(selection.query||"").trim();
     // The existing verified broker query explicitly searches published title,
     // commander name and Oracle text. A recognized style is its exact server tag.
-    const styleSearch=!strategy&&directQuery&&owner.communityStyleChoices?.find(row=>row.label.toLowerCase()===directQuery.toLowerCase()||row.id===directQuery.toLowerCase());
-    const parent={identity:selection.identity||"",mode:selection.mode||"contains",query:directQuery,
+    const styleSearch=owner.communityPublicOnly!==true&&!strategy&&directQuery&&owner.communityStyleChoices?.find(row=>row.label.toLowerCase()===directQuery.toLowerCase()||row.id===directQuery.toLowerCase());
+    const parent={identity:selection.identity||"",mode:selection.mode||"contains",query:directQuery,serverColorMode:owner.communityPublicOnly===true,
       ...(directQuery?{communityText:true}:{}),...(styleSearch?{strategySearch:true}:{}),
       ...(selection.catalogFacet?{catalogFacet:selection.catalogFacet}:{}),...(Number.isInteger(selection.bracket)?{bracket:selection.bracket}:{}),...(selection.setup?{setup:selection.setup}:{}),...(Number.isInteger(selection.budgetMaxCents)?{budgetMaxCents:selection.budgetMaxCents}:{}),
       ...(strategy?{strategy}:selection.strategyLabel?{unsupportedStrategy:true}:styleSearch?{strategy:styleSearch.id}:{})};
@@ -89,7 +89,7 @@ export function connectInstalledCommanderCommunity({enabled=false,window,client,
     const ticket=search;
     // Synchronously retire the previous result before waiting for a changed
     // catalog search. No stale cards, query or private local data are shown.
-    if(parent.query&&!parent.strategySearch&&!parent.unsupportedStrategy&&typeof owner.resolvePublicSearch==="function"){
+    if(owner.communityPublicOnly!==true&&parent.query&&!parent.strategySearch&&!parent.unsupportedStrategy&&typeof owner.resolvePublicSearch==="function"){
       // Preserve the existing literal commander-catalog search (without the
       // selected combined deck identity). The broker separately searches deck
       // titles, commander names, and Oracle text, so a missing catalog match

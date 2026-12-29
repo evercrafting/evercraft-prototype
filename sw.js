@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.release-ecc606796255-cbb7179206934618-public-feed';
+var V='ec5.0.release-ecc606796255-cbb7179206934618-public-feed-contract';
 var ART='ec5-tile-art-v1';
 // Match the classic script manifest and stylesheet in index.html.
 const SHELL=[
@@ -288,10 +288,10 @@ const SHELL_INTEGRITY = {
   "commander-intelligence/v1.mjs": "sha256-AEScXoGe/bsx53HFctR1QzTZCR13o5QGKIUtl2aZov8=",
   "commander-intelligence/strategy-evidence.mjs": "sha256-TQjYMC/iUWexM4IpnIkqNiPvQoO42QARuszD5lhJcus=",
   "commander-intelligence/discovery-facets.mjs": "sha256-1OvY4oACTCoSoeuQdXWDQCOQTXwQgwA/yHxiRBK7mBA=",
-  "commander-intelligence/community-discovery.mjs": "sha256-JBTSNOxC01dC90Y1YrM6/adDeRn0fiaCzTE+/dST4Bk=",
-  "commander-intelligence/community-route.mjs": "sha256-Tum0sMHJHHl75z5JQr5Q8kQ5UpOE20KVdr4xAgJRLK8=",
-  "commander-intelligence/community-view.mjs": "sha256-1A5q/v7oreJnIjS6VLcdflRTYxMkyB/lCkGCWhzJdOU=",
-  "commander-intelligence/community-installed-host.mjs": "sha256-PmMKnMeWZm57vOrm4qF7JCpa8uNFqY2JsuqMVcaUzlA=",
+  "commander-intelligence/community-discovery.mjs": "sha256-NWWSXUJE4bFCWhxtqVdWjYO8Hf9v/Rvm5hzcG6cHALM=",
+  "commander-intelligence/community-route.mjs": "sha256-EMh1bbHO7eMZXctuFF0su4hPjidOkKcLDU3jn/AcyaQ=",
+  "commander-intelligence/community-view.mjs": "sha256-KO1PqznNh3+Q82OQ+6h0FNG9ZZEswyjUaCSq+wvZpKo=",
+  "commander-intelligence/community-installed-host.mjs": "sha256-AwKiJDQFm97i1wdEEbsgicEHhgErQF+ud6f6NJmuOkU=",
   "installed-social/community-discussion-outlet.mjs": "sha256-p9ZR/EIjpPTYYc+V6GgL60lCTX/S3obThosATIAm0DY=",
   "installed-social/community-decks-ui.mjs": "sha256-XPJ0fXQI6ibt3Uppqj5AeZq//9gHtFHXXA9DU7FTlrk=",
   "installed-social/community-decks-state.mjs": "sha256-2q+YE0fVawXw2QdbygG5ueIkVBo8dAqAqkfGvW3xY7c=",
@@ -319,7 +319,7 @@ const SHELL_INTEGRITY = {
   "installed-social/pages-client.mjs?v=social-session-recovery1-datamode1-shared-session1": "sha256-igvRGsUAnE4nRgo79qsyc9xY+8xb4DX6HpSi7lK6s3w=",
   "installed-social/pages-client.mjs?v=social-session-recovery1-datamode1-shared-session1-reject2": "sha256-igvRGsUAnE4nRgo79qsyc9xY+8xb4DX6HpSi7lK6s3w=",
   "installed-social/pages-client.mjs?v=social-session-recovery1-datamode1-shared-session1-reject2-community-discovery1": "sha256-igvRGsUAnE4nRgo79qsyc9xY+8xb4DX6HpSi7lK6s3w=",
-  "installed-social/community-decks-client.mjs": "sha256-gHbLt5xucCFldXJZq7evcNuZ3uunDx0TtgdoqI9XXOY=",
+  "installed-social/community-decks-client.mjs": "sha256-WJHYNQJH5IVHYyWdFgVJeSUfAtmF+MMnuYOx2JOKMfU=",
   "account-sync/account-value-sync.mjs": "sha256-4TYsui/wv2dDE3xKt9s1SCA64wTJwNCvzgqEIkBYcOU=",
   "account-sync/profile-sync.mjs": "sha256-qVZvzRrAjjATsCi6Xe4f2M9qncm3iuAKXKmZcIvYE9k=",
   "account-sync/profile-media.mjs": "sha256-C2Q53DQQSYBoGrJgClYyz1cAqiHSerMcuItHnydHeCY=",

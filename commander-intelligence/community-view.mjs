@@ -134,7 +134,7 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
       const style=strategies(deck)[0];
       if(style){const item=el("span","community-stat-style",style);item.title=style;(featured?copy:stats).append(item);}
       if(deck.analysis?.bracket!=null){const item=el("span","community-stat-bracket",(featured?"Bracket floor ":"B")+deck.analysis.bracket);item.title="Verified bracket floor "+deck.analysis.bracket;item.setAttribute("aria-label",item.title);stats.append(item);}
-      if(Number.isFinite(deck.analysis?.score)&&deck.analysis.score>0&&deck.analysis.score<=100){const score=el("span","community-stat-score",deck.analysis.score.toFixed(1));score.title="EverCraft Score";score.setAttribute("aria-label","EverCraft Score "+score.textContent);stats.append(score);}
+      if(Number.isFinite(deck.analysis?.score)&&deck.analysis.score>0&&deck.analysis.score<=100){const score=el("span","community-stat-score",deck.analysis.score.toFixed(1));score.title=deck.analysis.scoreSource==="saved-analysis"?"EverCraft Score · Saved analysis":"EverCraft Score";score.setAttribute("aria-label","EverCraft Score "+score.textContent);stats.append(score);}
       if(deck.budget){const amount=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}).format(deck.budget.cents/100);const item=el("span","community-stat-price",amount);item.title=usd.format(deck.budget.cents/100)+" · "+deck.budget.asOf;stats.append(item);}
     }else{
       copy.append(title,commander,mana(deck.colorIdentity),el("span","community-deck-name",deck.creator?.name||""));
@@ -148,8 +148,13 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
     if(previews.size>artLimit)previews.delete(previews.keys().next().value);
     return card;
   }
+  function feedSort(){
+    if(!publicOnly)return feedMode==="trending"?{sort:"top"}:{};
+    if(feedMode==="saved"&&currentContext?.()?.state==="member")return {sort:"saved"};
+    return feedMode==="trending"||feedMode==="for-you"?{sort:"weekly"}:{};
+  }
   function applyFeed(){
-    const next={...parentFilters,...(feedMode==="trending"?{sort:"top"}:{}),...(styleFilter&&!parentFilters.strategy?{strategy:styleFilter}:{})};
+    const next={...parentFilters,...feedSort(),...(styleFilter&&!parentFilters.strategy?{strategy:styleFilter}:{})};
     selected=[];visible=publicOnly?6:4;const before=renderCount;return route.apply(next).then(result=>{if(!disposed&&before===renderCount)render(route.snapshot());return result;});
   }
   function selectFeed(id){
@@ -311,7 +316,7 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
       }
     }else{
       const rows=snapshot.publications||snapshot.groups.flatMap(group=>group.publications);
-      const filtered=feedMode==="saved"?rows.filter(deck=>deck.viewer?.saved===true):rows;
+      const filtered=feedMode==="saved"?rows.filter(deck=>currentContext?.()?.state==="member"&&deck.viewer?.saved===true):rows;
       const featured=feedMode==="for-you"&&(!publicOnly||!parentFilters.query&&!parentFilters.strategy&&!parentFilters.identity&&!parentFilters.bracket&&!parentFilters.budgetMaxCents)?filtered[0]:null;
       const groupFirst=new Map(snapshot.groups.map(group=>[group.publications[0]?.id,group.configuration]));
       if(featured){
@@ -324,7 +329,7 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
       if(cards.length)body.append(grid);
       if(feedMode==="saved"&&snapshot.status==="current"){
         state.textContent=currentContext?.()?.state==="member"?
-          (publicOnly?(filtered.length?"":snapshot.hasMore?"No saved decks in these results yet.":"No saved decks in these results."):"Saved Decks in the available results."):"Sign in to save public decks.";
+          (publicOnly?(filtered.length?"":"No saved public decks match these filters."):"Saved Decks in the available results."):"Sign in to save public decks.";
       }else if(!filtered.length&&snapshot.status==="current"&&snapshot.searchStatus!=="partial"){
         state.textContent=snapshot.hasMore?"No matching decks on this page.":"No published decks match these filters.";
       }
@@ -335,7 +340,7 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
         for(const deck of cards.slice(6))continued.append(publicationPreview(deck,false,groupFirst.get(deck.id)));
         body.append(continued);
       }
-      if(publicOnly&&snapshot.status==="current"&&(total>visible||snapshot.hasMore)&&doc.defaultView?.IntersectionObserver){
+      if(publicOnly&&!(feedMode==="saved"&&currentContext?.()?.state!=="member")&&snapshot.status==="current"&&(total>visible||snapshot.hasMore)&&doc.defaultView?.IntersectionObserver){
         const marker=el("div","community-feed-next");marker.setAttribute("aria-hidden","true");body.append(marker);
         pagingObserver=new doc.defaultView.IntersectionObserver(entries=>{
           if(disposed||!marker.isConnected||!entries.some(entry=>entry.isIntersecting))return;
@@ -359,7 +364,7 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
     update(filters={}){
       const signature=JSON.stringify(filters);
       if(signature!==lastFilter){lastFilter=signature;parentFilters=filters;styleFilter=null;selected=[];visible=publicOnly?6:4;}
-      return route.apply({...filters,...(feedMode==="trending"?{sort:"top"}:{})});
+      return route.apply({...filters,...feedSort()});
     },
     selectFeed,
     hasVerifiedMatches(){const snapshot=route.snapshot();return snapshot.status==="current"&&(snapshot.publications.length>0||snapshot.hasMore);},
