@@ -83,7 +83,7 @@ const roleIDs=['density-score','density-long-score','density-draft','density-lon
      const chips=[...el.querySelectorAll('.dt-meta>.chip')].filter(visible);
      return {id:el.id,card:r(el),art:r(q('.deck-tile-art')),copy:r(q('.dt-txt')),title:r(q('h2')),commander:r(q('.dt-commander')),meta:r(q('.dt-meta')),credit:r(q('.dt-cr')),menu:r(q('.dt-more')),
       pins:!!q('.pin-tag'),last:!!q('.lo-tag'),score:!!q('[data-deck-score]'),draft:!!q('.chip.draft'),price:!!q('[data-deck-cover-value]:not([data-cover-price-missing])'),
-      flags:[...el.querySelectorAll('.dt-flags>*')].filter(visible).map(r),chips:chips.map(n=>({box:r(n),text:n.textContent})),fullName:q('h2').textContent,accessible:q('.dt-hit').getAttribute('aria-label'),overflow:el.scrollWidth>el.clientWidth+1,
+      flags:[...el.querySelectorAll('.dt-flags>*')].filter(visible).map(r),flagTextClipped:[...el.querySelectorAll('.dt-flags>.lo-tag')].filter(visible).some(n=>{const bounds=r(n),range=document.createRange();range.selectNodeContents(n);return [...range.getClientRects()].some(t=>t.left<bounds.left-1||t.right>bounds.right+1||t.top<bounds.top-2||t.bottom>bounds.bottom+2)||n.scrollWidth>n.clientWidth+1}),chips:chips.map(n=>({box:r(n),text:n.textContent})),fullName:q('h2').textContent,accessible:q('.dt-hit').getAttribute('aria-label'),overflow:el.scrollWidth>el.clientWidth+1,
       metaOverflow:q('.dt-meta').scrollWidth>q('.dt-meta').clientWidth+1};
     }));
     assert(roleIDs.every(id=>rows.some(r=>r.id==='dt-'+id)),label+' real fixture rows present');
@@ -91,7 +91,7 @@ const roleIDs=['density-score','density-long-score','density-draft','density-lon
      const msg=label+' '+row.id;
      const expected=w<=359?(row.pins?targets.narrowPinnedPx:targets.narrowOrdinaryPx):(row.pins?targets.pinnedPx:targets.ordinaryPx);
      near(row.card.height,expected,msg+' exact role height independent of content');
-     assert(!row.overflow&&!row.metaOverflow,msg+' no tile or metadata overflow');
+     assert(!row.overflow&&!row.metaOverflow&&!row.flagTextClipped,msg+' no tile, metadata or status text overflow');
      assert(row.menu.width>=43.9&&row.menu.height>=43.9,msg+' menu target');
      const center=r=>(r.top+r.bottom)/2;
      near(center(row.card),center(row.art),msg+' art centered');near(center(row.card),center(row.menu),msg+' menu centered');

@@ -11884,12 +11884,12 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 /* A latest-opened unpinned deck has the same row height. Its status lives in
    the options rail, not in a variable-height row above the copy. */
 #app .decks-screen[data-library-layout=list] #dlist>.library-cover:not(:has(>.dt-flags>.pin-tag))>.dt-flags:has(>.lo-tag){
- position:absolute;inset:6px 3px auto auto;inline-size:44px;max-inline-size:44px;margin:0;
+ position:absolute;grid-area:auto;inset:4px 0 auto auto;inline-size:48px;max-inline-size:48px;margin:0;
 }
-#app .decks-screen[data-library-layout=list] #dlist>.library-cover:not(:has(>.dt-flags>.pin-tag))>.dt-flags>.lo-tag{
- position:static;inline-size:44px;max-inline-size:44px;block-size:auto;min-block-size:0;
- font-size:var(--ec-type-caption);line-height:13px;white-space:normal;text-align:center;
- padding:2px 0;overflow-wrap:normal;
+:root body #app .decks-screen[data-library-layout=list] #dlist>.library-cover:not(:has(>.dt-flags>.pin-tag))>.dt-flags>.lo-tag{
+ position:static;display:block;inline-size:48px;max-inline-size:48px;block-size:auto;min-block-size:0;
+ font-size:var(--ec-type-caption);line-height:14px;white-space:normal;text-align:center;
+ padding:0;overflow-wrap:normal;
 }
 
 /* A genuinely narrow screen gets a second title line for every row in each
