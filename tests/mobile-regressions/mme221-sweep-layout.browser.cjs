@@ -68,6 +68,16 @@ function midwordBreaks(el){
 
             await page.goto(host.base+"#/analysis/gandalf",{waitUntil:"domcontentloaded"});
       await guest();
+      const readinessAction=page.locator(".deck-readiness-action").first();
+      assert.ok(await readinessAction.isVisible().catch(()=>false), engine+" "+width+" Analyze deck button missing");
+      if(true){
+        const border=await readinessAction.evaluate(el=>{
+          const cs=getComputedStyle(el);
+          return {color:cs.borderTopColor, width:cs.borderTopWidth, style:cs.borderTopStyle};
+        });
+        const alpha=(()=>{const m=border.color.match(/rgba?\(([^)]+)\)/); if(!m) return 1; const parts=m[1].split(",").map(x=>parseFloat(x)); return parts.length>3?parts[3]:1;})();
+        assert.ok(border.style==="none" || parseFloat(border.width)===0 || alpha<=0.06, engine+" "+width+" Analyze deck still has a stray outline "+JSON.stringify(border));
+      }
       const analyze=page.getByText("Analyze deck",{exact:true}).first();
       if(await analyze.isVisible().catch(()=>false)){await analyze.click(); await page.waitForTimeout(2500);}
       const analysis=await page.evaluate(()=>{
