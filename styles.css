@@ -9837,7 +9837,7 @@ body .ec-notice,.ec-notice,
 /* 13px Home Last opened stats stay on one line at 320px. */
 @media(max-width:340px){
  .home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live>.dt-txt{padding-inline:4px}
- .home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live .dt-meta{padding-inline-end:0;gap:2px;inline-size:calc(100% + 36px);max-inline-size:none}
+ .home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live .dt-meta{padding-inline-end:0;gap:2px;inline-size:calc(100% + 12px);max-inline-size:none;margin-inline:-6px}
  .home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live .dt-meta>.chip{padding-inline:1px;gap:1px}
 }
 
