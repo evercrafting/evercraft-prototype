@@ -10693,3 +10693,24 @@ body.has-dock.chrome #app>main.screen.deck-overview,
  height:82%;
  background:linear-gradient(to bottom,rgba(0,0,0,0) 0%,rgba(0,0,0,.42) 28%,rgba(0,0,0,.68) 58%,rgba(0,0,0,.88) 100%);
 }
+
+
+/* MME-221: keep narrow section actions on one row. */
+@media(max-width:359px){
+ #synergy-role-filter{padding-inline:10px 22px;}
+ .home-page :is(.home-discover,.home-coming)>.vh2{flex-wrap:nowrap;gap:6px;}
+ .home-page .home-discover>.vh2{white-space:nowrap;}
+ .home-page :is(.home-discover,.home-coming)>.vh2>.link svg{display:none;}
+ .analysis-screen.analysis-compact .analysis-summary-head{flex-wrap:nowrap;column-gap:6px;margin-inline:-8px;}
+ .analysis-screen.analysis-compact .analysis-compact-rerun{padding-inline:4px;}
+}
+@media(max-width:430px){
+ .directory-archive.commander-public-page .community-style-label{padding-inline:1px;}
+}
+
+/* MME-221: Chromium paints the space in "Last opened" as zero width on the
+   13px semibold Library sort label and the Last opened badge. A small
+   word-spacing restores the gap on Chromium without changing WebKit's weight. */
+.lo-tag,
+.deck-masthead .sortsel #dsort,
+.deck-masthead .sortsel #dsort option{word-spacing:.08em}
