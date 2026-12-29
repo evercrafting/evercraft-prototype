@@ -11,12 +11,21 @@ const states=Object.freeze({
   conflict:'Conflict; review your account copy',
   unavailable:'Could not queue; device copy retained'
 });
-export function mountGuestConsent({window,account,adoption,source,activate}){
+const reviewReasons=Object.freeze({
+  'unresolved-import':'unresolved imported cards',
+  changed:'saved deck changed during review',
+  printing:'exact card printing could not be verified',
+  size:'saved deck exceeds the complete transfer limit',
+  'saved-data':'saved deck data needs compatibility review',
+  unverified:'could not verify saved deck'
+});
+export function mountGuestConsent({window,account,adoption,source,activate,publication}){
   const doc=window.document;
   let mounted=null,observer,disposed=false;
   function clear(){
     if(mounted){mounted.panel.remove();mounted=null;}
     adoption.cancel();
+    publication?.cancel();
   }
   function mount(){
     if(disposed)return;
@@ -36,27 +45,35 @@ export function mountGuestConsent({window,account,adoption,source,activate}){
     const status=doc.createElement('p');status.className='settings-account-status';status.setAttribute('role','status');
     const body=doc.createElement('div');
     const button=(label,primary=false)=>{const b=doc.createElement('button');b.type='button';b.className='btn ec-action'+(primary?' ec-action--primary':'');b.textContent=label;return b;};
-    const open=button('Review device decks');panel.append(title,info,open,body,status);target.append(panel);
+    const open=button('Review device decks');
+    const publishOpen=publication?button('Review copied decks for publishing'):null;
+    panel.append(title,info,open);if(publishOpen)panel.append(publishOpen);
+    panel.append(body,status);target.append(panel);
     mounted={target,scope,panel};
     const current=()=>!disposed&&mounted?.panel===panel&&panel.isConnected&&same(scope,account.syncScope());
     let step=0;
     const active=id=>current()&&step===id;
     const tell=value=>{if(current())status.textContent=value;};
+    const entryButtons=[open,...(publishOpen?[publishOpen]:[])];
+    const entryVisible=visible=>entryButtons.forEach(b=>{b.hidden=!visible;b.disabled=!visible;if(visible)b.style.removeProperty('display');else b.style.display='none';});
     function reset(){
-      ++step;adoption.cancel();body.replaceChildren();open.disabled=false;open.hidden=false;tell('');
+      ++step;adoption.cancel();publication?.cancel();body.replaceChildren();entryVisible(true);tell('');
     }
     function cancelButton(){
       const cancel=button('Cancel');cancel.addEventListener('click',()=>{if(current())reset();});return cancel;
     }
     open.addEventListener('click',async()=>{
       if(!current()||open.disabled)return;
-      const id=++step;open.disabled=true;tell('Reading saved device decks…');
+      const id=++step;entryButtons.forEach(b=>b.disabled=true);tell('Reading saved device decks…');
       try{
         const list=await source.list();
         if(!active(id))return;
         if(!Array.isArray(list))throw Error('Invalid device list');
-        if(!list.length){tell('No saved device decks to copy.');open.disabled=false;return;}
-        open.hidden=true;tell('');
+        if(!list.length){tell('No saved device decks to copy.');entryVisible(true);return;}
+        // Shared button display styles may override the HTML hidden default.
+        // Keep the entry action out of the selection/consent screen.
+        entryVisible(false);tell('');
+        let selectionStep=id;
         const fields=doc.createElement('fieldset'),legend=doc.createElement('legend');
         legend.textContent='Select decks to review';fields.append(legend);
         const boxes=[];
@@ -67,13 +84,13 @@ export function mountGuestConsent({window,account,adoption,source,activate}){
           label.append(copy,box);fields.append(label);boxes.push(box);
         }
         if(activate){
-          const all=button('Select all');all.addEventListener('click',()=>{if(active(id)){boxes.forEach(b=>b.checked=true);review.disabled=false;}});fields.append(all);
+          const all=button('Select all');all.addEventListener('click',()=>{if(active(selectionStep)){boxes.forEach(b=>b.checked=true);review.disabled=false;}});fields.append(all);
         }
         const review=button('Review selected decks',true);review.disabled=true;
         fields.addEventListener('change',()=>{review.disabled=!boxes.some(box=>box.checked);});
         body.replaceChildren(fields,review,cancelButton());
         review.addEventListener('click',async()=>{
-          if(!active(id)||review.disabled)return;
+          if(!active(selectionStep)||review.disabled)return;
           const selected=boxes.filter(b=>b.checked).map(b=>b.value);
           if(!selected.length)return;
           const reviewing=++step;review.disabled=true;boxes.forEach(b=>b.disabled=true);
@@ -113,13 +130,68 @@ export function mountGuestConsent({window,account,adoption,source,activate}){
                   li.textContent=deck.name+' — '+(states[row?.state]??'Could not confirm; device copy retained');list.append(li);
                 }
                 const done=button('Done');done.addEventListener('click',()=>{if(current())reset();});
-                body.replaceChildren(list,done);tell(enable?'Automatic sync is not active yet. Original device decks are retained; review again when connected.':'Your original device decks have not changed.');
+                const next=publishOpen?button('Review copied decks for publishing'):null;
+                next?.addEventListener('click',()=>{if(current()){reset();void publicReview();}});
+                body.replaceChildren(list,...next?[next]:[],done);tell(enable?'Automatic sync is not active yet. Original device decks are retained; review again when connected.':'Your original device decks have not changed.');
               }catch{if(active(copying)){reset();tell('Could not confirm the copies. Review again; device decks remain unchanged.');}}
             });
-          }catch{if(active(reviewing)){reset();tell('Could not verify every selected deck. Review again; no device decks were changed.');}}
+          }catch(error){
+            if(!active(reviewing))return;
+            const failures=Array.isArray(error?.deckFailures)?error.deckFailures.filter(row=>
+              selected.includes(row?.sourceId)&&Object.hasOwn(reviewReasons,row?.reason)):[];
+            if(!failures.length){reset();tell('Could not verify selected decks. Review again; no device decks were changed.');return;}
+            // Keep every previously selected checkbox; the owner, not the
+            // verifier, decides which decks to retry or leave on the device.
+            adoption.cancel();selectionStep=++step;
+            boxes.forEach(box=>box.disabled=false);review.disabled=false;
+            const names=new Map(list.map(row=>[row.id,row.name]));
+            const detail=failures.map(row=>names.get(row.sourceId)+' — '+reviewReasons[row.reason]).join('; ');
+            const extra=Number.isSafeInteger(error.unchecked)&&error.unchecked>0?' '+error.unchecked+' more deck(s) not checked.':'';
+            tell('Could not verify: '+detail+'.'+extra+' No device decks were changed. Change your selection or try again.');
+          }
         });
       }catch{if(active(id)){reset();tell('Could not read saved device decks. No device decks were changed.');}}
     });
+    async function publicReview(){
+      if(!current()||!publication||publishOpen.disabled)return;
+      const id=++step;entryVisible(false);tell('Checking synced 100-card copies…');
+      try{
+        const plan=await publication.review();
+        if(!active(id))return;
+        if(!plan.decks.length){reset();tell('No verified 100-card copies are ready to publish yet. Pending copies must finish syncing first.');return;}
+        const fields=doc.createElement('fieldset'),legend=doc.createElement('legend');
+        legend.textContent='Select copied decks to make public';fields.append(legend);
+        const note=doc.createElement('p');note.className='settings-note';
+        note.textContent='Your selected decklists and username will appear in Commander Discovery. Original device decks and private notes stay unchanged.';
+        const boxes=plan.decks.map(deck=>{
+          const label=doc.createElement('label');label.className='ec-switch-row';
+          const copy=doc.createElement('span');copy.textContent=deck.name+' · 100 cards';
+          const checkbox=doc.createElement('input');checkbox.type='checkbox';checkbox.value=deck.id;checkbox.setAttribute('aria-label',deck.name);
+          label.append(copy,checkbox);fields.append(label);return checkbox;
+        });
+        const publish=button('Publish selected decks',true);publish.disabled=true;
+        const selectAll=button('Select all');selectAll.addEventListener('click',()=>{if(active(id)){boxes.forEach(box=>box.checked=true);publish.disabled=false;}});
+        fields.append(selectAll);fields.addEventListener('change',()=>{publish.disabled=!boxes.some(box=>box.checked);});
+        body.replaceChildren(note,fields,publish,cancelButton());tell('');
+        publish.addEventListener('click',async()=>{
+          if(!active(id)||publish.disabled)return;
+          const selected=boxes.filter(box=>box.checked).map(box=>box.value);
+          if(!selected.length)return;
+          const publishing=++step;for(const control of body.querySelectorAll('button,input'))control.disabled=true;
+          tell('Publishing selected verified copies…');
+          try{
+            const result=await publication.confirm({handle:plan.handle,selected,confirmed:true});
+            if(!active(publishing))return;
+            const link=doc.createElement('a');link.className='btn ec-action ec-action--primary';link.href='#/cards/commanders';link.textContent='View Commander Discovery';
+            const done=button('Done');done.addEventListener('click',()=>{if(current())reset();});
+            const message=result.published+' published · '+result.already+' already public'+(result.failed?' · '+result.failed+' could not be verified':'');
+            body.replaceChildren(...((result.published||result.already)?[link]:[]),done);
+            tell(message+(result.profilePrivate?'. Set your profile to public before publishing more.':result.stopped?'. Review again to resume.':'.'));
+          }catch{if(active(publishing)){reset();tell('Publishing could not be verified. Review again; device decks remain unchanged.');}}
+        });
+      }catch{if(active(id)){reset();tell('Could not verify the synced copies for publishing. Try again when connected.');}}
+    }
+    publishOpen?.addEventListener('click',()=>void publicReview());
   }
   observer=new window.MutationObserver(mount);observer.observe(doc.body,{childList:true,subtree:true});
   const refresh=()=>mount();
@@ -129,3 +201,4 @@ export function mountGuestConsent({window,account,adoption,source,activate}){
   mount();
   return ()=>{disposed=true;observer.disconnect();for(const event of ['evercraft:account-changed','evercraft:account-session-cleared','storage','pageshow'])window.removeEventListener(event,refresh);clear();};
 }
+

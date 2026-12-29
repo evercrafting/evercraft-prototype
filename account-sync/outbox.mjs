@@ -131,6 +131,52 @@ export function openAccountOutbox(indexedDB, name='evercraft-account-sync-v1') {
     };
   });
 }
+// Only an already-authorized, unfinished guest transfer needs a retained
+// device shell to resume on a later verified account admission. Inspect the
+// canonical account outbox, never the original local device deck library.
+// The source of authority remains the previous explicit consent transaction.
+export async function hasPendingGuestCopies({storage,scope,isCurrent}){
+  const check=()=>{if(!isCurrent())throw Error('Account changed');};
+  check();
+  const ids=await storage.deckIds(scope.subject);check();
+  if(!Array.isArray(ids)||!ids.every(uuid))throw Error('Invalid account deck list');
+  for(const deckId of new Set(ids)){
+    check();
+    const row=await storage.read(scope.subject,deckId);check();
+    if(row&&(row.subject!==scope.subject||row.deckId!==deckId))throw Error('Invalid account deck scope');
+    if(row&&typeof row.adoptionFingerprint==='string'&&rev(row.adoptionFingerprint)&&
+       !row.conflict&&!row.remoteTombstone&&
+       (row.pending?.intent?.kind==='save'&&row.pending.baseRevision===null&&row.revision===null||
+        row.lastApplied?.intent?.kind==='save'&&!row.cachedSnapshot))return true;
+  }
+  return false;
+}
+// Explicit publication review is limited to previously adopted device decks
+// that have a complete canonical readback. Never return raw deck data, other
+// account decks or a pending/local-only copy to the public-publish control.
+export async function listSyncedGuestCopies({storage,scope,isCurrent}){
+  const check=()=>{if(!isCurrent())throw Error('Account changed');};
+  check();
+  const ids=await storage.deckIds(scope.subject);check();
+  if(!Array.isArray(ids)||!ids.every(uuid))throw Error('Invalid account deck list');
+  const eligible=[];
+  for(const deckId of new Set(ids)){
+    check();
+    const row=await storage.read(scope.subject,deckId);check();
+    if(row&&(row.subject!==scope.subject||row.deckId!==deckId))throw Error('Invalid account deck scope');
+    if(!row||typeof row.adoptionFingerprint!=='string'||!rev(row.adoptionFingerprint)||
+       row.pending||row.next||row.conflict||row.remoteTombstone||row.lastApplied||row.readUnavailable||
+       typeof row.revision!=='string'||!rev(row.revision)||row.cachedSnapshot?.revision!==row.revision)continue;
+    try{
+      const content=contentFromAccountSnapshot(row.cachedSnapshot,deckId);
+      const cards=content.cards.filter(card=>card.board==='main'),commanders=cards.filter(card=>card.commander);
+      if(cards.reduce((n,card)=>n+card.qty,0)!==100||commanders.length<1||commanders.length>2||
+         commanders.some(card=>card.qty!==1)||cards.some(card=>!uuid(card.printing_id)||!['nonfoil','foil','etched'].includes(card.finish)))continue;
+      eligible.push({id:deckId,name:content.name,revision:row.revision});
+    }catch{/* An unreadable account cache is never a public deck candidate. */}
+  }
+  check();return eligible;
+}
 export function createAccountOutbox({storage,currentSession,send,readConflictDeck,newId=()=>crypto.randomUUID()}) {
   function capture(){return checkedSession(currentSession());}
   function same(s){return sessionEqual(s,currentSession());}
@@ -336,3 +382,4 @@ export function createAccountOutbox({storage,currentSession,send,readConflictDec
   }
   return {enqueue,enqueueGuestCopy,prepareConflict,confirmConflict,cancelConflict,flush,flushAll};
 }
+

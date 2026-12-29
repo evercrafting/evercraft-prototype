@@ -210,12 +210,16 @@ export function connectInstalledCommunityLifecycle({window,account,pagesClient,p
   window.addEventListener("evercraft:community-presentation-ready",presentationReady);
   const stopProfileDemand=profile?.observeDemand?.(changed);
   void refresh();
-  async function prepareOwner(deckId,{signal}={}){
+  async function prepareOwner(deckId,{signal,expectedRevision}={}){
     const context=currentContext();
     if(disposed||context?.state!=="member"||!UUID.test(deckId||""))throw Error("Verified account required");
     const client=await pagesClient.communityDeckClient({enabled:true,currentContext});
     const selection=await client.preparePublication(deckId,{signal});
     if(disposed||signal?.aborted||JSON.stringify(currentContext())!==JSON.stringify(context))throw Error("Account changed");
+    // A retained-device publication review is pinned to the exact canonical
+    // readback shown to the owner. The normal publication service still
+    // independently verifies this revision and Commander legality.
+    if(expectedRevision!==undefined&&selection.revision!==expectedRevision)throw Error("Deck changed; review the current version");
     return Object.freeze({active:selection.active,version:selection.version,
       publish:({confirmed,description,signal}={})=>client.confirmPublication(selection,{confirmed,description,signal}),
       withdraw:({confirmed,signal}={})=>client.confirmWithdrawal(selection,{confirmed,signal})});
