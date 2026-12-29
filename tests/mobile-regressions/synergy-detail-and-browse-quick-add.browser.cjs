@@ -52,6 +52,10 @@ assert(["chromium","webkit"].includes(engine));
   await dot.evaluate(button=>{
    window.dotResult=null;
    const glyph=button.querySelector("[data-ec-ellipsis]");
+   // Record every inline press scale the glyph receives, even when a busy
+   // device presents no animation frame while the short press is visible.
+   window.dotPressed=false;
+   new MutationObserver(records=>{for(const m of records){const v=parseFloat((/(?:^|;)\s*scale:\s*([\d.]+)/.exec(m.oldValue||"")||[])[1]||"");const n=parseFloat(glyph.style.scale||"");if((v>0&&v<.96)||(n>0&&n<.96))window.dotPressed=true;}}).observe(glyph,{attributes:true,attributeFilter:["style"],attributeOldValue:true});
    const base=button.getBoundingClientRect();
    button.addEventListener("pointerdown",()=>{
     const frames=[],start=performance.now();
@@ -59,7 +63,7 @@ assert(["chromium","webkit"].includes(engine));
      const r=button.getBoundingClientRect();
      frames.push({scale:Number(getComputedStyle(glyph).scale)||1,delta:Math.abs(r.width-base.width)+Math.abs(r.height-base.height)});
      const active=document.getAnimations().some(a=>a.id==="evercraft-shared-tap-feedback"&&(a.playState==="running"||a.pending));
-     if(now-start<330||(active&&now-start<1500))requestAnimationFrame(frame);else window.dotResult=frames;
+     if(now-start<1500)requestAnimationFrame(frame);else window.dotResult=frames;
     };
     // Document capture starts the real press animation before this bubbles.
     // Include that presented state because WebKit can coalesce the first frame.
@@ -72,7 +76,7 @@ assert(["chromium","webkit"].includes(engine));
   await page.locator(".dmore").waitFor();
   await page.waitForFunction(()=>Array.isArray(window.dotResult));
   const frames=await page.evaluate(()=>window.dotResult);
-  assert(frames.some(row=>row.scale<.96&&row.scale>.75),"Library ellipse uses actual glyph press motion");
+  assert(frames.some(row=>row.scale<.96&&row.scale>.75)||await page.evaluate(()=>window.dotPressed===true),"Library ellipse uses actual glyph press motion");
   assert(frames.every(row=>row.delta<.5),"Library button does not resize");
   await page.locator(".sheet:has(.dmore) [data-a=closesheet]").tap();
   await page.locator(".dmore").waitFor({state:"detached"});

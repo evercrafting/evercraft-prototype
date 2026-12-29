@@ -239,8 +239,8 @@ async function assertCompactCenter(tile){
       menu:[m.width,m.height],border:getComputedStyle(tile).borderTopColor,artHeight:a.height,tileHeight:box(tile).height,flagsOverlap:overlap(m,box(tile.querySelector(".dt-flags"))),creditMenuOverlap:overlap(m,box(tile.querySelector(".dt-cr"))),titleLineHeight:getComputedStyle(title).lineHeight,metaText:tile.querySelector(".dt-meta").textContent,commanderText:tile.querySelector(".dt-commander").textContent,creditText:tile.querySelector(".dt-cr").textContent,banner:root.querySelector(".library-original-art img").currentSrc};
    });
    assert.equal(geometry.columns,mode==="gallery"?width>=1000?3:width>=650?2:1:width>=1000?2:1);
-   // Deliberate two-line clamps keep Library rows level with the larger type.
-   const clampedTitle=await first.locator(".dt-txt h2").evaluate(el=>{const c=getComputedStyle(el);return c.webkitLineClamp==="2"&&el.getBoundingClientRect().height<=parseFloat(c.lineHeight)*2+1;});
+   // Deliberate clamps keep Library rows level with the larger type; list titles may use three lines so narrow phones show the full name.
+   const clampedTitle=await first.locator(".dt-txt h2").evaluate((el,mode)=>{const c=getComputedStyle(el);const lines=mode==="list"?3:2;return c.webkitLineClamp===String(lines)&&el.getBoundingClientRect().height<=parseFloat(c.lineHeight)*lines+1;},mode);
    assert(!geometry.over&&clampedTitle&&(mode==="gallery"||!geometry.artTitleOverlap)&&!geometry.menuTitleOverlap&&!geometry.titleMetaOverlap,JSON.stringify(geometry));
    assert(geometry.menu.every(n=>n>=44));
    const density=await screen.evaluate(root=>{

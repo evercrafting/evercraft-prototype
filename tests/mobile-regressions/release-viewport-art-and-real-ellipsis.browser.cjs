@@ -81,7 +81,7 @@ const feed={generated:new Date().toISOString(),as_of:future(0),previews:[],print
         const b=button.getBoundingClientRect(),g=svg.getBoundingClientRect();
         samples.push({time:now-at,ratio:g.width/base.width,width:b.width,startWidth:start.width,menu:!!document.querySelector(".deck-card-menu")});
         const active=document.getAnimations().some(a=>a.id==="evercraft-shared-tap-feedback"&&(a.playState==="running"||a.pending));
-        if(now-at<320||(active&&now-at<1500))requestAnimationFrame(sample);
+        if(now-at<1500)requestAnimationFrame(sample);
         else window.realDotSample=samples;
        };
        requestAnimationFrame(sample);
