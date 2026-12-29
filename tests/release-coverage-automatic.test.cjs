@@ -25,10 +25,16 @@ test('alternate-only feed changes survive the exact browser-visible gallery and 
   const G={previews:[],prints:[],previewPrints:[row(one,'1'),row(two,'2')]};
   const ctx=vm.createContext({G,todayReleaseDay:()=>today,releaseDay:Date.parse,nt:x=>x.toLowerCase(),mn:(id,q)=>q+'/'+id,Ma:()=>[]});
   vm.runInContext(fn('exactUpcomingCards'),ctx);
-  const visible=vm.runInContext('exactUpcomingCards()',ctx);
+  vm.runInContext(fn('Ma'),ctx);
+  const visible=vm.runInContext('Ma(true)',ctx);
   assert.equal(visible.length,2);
   assert.deepEqual(Array.from(visible,x=>x.sid),[one,two]);
   assert.ok(visible.every(x=>x.preview&&x.legal==='pending_release'&&x.oid===oid));
   assert.notEqual(visible[0].feedId,visible[1].feedId);
   assert.equal(visible[1].remote.large,'large/'+two);
+});
+
+test('existing card warming and viewport staging opt into the exact printing lane',()=>{
+  assert.match(fn('warmMagicThumbnails'),/Ma\(true\)/);
+  assert.match(fn('stageReleaseViewportArtwork'),/Ma\(true\)/);
 });

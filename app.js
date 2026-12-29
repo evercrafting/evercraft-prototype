@@ -20958,7 +20958,7 @@ function warmMagicThumbnails(){
   // Do not run every analyzed deck/card fit just to warm images. The real
   // fit view remains authoritative; its rendered tiles use the existing
   // visible-card artwork observer. Only warm upcoming leads here.
-  const cards=exactUpcomingCards().slice(0,12).map(feedThumbnail).filter(Boolean);
+  const cards=Ma(true).slice(0,12).map(feedThumbnail).filter(Boolean);
   const releases=Object.values(releaseArtwork).map(art=>art[0]).filter(Boolean);
   const key=JSON.stringify([cards,releases]);
   if(key===magicThumbnailsWarmKey)return;
@@ -21042,7 +21042,7 @@ function exactUpcomingCards(){
   return [...exact.values()].sort((a,b)=>String(b.pv?.previewed_at||"").localeCompare(String(a.pv?.previewed_at||""))||
     releaseDay(a.released)-releaseDay(b.released)||a.n.localeCompare(b.n)||String(a.cn).localeCompare(String(b.cn),undefined,{numeric:true})||a.sid.localeCompare(b.sid));
 }
-function Ma(){return xa().filter(function(e){return e.status==="preview"}).sort(function(e,t){return(t.pv&&t.pv.previewed_at||"")<(e.pv&&e.pv.previewed_at||"")?-1:1})}function oo(){const decks=discoveryDecks();return xa().filter(function(e){return e.status==="released"}).map(function(e){return[e,De(e,decks)]}).filter(function(e){return e[1].length}).sort(function(e,t){var n=e[1][0],a=t[1][0];return(a.strength==="strong")-(n.strength==="strong")||a.score-n.score}).map(function(e){return e[0]})}var La={released:"Recently Released",upcoming:"Upcoming Cards",printings:"New Printings"};function lo(){
+function Ma(exact=false){if(exact)return exactUpcomingCards();return xa().filter(function(e){return e.status==="preview"}).sort(function(e,t){return(t.pv&&t.pv.previewed_at||"")<(e.pv&&e.pv.previewed_at||"")?-1:1})}function oo(){const decks=discoveryDecks();return xa().filter(function(e){return e.status==="released"}).map(function(e){return[e,De(e,decks)]}).filter(function(e){return e[1].length}).sort(function(e,t){var n=e[1][0],a=t[1][0];return(a.strength==="strong")-(n.strength==="strong")||a.score-n.score}).map(function(e){return e[0]})}var La={released:"Recently Released",upcoming:"Upcoming Cards",printings:"New Printings"};function lo(){
   return xa().filter(card=>card.status==="released").sort((a,b)=>releaseDay(b.released)-releaseDay(a.released)||a.n.localeCompare(b.n));
 }
 function directoryEmpty(title,detail,actions=""){
@@ -22687,7 +22687,7 @@ function stageReleaseViewportArtwork(route,priority="low"){
   const add=(role,id,art)=>{if(art?.path)descriptors.push([releaseViewportKey(role,id),art.path])};
   if(hero)add("hero",hero.id,expansionArtworkFor(hero));
   for(const item of upcoming.filter(row=>row.id!==hero?.id).slice(0,3))add("rail",item.id,expansionArtworkFor(item));
-  const groups=magicPreviewPresentationGroups(magicPreviewBalanced(exactUpcomingCards()).slice(0,8)).slice(0,2);
+  const groups=magicPreviewPresentationGroups(magicPreviewBalanced(Ma(true)).slice(0,8)).slice(0,2);
   for(const group of groups)add("tab",group.id,magicPreviewSetArtwork(group));
   if(groups[0])add("group",groups[0].id,magicPreviewSetArtwork(groups[0]));
   const allowed=new Set(descriptors.map(row=>row[0]));
