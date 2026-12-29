@@ -4,6 +4,29 @@
 import {publicDeckBudget} from "./community-discovery.mjs";
 import {createCommanderCommunityRoute} from "./community-route.mjs";
 
+// The owner has explicitly chosen to publish complete saved versions.
+// Reuse the per-deck verified publication handle, not a private-list projection.
+export async function publishReadyCommanderDecks({candidates,prepare,current,onProgress=()=>{}}){
+  const result={published:0,already:0,failed:0,stopped:false,profilePrivate:false};
+  for(const [index,deck] of candidates.entries()){
+    if(!current()){result.stopped=true;break;}
+    onProgress(index+1,candidates.length);
+    try{
+      const selected=await prepare(deck.id);
+      if(!current()){result.stopped=true;break;}
+      if(selected.active){result.already++;continue;}
+      await selected.publish({confirmed:true,description:""});
+      if(!current()){result.stopped=true;break;}
+      result.published++;
+    }catch(error){
+      if(!current()){result.stopped=true;break;}
+      if(error?.code==="profile_not_public"){result.profilePrivate=true;break;}
+      result.failed++;
+    }
+  }
+  return result;
+}
+
 export function mountCommanderCommunityView({enabled=false,root,client,admission,currentContext,accountEvents,cardName,resolveCard,renderArtwork,openPublishedDeck,strategyLabel,styleChoices,readQuote,priceEvents,publicOnly=false,initialFeed="for-you",onStyleSelection,onObservedStyles,onSignIn}={}){
   if(enabled!==true)return null;
   if(!root?.ownerDocument||!client||typeof admission!=="function"||typeof currentContext!=="function")throw TypeError("Missing community host ports");
@@ -196,7 +219,7 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
         const scene={aristocrats:1,tokens:0,artifacts:2,spellslinger:4,sacrifice:1,graveyard:3,spells:4,combat:5,"card-draw":6,ramp:7,interaction:8,protection:9,
           reanimator:3,recursion:3,combo:4,control:8,stax:8,voltron:5,aggro:5,tribal:0,counters:7,landfall:7,lands:7,blink:8,
           equipment:2,vehicles:2,enchantments:9,"life-gain":9,lifegain:9,"group-hug":6,treasure:2,mill:3,burn:4,infect:5}[id]??6;
-        const tile=el("span","community-style-atlas");tile.style.setProperty("--tile-x",(scene%2)*100+"%");tile.style.setProperty("--tile-y",Math.floor(scene/2)*25+"%");btn.append(tile);
+        const tile=el("span","community-style-atlas");tile.style.setProperty("--tile-x",(36.65+(scene%2)*56.6)+"%");tile.style.setProperty("--tile-y",(3.33+Math.floor(scene/2)*21.67)+"%");btn.append(tile);
       }
       btn.append(el("span","community-style-label",label));
       btn.setAttribute("aria-pressed",String(id===styleFilter||publicOnly&&id===parentFilters.strategy));rail.append(btn);
@@ -338,7 +361,8 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
         state.textContent=currentContext?.()?.state==="member"?
           (publicOnly?(filtered.length?"":"No saved public decks match these filters."):"Saved Decks in the available results."):"Sign in to save public decks.";
       }else if(!filtered.length&&snapshot.status==="current"&&snapshot.searchStatus!=="partial"){
-        state.textContent=snapshot.hasMore?"No matching decks on this page.":"No published decks match these filters.";
+        state.textContent=snapshot.hasMore?"No matching decks on this page.":
+          publicOnly&&!parentFilters.query&&!parentFilters.strategy&&!parentFilters.identity&&!parentFilters.bracket&&!parentFilters.budgetMaxCents?"No public decks have been published yet.":"No published decks match these filters.";
       }
       const total=Math.max(0,filtered.length-(featured?1:0));
       const styles=styleRail(snapshot);if(publicOnly&&styles)body.append(styles);
@@ -374,6 +398,7 @@ export function mountCommanderCommunityView({enabled=false,root,client,admission
       return route.apply({...filters,...feedSort()});
     },
     selectFeed,
+    reload(){route.invalidate();return applyFeed();},
     hasVerifiedMatches(){const snapshot=route.snapshot();return snapshot.status==="current"&&(snapshot.publications.length>0||snapshot.hasMore);},
     invalidate(){selected=[];lastFilter=null;clearPresentation();route.invalidate();},
     dispose(){disposed=true;pagingObserver?.disconnect();pagingObserver=null;clearPresentation();budgetUpdate=null;priceEvents?.removeEventListener?.("evercraft:commander-public-price-changed",onPriceChange);doc.defaultView?.removeEventListener?.("offline",onPriceChange);route.dispose();root.replaceChildren();}

@@ -37,6 +37,7 @@ export function connectInstalledCommanderCommunity({enabled=false,window,client,
       slot.communityMounted=false;
       delete slot.communityDiscussionAllows;
       delete slot.communitySelectFeed;
+      delete slot.communityReload;
       const root=slot.querySelector(".journey-community");
       if(root)fallback(root);
       slot.hidden=!slot.communitySelection?.showFallback;
@@ -70,6 +71,7 @@ export function connectInstalledCommanderCommunity({enabled=false,window,client,
       view=mountCommanderCommunityView({enabled:true,root,client,admission,currentContext,accountEvents:window,cardName:name,resolveCard:owner.resolvePublicCard,renderArtwork:art,
         openPublishedDeck:openPublishedDeck||(discussion?(id=>discussion?.open(id)):undefined),strategyLabel:strategyLabel||owner.communityStrategyLabel,styleChoices:owner.communityStyleChoices,publicOnly:owner.communityPublicOnly===true,initialFeed:owner.communityPublicFeed?.(),onStyleSelection:owner.communityStyleSelection,onObservedStyles:ids=>{for(const id of ids)owner.communityObservedStyles?.add(id);},onSignIn:()=>{if(currentContext()?.state==="guest")window.location.hash="#/signin";},readQuote:owner.readPublicPrintingQuote,priceEvents:owner});
       slot.communitySelectFeed=id=>view?.selectFeed(id);
+      slot.communityReload=()=>view?.reload();
     }
     let strategy=typeof selection.strategyId==="string"&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(selection.strategyId)?selection.strategyId:undefined;
     try{if(selection.strategyLabel&&typeof (strategyId||owner.communityStrategyId)==="function")strategy=(strategyId||owner.communityStrategyId)(selection.strategyLabel);}catch{}
