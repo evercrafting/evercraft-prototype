@@ -84,6 +84,13 @@ def card_findings(releases, catalog, now):
             # A genuinely empty preview list can be legitimate.
             if not isinstance(rows,list) or (rows != [] and not unique_rows(rows,identity)):
                 out.append("Card Directory: incompatible " + kind + " records")
+        if "previewPrints" in releases:
+            rows = releases["previewPrints"]
+            if not isinstance(rows, list) or (rows and (not unique_rows(rows,lambda r:r[8]) or
+                    not all(isinstance(r,list) and len(r)==18 for r in rows))):
+                out.append("New Releases: incompatible exact preview printing records")
+        if "checkedAt" in releases and not recent(releases["checkedAt"],now,1.5):
+            out.append("Card Directory and New Releases: no verified source check within 90 minutes")
         if releases.get("previews")==[] and releases.get("prints")==[]:
             out.append("Card Directory: both release lanes unexpectedly empty")
     rev = catalog.get("revision") if isinstance(catalog,dict) and catalog.get("schema")==1 else None
@@ -103,13 +110,15 @@ def product_findings(products):
         rows=products.get(kind)
         if not unique_rows(rows,lambda r:r["id"]) or not all(isinstance(r.get("title"),str) and r["title"].strip() for r in rows):
             out.append(label + ": published records missing or incompatible")
+    if "checkedAt" in products and not recent(products["checkedAt"],now,1.5):
+        out.append("Official products: no verified source check within 90 minutes")
     return out
 
 def publisher_findings(runs, label, now):
     if not isinstance(runs,dict) or not isinstance(runs.get("workflow_runs"),list):
         return [label + ": publisher history unavailable"]
     terminal=[r for r in runs["workflow_runs"] if isinstance(r,dict) and r.get("status")=="completed"]
-    if not terminal or not recent(terminal[0].get("updated_at"),now,4):
+    if not terminal or not recent(terminal[0].get("updated_at"),now,1.5):
         return [label + ": no recent completed scheduled publisher"]
     if terminal[0].get("conclusion") != "success":
         return [label + ": latest completed scheduled publisher failed"]
@@ -130,7 +139,9 @@ def scry_findings(get, now, pause=time.sleep):
         def valid(r, kind=typ):
             if not isinstance(r,dict) or r.get("object")!="bulk_data" or r.get("type")!=kind or not recent(r.get("updated_at"),now,48):
                 return False
-            u=urllib.parse.urlsplit(r.get("download_uri",""))
+            # The production publisher already uses Scryfall's JSONL gzip contract.
+            # Accept the supported legacy field only from the same trusted host.
+            u=urllib.parse.urlsplit(r.get("jsonl_download_uri") or r.get("download_uri") or "")
             return u.scheme=="https" and u.netloc=="data.scryfall.io" and bool(u.path)
         checks.append((name,"/bulk-data/"+typ.replace("_","-"),valid))
     out=[]
@@ -144,13 +155,87 @@ def scry_findings(get, now, pause=time.sleep):
             out.append(label+": provider endpoint unavailable or incompatible")
     return out
 
+def release_coverage_findings(releases, get, now, pause=time.sleep):
+    # Independently compare source exact IDs, not just nonempty feed / green CI.
+    # Split released and future queries to catch silent loss in either lane.
+    if not isinstance(releases,dict) or "previewPrints" not in releases:
+        return ["New Releases: exact preview printing coverage not yet published"]
+    today=now.astimezone(ZoneInfo("America/Chicago")).date()
+    lower=today-dt.timedelta(days=44)
+    out=[]
+    for label,query,lane in (
+        ("Recently Released / New Printings",f"game:paper date>={lower} date<={today}","prints"),
+        ("Upcoming Cards / Card Previews",f"game:paper date>{today}","previewPrints")):
+        url=SCRY+"/cards/search?"+urllib.parse.urlencode({"q":query,"unique":"prints",
+            "include_variations":"true","include_multilingual":"true","order":"released","dir":"desc"})
+        seen,expected,visits=set(),set(),set()
+        total=None
+        try:
+            while url:
+                if url in visits or len(visits)>=32 or not url.startswith(SCRY+"/cards/search?"):
+                    raise ValueError("unverified pagination")
+                visits.add(url)
+                pause(.15)
+                page,_=get(url)
+                count,more,rows=page.get("total_cards"),page.get("has_more"),page.get("data")
+                if type(count) is not int or type(more) is not bool or not isinstance(rows,list) or (more and not rows):
+                    raise ValueError("malformed source page")
+                if total is None: total=count
+                if total!=count: raise ValueError("changing source count")
+                for row in rows:
+                    exact=row.get("id")
+                    if not isinstance(exact,str) or not exact or exact in seen: raise ValueError("invalid source identity")
+                    seen.add(exact)
+                    day=row.get("released_at")
+                    if not date_valid(day) or not row.get("oracle_id") or "paper" not in row.get("games",[]) or row.get("layout") in {
+                            "art_series","token","double_faced_token","emblem","planar","scheme"}: continue
+                    art=row.get("image_status") in ("highres_scan","lowres") and any(
+                        isinstance(u,str) and u.startswith("https://cards.scryfall.io/") and exact in u
+                        for value in [row,*(row.get("card_faces") or [])]
+                        for u in (value.get("image_uris") or {}).values())
+                    preview=(row.get("preview") or {}).get("previewed_at")
+                    if lane=="prints" and lower.isoformat()<=day<=today.isoformat() and (art or row.get("reprint")):
+                        expected.add(exact)
+                    elif lane=="previewPrints" and day>today.isoformat() and art and not (date_valid(preview) and preview>today.isoformat()):
+                        expected.add(exact)
+                url=page.get("next_page") if more else None
+                if more and not url: raise ValueError("missing continuation")
+            if len(seen)!=total: raise ValueError("source count mismatch")
+            published={row[8] for row in releases[lane]}
+            missing=expected-published
+            if missing: out.append(f"{label}: {len(missing)} verified source printings missing from published feed")
+        except (OSError,ValueError,KeyError,TypeError,AttributeError,IndexError):
+            out.append(label+": exact source coverage could not be verified")
+    return out
+
+
+def official_shop_coverage(products, parser, markup):
+    out=[]
+    sets=parser.upcoming_sets(markup)
+    if not sets: return out
+    catalog=parser.shop_products(markup,sets)
+    rows=products.get("precons",[])
+    for url,lines in catalog.items():
+        expected={name for name,item in lines["standard"].items() if item}
+        actual={parser.key(r.get("deck","")) for r in rows
+                if r.get("productSetSource")==url or r.get("source")==url or
+                   parser.set_key(r.get("set",{}).get("name",""))==parser.set_key(sets[url])}
+        if expected-actual: out.append(f"Commander precons: {sets[url]} missing {len(expected-actual)} named official products")
+    known={r.get("source") for r in products.get("expansions",[])}
+    if set(sets)-known: out.append(f"Upcoming Expansions: {len(set(sets)-known)} official product pages missing")
+    return out
+
+
 def official_findings(products, parser, download):
     out=[]
     # Reuse the production parser's exact source definitions. No new
     # crawler, data mutation, artwork download, or alternate provider.
     try:
-        if not parser.upcoming_sets(download(parser.SHOP)):
+        shop=download(parser.SHOP)
+        if not parser.upcoming_sets(shop):
             out.append("Upcoming Expansions: official Coming Soon catalog unrecognizable")
+        elif isinstance(products,dict) and hasattr(parser,"shop_products"):
+            out.extend(official_shop_coverage(products,parser,shop))
     except (OSError,ValueError):
         out.append("Upcoming Expansions: official catalog unavailable")
     if not isinstance(products,dict):
@@ -170,8 +255,13 @@ def official_findings(products, parser, download):
         url=parser.normalized_url(row["source"])
         try:
             decks,lairs=parser.parse_product_page(download(url),url,products)
-            if not (decks if kind=="precons" else lairs):
+            parsed=decks if kind=="precons" else lairs
+            if not parsed:
                 out.append(label+": known official article no longer parses")
+            else:
+                exact={r.get("id") for r in rows}
+                missing=[r for r in parsed if isinstance(r,dict) and r.get("id") and r["id"] not in exact]
+                if missing: out.append(label+f": {len(missing)} verified records missing from published snapshot")
         except (OSError,ValueError,KeyError,TypeError):
             out.append(label+": official article unavailable or incompatible")
     return out
@@ -205,6 +295,7 @@ def main():
             raise ValueError("Invalid publication ref")
         return [request("https://raw.githubusercontent.com/"+REPO+"/"+revision+"/"+name)[0] for name in names]
     problems=[]
+    releases=None
     try:
         releases,catalog=read_feed("card-data",["releases.json","catalog.json"])
         problems+=card_findings(releases,catalog,now)
@@ -224,6 +315,7 @@ def main():
         except (OSError,ValueError,TypeError,AttributeError):
             problems.append(label+": publisher history unavailable")
     problems+=scry_findings(request,now)
+    problems+=release_coverage_findings(releases,request,now)
     spec=importlib.util.spec_from_file_location("official_products",Path(__file__).resolve().parents[1]/"sync-official-products.py")
     parser=importlib.util.module_from_spec(spec)
     spec.loader.exec_module(parser)

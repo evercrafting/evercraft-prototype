@@ -127,7 +127,7 @@ def _recover_search_dates(today, budget):
 
 def _search_pages(query, budget, *, allow_initial_empty=False):
     url = API + "/cards/search?" + urllib.parse.urlencode({
-        "q": query, "unique": "prints", "order": "released", "dir": "desc"
+        "q": query, "unique": "prints", "include_variations": "true", "include_multilingual": "true", "order": "released", "dir": "desc"
     })
     visited, cards_seen = set(), set()
     expected_total, first_cache_age = None, None
@@ -222,8 +222,42 @@ def printing_order(row):
     return (-date(row[4]).toordinal(), row[2], row[3], row[10], row[8])
 
 
+def printing_row(card):
+    return [card["name"], card["oracle_id"], card["set"], card["collector_number"], card["released_at"],
+            card.get("finishes", []), card.get("promo_types", []), card["scryfall_uri"], card["id"],
+            card.get("illustration_id") or (card.get("card_faces") or [{}])[0].get("illustration_id"),
+            card.get("lang", "en")]
+
+
+def verified_printing_art(card):
+    # A published scan is independent evidence of a reveal. Some entire sets
+    # have no preview metadata; placeholders/missing scans are not evidence.
+    if card.get("image_status") not in ("highres_scan", "lowres"):
+        return False
+    images = card.get("image_uris") or (card.get("card_faces") or [{}])[0].get("image_uris") or {}
+    exact = card.get("id")
+    if not isinstance(exact, str) or not re.fullmatch(r"[0-9a-f-]{36}", exact):
+        return False
+    for rendition in ("large", "normal"):
+        url = urllib.parse.urlsplit(images.get(rendition) or "")
+        if (url.scheme == "https" and url.netloc == "cards.scryfall.io"
+                and url.path == f"/{rendition}/front/{exact[0]}/{exact[1]}/{exact}.jpg"):
+            return True
+    return False
+
+
+def preview_printing_row(card, today):
+    revealed = date((card.get("preview") or {}).get("previewed_at"))
+    front = (card.get("card_faces") or [card])[0]
+    return printing_row(card) + [
+        card["set_name"], revealed.isoformat() if revealed and revealed <= today else "",
+        bool(card.get("reprint")), card["layout"], card["type_line"],
+        card["color_identity"], front.get("mana_cost", "")
+    ]
+
+
 def card_changes(cards, today):
-    previews, printings = {}, {}
+    previews, printings, preview_printings = {}, {}, {}
     earliest = today - dt.timedelta(days=PRINTING_DAYS - 1)
     preview_floor = today - dt.timedelta(days=PREVIEW_DAYS - 1)
     for card in cards:
@@ -231,22 +265,26 @@ def card_changes(cards, today):
         if (not released or released < earliest or not card.get("oracle_id")
                 or "paper" not in card.get("games", []) or card.get("layout") in EXCLUDED_LAYOUTS):
             continue
-        if card.get("reprint"):
-            if released <= today:
-                exact = card["id"]
-                if exact in printings:
-                    raise ValueError("Repeated exact printing ID")
-                printings[exact] = [card["name"], card["oracle_id"], card["set"], card["collector_number"], card["released_at"],
-                                    card.get("finishes", []), card.get("promo_types", []), card["scryfall_uri"], exact,
-                                    card.get("illustration_id") or (card.get("card_faces") or [{}])[0].get("illustration_id"),
-                                    card.get("lang", "en")]
+        art = verified_printing_art(card)
+        revealed = date((card.get("preview") or {}).get("previewed_at"))
+        if released > today and art and not (revealed and revealed > today):
+            exact = card["id"]
+            if exact in preview_printings:
+                raise ValueError("Repeated exact preview printing ID")
+            preview_printings[exact] = preview_printing_row(card, today)
+        # Every released scan, including original printings and showcase art,
+        # is discoverable by exact printing; retain older reprint semantics.
+        if released <= today and (card.get("reprint") or art):
+            exact = card["id"]
+            if exact in printings:
+                raise ValueError("Repeated exact printing ID")
+            printings[exact] = printing_row(card)
+        # Functional card discovery and recommendations stay Oracle-unique.
+        # Only public actual art or a confirmed preview date admits future cards.
+        if card.get("reprint") or released < preview_floor:
             continue
-        if released < preview_floor:
+        if released > today and ((revealed and revealed > today) or not (revealed or art)):
             continue
-        if released > today:
-            revealed = date((card.get("preview") or {}).get("previewed_at"))
-            if not revealed or revealed > today:
-                continue
         oracle = card["oracle_id"]
         candidate = preview_row(card, today)
         previous = previews.get(oracle)
@@ -257,6 +295,7 @@ def card_changes(cards, today):
         "schema": 1, "asOf": today.isoformat(), "printingCoverageDays": PRINTING_DAYS,
         "previews": sorted(previews.values(), key=lambda row: row["id"]),
         "prints": sorted(printings.values(), key=printing_order),
+        "previewPrints": sorted(preview_printings.values(), key=printing_order),
     }
 
 
@@ -585,6 +624,48 @@ def reconcile_retained_previews(feed, previous, today):
     print(f"Recovered {len(recovered)} still-eligible preview(s) by exact Scryfall ID")
 
 
+def reconcile_retained_preview_printings(feed, previous, today):
+    available = {row[8]: row for row in feed["previewPrints"]}
+    released = {row[8]: row for row in feed["prints"]}
+    floor = today - dt.timedelta(days=PRINTING_DAYS - 1)
+    missing = {row[8]: row for row in previous.get("previewPrints", [])
+               if len(row) == 18 and date(row[4]) and date(row[4]) >= floor
+               and row[8] not in available and row[8] not in released}
+    if not missing:
+        return
+    cards = exact_provider_collection(sorted(missing), "preview printing")
+    recovered = card_changes(cards, today)
+    future = {row[8]: row for row in recovered["previewPrints"]}
+    past = {row[8]: row for row in recovered["prints"]}
+    if any(exact not in future and exact not in past for exact in missing):
+        raise ValueError("Recovered preview printing failed exact eligibility; retained prior feed")
+    for exact, old in missing.items():
+        row = future.get(exact) or past.get(exact)
+        if row[1:4] != old[1:4] or row[10] != old[10]:
+            raise ValueError("Recovered preview printing changed exact identity; retained prior feed")
+    available.update(future)
+    released.update(past)
+    feed["previewPrints"] = sorted(available.values(), key=printing_order)
+    feed["prints"] = sorted(released.values(), key=printing_order)
+
+
+def recover_retained_printings(feed, previous, today):
+    floor = today - dt.timedelta(days=PRINTING_DAYS - 1)
+    available = {row[8]: row for row in feed["prints"]}
+    missing = {row[8]: row for row in previous.get("prints", [])
+               if len(row) >= 11 and date(row[4]) and floor <= date(row[4]) <= today
+               and row[8] not in available}
+    if not missing:
+        return
+    recovered = {row[8]: row for row in card_changes(
+        exact_provider_collection(sorted(missing), "retained printing"), today)["prints"]}
+    if any(exact not in recovered or recovered[exact][1:4] != row[1:4]
+           or recovered[exact][10] != row[10] for exact, row in missing.items()):
+        raise ValueError("Recovered released printing failed exact identity; retained prior feed")
+    available.update(recovered)
+    feed["prints"] = sorted(available.values(), key=printing_order)
+
+
 def validate_retained_printings(feed, previous, today):
     # Transient provider omissions must not erase previously known entries
     # still in the supported window. An actual delisting is a review case.
@@ -852,8 +933,10 @@ def main():
     retained = {}
     if previous.is_file() and not args.fixture:
         retained = json.loads(previous.read_text(encoding="utf-8"))
+        recover_retained_printings(feed, retained, today)
         validate_retained_printings(feed, retained, today)
         reconcile_retained_previews(feed, retained, today)
+        reconcile_retained_preview_printings(feed, retained, today)
     args.output.mkdir(parents=True, exist_ok=True)
     release_evidence = {}
     if args.daily:
@@ -862,9 +945,17 @@ def main():
             refresh_commander_artwork(args.output, today, release_evidence=release_evidence)
     if not args.fixture and not args.date and scheduled_commander_framing(os.environ):
         refresh_commander_artwork_frames(args.output)
+    if not args.fixture and not args.date:
+        checked = dt.datetime.now(dt.timezone.utc).isoformat()
+        feed["checkedAt"] = checked
+        prior = {row["id"]: row for row in retained.get("previews", [])}
+        for row in feed["previews"]:
+            if not row["pv"]["previewed_at"]:
+                # Actual observation, not asserted spoiler publication date.
+                row["pv"]["observed_at"] = prior.get(row["id"], {}).get("pv", {}).get("observed_at") or checked
     feed = attach_first_release_evidence(feed, retained, release_evidence.get("value"), today)
     write_json(args.output / "releases.json", feed)
-    print(f"Prepared {len(feed['previews'])} card releases and {len(feed['prints'])} new printings")
+    print(f"Prepared {len(feed['previews'])} card releases, {len(feed['prints'])} released printings and {len(feed['previewPrints'])} exact future art printings")
 
 
 if __name__ == "__main__":
