@@ -284,7 +284,18 @@ async function inspect(page,selector){
       const r=e.getBoundingClientRect();
       return {height:r.height,width:r.width,tag:e.tagName,control:!!e.querySelector("input[role=switch]")};
     }));
+    assert.equal(switches.length,2,label+"both local notification switch rows are present");
     for(const sw of switches)assert.ok(sw.height>=44&&sw.tag==="LABEL"&&sw.control,label+"notification switch labeled target "+JSON.stringify(sw));
+
+    const notificationSwitch=page.locator(".settings-hub .ec-switch-row").first();
+    const notificationInput=notificationSwitch.locator("input[role=switch]");
+    const initial=await notificationInput.isChecked();
+    await notificationSwitch.locator("b").click();
+    assert.equal(await page.locator(".settings-hub .ec-switch-row input[role=switch]").first().isChecked(),!initial,
+      label+"notification label toggles its switch");
+    await page.locator(".settings-hub .ec-switch-row").first().locator("b").click();
+    assert.equal(await page.locator(".settings-hub .ec-switch-row input[role=switch]").first().isChecked(),initial,
+      label+"notification switch restores its original state");
 
     assert.deepEqual(errors,[],label+"page errors");
     console.log(label+"pop-ups, toasts and notifications passed");
