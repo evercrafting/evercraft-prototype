@@ -237,8 +237,8 @@ async function assertCompactCenter(tile){
    if(width<650)assert(density.gap===(mode==="gallery"?layoutTargets.libraryGalleryGap:layoutTargets.libraryCompactGap)&&density.inset===layoutTargets.libraryInset,JSON.stringify(density));
    if(mode==="gallery"){assert.equal(density.ratio,"16 / 9");assert(density.creditGap>=-1,JSON.stringify(density));}
    assert.equal(geometry.radius,"20px","retain the original cover radius");
-   if(mode==="gallery")assert(Math.abs(parseFloat(geometry.titleSize)-Math.max(20,Math.min(29,width*.055)))<.1,"Use the approved Home Last Opened title scale");
-   else assert.equal(geometry.titleSize,"16px","Compact titles use a readable smaller scale");
+   if(mode==="gallery")assert.equal(geometry.titleSize,"20px","Gallery titles use the 20px card-title token");
+   else assert.equal(geometry.titleSize,"17px","Compact titles use the 17px body token");
    assert.equal(geometry.weight,"600");
    if(mode==="gallery")assert(geometry.artWidth>=geometry.tileWidth-2&&geometry.artPosition==="absolute","Gallery uses the original full-bleed art viewport");
    else {

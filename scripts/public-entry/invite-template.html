@@ -34,14 +34,14 @@
   .identity img { display:block; }
   .body { padding:12px 24px 24px; }
   .eyebrow { margin:0 0 8px; color:#c0c3c9; text-transform:uppercase; letter-spacing:.15em; font-size:var(--ec-type-caption); font-weight:650; }
-  h1 { margin:0; font-size:clamp(1.7rem,7.7vw,2.3rem); font-weight:760; line-height:1.08; letter-spacing:-.04em; }
+  h1 { margin:0; font-size:var(--ec-type-display-invite); font-weight:760; line-height:1.08; letter-spacing:-.04em; }
   .description { color:#ccd0d5; line-height:1.55; margin:12px 0 22px; }
   .join { min-height:50px; display:flex; align-items:center; justify-content:center; gap:10px; text-decoration:none; font-weight:730; border-radius:12px; background:#f5eee2; color:#17191c; }
   .join:focus-visible { outline:2px solid #fff; outline-offset:4px; }
   .join:hover { background:#fffaf1; }
   .join:active { background:#dbd6cb; }
   .helper { text-align:center; color:#b6bbc3; font-size:var(--ec-type-subhead); line-height:1.4; margin:12px 0 0; }
-</style>
+:root{--ec-type-display-invite:clamp(1.7rem,7.7vw,2.3rem)}</style>
 </head>
 <body>
 <main aria-labelledby="invite-title">

@@ -206,7 +206,7 @@ body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-
    monochrome path for the gesture, the dock and quoted messages. */
 #staging-friends{--reply-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m10 5-6 6 6 6M5 11h8q7 0 7 8'/%3E%3C/svg%3E")}
 #staging-friends [data-swipe]{will-change:transform}
-#staging-friends .social-header-inner .chat-title .social-header-avatar{flex:0 0 34px;height:34px;font-size:.78rem}
+#staging-friends .social-header-inner .chat-title .social-header-avatar{flex:0 0 34px;height:34px;font-size:var(--ec-type-caption)}
 #staging-friends .social-thread li>.social-day{color:#b4b4bb;font-weight:var(--ec-weight-500);font-size:var(--ec-type-subhead);margin:.55rem auto .7rem}
 #staging-friends .social-thread li>.social-day::before,#staging-friends .social-thread li>.social-day::after{display:none}
 #staging-friends .social-message-line .social-message-stack .social-message-bubble:not([data-emoji]):not(:has(.social-dm-media)),
@@ -414,7 +414,7 @@ body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-
 }
 #staging-friends .social-profile-avatar{margin-bottom:6px}
 #staging-friends .social-shell .social-player-profile .social-avatar{
-  width:84px;height:84px;border-radius:50%;font-size:1.65rem;font-weight:var(--ec-weight-650);
+  width:84px;height:84px;border-radius:50%;font-size:var(--ec-type-title1);font-weight:var(--ec-weight-650);
   color:var(--social-accent-text);background:var(--ec-tonal-control);
 }
 #staging-friends .social-profile-identity h3{

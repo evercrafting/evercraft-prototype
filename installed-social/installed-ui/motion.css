@@ -38,7 +38,7 @@
 #staging-friends [data-swipe]{position:relative;z-index:1}
 #staging-friends [data-swipe]::after{
   content:'↩';position:absolute;top:50%;right:calc(100% + 10px);translate:0 -50%;
-  display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#343436;color:white;font:20px/1 system-ui;scale:.7
+  display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#343436;color:white;font:var(--ec-type-title3)/1 system-ui;scale:.7
 }
 #staging-friends [data-swipe=left]::after{left:calc(100% + 10px);right:auto}
 #staging-friends [data-ready=true]::after{background:#eee;color:#171719;scale:1}

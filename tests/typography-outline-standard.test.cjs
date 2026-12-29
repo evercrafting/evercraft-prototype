@@ -53,6 +53,15 @@ function decls(src,cssLike=true){
     out.push({sel:"[inline]",prop:d.slice(0,i).trim().toLowerCase(),value:d.slice(i+1).trim()});
    }
   }
+  for(const m of s.matchAll(/(?:\.style\.fontSize|\.style\.font|fontSize)\s*=\s*["'`]([^"'`]+)["'`]/g)){
+   out.push({sel:"[script]",prop:"font-size",value:m[1].trim()});
+  }
+  for(const m of s.matchAll(/setProperty\(\s*["']font-size["']\s*,\s*["'`]([^"'`]+)["'`]/g)){
+   out.push({sel:"[script]",prop:"font-size",value:m[1].trim()});
+  }
+  for(const m of s.matchAll(/\.font\s*=\s*["'`]([^"'`]+)["'`]/g)){
+   out.push({sel:"[script]",prop:"font",value:m[1].trim()});
+  }
   return out;
  }
  for(const m of s.matchAll(/([^{}]+)\{([^{}]*)\}/g)){
@@ -81,10 +90,8 @@ test("text sizes use the EverCraft type tokens",()=>{
    if(prop==="font-size"){
     if(/var\(--ec-type-[a-z0-9-]+\)/.test(value)||/^(inherit|initial|unset|revert)$/.test(value))continue;
     if(!rawLength(value))continue;
-    if(allowedSize(sel,value,f))continue;
     bad.push(`${f}  ${sel}  font-size:${value}`);
    } else if(prop==="font" && rawLength(value) && !/var\(--ec-type-/.test(value)){
-    if(allowedSize(sel,value,f))continue;
     bad.push(`${f}  ${sel}  font:${value}`);
    }
   }
@@ -127,6 +134,7 @@ const BORDER_EXCEPT=[
  {why:"Google sign-in button branding", sel:/\.gbtn/},
  {why:"primary Silver White action edge", sel:/ec-action--primary|\.pri\b|primary/},
  {why:"approved card-image rim that depicts the card edge", sel:/directory-card-art|ec-card-grid-frame|cardimg|\.lb-img/},
+ {why:"approved 8% light glass rim on the layout switch", sel:/library-layout-switch|directory-layout|decklist-option-view/},
  {why:"Color identity wheel rings are part of the dial design", sel:/mana-ring|mana-pip|dial/},
 ];
 const borderExcept=sel=>BORDER_EXCEPT.some(e=>e.sel.test(sel));
