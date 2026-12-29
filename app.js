@@ -14708,6 +14708,9 @@ function synergyPageKey(state){
   const kind=synergyPageKind(state);
   return [kind,synergyPageRows(state,kind),state.query,state.role,state.layout,state.shown];
 }
+function wholeWordNameMarkup(name){
+  return String(name).split(/(\s+)/).map(part=>!part||/^\s+$/.test(part)?o(part):'<span class="ec-name-word">'+o(part)+'</span>').join("");
+}
 function synergyPageTiles(state,rows,start,end,kind=synergyPageKind(state)){
   return rows.slice(start,end).map((row,index)=>{
     if(kind==="owned"||kind==="fallback")return '<li class="fitem-row"><button class="directory-card frow" type="button" '+
@@ -14715,7 +14718,7 @@ function synergyPageTiles(state,rows,start,end,kind=synergyPageKind(state)){
       ' data-synergy-owned="'+o(row.card.s)+'" aria-label="Open '+o(row.name)+'">'+
       '<span class="directory-card-art">'+be(row.card,{saved:true,evidencePrinting:true,decorative:true,eager:start+index<6})+'</span>'+
       (state.layout==="list"?'<span class="fr-t"><b>'+o(row.name)+'</b><small class="up-browse-summary">'+o(row.reason)+'</small></span>':
-        '<span class="directory-card-name"><b>'+o(row.name)+'</b></span>'+(row.role?'<small class="synergy-card-role">'+o(row.role)+'</small>':"") )+'</button></li>';
+        '<span class="directory-card-name"><b>'+wholeWordNameMarkup(row.name)+'</b></span>'+(row.role?'<small class="synergy-card-role">'+o(row.role)+'</small>':"") )+'</button></li>';
     const card=synergyOracleCard(row.card);
     return directoryCard(card,state.layout==="list",[],start+index,null,false,{synergy:{name:row.name,oracle:row.reason,role:row.role},synergyDiscovery:true,synergyProvisional:kind==="potential"});
   }).join("");
@@ -17040,7 +17043,7 @@ function deckCoverMarketLabel(summary){
 function deckCoverPriceChip(deck){
   const summary=deckCoverMarketSnapshot(deck,false),label=deckCoverMarketLabel(summary);
   return '<span class="chip"><b class="n" data-deck-cover-value="'+o(deck.id)+'" title="'+o(label)+
-    '" aria-label="'+o(label)+'">'+o(summary?deckMarketAmount(summary):"—")+'</b></span>';
+    '" aria-label="'+o(label)+'"'+(summary&&summary.priced?'':' data-cover-price-missing')+'>'+o(summary?deckMarketAmount(summary):"—")+'</b></span>';
 }
 let deckCoverPriceObserver,deckCoverPriceScreen,deckCoverScrollTimer,deckCoverScrollUntil=0;
 // The market observer owns only market work. The mounted Library route
@@ -17094,6 +17097,7 @@ function updateRenderedCoverMarkets(){
     const summary=deckCoverMarketSnapshot(deck,true);
     const amount=summary?deckMarketAmount(summary):"—",label=deckCoverMarketLabel(summary);
     if(node.textContent!==amount){node.textContent=amount;valueChanged=true;}
+    node.toggleAttribute("data-cover-price-missing",!(summary&&summary.priced));
     if(node.title!==label){node.title=label;node.setAttribute("aria-label",label)}
   }
   if(valueChanged)deckCoverMarketChangeHandler?.();
@@ -20779,7 +20783,7 @@ function homeDiscoverCommanders(){
     '<ul class="home-commander-grid">'+rows.map(({card})=>{
       const key=commanderDetailKey(card);
       return '<li><button type="button" data-a="commander-discover-detail" data-key="'+o(key)+'">'+be(card,{source:commanderCardArt(card),decorative:true})+
-        '<b>'+o(card.n)+'</b></button></li>';
+        '<b>'+wholeWordNameMarkup(card.n)+'</b></button></li>';
     }).join("")+'</ul></section>';
 }
 function homeComingSoon(){
@@ -21170,7 +21174,7 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
     (large?' data-directory-art="'+o(key)+'" data-lbs="'+o(exact.s)+'" data-release-key="'+o(printing?(printing.identity||String(printing.set).toLowerCase()+"/"+printing.cn):releaseViewerKey(exact))+'" data-release-art="'+o(large)+'" data-release-sid="'+o(exact.sid||"")+'"':"")+
     ' alt="" width="146" height="204" loading="'+(eager?"eager":"lazy")+'" decoding="async"'+(index<3&&eager?' fetchpriority="high"':"")+'>'+placeholder:placeholder;
   if(recommended)return directoryRecommendation(exact,key,image,matches);
-  const title='<b>'+o(exact.n)+'</b>';
+  const title='<b>'+((!list&&(synergy||magicPreview||magicMatch))?wholeWordNameMarkup(exact.n):o(exact.n))+'</b>';
   const finish=directoryTileFinish(exact,!!printing);
   // A browse preview with several available finishes has no selected finish.
   const shownFinish=!exact.preview&&exact.fin?.length===1?exact.fin[0]:null;
