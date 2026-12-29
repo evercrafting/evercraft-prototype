@@ -30,8 +30,10 @@ function midwordBreaks(el){
 
 (async()=>{
   const host=await serveHomeScreen(()=>path.resolve(__dirname,"../.."));
-  const browser=await (engine==="webkit"?webkit:chromium).launch();
+  let browser;
   try{
+    browser=await (engine==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+
     for(const width of [320,375,430]){
       const device=engine==="webkit"?devices["iPhone 13"]:devices["Pixel 7"];
       const context=await browser.newContext({...device,viewport:{width,height:844},serviceWorkers:"block"});
@@ -124,7 +126,7 @@ function midwordBreaks(el){
       console.log(engine,width,"sweep layout checks passed");
     }
   } finally {
-    await browser.close();
+    if(browser) await browser.close();
     await host.close();
   }
 })().catch(err=>{console.error(err);process.exitCode=1;});
