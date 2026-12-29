@@ -4080,7 +4080,7 @@ function sharedTapMotionTiming(){
 }
 function cancelSharedTapPress(){
   const state=sharedTapPress;sharedTapPress=null;
-  if(state){state.scope.abort();state.animation.cancel();}
+  if(state){state.scope.abort();state.restoreGlyph?.();state.animation.cancel();}
 }
 function beginSharedTapPress(event){playSharedTapPress(event)}
 function playSharedTapPress(event,activatedGlyph=null){
@@ -4091,6 +4091,7 @@ function playSharedTapPress(event,activatedGlyph=null){
   const previous=sharedTapPress;
   const timing=sharedTapMotionTiming(),duration=timing.press+timing.feedback;
   const activatedSvg=activatedGlyph?.querySelector(":scope > svg")||sharedEllipsisGlyph(activatedGlyph);
+  let restoreGlyph=null;
   try{
     // A rapid repeat continues from the visible scale, rather than snapping.
     const priorStyle=previous?.face===face?getComputedStyle(face):null;
@@ -4115,12 +4116,30 @@ function playSharedTapPress(event,activatedGlyph=null){
     // pressed; hold the tiny compression briefly and release smoothly.
     // The existing pointerdown owner remains intact for cancel/move and
     // intermediate press feedback; the accepted tap owns only the SVG.
-    const animation=activatedSvg?.animate?activatedSvg.animate([
-      {scale:".84",offset:0},
-      {scale:".82",offset:.22,easing:"linear"},
-      {scale:".84",offset:.50,easing:timing.curve},
-      {scale:"1",offset:1}
-    ],{duration:Math.max(duration,260),fill:"both"}):face.animate(glyphOnly?[
+    // Use the broadly supported SVG transform for the accepted pulse, not
+    // a second animation of the individual scale property. Commit its first
+    // compressed frame synchronously before WebKit's next paint: even when
+    // modal inert/focus changes coalesce animation start, the actual glyph
+    // already has the pressed geometry. Restore only our inline declaration.
+    let animation;
+    if(activatedSvg?.animate){
+      const style=activatedSvg.style,prior=style.getPropertyValue("transform"),priority=style.getPropertyPriority("transform");
+      const compressed="scale(.84)";
+      style.setProperty("transform",compressed);
+      const pressedDeclaration=style.getPropertyValue("transform");
+      restoreGlyph=()=>{
+        if(!restoreGlyph)return;
+        restoreGlyph=null;
+        if(style.getPropertyValue("transform")!==pressedDeclaration)return;
+        if(prior)style.setProperty("transform",prior,priority);else style.removeProperty("transform");
+      };
+      animation=activatedSvg.animate([
+        {transform:compressed,offset:0},
+        {transform:"scale(.82)",offset:.22,easing:"linear"},
+        {transform:compressed,offset:.56,easing:timing.curve},
+        {transform:"scale(1)",offset:1}
+      ],{duration:Math.max(duration,240),fill:"both"});
+    }else animation=face.animate(glyphOnly?[
       {"--ec-dot-press-scale":glyphStart,offset:0,easing:timing.curve},
       {"--ec-dot-press-scale":".82",offset:timing.press/duration,easing:timing.curve},
       {"--ec-dot-press-scale":".85",offset:.52,easing:timing.curve},
@@ -4131,7 +4150,7 @@ function playSharedTapPress(event,activatedGlyph=null){
       {scale:baseScale,opacity:String(baseOpacity),offset:1}
     ],{duration,fill:"none"});
     const scope=new AbortController();
-    const state=sharedTapPress={face,animation,scope,id:event?.pointerId,x:event?.clientX,y:event?.clientY,routeLink:!!event?.target?.closest?.(sharedTapRouteLink)};
+    const state=sharedTapPress={face,animation,scope,restoreGlyph,id:event?.pointerId,x:event?.clientX,y:event?.clientY,routeLink:!!event?.target?.closest?.(sharedTapRouteLink)};
     animation.id="evercraft-shared-tap-feedback";
     // Track movement only during this physical contact. No idle pointer work,
     // no scroll interception, no added delay to pointerup/click.
@@ -4154,10 +4173,11 @@ function playSharedTapPress(event,activatedGlyph=null){
     // or cached route node; do not leave a finished transform in WebKit.
     const settled=()=>{
       scope.abort();if(sharedTapPress===state)sharedTapPress=null;
+      restoreGlyph?.();
       if(animation.playState!=="idle")animation.cancel();
     };
     animation.finished.then(settled,settled);
-  }catch{ /* Feedback must never gate an ordinary tap. */ }
+  }catch{restoreGlyph?.(); /* Feedback must never gate an ordinary tap. */ }
 }
 function moveSharedTapPress(event){
   const state=sharedTapPress;
