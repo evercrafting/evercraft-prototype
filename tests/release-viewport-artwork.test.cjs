@@ -7,7 +7,7 @@ function fixture(){
  const groups=Array.from({length:8},(_,i)=>({id:"group:"+i,art:{path:"img/releases/g"+i+".webp"}}));
  const context={G:{},surfaceArt,location,M:{base:"new"},magicSearch:"",
   o:String,magicUpcomingExpansions:()=>rows,magicExpansionRecords:()=>rows,expansionArtworkFor:r=>r.art,
-  Ma:()=>groups,magicPreviewBalanced:r=>r,magicPreviewPresentationGroups:r=>r,magicPreviewSetArtwork:g=>g.art,
+  exactUpcomingCards:()=>groups,Ma:()=>{throw Error("viewport must use exact printings")},magicPreviewBalanced:r=>r,magicPreviewPresentationGroups:r=>r,magicPreviewSetArtwork:g=>g.art,
   stageSurfaceArt(key,source){const prior=surfaceArt.get(key);if(prior?.source===source)return prior;
    let settle;const entry={key,source,state:"pending",ready:new Promise(resolve=>settle=resolve),
     finish(){entry.state="ready";settle(true)}};surfaceArt.set(key,entry);return entry;},
