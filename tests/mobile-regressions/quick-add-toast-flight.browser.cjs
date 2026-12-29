@@ -40,6 +40,8 @@ assert(["chromium","webkit"].includes(engine));
   await page.goto(host.base+"#/decks",{waitUntil:"domcontentloaded"});
   await page.locator("#dlist [data-dmore]").first().waitFor();
   await page.evaluate(()=>location.hash="#/cards");
+  await page.waitForFunction(()=>location.hash==="#/cards"&&document.querySelector("#dlist")==null&&document.querySelector("#cq"));
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   await page.locator("#cq").fill("Sol Ring");
   const tile=page.locator('[data-cxpick="sol-ring"]').first();
   await tile.waitFor();await press(tile);
