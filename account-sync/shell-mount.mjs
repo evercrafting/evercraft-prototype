@@ -8,6 +8,34 @@ const copy=structuredClone;
 const revOk=rev=>typeof rev==='string'&&/^[a-f0-9]{64}$/.test(rev);
 const expired=()=>Error('Account library changed; reopen EverCraft');
 const rendererDeck=deck=>({runs:[],tests:[],notes:[],newAt:{},protect:[],status:'draft',...copy(deck)});
+// Device-only or display-only fields can sit on the rendered deck without
+// changing the saved account deck. Key order can also differ after a field
+// is removed and written again. Neither is a newer canonical revision.
+const displayOnlyDeckKeys=new Set(['opened','cmdName','ci','mc','label','visibility','audiences','scanBuild','restoreFingerprint','unresolved','art','artist','col','cover']);
+const rendererHistoryKeys=new Set(['runs','tests']);
+function stableDeck(value){
+  if(Array.isArray(value))return '['+value.map(stableDeck).join(',')+']';
+  if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+stableDeck(value[key])).join(',')+'}';
+  return JSON.stringify(value);
+}
+function comparableDisplayedDeck(deck,projection){
+  const base=rendererDeck(projection);
+  const view={...deck};
+  for(const key of Object.keys(view)){
+    if(!Object.hasOwn(base,key)&&(displayOnlyDeckKeys.has(key)||!['id','name','cards','cmd','pr','notes','newAt','protect','status','kind','plan','target','tag','created','edited','commanderPlayProfile','commanderBracketTarget','ptnotes'].includes(key)))delete view[key];
+  }
+  for(const key of rendererHistoryKeys){
+    if(Object.hasOwn(base,key))view[key]=base[key];
+    else delete view[key];
+  }
+  return stableDeck(view)===stableDeck(base);
+}
+const savedDeckKeys=new Set(['kind','cover','restoredCoverMetadata','commanderArtNudge','commanderArtCrops','coverCrop','coverPosition','notes','ptnotes','tests','restoredPlaytestHistory','runs','restoredAnalysisHistory','plan','planOk','target','tag','created','edited','newAt','protect','commanderPlayProfile','commanderBracketTarget','id','name','cards','cmd','pr','status','opened','cmdName','ci','mc','label','visibility','audiences','scanBuild','restoreFingerprint','unresolved']);
+function savableDisplayedDeck(deck){
+  const next={...deck};
+  for(const key of Object.keys(next))if(!savedDeckKeys.has(key))delete next[key];
+  return next;
+}
 export function createAccountShellMount({account,shell,view}){
   let scope=null,retired=false,sequence=0,closed=false,installed=false,displayed=new Map();
   const recoveryHandles=new WeakMap(),coverageLeases=new WeakMap();
@@ -131,11 +159,11 @@ export function createAccountShellMount({account,shell,view}){
   async function mutateDisplayedDeck({id,expected,next,isCurrent=()=>true}={}){
     if(!check()||!current()||!isCurrent()||!idOk(id)||expected?.id!==id||next?.id!==id)throw expired();
     const entry=displayed.get(id);
-    if(!entry?.editable||JSON.stringify(rendererDeck(entry.projection.deck))!==JSON.stringify(expected))throw expired();
-    const approved=copy(expected),draft=copy(next);
+    if(!entry?.editable||!comparableDisplayedDeck(expected,entry.projection.deck))throw expired();
+    const approved=copy(expected),draft=savableDisplayedDeck(copy(next));
     const edit=await beginEdit(id);
     if(!check()||!current()||!isCurrent()||displayed.get(id)!==entry||
-       JSON.stringify(rendererDeck(edit.deck))!==JSON.stringify(approved))throw expired();
+       !comparableDisplayedDeck(approved,edit.deck))throw expired();
     return save(edit.handle,draft,{pinned:edit.pinned,allowUndo:true});
   }
   async function undoDisplayedDeck({id,token,isCurrent=()=>true}={}){

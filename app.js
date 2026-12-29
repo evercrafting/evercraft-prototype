@@ -9549,6 +9549,15 @@ function commitDiscoveryAddition(deck,selection,approval){
   if(b.id===deck.id)vt(deck.id,true);
   return {before:deck,after:result.after};
 }
+function discoveryAdditionFailureReason(error){
+  const message=String(error?.message||"");
+  if(error?.name==="LibraryConflictError"||/revision changed|local deck changed|deck changed|library changed/i.test(message))return "Saved decks changed. Reload to review the latest copy.";
+  if(/conflict/i.test(message))return "This deck has a cloud conflict. Review it before adding.";
+  if(error?.name==="QuotaExceededError")return "This device is out of storage. Free some space and try again.";
+  if(/printing unavailable|identity or printing unavailable|could not be verified/i.test(message))return "This card’s exact printing could not be verified.";
+  if(/not currently editable|unavailable/i.test(message))return "The account deck is unavailable.";
+  return "Couldn’t add this card safely. Reopen the latest deck and try again.";
+}
 async function commitMountedDiscoveryAddition(mounted,picker,selection,approval){
   const current=()=>mountedDiscoveryPickerCurrent(mounted,picker);
   if(!current())return {reason:"Account or route changed. Reopen the card."};
@@ -9698,7 +9707,7 @@ function openDiscoveryDeckPicker(button,detail,context,selection,sourceCurrent,e
     live.textContent="Adding to "+choice.deck.name+"…";
     let result;
     try{result=mounted?await commitMountedDiscoveryAddition(mounted,picker,selection,approval):commitDiscoveryAddition(approval.reference,selection,approval);}
-    catch(error){result={reason:error?.name==="LibraryConflictError"?"Saved decks changed. Reload to review the latest copy.":"Couldn’t add this card safely. Reopen the latest deck and try again."};}
+    catch(error){recordDiagnostic("discovery.add-failed");console.error("EverCraft add to deck failed",error?.name||"Error",error?.message||String(error));result={reason:discoveryAdditionFailureReason(error)};}
     if(!sourceCurrent()||picker&&!mountedDiscoveryPickerCurrent(mounted,picker)){if(dialog.open)dialog.close();return;}
     if(result.reason){saving=false;if(picker)picker.busy=false;search.disabled=false;close.disabled=false;delete row.dataset.adding;live.textContent=result.reason;if(mounted)restrictMountedAccountControls();return;}
     discoveryRecentDeck=result.after.id;

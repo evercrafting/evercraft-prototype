@@ -9621,7 +9621,9 @@ body .ec-notice[data-discovery-add] .ec-notice-actions :is(button,a){min-height:
    outline in pointer modality, never selected borders, art frames, or
    keyboard focus. High contrast/forced-color native indicators remain. */
 @media not all and (forced-colors:active){
-  :root[data-ec-input-pointer] :is(button,a[href],summary,[role=button],[role=tab],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],[role=link]):focus{
+  :root[data-ec-input-pointer] :is(button,a[href],summary,[role=button],[role=tab],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],[role=link],.sheet-scroll,.card-panel-extras):focus,
+  :root[data-ec-input-pointer] :is([tabindex],dialog):not(input,textarea,select,[contenteditable]):focus,
+  :root[data-ec-input-pointer] #staging-friends#staging-friends :is([tabindex],dialog):not(input,textarea,select,[contenteditable]):focus{
     outline:none!important
   }
 }

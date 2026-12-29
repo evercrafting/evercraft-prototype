@@ -165,3 +165,19 @@ test('external deck edits share the exact displayed account writer and reject st
   f.scope({subject:B,generation:2});
   await assert.rejects(f.mount.mutateDisplayedDeck({id:D,expected,next}),/Account library changed/);
 });
+
+test('display-only deck fields and key order do not block an external add, but a changed deck still does',async()=>{
+  const f=setup();assert(await f.mount.refresh());
+  const expected=f.history.at(-1).library.decks[D];
+  const next={...expected,cards:{...expected.cards,'sol-ring':1}};
+  const opened={...expected,opened:Date.now(),visibility:'private'};
+  assert.equal((await f.mount.mutateDisplayedDeck({id:D,expected:opened,next:{...next,opened:opened.opened}})).state,'queued');
+  const reordered=Object.fromEntries(Object.keys(expected).reverse().map(key=>[key,expected[key]]));
+  assert.equal((await f.mount.mutateDisplayedDeck({id:D,expected:reordered,next})).state,'queued');
+  const runs={...expected,runs:[{score:60,from:'engine'}]};
+  assert.equal((await f.mount.mutateDisplayedDeck({id:D,expected:runs,next:{...next,runs:runs.runs}})).state,'queued');
+  const extra={...expected,art:'display-only'};
+  assert.equal((await f.mount.mutateDisplayedDeck({id:D,expected:extra,next:{...next,art:'display-only'}})).state,'queued');
+  await assert.rejects(f.mount.mutateDisplayedDeck({id:D,expected:{...expected,name:'Changed elsewhere'},next}),/Account library changed/);
+  await assert.rejects(f.mount.mutateDisplayedDeck({id:D,expected:{...expected,notes:'changed'},next}),/Account library changed/);
+});
