@@ -257,7 +257,16 @@ async function assertCompactCenter(tile){
    assert.equal(geometry.weight,"600");
    if(mode==="gallery")assert(geometry.artWidth>=geometry.tileWidth-2&&geometry.artPosition==="absolute","Gallery uses the original full-bleed art viewport");
    else {
-     assert((width<=359?geometry.artWidth===52:geometry.artWidth>=67)&&geometry.artWidth<=85&&Math.abs(geometry.artWidth-geometry.artHeight)<=1&&geometry.artPosition==="relative","Compact has a stable square art lane: "+JSON.stringify(geometry));
+     // Owner-authorized pinned role: the featured art lane is larger but remains
+     // square and relative. Independently retain the existing ordinary lane bounds.
+     const expectedPinned=width<=359?68:Math.max(84,Math.min(100,width*.25));
+     assert(Math.abs(geometry.artWidth-expectedPinned)<=1&&Math.abs(geometry.artWidth-geometry.artHeight)<=1&&geometry.artPosition==="relative","Pinned compact has its exact larger square art lane: "+JSON.stringify(geometry));
+     const ordinary=await page.locator("#dlist>.library-cover").filter({has:page.locator(".dt-flags:empty")}).first().evaluate(tile=>{
+      const art=tile.querySelector(".deck-tile-art"),r=art.getBoundingClientRect();
+      return {width:r.width,height:r.height,position:getComputedStyle(art).position};
+     });
+     assert((width<=359?ordinary.width===52:ordinary.width>=67)&&ordinary.width<=85&&Math.abs(ordinary.width-ordinary.height)<=1&&ordinary.position==="relative","Ordinary compact retains the protected square art lane: "+JSON.stringify(ordinary));
+     assert(geometry.artWidth>=ordinary.width+12,"Pinned art is meaningfully larger than ordinary compact art");
      assert(!geometry.flagsOverlap&&!geometry.creditMenuOverlap,"Artist/flags never overlap the 44px menu: "+JSON.stringify(geometry));
      assert.deepEqual([geometry.color,geometry.border,geometry.commanderText,geometry.metaText,geometry.creditText],galleryIdentity,"Both layouts retain exactly the same identity, metadata, credit and artwork");
      if(width<650)assert(geometry.tileHeight<galleryMetrics.tileHeight,"Compact should be denser than Gallery on the same phone-size record: "+JSON.stringify({compact:geometry.tileHeight,gallery:galleryMetrics.tileHeight,width}));
