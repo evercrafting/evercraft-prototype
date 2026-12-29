@@ -1,6 +1,6 @@
 // Narrow phones keep Home section actions and the Analysis Reanalyze control on
-// one row, Synergy card names keep every letter, and the Library sort label
-// keeps the space in "Last opened" on Chromium and WebKit.
+// one row, Synergy card names keep every letter, and the Library sort label and Last opened badge
+// keep a visible word gap in "Last opened" on Chromium and WebKit.
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
@@ -106,10 +106,19 @@ function midwordBreaks(el){
       const sort=await page.evaluate(()=>{
         const select=document.querySelector("#dsort");
         const option=select.selectedOptions[0];
-        return {label:option.textContent.trim(), selectWeight:getComputedStyle(select).fontWeight, optionWeight:getComputedStyle(option).fontWeight};
+        const tag=document.querySelector(".lo-tag");
+        return {
+          label:option.textContent.trim(),
+          selectSpacing:getComputedStyle(select).wordSpacing,
+          optionSpacing:getComputedStyle(option).wordSpacing,
+          tagSpacing:tag?getComputedStyle(tag).wordSpacing:"",
+          tagText:tag?tag.textContent.trim():""
+        };
       });
       assert.equal(sort.label,"Last opened");
-      assert.equal(sort.optionWeight,sort.selectWeight, engine+" "+width+" Library sort option weight differs from the select, which drops the space on Chromium");
+      assert.ok(parseFloat(sort.selectSpacing)>0, engine+" "+width+" Library sort lost the word gap in Last opened");
+      assert.ok(parseFloat(sort.optionSpacing)>0, engine+" "+width+" Library sort option lost the word gap in Last opened");
+      if(sort.tagText==="Last opened") assert.ok(parseFloat(sort.tagSpacing)>0, engine+" "+width+" Last opened badge lost its word gap");
 
       await context.close();
       console.log(engine,width,"sweep layout checks passed");

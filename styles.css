@@ -10708,7 +10708,9 @@ body.has-dock.chrome #app>main.screen.deck-overview,
  .directory-archive.commander-public-page .community-style-label{padding-inline:1px;}
 }
 
-/* MME-221: Chromium drops the space in the Library sort label ("Lastopened").
-   The closed select paints its option text, and the option's normal weight
-   loses the space at the 15px token; matching the select's own weight keeps it. */
-.deck-masthead .sortsel #dsort option{font-weight:inherit}
+/* MME-221: Chromium paints the space in "Last opened" as zero width on the
+   13px semibold Library sort label and the Last opened badge. A small
+   word-spacing restores the gap on Chromium without changing WebKit's weight. */
+.lo-tag,
+.deck-masthead .sortsel #dsort,
+.deck-masthead .sortsel #dsort option{word-spacing:.08em}
