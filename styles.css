@@ -312,6 +312,8 @@
 @media (max-width: 360px) {
   #dock .cap a {
     font-size: var(--ec-type-tab);
+    letter-spacing: -0.03em;
+    white-space: nowrap;
   }
   #dock .cap a.home {
     flex-basis: 34px;
@@ -4206,7 +4208,7 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
   transform:translate(-50%,-50%);
   width:58px;height:52px;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
   background:#1f1f1f;border:1px solid rgba(255,255,255,.15);border-radius:24px;
-  color:var(--text);font-size:var(--ec-type-subhead);font-weight:var(--ec-weight-600);
+  color:var(--text);font-size:var(--ec-type-tab);font-weight:var(--ec-weight-600);
 }
 .explore-exit svg{transition:opacity var(--ec-motion-explore) ease,transform var(--ec-motion-explore) var(--ec-motion-explore-ease)}
 .explore-open .explore-exit svg:first-child{opacity:0;transform:rotate(68deg) scale(.7)}
@@ -9762,8 +9764,24 @@ body .ec-notice[data-discovery-add] .ec-notice-actions :is(button,a){min-height:
 .analysis-compact .analysis-pill-bracket i{background:var(--analysis-orange)}
 
 /* 13px list stats extend into the options lane so the three chips stay on one line without moving the credit. */
-.decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta{gap:0;inline-size:calc(100% + 48px);max-inline-size:none}
+@media(min-width:341px){.decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta{gap:0;inline-size:calc(100% + 48px);max-inline-size:none}}
+.decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta{gap:0}
 .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta>.chip{padding-inline:0;gap:1px}
+
+/* 17px "Search decks" prompt fits the narrow library search field. */
+@media(max-width:340px){
+ .decks-screen .deck-masthead .libtools>.library-search{gap:2px}
+ .decks-screen .deck-masthead .libtools>.library-search input{padding-inline:0}
+}
+
+/* 13px gallery stats stay on one line at 320px. */
+@media(max-width:340px){.decks-screen[data-library-layout=gallery] #dlist>.library-cover:not(:has(>.deck-tile-art>img[data-commander-full-card]:not([hidden])))>.dt-txt{padding-inline:4px}}
+@media(max-width:340px){
+ .decks-screen[data-library-layout=gallery] #dlist>.library-cover .dt-meta{gap:2px}
+ .decks-screen[data-library-layout=gallery] #dlist>.library-cover .dt-meta>.chip{padding-inline:1px;gap:1px}
+}
+
+
 
 /* EverCraft no-outline rule (Dec 28, 2026): remove only stray/unintended gray or white outlines and boxed
    frames on pills, chips, buttons, cards and panels that shouldn't have them. Surfaces separate by fill and depth;
@@ -10232,4 +10250,16 @@ img.ec-card-scan-extra-clip{
  :root:not([data-ec-input-pointer]) :is(.magic-tabs,.directory-category-rail,.decks-screen .library-layout-switch,.directory-archive .directory-layout,.magic-screen .directory-layout,.synergy-screen .directory-layout)>:is(a,button):is(.on,[aria-selected=true],[aria-pressed=true]):focus-visible{outline-color:var(--ec-brand-silver-ink)}
 }
 
+/* At 320px the 13px list stats sit on a full-width row below the art, above the credit and menu. */
+@media(max-width:340px){
+ .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score]){position:relative}
+ .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score])>.dt-txt{position:static;margin-bottom:56px}
+ .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score]) .dt-meta{position:absolute;left:8px;right:4px;inline-size:auto;width:auto;max-inline-size:none;margin:0;justify-content:center;transform:translateY(34px)}
+}
 
+/* 13px Home Last opened stats stay on one line at 320px. */
+@media(max-width:340px){
+ .home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live>.dt-txt{padding-inline:4px}
+ .home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live .dt-meta{padding-inline-end:0;gap:2px;inline-size:calc(100% + 36px);max-inline-size:none}
+ .home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live .dt-meta>.chip{padding-inline:1px;gap:1px}
+}

@@ -377,7 +377,7 @@ const SHELL_INTEGRITY = {
   "app.js?v=5.0.release-cc85932d6af492f2c62753c001ef3cfd673a57a53ea94409e0fee1877e244ed8-diagnostics1-discovery-admission": "sha256-zIWTLWr0kvLGJ1PAAe88/Wc6V6U+qUQJ4P7hh34kTtg=",
   "data5.js?v=5.0.mobilepolish18i-headers62-synergy-art-sid1": "sha256-EAfrHgOqMXnQagFiIKJ3ODTQNlmD9WDYoQmcCczgKi4=",
   "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-MXbTgCh0L+6ugEnkcRK29/i2IaKcxWWUyVO+AoO/wJk=",
-  "styles.css?v=release-5e143548e989f3ed305a-commander-polish": "sha256-WKwtw8h2SvKH9MoG8ya74lgCm2zPZaUG+k+hUOqBOHg=",
+  "styles.css?v=release-5e143548e989f3ed305a-commander-polish": "sha256-sumUz1mNHnYnL+IaGJRZfl+Xou8vrAVoiq8gpmKCQ/4=",
   "installed-dock-viewport.css?v=4": "sha256-FmQYmGTN49xjRFg0EoV46iFiqZkMnH7Y+6HgK/r+zkE=",
   "deck-stat-chips.css": "sha256-v4nQfmPC1jdFjDi1lS1aTjYzuntBANdI6Dqzr13R010=",
   "fonts/inter.css": "sha256-JTAMc699rcch4jK9aYXyTXS/2a3hn8mB1y6ObYPU/k4=",
