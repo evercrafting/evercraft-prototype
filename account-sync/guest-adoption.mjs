@@ -13,6 +13,17 @@ const targetId=async(subject,fingerprint)=>{
   return h.slice(0,8)+'-'+h.slice(8,12)+'-8'+h.slice(13,16)+'-8'+h.slice(17,20)+'-'+h.slice(20,32);
 };
 function available(){return Error('Guest deck copy requires a verified account and renewed confirmation');}
+// Report only fixed, device-local failure categories. Never surface raw
+// catalog errors, private history, card contents, or authentication details.
+function reviewReason(error){
+  const message=typeof error?.message==='string'?error.message:'';
+  if(/Resolve (?:the )?imported card entries/.test(message))return 'unresolved-import';
+  if(/changed during review|no longer available/.test(message))return 'changed';
+  if(/Exact card identity|printing|card identity/i.test(message))return 'printing';
+  if(/exceeds complete transfer size|oversized account deck/.test(message))return 'size';
+  if(/Unknown device deck field|Invalid native history|Unsupported|Unverified cover|Invalid Commander|Invalid protected card/.test(message))return 'saved-data';
+  return 'unverified';
+}
 
 export function createGuestAdoption({currentScope,readGuestDeck,resolveCard,prepareDeck:prepareCatalog,enqueueGuestCopy,verifyGuestCopies,newId=()=>crypto.randomUUID()}){
   let plan=null,epoch=0,committing=false;
@@ -49,9 +60,29 @@ export function createGuestAdoption({currentScope,readGuestDeck,resolveCard,prep
     if(committing)throw available();
     const scope=capture(),version=++epoch;plan=null;
     if(!Array.isArray(sourceIds)||!sourceIds.length||sourceIds.length>500||new Set(sourceIds).size!==sourceIds.length||!sourceIds.every(validSource))throw available();
-    const decks=[];
-    for(const sourceId of sourceIds)decks.push(await prepareDeck(scope,version,sourceId));
+    const decks=[],failures=[];
+    let firstError=null;
+    for(const sourceId of sourceIds){
+      try{decks.push(await prepareDeck(scope,version,sourceId));}
+      catch(error){
+        // Never expose a previous account's local review after withdrawal.
+        fence(scope,version);
+        firstError??=error;
+        failures.push({sourceId,reason:reviewReason(error)});
+        if(failures.length>=10)break;
+      }
+    }
     fence(scope,version);
+    // All selected decks still require a complete preflight. The owner may
+    // explicitly change the selection, but no partial plan can be confirmed.
+    if(failures.length){
+      // Preserve the existing single-deck error contract for internal
+      // callers; the installed UI always displays a fixed safe category.
+      const error=Error(failures.length===1&&firstError instanceof Error?firstError.message:'Could not verify every selected deck');
+      error.deckFailures=failures;
+      error.unchecked=sourceIds.length-decks.length-failures.length;
+      throw error;
+    }
     const confirmationId=newId();if(!uuid(confirmationId))throw available();
     plan={scope,version,confirmationId,decks};
     return {confirmationId,decks:decks.map(({sourceId,payload})=>({sourceId,name:payload.name,cards:payload.cards.reduce((n,c)=>n+c.qty,0)}))};
@@ -93,3 +124,4 @@ export function createGuestAdoption({currentScope,readGuestDeck,resolveCard,prep
   function cancel(){plan=null;++epoch;}
   return {prepare,confirm,cancel};
 }
+

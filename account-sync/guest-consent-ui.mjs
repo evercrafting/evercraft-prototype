@@ -11,6 +11,14 @@ const states=Object.freeze({
   conflict:'Conflict; review your account copy',
   unavailable:'Could not queue; device copy retained'
 });
+const reviewReasons=Object.freeze({
+  'unresolved-import':'unresolved imported cards',
+  changed:'saved deck changed during review',
+  printing:'exact card printing could not be verified',
+  size:'saved deck exceeds the complete transfer limit',
+  'saved-data':'saved deck data needs compatibility review',
+  unverified:'could not verify saved deck'
+});
 export function mountGuestConsent({window,account,adoption,source,activate}){
   const doc=window.document;
   let mounted=null,observer,disposed=false;
@@ -43,7 +51,7 @@ export function mountGuestConsent({window,account,adoption,source,activate}){
     const active=id=>current()&&step===id;
     const tell=value=>{if(current())status.textContent=value;};
     function reset(){
-      ++step;adoption.cancel();body.replaceChildren();open.disabled=false;open.hidden=false;tell('');
+      ++step;adoption.cancel();body.replaceChildren();open.disabled=false;open.hidden=false;open.style.removeProperty('display');tell('');
     }
     function cancelButton(){
       const cancel=button('Cancel');cancel.addEventListener('click',()=>{if(current())reset();});return cancel;
@@ -56,7 +64,10 @@ export function mountGuestConsent({window,account,adoption,source,activate}){
         if(!active(id))return;
         if(!Array.isArray(list))throw Error('Invalid device list');
         if(!list.length){tell('No saved device decks to copy.');open.disabled=false;return;}
-        open.hidden=true;tell('');
+        // Shared button display styles may override the HTML hidden default.
+        // Keep the entry action out of the selection/consent screen.
+        open.hidden=true;open.style.display='none';tell('');
+        let selectionStep=id;
         const fields=doc.createElement('fieldset'),legend=doc.createElement('legend');
         legend.textContent='Select decks to review';fields.append(legend);
         const boxes=[];
@@ -67,13 +78,13 @@ export function mountGuestConsent({window,account,adoption,source,activate}){
           label.append(copy,box);fields.append(label);boxes.push(box);
         }
         if(activate){
-          const all=button('Select all');all.addEventListener('click',()=>{if(active(id)){boxes.forEach(b=>b.checked=true);review.disabled=false;}});fields.append(all);
+          const all=button('Select all');all.addEventListener('click',()=>{if(active(selectionStep)){boxes.forEach(b=>b.checked=true);review.disabled=false;}});fields.append(all);
         }
         const review=button('Review selected decks',true);review.disabled=true;
         fields.addEventListener('change',()=>{review.disabled=!boxes.some(box=>box.checked);});
         body.replaceChildren(fields,review,cancelButton());
         review.addEventListener('click',async()=>{
-          if(!active(id)||review.disabled)return;
+          if(!active(selectionStep)||review.disabled)return;
           const selected=boxes.filter(b=>b.checked).map(b=>b.value);
           if(!selected.length)return;
           const reviewing=++step;review.disabled=true;boxes.forEach(b=>b.disabled=true);
@@ -116,7 +127,20 @@ export function mountGuestConsent({window,account,adoption,source,activate}){
                 body.replaceChildren(list,done);tell(enable?'Automatic sync is not active yet. Original device decks are retained; review again when connected.':'Your original device decks have not changed.');
               }catch{if(active(copying)){reset();tell('Could not confirm the copies. Review again; device decks remain unchanged.');}}
             });
-          }catch{if(active(reviewing)){reset();tell('Could not verify every selected deck. Review again; no device decks were changed.');}}
+          }catch(error){
+            if(!active(reviewing))return;
+            const failures=Array.isArray(error?.deckFailures)?error.deckFailures.filter(row=>
+              selected.includes(row?.sourceId)&&Object.hasOwn(reviewReasons,row?.reason)):[];
+            if(!failures.length){reset();tell('Could not verify selected decks. Review again; no device decks were changed.');return;}
+            // Keep every previously selected checkbox; the owner, not the
+            // verifier, decides which decks to retry or leave on the device.
+            adoption.cancel();selectionStep=++step;
+            boxes.forEach(box=>box.disabled=false);review.disabled=false;
+            const names=new Map(list.map(row=>[row.id,row.name]));
+            const detail=failures.map(row=>names.get(row.sourceId)+' — '+reviewReasons[row.reason]).join('; ');
+            const extra=Number.isSafeInteger(error.unchecked)&&error.unchecked>0?' '+error.unchecked+' more deck(s) not checked.':'';
+            tell('Could not verify: '+detail+'.'+extra+' No device decks were changed. Change your selection or try again.');
+          }
         });
       }catch{if(active(id)){reset();tell('Could not read saved device decks. No device decks were changed.');}}
     });
@@ -129,3 +153,4 @@ export function mountGuestConsent({window,account,adoption,source,activate}){
   mount();
   return ()=>{disposed=true;observer.disconnect();for(const event of ['evercraft:account-changed','evercraft:account-session-cleared','storage','pageshow'])window.removeEventListener(event,refresh);clear();};
 }
+

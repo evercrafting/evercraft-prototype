@@ -131,6 +131,26 @@ export function openAccountOutbox(indexedDB, name='evercraft-account-sync-v1') {
     };
   });
 }
+// Only an already-authorized, unfinished guest transfer needs a retained
+// device shell to resume on a later verified account admission. Inspect the
+// canonical account outbox, never the original local device deck library.
+// The source of authority remains the previous explicit consent transaction.
+export async function hasPendingGuestCopies({storage,scope,isCurrent}){
+  const check=()=>{if(!isCurrent())throw Error('Account changed');};
+  check();
+  const ids=await storage.deckIds(scope.subject);check();
+  if(!Array.isArray(ids)||!ids.every(uuid))throw Error('Invalid account deck list');
+  for(const deckId of new Set(ids)){
+    check();
+    const row=await storage.read(scope.subject,deckId);check();
+    if(row&&(row.subject!==scope.subject||row.deckId!==deckId))throw Error('Invalid account deck scope');
+    if(row&&typeof row.adoptionFingerprint==='string'&&rev(row.adoptionFingerprint)&&
+       !row.conflict&&!row.remoteTombstone&&
+       (row.pending?.intent?.kind==='save'&&row.pending.baseRevision===null&&row.revision===null||
+        row.lastApplied?.intent?.kind==='save'&&!row.cachedSnapshot))return true;
+  }
+  return false;
+}
 export function createAccountOutbox({storage,currentSession,send,readConflictDeck,newId=()=>crypto.randomUUID()}) {
   function capture(){return checkedSession(currentSession());}
   function same(s){return sessionEqual(s,currentSession());}
@@ -336,3 +356,4 @@ export function createAccountOutbox({storage,currentSession,send,readConflictDec
   }
   return {enqueue,enqueueGuestCopy,prepareConflict,confirmConflict,cancelConflict,flush,flushAll};
 }
+
