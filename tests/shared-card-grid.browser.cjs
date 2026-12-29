@@ -169,9 +169,9 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680" view
     // evidence or synthesize a recommendation just to populate the screen.
     await p.goto(host.base+"#/analysis/gisa");
     await p.reload();
-    await p.getByRole("button",{name:"Analyze deck",exact:true}).or(p.getByRole("button",{name:"Analyze again",exact:true})).click();
+    await p.getByRole("button",{name:"Analyze deck",exact:true}).or(p.getByRole("button",{name:"Reanalyze",exact:true})).click();
     await p.getByRole("status").filter({hasText:"Analysis ready"}).first().waitFor({timeout:45000});
-    await p.locator("#analysis-plan .analysis-metrics").first().getByRole("button",{name:/Card draw/}).click();
+    await p.locator("#analysis-plan .analysis-compact-role-grid").first().getByRole("button",{name:/Card draw/}).click();
     const sheet=p.getByRole("dialog",{name:"Card draw",exact:true});
     const analysis=sheet.locator(".analysis-card-gallery.directory-grid");
     await analysis.first().waitFor();
