@@ -245,13 +245,13 @@ export function connectRetainedDeviceBackup({account,client,window,isCurrent,ope
     lifecycle:{guestAdoption(options){
       let adoption=null;
       return {
-        async prepare(selected,options){
+        async prepare(selected,reviewOptions){
           const ticket=++epoch;
           reviewedRaw=window.localStorage.getItem('ec5');
           const lifecycle=await open();
           if(!current()||ticket!==epoch)throw Error('Review changed');
           adoption??=lifecycle.guestAdoption(options);
-          return adoption.prepare(selected,options);
+          return adoption.prepare(selected,reviewOptions);
         },
         async confirm(input){
           if(!current()||!adoption)throw Error('Review unavailable');
