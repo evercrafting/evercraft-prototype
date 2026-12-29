@@ -4865,7 +4865,7 @@ html[data-ec-fg-mode="D"] [data-ec-fg-backface]{backface-visibility:visible!impo
 .ec-fg-choices button{min-height:44px;padding:4px 8px;border:1px solid var(--line2);border-radius:8px;font:inherit}
 .ec-fg-choices button[aria-pressed="true"]{background:var(--raise)}
 .ec-fg-panel summary{min-height:44px;align-content:center}
-.ec-fg-panel textarea{width:100%;font-size:var(--ec-type-subhead)}
+.ec-fg-panel textarea{width:100%;font-size:var(--ec-type-body);line-height:var(--ec-leading-body)}
 
 /* Completed Analysis: let the approved score own the effects and artwork own the evidence. */
 .analysis-screen:has(#analysis-insights,#analysis-scores){padding-bottom:max(128px,calc(108px + env(safe-area-inset-bottom)))}
@@ -8805,7 +8805,7 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 }
 .ec-instant-picker-option{
   display:flex;align-items:center;justify-content:flex-start;gap:8px;
-  width:100%;min-height:42px;padding:6px 8px;border:0;border-radius:12px;
+  width:100%;min-height:44px;padding:6px 8px;border:0;border-radius:12px;
   background:transparent;color:var(--text);font:inherit;font-size:var(--ec-type-body);font-weight:var(--ec-weight-400);
   text-align:start;touch-action:manipulation;cursor:pointer;text-shadow:0 1px 2px rgba(0,0,0,.38)
 }
@@ -10854,11 +10854,14 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 :root body .explore-layer .explore-header h2{
  font-size:var(--ec-type-title1);
  font-weight:var(--ec-type-page-weight);
- line-height:var(--ec-leading-title1);
+ line-height:max(var(--ec-leading-title1),calc(1em * (34 / 28)));
  letter-spacing:var(--ec-type-page-tracking);
- white-space:nowrap;
- overflow-wrap:normal;
- max-width:none;
+ white-space:normal;
+ text-wrap:balance;
+ overflow-wrap:break-word;
+ max-width:100%;
+ min-width:0;
+ height:auto;
 }
 :root body #app h1#deck-library-title.primary-banner-caption{
  font-size:var(--ec-type-title1);
@@ -11217,5 +11220,296 @@ body.has-dock.chrome #app>main.screen.deck-overview,
  }
  :root body #app #home-coming-title.vh2>.link{
    padding-inline:0;margin-inline-start:auto;
+ }
+}
+
+/* Same deck actions share one size on Home and in Library. */
+:root body #app :is(.home-page .home-workspace-actions>button,.decks-screen .deck-create){
+ font-size:var(--ec-type-body);
+ font-weight:var(--ec-weight-600);
+ line-height:var(--ec-leading-body);
+ min-height:var(--ec-control-touch,44px);
+ height:auto;
+ box-sizing:border-box;
+}
+:root body #app :is(.home-page .home-workspace-actions>button,.decks-screen .deck-create)>span{
+ font-size:inherit;
+ font-weight:inherit;
+ line-height:inherit;
+ white-space:nowrap;
+}
+@media(max-width:359px){
+ :root body #app .home-page .home-workspace-actions>button{
+   gap:4px;
+   padding-inline:4px;
+ }
+ :root body #app .home-page .home-workspace-actions>button svg{width:16px;height:16px;}
+}
+
+/* Editable text uses the shared body field size, preventing iOS focus zoom.
+   Native selectors are left to their existing controls. */
+:root body :is(
+ textarea,
+ input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=file],[type=button],[type=submit],[type=reset],[type=image],[type=color]),
+ [contenteditable="true"]
+):not(.directory-filter-sheet *){
+ font-family:inherit;
+ font-size:var(--ec-type-body);
+}
+:root body :is(textarea,input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=file],[type=button],[type=submit],[type=reset],[type=image],[type=color]))::placeholder{
+ font-size:var(--ec-type-body);
+}
+
+/* Compact visible printing filters retain separate, nonoverlapping 44px targets. */
+:root body .sheet.exact-printing-picker:has(#pkprev) .pk-filter > button{
+ position:relative;
+ isolation:isolate;
+ background:transparent;
+ background-image:none;
+ border-color:transparent;
+}
+:root body .sheet.exact-printing-picker:has(#pkprev) .pk-filter > button::before{
+ content:"";
+ position:absolute;
+ inset:6px 0;
+ z-index:-1;
+ border-radius:var(--ec-control-radius,12px);
+ background:var(--ec-tonal-control);
+ pointer-events:none;
+}
+:root body .sheet.exact-printing-picker:has(#pkprev) .pk-filter > button[aria-pressed="true"]::before{
+ background:var(--ec-tonal-control-active);
+}
+
+/* Keep collector numbers, prices, and printing status fully readable when long. */
+:root body .sheet.exact-printing-picker:has(#pkprev) #pkgrid#pkgrid > button > :is(span:not(.pim),em){
+ white-space:normal;
+ overflow:visible;
+ text-overflow:clip;
+ overflow-wrap:anywhere;
+}
+:root body .sheet.exact-printing-picker:has(#pkprev) #pkgrid#pkgrid > button > :is(span:not(.pim),em) *{
+ white-space:normal;
+ overflow-wrap:anywhere;
+}
+/* Align metadata and status across tiles in the same grid. */
+:root body .sheet.exact-printing-picker:has(#pkprev) #pkgrid#pkgrid > button > em{
+ margin-top:auto;
+}
+
+/* Pop-ups, dialogs, transient notices and notifications share the role scale. */
+:root body :is(
+ .sheet .sheet-chrome .pk-head h3,
+ .sheet > .sheet-scroll > h3,
+ .sheet > .sheet-scroll > :is(div:not([class]),[data-share-id]) > h3,
+ .sheet.newdeck h3#scratch-title,
+ .sheet .create-deck-heading h3,
+ .sheet.notification-sheet .notify-header h3,
+ .sheet.import-route-sheet #import-route-title,
+ dialog .ec-dialog-entry-heading,
+ .username-setup h1,
+ #staging-friends#staging-friends .chat-sheet > header > :is(h2,h3),
+ #staging-friends#staging-friends .conversation-info > header > strong,
+ #staging-friends#staging-friends .emoji-head > :is(h2,h3),
+ #staging-friends#staging-friends .social-connect-qr-card h3
+){
+ font-size:var(--ec-type-title3);
+ font-weight:var(--ec-weight-600);
+ line-height:var(--ec-leading-title3);
+ min-width:0;
+ max-width:100%;
+ white-space:normal;
+ text-wrap:balance;
+ overflow-wrap:anywhere;
+}
+:root body .sheet:has([data-a=deldeckgo],[data-a=decklist-batch-remove]) > .sheet-scroll > p,
+:root body .sheet [data-share-id] > h3 + p,
+:root body .sheet:is(.settings-cache-sheet,.settings-deletion-sheet,.profile-discard-sheet,.profile-exposure-sheet) :is(p.prose,.settings-deletion-confirm>p,.settings-deletion-confirm>label),
+:root body .sheet.account-library-operation > .sheet-scroll > p:not([data-account-operation-status]),
+:root body dialog.feedback-review > p.credit{
+ font-size:var(--ec-type-body);
+ line-height:var(--ec-leading-body);
+ overflow-wrap:anywhere;
+}
+:root body .sheet :is(.pk-head small,.profile-menu-head small){
+ overflow-wrap:anywhere;
+}
+:root body .sheet.scratch-builder .scratch-form .fld small{
+ font-size:var(--ec-type-subhead);
+ line-height:var(--ec-leading-subhead);
+}
+:root body .sheet.deck-export-sheet > .sheet-scroll p.credit{
+ font-size:var(--ec-type-subhead);
+ line-height:var(--ec-leading-subhead);
+}
+:root body .sheet :is(.acts,.settings-confirm-actions,.settings-deletion-actions){
+ flex-wrap:wrap;
+ align-items:stretch;
+ gap:8px;
+}
+:root body .sheet :is(.acts,.settings-confirm-actions,.settings-deletion-actions)>button{
+ flex:1 1 auto;
+ min-width:0;
+ min-height:44px;
+ height:auto;
+ font-size:var(--ec-type-body);
+ line-height:var(--ec-leading-body);
+ white-space:normal;
+ overflow-wrap:anywhere;
+ padding-block:8px;
+ box-sizing:border-box;
+}
+@media(orientation:landscape){
+ :root body .sheet:not(.cdsheet,.deck-card-menu,.exact-printing-picker,.scratch-builder.new-deck-gesture,[data-sheet-motion=notifications]){
+   padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));
+ }
+}
+:root body dialog.feedback-review{
+ max-height:min(92dvh,calc(100dvh - var(--sat,0px)));
+ padding:12px max(16px,env(safe-area-inset-right,0px)) calc(16px + var(--sab,0px)) max(16px,env(safe-area-inset-left,0px));
+ overflow-wrap:anywhere;
+}
+:root body .username-setup{
+ max-height:calc(100dvh - max(16px,var(--sat,0px)) - max(16px,var(--sab,0px)));
+ overflow-wrap:anywhere;
+}
+:root body .username-setup .username-private small,
+:root body .username-setup .username-preview{
+ font-size:var(--ec-type-subhead);
+ line-height:var(--ec-leading-subhead);
+}
+
+:root body body .ec-notice .ec-notice-title,
+:root body .ec-notice .ec-notice-title{
+ font-size:var(--ec-type-body);
+ line-height:var(--ec-leading-body);
+}
+:root body .ec-notice .ec-notice-detail,
+:root body .ec-notice .discovery-add-toast-meta{
+ font-size:var(--ec-type-subhead);
+ line-height:var(--ec-leading-subhead);
+ margin-top:2px;
+}
+:root body .ec-notice.ec-notice-important{
+ padding-block:8px;
+}
+:root body #staging-friends#staging-friends .social-connect-copy-pill{
+ font-size:var(--ec-type-body);
+ line-height:var(--ec-leading-body);
+ overflow-wrap:anywhere;
+}
+:root body #staging-friends#staging-friends .social-player-confirmation{
+ font-size:var(--ec-type-body);
+ line-height:var(--ec-leading-body);
+ overflow-wrap:anywhere;
+}
+:root body #staging-friends#staging-friends .conversation-info .chat-arrival{
+ max-width:calc(100% - 24px);
+ box-sizing:border-box;
+ text-align:center;
+ overflow-wrap:anywhere;
+}
+
+/* Leave room for readable descriptions without squeezing notification actions. */
+:root body .sheet.notification-sheet .notify-row > :is(a,button:not(.notify-clear)){
+ grid-template-columns:46px minmax(0,1fr) minmax(44px,max-content);
+}
+:root body .sheet.notification-sheet .notify-row-meta{
+ max-width:76px;
+ padding-top:4px;
+}
+:root body .sheet.notification-sheet .notify-row-copy b{
+ font-size:var(--ec-type-body);
+ font-weight:var(--ec-weight-600);
+ line-height:var(--ec-leading-body);
+}
+:root body .sheet.notification-sheet .notify-row-copy small,
+:root body .sheet.notification-sheet [data-social-notifications] p,
+:root body .sheet.notification-sheet .notify-empty{
+ font-size:var(--ec-type-subhead);
+ line-height:var(--ec-leading-subhead);
+}
+:root body .sheet.notification-sheet .notify-empty{
+ text-align:center;
+ padding:24px 12px;
+}
+:root body .sheet.notification-sheet .notify-actions button{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+}
+:root body #staging-friends#staging-friends .social-count{
+ font-size:var(--ec-type-caption);
+ line-height:var(--ec-leading-16px);
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ min-width:20px;
+ min-height:20px;
+ padding:2px 6px;
+ box-sizing:border-box;
+ text-align:center;
+ vertical-align:middle;
+ font-variant-numeric:tabular-nums;
+ white-space:nowrap;
+}
+:root body #staging-friends#staging-friends .social-inbox-unread-dot{
+ flex:none;
+ align-self:center;
+}
+
+:root body #staging-friends#staging-friends .chat-sheet > p,
+:root body #staging-friends#staging-friends .social-connect-qr-card p{
+ font-size:var(--ec-type-body);
+ line-height:var(--ec-leading-body);
+ overflow-wrap:anywhere;
+}
+:root body #staging-friends#staging-friends .chat-sheet :is(small,label:not(:has(input[type=checkbox],input[type=radio]))){
+ font-size:var(--ec-type-subhead);
+ line-height:var(--ec-leading-subhead);
+}
+@media(max-width:600px){
+ :root body #dock .ub-in{
+   flex-wrap:wrap;
+   justify-content:flex-end;
+   gap:4px 8px;
+ }
+}
+:root body #dock .ub .unsaved{
+ flex:1 1 140px;
+ min-width:0;
+}
+:root body #dock .ub .unsaved b{
+ font-size:var(--ec-type-body);
+ line-height:var(--ec-leading-body);
+}
+:root body #dock .ub .unsaved span{
+ font-size:var(--ec-type-subhead);
+ line-height:var(--ec-leading-subhead);
+}
+:root body #dock .ub .ec-action{
+ font-size:var(--ec-type-subhead);
+ line-height:var(--ec-leading-subhead);
+}
+:root body dialog.feedback-review > p.credit{
+ margin-top:6px;
+ margin-bottom:16px;
+}
+/* Narrow Library: wrap the action below the heading row when the controls no longer fit. */
+@media(max-width:360px){
+ :root body #app .decks-screen[data-library-layout] .deck-masthead-row{
+  flex-wrap:wrap;
+  gap:8px;
+ }
+ :root body #app .decks-screen[data-library-layout] .deck-masthead-row>.deck-create{
+  flex:0 0 auto;
+  justify-content:center;
+  margin-inline-start:auto;
+ }
+}
+@media(max-width:340px){
+ :root body #app .decks-screen[data-library-layout] .deck-masthead-row>.deck-create{
+  flex-basis:100%;
+  padding-inline:10px;
  }
 }

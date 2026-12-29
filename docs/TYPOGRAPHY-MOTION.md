@@ -198,14 +198,15 @@ Weights and line heights also come from tokens (`--ec-weight-*`, `--ec-leading-*
 
 ### Role mapping
 
-**Choose text sizes by on-screen role (owner, Dec 29, 2026).** Always judge each piece of text by its actual role and visual weight on the rendered screen, never only by its HTML element, class name, or token category in code. Hero page titles, section headers, card headings, list-row and action-tile titles, row descriptions, artwork badges, captions, and tab labels each use one consistent shared Inter token for that role. Whenever text size changes, re-level the surrounding rows, grids, and spacing, and inspect phone-width screenshots of every affected screen before release to correct anything that still looks oversized or undersized. For every screen, sheet, and modal, including pickers, long-press menus, and empty, loading, and error states, check phone renders at 320, 375, and 430 CSS pixels for clipping, overlap, truncated metadata, content hidden under sticky bars or the dock, and uneven tiles.
+**Choose text sizes by on-screen role (owner, Dec 29, 2026).** Always judge each piece of text by its actual role and visual weight on the rendered screen, never only by its HTML element, class name, or token category in code. Hero page titles, section headers, card headings, list-row and action-tile titles, row descriptions, artwork badges, captions, and tab labels each use one consistent shared Inter token for that role. Whenever text size changes, re-level the surrounding rows, grids, and spacing, and inspect phone-width screenshots of every affected screen before release to correct anything that still looks oversized or undersized. For every screen, sheet, and modal, including pickers, long-press menus, pop-ups, toasts, alerts, confirmation dialogs, notification badges and panels, and empty, loading, and error states, check phone renders at 320, 375, and 430 CSS pixels for clipping, overlap, truncated metadata, content hidden under sticky bars or the dock, and uneven tiles.
 
-- Screen title and hero page title → title1 (uniformly, so the longest fixed title fits at 320px). Sheet/detail title → title1 or title3. Section heading → title2.
+- Screen title and hero page title → title1 (uniformly, so the longest fixed title fits at 320px). Hero titles remain on one line at normal sizes and wrap evenly when enlarged or longer text needs it. Section heading → title2.
+- Pop-up and dialog titles → title3 20px; dialog and toast body → body 17px; secondary descriptions → subhead 15px; notification badges → caption 13px or larger. Keep overlays centered, aligned and inside safe areas.
 - Tappable list rows, action tiles, settings rows and menu items → headline 17px semibold titles with subhead 15px descriptions. Other message text, advice, form inputs and placeholders → body 17px.
 - Overlay badges and chips on artwork → caption 13px in compact, borderless pills.
 - Buttons, pills, chips, segmented controls → headline 17px or subhead 15px for compact pills.
 - Metadata, timestamps, counts, captions under art → caption 13px (or subhead 15px when it is read as content).
-- Compact grid tile captions (printing picker) → subhead 15px title and caption 13px metadata, with complete lines and equal-height tiles.
+- Compact grid tile captions (printing picker) → subhead 15px title and caption 13px metadata, with complete wrapping metadata, accessible full titles and equal-height tiles.
 - Bottom dock labels → tab 12px.
 
 ### Typography exceptions (the only allowed ones)
