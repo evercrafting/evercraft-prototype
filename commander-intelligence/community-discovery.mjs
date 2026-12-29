@@ -29,7 +29,7 @@ export function commanderConfiguration(deck){
 // Feed endpoint #197 uses contains for WUBRG and exact empty array for
 // colorless. Exact nonempty filters are guarded again on the public response.
 export function communityFeedParams({identity="",commanderId,bracket,strategy,cursor,budgetMaxCents,sort="newest",query,mode="contains",serverColorMode=false}={}){
-  if(!["newest","top","weekly","saved"].includes(sort))throw TypeError("Invalid sort");
+  if(!["newest","top",...(serverColorMode?["weekly","saved"]:[])].includes(sort))throw TypeError("Invalid sort");
   const params={sort};
   if(query!=null){if(typeof query!=="string"||!query.trim()||query.length>160||/[\x00-\x1f\x7f]/.test(query))throw TypeError("Invalid search");params.query=query.trim();}
   if(identity){const colors=normalizeIdentity(identity);if(!colors)throw TypeError("Invalid identity");params.colors=colors;if(serverColorMode)params.colorMode=mode==="exact"?"exact":"contains";}

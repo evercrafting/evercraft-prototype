@@ -30,6 +30,9 @@ test("new client preserves only actual public discovery fields and routes Saved 
 
 test("route sends exact public filters without changing legacy filter request shape",async()=>{
   assert.deepEqual(communityFeedParams({identity:"W",mode:"exact"}),{sort:"newest",colors:["W"]});
+  assert.throws(()=>communityFeedParams({sort:"weekly"}),/Invalid sort/);
+  assert.throws(()=>communityFeedParams({sort:"saved"}),/Invalid sort/);
+  assert.deepEqual(communityFeedParams({sort:"weekly",serverColorMode:true}),{sort:"weekly"});
   let calls=[];
   const route=createCommanderCommunityRoute({client:{feed:async params=>{calls.push(params);return {items:[deck],next:null};}},
     currentContext:()=>member,admission:()=>({status:"admitted",generation:"fixture"}),onChange:()=>{}});
