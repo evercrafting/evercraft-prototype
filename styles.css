@@ -9841,6 +9841,10 @@ body .ec-notice,.ec-notice,
  .home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live .dt-meta>.chip{padding-inline:1px;gap:1px}
 }
 
+/* Scroll regions are focusable for keyboard scrolling, but a programmatic
+   focus restore after a pointer sheet dismissal must not paint the ivory
+   focus ring around card art. Keyboard rings on real controls stay. */
+.sheet-scroll:focus,.sheet-scroll:focus-visible,.card-panel-extras:focus,.card-panel-extras:focus-visible{outline:none}
 /* Commander Discovery: owner-approved public feed, distinct from the retained
    explicit commander-card catalog route. Never change Deck Edit/shared paint. */
 .directory-archive.commander-public-page{--public-gap:clamp(8px,2.5vw,16px)}
