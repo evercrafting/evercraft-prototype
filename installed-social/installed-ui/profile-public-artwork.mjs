@@ -54,6 +54,7 @@ export async function prepareProfileCommanderPresentation({refs,resolveCard,rend
         if(signal.aborted||image.complete)image.complete&&image.naturalWidth>0&&!signal.aborted?loaded():failed();
       });
     }));
+    await Promise.all(images.map(image=>image.prepareArtworkCrop?.()).filter(Boolean));
     if(!current()||!stage.isConnected)return false;
     stage.removeAttribute('data-ec-profile-art-pending');ready=true;
     return true;

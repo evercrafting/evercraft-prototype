@@ -202,6 +202,7 @@ const minTarget=(r,label)=>assert(r.width>=43.9&&r.height>=43.9,label+' '+JSON.s
      await verifyTargets(editor,'#pfname,#pfbio,.profile-edit-mark',engine+' '+width+' edit profile from '+(route||'home'));
     }
     await page.goto(host.base+'#/settings/experience');
+    await page.getByText('Storage & offline',{exact:true}).waitFor({state:'visible'});
     const clear=page.getByRole('button',{name:/Clear cached artwork/});
     if(await clear.isVisible()){
      await choose(clear);
