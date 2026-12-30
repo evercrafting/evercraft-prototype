@@ -188,7 +188,7 @@ const rects=(locator)=>locator.evaluate(el=>{
     await tap(chip,{x:cb.width/2,y:2});
     await chip.waitFor({state:'detached'});
     assert.equal(await page.locator('.directory-active-chip').count(),0,name+' edge tap on the chip target removes the filter');
-    // Directory Discover rail: equal segments wherever the labels fit (390px and up).
+    // Four owner-requested Directory tabs: equal widths and two-line labels when needed.
     await page.goto(host.base+'#/cards');
     const rail=page.locator('.directory-tabs.directory-category-rail').first();
     await rail.waitFor();
@@ -202,17 +202,16 @@ const rects=(locator)=>locator.evaluate(el=>{
        spill:b.scrollWidth>b.clientWidth+1,size:parseFloat(getComputedStyle(b).fontSize)};
      })};
     });
-    assert.equal(tabs.items.length,3,name+' three Directory segments');
+    assert.equal(tabs.items.length,4,name+' four Directory segments');
     for(const t of tabs.items){assert(t.h>=43.9,name+' segment target '+JSON.stringify(t));assert(!t.spill,name+' segment label spills '+JSON.stringify(t));}
-    if(width>=390){
+    {
      for(const t of tabs.items){
       assert(Math.abs(t.w-tabs.items[0].w)<=1,name+' Directory segments share equal widths '+JSON.stringify(tabs.items.map(i=>+i.w.toFixed(1))));
-      assert.equal(t.lines,1,name+' equal segment keeps its label on one line '+JSON.stringify(t));
+      assert(t.lines>=1&&t.lines<=2,name+' equal segment keeps its label within two lines '+JSON.stringify(t));
       assert(t.ink<=t.w+0.5,name+' equal segment contains its label '+JSON.stringify(t));
      }
-    }else{
-     assert(tabs.items.every(t=>t.size>=13),name+' narrow segments keep their font size');
     }
+    assert(tabs.items.every(t=>t.size>=13),name+' segments keep their font size');
     // Role geometry: 44px is the minimum target, not the visible size. Compact
     // faces stay compact, and controls that share a role share height and baseline.
     const box=async(sel)=>page.locator(sel).evaluateAll(ns=>ns.filter(n=>n.getBoundingClientRect().width>0).map(n=>{const r=n.getBoundingClientRect();return {w:r.width,h:r.height,top:r.top,bottom:r.bottom,cy:r.top+r.height/2};}));
@@ -282,3 +281,4 @@ const rects=(locator)=>locator.evaluate(el=>{
   }
  }finally{if(browser)await browser.close();await host.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
+

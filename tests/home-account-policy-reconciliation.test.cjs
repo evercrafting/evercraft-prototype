@@ -31,7 +31,8 @@ test('verified account Home policy refresh updates only mounted recommendation r
 });
 test('retired account, account switch, detached Home, and route change fence delayed updates',async()=>{
  for(const invalidate of [f=>f.mounted.guard=()=>false,f=>f.context.accountShellDocument={...f.mounted},
-  f=>f.home.isConnected=false,f=>f.context.M.base='decks',f=>f.mounted.state='retired']){
+  f=>f.home.isConnected=false,
+  f=>f.context.Bt.querySelector=()=>({isConnected:true}),f=>f.context.M.base='decks',f=>f.mounted.state='retired']){
   const f=fixture();await f.context.reconcile();invalidate(f);f.queue.shift()();assert.deepEqual(f.calls,[]);
  }
 });

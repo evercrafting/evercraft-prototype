@@ -34,7 +34,12 @@ test('alternate-only feed changes survive the exact browser-visible gallery and 
   assert.equal(visible[1].remote.large,'large/'+two);
 });
 
-test('existing card warming and viewport staging opt into the exact printing lane',()=>{
+test('card warming, visible galleries and viewer opt into the exact printing lane; marketing stages are bounded',()=>{
   assert.match(fn('warmMagicThumbnails'),/Ma\(true\)/);
-  assert.match(fn('stageReleaseViewportArtwork'),/Ma\(true\)/);
+  assert.match(fn('warmMagicThumbnails'),/magicCardsForExpansion\(exactUpcomingCards\(\),magicSelectedExpansion/);
+  assert.match(fn('magicFeed'),/exactUpcomingCards\(\)/);
+  assert.match(fn('releaseViewerEntries'),/exactUpcomingCards\(\)/);
+  assert.match(fn('stageReleaseViewportArtwork'),/add\("hero"/);
+  assert.match(fn('stageReleaseViewportArtwork'),/slice\(0,3\)/);
+  assert.doesNotMatch(fn('stageReleaseViewportArtwork'),/magicPreviewPresentationGroups|magicPreviewSetTabs/);
 });

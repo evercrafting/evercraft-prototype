@@ -3667,7 +3667,7 @@ function openGlassChoice(field){
 function bindInstantPicker(select){
   if(!select||select.hasAttribute("data-ec-instant-picker"))return;
   const library=select.id==="dsort"&&select.closest(".deck-masthead .sortsel");
-  const directory=select.id==="directory-result-sort"&&select.closest(".directory-search-heading .directory-inline-sort");
+  const directory=(select.id==="directory-result-sort"&&select.closest(".directory-search-heading .directory-inline-sort"))||(select.id==="directory-set-sort"&&select.closest(".directory-set-tools .directory-inline-sort"));
   const synergy=select.id==="synergy-role-filter"&&select.closest(".synergy-role-choice");
   if(!library&&!directory&&!synergy&&!(select.id==="deck-search-mode"&&select.closest("#listmain .decklist-unified-search")))return;
   const face=library||directory||select,wrap=document.createElement("div"),button=document.createElement("button");
@@ -3676,7 +3676,7 @@ function bindInstantPicker(select){
   button.id=select.id+"-trigger";button.setAttribute("aria-haspopup","menu");
   button.setAttribute("aria-expanded","false");
   button.setAttribute("aria-controls","ec-instant-picker-menu");
-  const sync=()=>{button.setAttribute("aria-label",(library?"Sort decks":directory?"Sort results":synergy?"Filter synergies by effect":"Search mode")+": "+select.selectedOptions[0]?.textContent);};
+  const sync=()=>{button.setAttribute("aria-label",(library?"Sort decks":directory?(select.id==="directory-set-sort"?"Sort set cards":"Sort results"):synergy?"Filter synergies by effect":"Search mode")+": "+select.selectedOptions[0]?.textContent);};
   sync();button.disabled=select.disabled;instantPickerOwners.set(button,select);
   face.before(wrap);wrap.append(face,button);
   select.dataset.ecInstantPicker="";select.tabIndex=-1;select.setAttribute("aria-hidden","true");
@@ -3690,7 +3690,7 @@ function bindInstantPicker(select){
 }
 function instantPickerFace(target){
   const owner=instantPickerOwners.get(target?.closest?.(".ec-instant-picker-trigger"));
-  return owner&&(owner.closest(".deck-masthead .sortsel,.directory-search-heading .directory-inline-sort")||owner);
+  return owner&&(owner.closest(".deck-masthead .sortsel,.directory-search-heading .directory-inline-sort,.directory-set-tools .directory-inline-sort")||owner);
 }
 function placeInstantPicker(state){
   const {button,panel,rows,select}=state,rect=button.getBoundingClientRect(),viewport=window.visualViewport;
@@ -6333,7 +6333,7 @@ function refreshDeckTileAssessments(){
   if(M.base==="home"){
     const home=Bt.querySelector("main.home-page");
     const refresh=()=>{
-      if(!home?.isConnected||M.base!=="home"||document.hidden||
+      if(!home?.isConnected||Bt.querySelector("main.home-page")!==home||M.base!=="home"||document.hidden||
         accountShellDocument!==mounted||mounted&&(mounted.state!=="ready"||mounted.primary!=="home"||!mounted.guard()))return;
       updateHomeCardFeed();
       const old=home.querySelector(".home-discover"),template=document.createElement("template");
@@ -7918,20 +7918,34 @@ function directoryActiveChipsMarkup(filters){
     chips.map(chip=>'<button type="button" class="chip directory-active-chip" data-a="cxremovefilter" data-key="'+o(chip.key)+'" data-val="'+o(chip.val)+'" aria-label="'+o("Remove "+chip.label)+'"><span>'+o(chip.label)+'</span>'+m.x+'</button>').join("")+
     '<button type="button" class="link directory-clear-all-link" data-a="cxclearfilters">Clear all</button></div>';
 }
+function directoryWheelIdentityLabel(value){
+  const colors=normalizeDirectoryColors(value);
+  if(!colors)return "Any identity";
+  if(colors.length>=3)return ["","","","Three colors","Four colors","Five colors"][colors.length];
+  return colors.split("").map(color=>directoryLabels[color]).join(" + ");
+}
+function directoryColorFilterNote(colors,mode){
+  if(!colors)return "Choose colors to narrow your search.";
+  if(colors==="C")return "Only cards with a colorless identity.";
+  return mode==="within"?"Cards playable within these colors, including colorless.":"Cards with exactly these colors.";
+}
 function directoryColorFilters(selected,colorMode="exact",commander=false){
   const picked=normalizeDirectoryColors(selected);
   const pips=["W","U","B","R","G","C"];
-  return '<fieldset class="directory-color-filters"><legend>Color identity</legend><div class="directory-color-pips">'+
+  if(commander)return '<fieldset class="directory-color-filters"><legend>Color identity</legend><div class="directory-color-pips">'+
     pips.map(color=>'<label class="directory-mana-choice"><input type="checkbox" name="colorPip" value="'+o(color)+
-      '" aria-label="'+o(directoryLabels[color])+'"'+(picked.includes(color)?' checked':'')+'><span>'+
-      '<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#mana-pip-'+color+'"></use></svg></span></label>').join("")+
-    '</div>'+
-    (commander?'<div class="directory-color-mode" role="radiogroup" aria-label="Commander color match mode">'+[{id:"includes",label:"Includes"},{id:"commander-exact",label:"Exact"}].map(mode=>'<label class="directory-mode-choice"><input type="radio" name="colorMode" value="'+mode.id+'"'+((colorMode==="commander-exact"?mode.id==="commander-exact":mode.id==="includes")?' checked':'')+'><span>'+mode.label+'</span></label>').join("")+'</div>':'<div class="directory-color-mode" role="radiogroup" aria-label="Color match mode">'+
+      '" aria-label="'+o(directoryLabels[color])+'"'+(picked.includes(color)?' checked':'')+'><span>'+commanderDialPip(color)+'</span></label>').join("")+
+    '</div><div class="directory-color-mode" role="radiogroup" aria-label="Commander color match mode">'+[{id:"includes",label:"Includes"},{id:"commander-exact",label:"Exact"}].map(mode=>'<label class="directory-mode-choice"><input type="radio" name="colorMode" value="'+mode.id+'"'+((colorMode==="commander-exact"?mode.id==="commander-exact":mode.id==="includes")?' checked':'')+'><span>'+mode.label+'</span></label>').join("")+'</div><small class="directory-color-note">Includes the selected color. Colorless matches colorless only.</small></fieldset>';
+  return '<fieldset class="directory-color-filters directory-card-mana-dial" aria-labelledby="directory-identity-title">'+
+    '<div class="commander-mana-heading"><h2 id="directory-identity-title">Color Identity</h2><button type="button" data-directory-color-reset aria-label="Reset color identity">Reset</button></div>'+
+    '<div class="directory-color-mode" role="radiogroup" aria-label="Color match mode">'+
       directoryColorModes.map(mode=>'<label class="directory-mode-choice"><input type="radio" name="colorMode" value="'+o(mode.id)+'"'+(colorMode===mode.id?' checked':'')+'><span>'+o(mode.label)+'</span></label>').join("")+
-    '</div>')+
-    '<small class="directory-color-note">'+(commander?"Includes the selected color. Colorless matches colorless only.":
-      colorMode==="within"?"Matches cards playable within the selected colors (including mono-color & colorless).":
-      "Matches exact color identity (e.g. W = mono-white, W+B = Orzhov only).")+'</small></fieldset>';
+    '</div>'+
+    '<div class="commander-mana-wheel" role="group" aria-label="Choose mana colors"><div class="commander-mana-ring" aria-hidden="true"></div>'+
+    pips.map((color,i)=>'<label class="directory-mana-choice commander-mana-pip" style="--dial-x:'+([50,85,85,50,15,15][i])+'%;--dial-y:'+([10,30,70,90,70,30][i])+'%"><input type="checkbox" name="colorPip" value="'+o(color)+
+      '" aria-label="'+o(directoryLabels[color])+'"'+(picked.includes(color)?' checked':'')+'><span>'+commanderDialPip(color)+'</span></label>').join("")+
+    '<div class="commander-mana-center"><span class="commander-mana-selected" aria-hidden="true">'+picked.split("").map(commanderDialPip).join("")+'</span><strong data-directory-wheel-label aria-live="polite">'+o(directoryWheelIdentityLabel(picked))+'</strong></div></div>'+
+    '<small class="directory-color-note">'+o(directoryColorFilterNote(picked,colorMode))+'</small></fieldset>';
 }
 function directoryEffectFilters(selected){
   const active=new Set(normalizeDirectoryEffects(selected).split(",").filter(Boolean));
@@ -7951,17 +7965,17 @@ I.cxfilter=function(){
     return '<label>'+o(key==="role"?"Strategy":title)+'<select name="'+key+'" aria-label="'+o(title)+'"><option value="">Any</option>'+
       options.map(value=>'<option value="'+o(value)+'"'+(value===commanderBrowse[key]?' selected':'')+'>'+o(value)+'</option>').join("")+'</select></label>';
   };
-  le('<div class="pk-head"><div><h3>Advanced filters</h3><small>'+(commander?"Narrow your commander search.":"Find the most popular cards by color, theme, and budget.")+'</small></div><button class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
+  le('<div class="pk-head"><div><h3>Advanced filters</h3><small>'+(commander?"Narrow your commander search.":"Find cards by identity, effect, and budget.")+'</small></div><button class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
     '<form class="directory-filter-form">'+(commander?"":directoryColorFilters(filters.colors||"",filters.colorMode||"exact",false))+
-    (commander?commanderSelect("role"):directoryEffectFilters(filters.effects||""))+
+    (commander?commanderSelect("role"):"")+
     (community?'<label>Verified bracket floor<select name="communityBracket" aria-label="Verified bracket floor"><option value="">Any</option>'+
       Array.from({length:5},(_,i)=>'<option value="'+(i+1)+'"'+(commanderBrowse.communityBracket===String(i+1)?' selected':'')+'>Floor '+(i+1)+'</option>').join("")+'</select></label>'+
       '<label>Community commander setup<select name="communitySetup" aria-label="Community commander setup">'+[["","Any"],["solo","One commander"],["pair","Two commanders"]].map(([v,label])=>'<option value="'+v+'"'+(commanderBrowse.communitySetup===v?' selected':'')+'>'+label+'</option>').join("")+'</select></label>'+
       '<label>Community deck budget<select name="communityBudget" aria-label="Community deck budget">'+[["","Any"],["5000","Under $50"],["10000","Under $100"],["25000","Under $250"],["50000","Under $500"],["100000","Under $1,000"]].map(([v,label])=>'<option value="'+v+'"'+(commanderBrowse.communityBudget===v?' selected':'')+'>'+label+'</option>').join("")+'</select></label>':"")+
-    (commander?"":sortSelect)+
     select("type","Card type")+select("mv","Mana value",value=>value)+
     select("price",commander?"Commander card price":"USD budget",value=>"Under $"+value)+
     select("rarity","Rarity")+
+    (commander?"":sortSelect+directoryEffectFilters(filters.effects||""))+
     (commander?"":'<label class="directory-format-toggle"><input type="checkbox" name="commanderOnly" value="1"'+(filters.format==="all"?"":' checked')+'><span><b>Commander Legal</b><small>Show only Commander-legal paper cards</small></span></label>')+
     '<p class="directory-filter-budget-note">'+(commander?'Card price is for the commander printing, not the full deck.':'Budget uses Scryfall’s USD nonfoil prices.')+'</p>'+
     (community?'<p class="directory-filter-budget-note">Deck budget uses current exact USD prices for all 100 cards, including commander(s). Unpriced decks are excluded when selected.</p>':"")+
@@ -7972,7 +7986,7 @@ I.cxfilter=function(){
     (commander?commanderSelect("age")+commanderSelect("eligibility"):"")+
     '<p>Approximate conversions use ECB reference rates.</p></div></details>'+
     '<div class="directory-filter-selected" aria-label="Selected filters" hidden></div>'+
-    '<div class="directory-filter-actions"><button type="button" class="btn sm ec-action ec-action--secondary" data-directory-reset>Reset filters</button><button type="submit" class="btn sm ec-action ec-action--primary">Apply filters</button></div></form>',"picker directory-filter-sheet");
+    '<div class="directory-filter-actions"><button type="button" class="btn sm ec-action ec-action--secondary" data-directory-reset>Reset filters</button><button type="submit" class="btn sm ec-action ec-action--primary">Apply filters</button></div></form>',"picker directory-filter-sheet"+(commander?"":" directory-card-filter-sheet"));
   const form=document.querySelector(".directory-filter-form");
   const selected=form.querySelector(".directory-filter-selected");
   const colorNote=form.querySelector(".directory-color-note");
@@ -8000,9 +8014,14 @@ I.cxfilter=function(){
     const values=readFormValues();
     if(colorNote&&commander){colorNote.textContent=values.colorMode==="commander-exact"?"Matches exactly the selected color identity.":"Includes all selected colors. Colorless matches colorless only."}
     if(colorNote&&!commander){
-      colorNote.textContent=values.colorMode==="within"?
-        "Matches cards playable within the selected colors (including mono-color & colorless).":
-        "Matches exact color identity (e.g. W = mono-white, W+B = Orzhov only).";
+      colorNote.textContent=directoryColorFilterNote(values.colors,values.colorMode);
+      const wheelLabel=form.querySelector("[data-directory-wheel-label]");
+      const wheelPips=form.querySelector(".directory-card-mana-dial .commander-mana-selected");
+      if(wheelLabel&&wheelLabel.textContent!==directoryWheelIdentityLabel(values.colors))wheelLabel.textContent=directoryWheelIdentityLabel(values.colors);
+      if(wheelPips&&wheelPips.dataset.identity!==values.colors){
+        wheelPips.dataset.identity=values.colors;
+        wheelPips.innerHTML=values.colors.split("").map(commanderDialPip).join("");
+      }
     }
     const chips=[];
     if(values.colors&&!commander)chips.push({key:"colors",val:values.colors,name:directoryColorComboLabel(values.colors,values.colorMode)});
@@ -8056,6 +8075,7 @@ I.cxfilter=function(){
     if(field)field.value="";
     return field;
   };
+  form.querySelector("[data-directory-color-reset]")?.addEventListener("click",()=>{clear("colors");refresh()});
   form.querySelector("[data-directory-reset]").onclick=()=>{
     clear("colors");clear("effect");clear("sort");clear("format");
     for(const key of ["type","mv","rarity","price","set",...(commander?[...Object.keys(commanderFilters),"communityBracket","communitySetup","communityBudget"]:[])])clear(key);
@@ -8150,6 +8170,12 @@ function bindProgressiveBrowse(root,scroll,advance,onDispose){
     triggered=tail;
     advance(tail,false);
   }
+  function resetAtTop(){
+    if(!automatic||disposed)return;
+    hasScrolled=false;triggered=null;
+    scroll.removeEventListener("scroll",firstScroll);
+    scroll.addEventListener("scroll",firstScroll,options);
+  }
   const io=automatic?new IntersectionObserver(entries=>{
     for(const entry of entries){
       if(entry.isIntersecting)maybeAdvance(entry.target);
@@ -8192,14 +8218,313 @@ function bindProgressiveBrowse(root,scroll,advance,onDispose){
   if(Bt)owner.observe(Bt,{childList:true});
   syncObserver();
   function dispose(){if(disposed)return;disposed=true;actions.abort();io?.disconnect();tailObserver.disconnect();owner.disconnect();onDispose?.()}
+  dispose.resetAtTop=resetAtTop;
   return dispose;
+}
+// The provider's complete set index is independent of the recent-release feed.
+// One shared, validated snapshot, refreshed every 30 minutes while in use, rather
+// than individual set lookups or a manually maintained list of expansions.
+const directorySetIndexKey="ec-directory-sets-v1",directorySetIndexTTL=30*60*1000;
+let directorySetSnapshot=null,directorySetRequest=null,directorySetCacheRead=false;
+const directorySetIcons=new Map();
+const directorySetCode=value=>typeof value==="string"&&/^[a-z0-9]{2,12}$/i.test(value)?value.toLowerCase():"";
+function directorySetIcon(code,uri=""){
+  code=directorySetCode(code);
+  if(!code)return "";
+  if(typeof uri==="string"){
+    try{const u=new URL(uri);if(u.origin==="https://svgs.scryfall.io"&&/^\/sets\/[a-z0-9]+\.svg$/i.test(u.pathname))return u.origin+u.pathname}catch{}
+  }
+  return "https://svgs.scryfall.io/sets/"+code+".svg";
+}
+function normalizeDirectorySetIndex(raw){
+  if(!Array.isArray(raw)||!raw.length||raw.length>10000)throw Error("Invalid set index");
+  const seen=new Set();
+  return raw.map(row=>{
+    const code=directorySetCode(row.code),name=directoryMetadataText(row.name),count=row.card_count??row.count;
+    if(!code||!name||seen.has(code)||!Number.isSafeInteger(count)||count<0)throw Error("Invalid set identity");
+    seen.add(code);
+    const released=directoryMetadataText(row.released_at||row.released);
+    return {code,name,count,released:/^\d{4}-\d{2}-\d{2}$/.test(released)?released:"",
+      parent:directorySetCode(row.parent_set_code||row.parent),type:directoryMetadataText(row.set_type||row.type),
+      digital:row.digital===true,icon:directorySetIcon(code,row.icon_svg_uri||row.icon)};
+  });
+}
+function cachedDirectorySetIndex(){
+  if(directorySetSnapshot||directorySetCacheRead)return directorySetSnapshot;
+  directorySetCacheRead=true;
+  try{
+    const saved=JSON.parse(localStorage.getItem(directorySetIndexKey)||"null");
+    if(saved&&Number.isFinite(saved.at)&&saved.at<=Date.now()){
+      directorySetSnapshot={at:saved.at,rows:normalizeDirectorySetIndex(saved.rows)};
+      for(const row of directorySetSnapshot.rows)directorySetIcons.set(row.code,row.icon);
+    }
+  }catch{}
+  return directorySetSnapshot;
+}
+function fetchDirectorySetIndex(force=false){
+  const prior=cachedDirectorySetIndex();
+  if(!force&&prior&&Date.now()-prior.at<directorySetIndexTTL)return Promise.resolve(prior);
+  if(directorySetRequest)return directorySetRequest;
+  directorySetRequest=Ee("https://api.scryfall.com/sets",{retryTransient:true}).then(body=>{
+    if(body.object!=="list"||body.has_more===true)throw Error("Incomplete set index");
+    const snapshot={at:Date.now(),rows:normalizeDirectorySetIndex(body.data)};
+    directorySetSnapshot=snapshot;directorySetIcons.clear();for(const row of snapshot.rows)directorySetIcons.set(row.code,row.icon);
+    try{localStorage.setItem(directorySetIndexKey,JSON.stringify(snapshot))}catch{}
+    return snapshot;
+  }).finally(()=>{directorySetRequest=null});
+  return directorySetRequest;
+}
+function directorySetRows(rows,query=""){
+  const map=new Map(rows.map(row=>[row.code,row])),children=new Map();
+  const order=(a,b)=>b.released.localeCompare(a.released)||a.name.localeCompare(b.name)||a.code.localeCompare(b.code);
+  for(const row of rows){
+    const parent=row.parent!==row.code&&map.has(row.parent)?row.parent:"";
+    if(!children.has(parent))children.set(parent,[]);
+    children.get(parent).push(row);
+  }
+  for(const group of children.values())group.sort(order);
+  const needle=String(query).trim().toLowerCase();
+  const matches=row=>!needle||[row.name,row.code,row.type].some(value=>value.toLowerCase().includes(needle));
+  const admitted=new Set(),visited=new Set(),out=[];
+  if(needle){
+    for(const row of rows)if(matches(row)){
+      let current=row;
+      while(current&&!admitted.has(current.code)){admitted.add(current.code);current=map.get(current.parent)}
+      const descendants=[...children.get(row.code)||[]],seen=new Set();
+      while(descendants.length){const child=descendants.pop();if(seen.has(child.code))continue;seen.add(child.code);admitted.add(child.code);descendants.push(...children.get(child.code)||[])}
+    }
+  }
+  function visit(row,depth){
+    if(visited.has(row.code))return;
+    visited.add(row.code);
+    if(!needle||admitted.has(row.code))out.push({row,depth:Math.min(depth,2)});
+    for(const child of children.get(row.code)||[])visit(child,depth+1);
+  }
+  for(const root of children.get("")||[])visit(root,0);
+  // No set vanishes if the provider has an orphaned parent or a cycle.
+  for(const row of [...rows].sort(order))visit(row,0);
+  return out;
+}
+const directorySetSorts=[
+  {id:"price-desc",label:"Price: High to Low",order:"usd",dir:"desc"},
+  {id:"price-asc",label:"Price: Low to High",order:"usd",dir:"asc"},
+  {id:"number",label:"Collector number",order:"set",dir:"asc"},
+  {id:"name",label:"Name",order:"name",dir:"asc"},
+  {id:"mv",label:"Mana value",order:"cmc",dir:"asc"}
+];
+function directorySetSearchURL(code,query,sort,page,currency="USD"){
+  code=directorySetCode(code);if(!code)throw Error("Invalid set code");
+  const choice=directorySetSorts.find(item=>item.id===sort)||directorySetSorts[0];
+  const name=String(query||"").replace(/["\\\r\n]/g," ").trim().slice(0,100);
+  const params=new URLSearchParams({q:"set:"+code+(name?' name:"'+name+'"':""),unique:"prints",
+    include_extras:"true",include_variations:"true",include_multilingual:"true",
+    order:choice.order==="usd"&&currency==="EUR"?"eur":choice.order,dir:choice.dir,page:String(page)});
+  return "https://api.scryfall.com/cards/search?"+params;
+}
+function directorySetCardRows(body,code){
+  if(!body||body.object!=="list"&&body.status!==404||!Array.isArray(body.data))throw Error("Incomplete set results");
+  return body.data.map(raw=>{
+    if(directorySetCode(raw.set)!==code||!exactArtworkPrinting(raw.id)||typeof raw.name!=="string")throw Error("Set printing identity mismatch");
+    const card=Wt(raw);return {...card,digital:raw.digital===true,directorySetExact:true};
+  });
+}
+function directorySetMergePrintings(prior,next){
+  const unique=new Map();
+  for(const card of [...prior,...next])if(!unique.has(card.sid))unique.set(card.sid,card);
+  return [...unique.values()];
+}
+function setIconMarkup(code,uri="",className=""){
+  const src=directorySetIcon(code,uri);
+  return src?'<span class="ec-set-symbol '+o(className)+'" style="--ec-set-symbol:url('+o(src)+')" aria-hidden="true"></span>':"";
+}
+function directorySetRowMarkup(row,depth){
+  const date=directoryReleaseLabel(row.released),type=row.digital?"Digital":date||"Date pending";
+  return '<li class="directory-set-entry" data-set-depth="'+depth+'"><button type="button" class="directory-set-button" data-a="directory-set-open" data-code="'+o(row.code)+'" aria-label="'+o(row.name+" ("+row.code.toUpperCase()+"), "+row.count+" cards")+'">'+
+    '<span class="directory-set-emblem">'+setIconMarkup(row.code,row.icon)+'</span><span class="directory-set-name"><b>'+o(row.name)+'</b><small>'+o(row.code.toUpperCase()+" · "+type)+'</small></span><span class="directory-set-count">'+row.count.toLocaleString()+'</span>'+m.next+'</button></li>';
+}
+function createDirectorySetArchive(input,results,screen){
+  const state=Et.setArchiveState??={code:"",listQuery:"",cardQuery:"",scroll:0,listLimit:48,sort:"price-desc",cards:[],limit:24,page:0,more:false,total:null,signature:"",fetchedAt:0};
+  let timer,request,deadline,revision=0,listRefresh=null,refreshError=false,loading=false,disposed=false,lastIndexAttempt=0,cardRefresh=null,lastCardRefreshAttempt=0;
+  const active=()=>!disposed&&results.isConnected&&M.base==="cards"&&M.id!=="commanders"&&h.prefs.cxView==="sets";
+  const button=document.querySelector(".directory-filter-button");
+  const setInput=(value,placeholder)=>{input.placeholder=placeholder;input.setAttribute("aria-label",placeholder);input.value=value;Et.q=value;if(button)button.hidden=true};
+  const currentSet=()=>cachedDirectorySetIndex()?.rows.find(row=>row.code===state.code);
+  const heading=(title,extra="")=>'<div class="directory-heading-row"><h2 class="directory-heading">'+o(title)+'</h2>'+extra+'</div>';
+  const toolbar=()=>directoryToolbar("sets",[],[],null);
+  function renderIndex(append=false){
+    if(!active()||state.code)return;
+    const cached=cachedDirectorySetIndex(),rows=cached?directorySetRows(cached.rows,state.listQuery):[];
+    Et.exactCards?.clear();Et.releaseViewer=[];Et.viewerResults=[];
+    const content=cached?heading("All sets",'<span class="directory-set-total">'+rows.length.toLocaleString()+' sets</span>')+
+      (refreshError?'<p class="directory-set-status" role="status">Showing the last verified set list. Checking again when connected.</p>':"")+
+      (rows.length?'<ul class="directory-set-index">'+rows.slice(0,state.listLimit).map(({row,depth})=>directorySetRowMarkup(row,depth)).join("")+'</ul>':
+      directoryEmpty("No sets found","Search by set name or code."))+
+      (rows.length>state.listLimit?progressiveBrowseMarkup("directory-set-more","Load more sets"):""):
+      refreshError?directoryEmpty("Sets couldn’t load","Try again when your connection is ready.",'<button class="btn sm" data-a="directory-set-retry">Retry</button>'):
+      catalogStatus("Loading all Magic sets…",true);
+    const markup=toolbar()+'<section class="directory-section directory-set-panel" id="directory-panel" role="tabpanel" aria-labelledby="directory-tab-sets">'+content+'</section>';
+    const existing=results.querySelector(".directory-set-index");
+    if(append&&existing){
+      const template=document.createElement("template");template.innerHTML=markup;
+      const fresh=template.content.querySelector(".directory-set-index"),tail=results.querySelector("[data-browse-tail]"),next=template.content.querySelector("[data-browse-tail]");
+      if(fresh&&fresh.children.length>existing.children.length){
+        existing.append(...[...fresh.children].slice(existing.children.length));
+        if(tail&&next)tail.replaceWith(next);else tail?.remove();
+        results.directoryMarkup=markup;return;
+      }
+    }
+    directoryReplaceResults(results,markup);
+  }
+  function refreshIndex(force=false){
+    if(!active()||listRefresh||!force&&refreshError&&Date.now()-lastIndexAttempt<30000)return;
+    lastIndexAttempt=Date.now();
+    listRefresh=fetchDirectorySetIndex(force).then(()=>{refreshError=false;renderIndex();if(state.code&&!state.signature)update(0)})
+      .catch(()=>{refreshError=true;renderIndex()}).finally(()=>{listRefresh=null});
+  }
+  function renderCards(append=false,error=false){
+    if(!active()||!state.code)return;
+    const set=currentSet(),list=h.prefs.cxLayout==="list",shown=state.cards.slice(0,state.limit);
+    const name=set?.name||state.code.toUpperCase();
+    Et.exactCards??=new Map();Et.exactCards.clear();
+    Et.releaseViewer=shown;Et.viewerResults=shown.map(card=>card.s);
+    const back='<button type="button" class="link directory-set-back" data-a="directory-set-back">'+m.back+' All sets</button>';
+    const sort='<label class="directory-inline-sort"><span class="vh">Sort set cards</span><select id="directory-set-sort" class="directory-sort-select" name="directory-set-sort" aria-label="Sort set cards">'+directorySetSorts.map(item=>'<option value="'+item.id+'"'+(item.id===state.sort?' selected':'')+'>'+o(item.label)+'</option>').join("")+'</select></label>';
+    const setHead='<div class="directory-set-detail-title"><span class="directory-set-emblem">'+setIconMarkup(state.code,set?.icon)+'</span><div><h2 class="directory-heading">'+o(name)+'</h2><small>'+o(state.code.toUpperCase()+(state.total!==null?" · "+state.total.toLocaleString()+" printings":""))+'</small></div></div>';
+    const tools='<div class="directory-set-tools">'+sort+directoryBrowseLayout()+'</div>';
+    const body=error?directoryEmpty("Set cards couldn’t load","Try again when your connection is ready.",'<button type="button" class="btn sm" data-a="directory-set-retry">Retry</button>'):
+      shown.length?'<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory-search" data-set-prints="'+o(state.code)+'">'+shown.map((card,index)=>directoryCard(card,list,[],index,null,false,{setArchive:true})).join("")+'</ul>':
+      loading?catalogStatus("Loading set cards…",true):directoryEmpty("No cards found",state.cardQuery?"Try another name.":"No printings are available for this set yet.");
+    const tail=!error&&(state.cards.length>state.limit||state.more)?progressiveBrowseMarkup("directory-set-more","Load more cards"):"";
+    directoryReplaceResults(results,toolbar()+'<section id="directory-panel" role="tabpanel" aria-labelledby="directory-tab-sets" class="directory-section directory-set-panel">'+back+setHead+tools+body+tail+'</section>',append);
+    const field=results.querySelector('[name="directory-set-sort"]');
+    if(field)field.onchange=()=>{state.sort=field.value;state.signature="";update(0)};
+    if(field)bindInstantPicker(field);
+  }
+  function cancel(){clearTimeout(timer);clearTimeout(deadline);request?.abort();request=null;cardRefresh?.abort();cardRefresh=null;revision++;loading=false}
+  function queryCards(append=false){
+    if(!active()||!state.code||loading)return;
+    const code=state.code,query=state.cardQuery,sort=state.sort,token=++revision,controller=new AbortController();
+    cardRefresh?.abort();cardRefresh=null;request=controller;loading=true;
+    const page=append?state.page+1:1;
+    if(!append){state.cards=[];state.limit=24;state.page=0;state.more=false;state.total=null;renderCards()}
+    const tail=results.querySelector("[data-browse-tail]");
+    if(append&&tail){tail.dataset.browseLoading="true";tail.querySelector(".browse-loading-note")?.removeAttribute("hidden")}
+    const alarm=setTimeout(()=>controller.abort(),15000);deadline=alarm;
+    Ee(directorySetSearchURL(code,query,sort,page,directoryCurrency()),{signal:controller.signal,retryTransient:true}).then(body=>{
+      if(!active()||token!==revision||state.code!==code)return;
+      const rows=directorySetCardRows(body,code);
+      state.cards=directorySetMergePrintings(append?state.cards:[],rows);state.page=page;state.more=body.has_more===true;state.total=Number.isSafeInteger(body.total_cards)?body.total_cards:state.cards.length;
+      state.fetchedAt=Date.now();
+      loading=false;renderCards(append);
+    }).catch(()=>{
+      if(!active()||token!==revision)return;
+      loading=false;
+      if(append&&tail?.isConnected){tail.removeAttribute("data-browse-loading");tail.setAttribute("data-browse-manual","");tail.querySelector(".browse-loading-note")?.setAttribute("hidden","");tail.querySelector("button").textContent="Retry loading more cards"}
+      else{state.signature="";renderCards(false,true)}
+    }).finally(()=>{clearTimeout(alarm);if(request===controller)request=null});
+  }
+  // Revalidate the complete fetched window, not just the first page. Keep
+  // decoded artwork and the current scroll position while the request runs.
+  async function refreshCards(){
+    if(!active()||!state.code||!state.signature||!state.page||loading||cardRefresh||
+       Date.now()-(state.fetchedAt||0)<directorySetIndexTTL||Date.now()-lastCardRefreshAttempt<30000)return;
+    const controller=new AbortController(),token=revision,code=state.code,query=state.cardQuery,sort=state.sort,target=state.page;
+    cardRefresh=controller;lastCardRefreshAttempt=Date.now();
+    const alarm=setTimeout(()=>controller.abort(),45000);
+    try{
+      let rows=[],page=0,more=true,total=null;
+      while(page<target&&more){
+        const body=await Ee(directorySetSearchURL(code,query,sort,++page,directoryCurrency()),{signal:controller.signal,retryTransient:true});
+        rows=directorySetMergePrintings(rows,directorySetCardRows(body,code));
+        more=body.has_more===true;total=Number.isSafeInteger(body.total_cards)?body.total_cards:rows.length;
+      }
+      if(!active()||revision!==token||cardRefresh!==controller||state.code!==code)return;
+      state.cards=rows;state.page=page;state.more=more;state.total=total;state.fetchedAt=Date.now();
+      renderCards();
+    }catch{}finally{clearTimeout(alarm);if(cardRefresh===controller)cardRefresh=null}
+  }
+  function update(delay=0){
+    if(!active())return;
+    if(button)button.hidden=true;
+    if(state.code){
+      const query=input.value.trim();
+      const signature=[state.code,query,state.sort,directoryCurrency()].join("|");
+      if(signature===state.signature){if(!loading){renderCards();void refreshCards()}return}
+      cancel();state.signature=signature;state.cardQuery=query;
+      if(delay)timer=setTimeout(()=>queryCards(),delay);else queryCards();
+    }else{
+      cancel();const query=input.value.trim();
+      if(query!==state.listQuery){state.listQuery=query;state.listLimit=48}
+      input.placeholder="Find a set";input.setAttribute("aria-label","Find a set");
+      renderIndex();refreshIndex();
+    }
+  }
+  function open(code){
+    if(!active()||!cachedDirectorySetIndex()?.rows.some(row=>row.code===code))return;
+    state.scroll=screen.scrollTop;state.code=code;state.cardQuery="";state.signature="";
+    setInput("","Find a card in this set");screen.scrollTop=0;update();
+  }
+  function back(){
+    if(!active()||!state.code)return;
+    cancel();state.code="";state.signature="";
+    setInput(state.listQuery,"Find a set");renderIndex();screen.scrollTop=state.scroll;
+    refreshIndex();
+  }
+  function advance(tail,manual){
+    if(!active()||loading)return;
+    if(!state.code){
+      const previous=state.listLimit;state.listLimit+=48;renderIndex(true);
+      if(manual)results.querySelectorAll(".directory-set-button")[previous]?.focus({preventScroll:true});
+    }else{
+      const before=state.limit;state.limit+=24;
+      if(state.cards.length>before){renderCards(true);if(manual)results.querySelectorAll("[data-set-prints] .directory-card")[before]?.focus({preventScroll:true})}
+      else if(state.more)queryCards(true);
+    }
+  }
+  function activate(){
+    const placeholder=state.code?"Find a card in this set":"Find a set";
+    if(input.getAttribute("aria-label")!==placeholder)setInput(state.code?state.cardQuery:state.listQuery,placeholder);
+    update();
+  }
+  function suspend(){
+    if(loading)state.signature="";
+    cancel();
+    if(button)button.hidden=false;
+    input.placeholder="Find your next card";input.removeAttribute("aria-label");
+  }
+  // WebKit may retain an old intersection state when the card sheet closes.
+  // A trailing scroll check recovers pagination, without polling or reading
+  // geometry on every scroll frame. Keep the shared observer as the fast path.
+  let setScrollTimer;
+  function checkSetTail(){
+    clearTimeout(setScrollTimer);
+    setScrollTimer=setTimeout(()=>{
+      if(!active()||!state.code||loading||screen.scrollTop<=0||navigator.connection?.saveData)return;
+      const tail=results.querySelector("[data-browse-tail]:not([data-browse-manual]):not([data-browse-loading])");
+      if(tail&&tail.getBoundingClientRect().top<=screen.getBoundingClientRect().bottom+600)advance(tail,false);
+    },120);
+  }
+  screen.addEventListener("scroll",checkSetTail,{passive:true});
+  const foreground=()=>{if(active()&&!document.hidden){refreshIndex();void refreshCards()}};
+  const tick=setInterval(foreground,directorySetIndexTTL);
+  document.addEventListener("visibilitychange",foreground);window.addEventListener("online",foreground);window.addEventListener("focus",foreground);
+  results.addEventListener("click",event=>{
+    const target=event.target.closest("[data-a^='directory-set-']");
+    if(!target||!active())return;
+    if(target.dataset.a==="directory-set-open")open(target.dataset.code);
+    else if(target.dataset.a==="directory-set-back")back();
+    else if(target.dataset.a==="directory-set-retry"){if(state.code){state.signature="";update()}else refreshIndex(true)}
+  });
+  return {activate,update,advance,suspend,dispose(){if(loading)state.signature="";disposed=true;cancel();clearTimeout(setScrollTimer);screen.removeEventListener("scroll",checkSetTail);clearInterval(tick);document.removeEventListener("visibilitychange",foreground);window.removeEventListener("online",foreground);window.removeEventListener("focus",foreground)}};
 }
 function bindDirectorySearch(input, results){
   let timer,sequence=0,rendered=null,request,limit=24,page=1,loadingMore=false;
   const saved=Et.catalogPageState;
   if(saved&&Date.now()-saved.at<5*60*1000){({rendered,limit,page}=saved);}
   const screen=results.closest(".directory-page");
-  bindProgressiveBrowse(results,screen,(tail,manual)=>{
+  const setArchive=createDirectorySetArchive(input,results,screen);
+  const directoryBrowse=bindProgressiveBrowse(results,screen,(tail,manual)=>{
+    if(h.prefs.cxView==="sets"){setArchive.advance(tail,manual);return}
     const rawQuery=input.value.trim();
     const filters=cleanDirectoryFilters(discoveryFilterPrefs());
     if(rawQuery.length>=2||Object.keys(filters).length){
@@ -8226,13 +8551,20 @@ function bindDirectorySearch(input, results){
     Et.lim=(Et.lim||12)+24;
     directoryReplaceResults(results,Br(),true);
     if(manual)results.querySelector("[data-release-group=directory]")?.children[before]?.querySelector("button")?.focus({preventScroll:true});
-  },()=>{clearTimeout(timer);request?.abort()});
+  },()=>{clearTimeout(timer);request?.abort();setArchive.dispose()});
   let pendingScroll=Et.scroll||0;
+  // Category changes must not inherit the previous category's auto-scroll
+  // eligibility or a pending restoration that can expand a fresh preview.
+  Et.resetDirectoryBrowse=()=>{
+    if(!results.isConnected)return;
+    pendingScroll=0;Et.scroll=0;screen.scrollTop=0;
+    directoryBrowse.resetAtTop();
+  };
   function restoreScroll(){
     if(!pendingScroll)return;
     const saved=pendingScroll;
     requestAnimationFrame(()=>{
-      if(!results.isConnected||!results.querySelector(".directory-section"))return;
+      if(!results.isConnected||pendingScroll!==saved||!results.querySelector(".directory-section"))return;
       pendingScroll=0;
       screen.scrollTop=saved;
     });
@@ -8310,6 +8642,13 @@ function bindDirectorySearch(input, results){
     clearTimeout(timer);request?.abort();
     const revision=++sequence;
     loadingMore=false;
+    if(h.prefs.cxView==="sets"){
+      results.classList.remove("busy");results.setAttribute("aria-busy","false");
+      if(input.getAttribute("aria-label")==="Find a set"||input.getAttribute("aria-label")==="Find a card in this set")setArchive.update(delay);
+      else setArchive.activate();
+      restoreScroll();return;
+    }
+    setArchive.suspend();
     const rawQuery=input.value.trim();
     const effective=directoryEffectiveQuery(rawQuery);
     const natural=parseDirectoryNaturalQuery(effective);
@@ -14369,26 +14708,33 @@ function synergyArtSources(card,deck){
     id&&We(id,"normal"),...cachedVariants.map(url=>fullCardArtworkSource(url))]
     .filter(url=>isReadableCardArtwork(url)&&same(url)))];
 }
-function synergyThumbnailSources(card,deck){
+// Dedicated Synergy discovery list uses a larger scan rail than legacy
+// recommendation previews; request the exact adequate rendition at its maximum width.
+const synergyDiscoveryListArtWidth=68;
+function synergyThumbnailSources(card,deck,width=42){
   const printing=deck&&deck!==E?deck.pr?.[card.s]:ge(card);
   const bundled=bundledUpgradeArtwork(card,deck);
-  // This rail is 42 CSS pixels wide. Keep the offline bundle at lower
-  // densities, but prefer the adequate exact source on higher-density phones.
+  // Preserve the compact legacy rail. The discovery list opts into 68px and
+  // avoids undersized decoded thumbnails on high-density phones.
   const primary=upgradeImage(card,deck);
   const bundledThumb=bundled?.thumb?"data:image/webp;base64,"+bundled.thumb:null;
   if(bundledThumb){
-    const first=displayedCardSource({small:bundledThumb,normal:bundled.normal,large:bundled.large},42,124);
-    return [...new Set([first,bundledThumb,bundled.normal,bundled.large].filter(Boolean))];
+    const first=displayedCardSource({small:bundledThumb,normal:bundled.normal,large:bundled.large},width,124);
+    const adequate=source=>source&&(width===42||width*(window.devicePixelRatio||1)<=124||source!==bundledThumb);
+    return [...new Set((width===42?[first,bundledThumb,bundled.normal,bundled.large]:[first,bundled.normal,bundled.large,bundledThumb]).filter(adequate))];
   }
   const id=printing?.id||upgradeArtworkPrinting(card,primary);
   if(exactArtworkPrinting(id)){
     const same=kind=>[printing?.[kind],card.remote?.[kind],recommendationArt.get(card.s)?.[kind]]
       .find(url=>url?.startsWith("https://cards.scryfall.io/"+kind+"/front/")&&url.includes("/"+id+"."))||We(id,kind);
     const images={small:same("small"),normal:same("normal"),large:same("large")};
-    const first=displayedCardSource(images,42);
-    return [...new Set([first,images.large,images.normal,images.small])];
+    const first=displayedCardSource(images,width);
+    const adequate=source=>source&&(width===42||width*(window.devicePixelRatio||1)<=146||source!==images.small);
+    return [...new Set([first,images.large,images.normal,images.small].filter(adequate))];
   }
   const local=primary&&!/^https?:/.test(primary)?Is(primary):null;
+  if(width!==42&&width*(window.devicePixelRatio||1)>146)
+    return [...new Set([fullCardArtworkSource(primary),fullCardArtworkSource(local)].filter(isReadableCardArtwork))];
   return [...new Set([local,primary].filter(Boolean))];
 }
 const synergyExactLookups=new Map();
@@ -14469,8 +14815,8 @@ function prepareSynergyCards(names,onReady,signal){
     return card;
   }));
 }
-async function loadSynergyArt(card,deck,priority,grid=false){
-  const sources=grid?synergyArtSources(card,deck):synergyThumbnailSources(card,deck);
+async function loadSynergyArt(card,deck,priority,grid=false,width=42){
+  const sources=grid?synergyArtSources(card,deck):synergyThumbnailSources(card,deck,width);
   for(const url of sources)try{await bn(url,priority);if(!grid||isReadableCardArtwork(url))return url}catch(error){}
   return null;
 }
@@ -14498,7 +14844,8 @@ function renderSynergyRowArt(button,card=synergyCard(button.dataset.synergyName)
   if(!image)return Promise.resolve(false);
   const request={};
   image.artworkRequest=request;
-  return loadSynergyArt(card,E,priority,!!button.closest(".up-synergy-grid,.directory-grid")).then(url=>{
+  const discoveryList=!!button.closest("main.synergy-screen .directory-list");
+  return loadSynergyArt(card,E,priority,!!button.closest(".up-synergy-grid,.directory-grid"),discoveryList?synergyDiscoveryListArtWidth:42).then(url=>{
     if(!image.isConnected||image.artworkRequest!==request||!url)return false;
     image.src=url;
     image.hidden=false;
@@ -14649,6 +14996,7 @@ function bindSynergyArt(section=document.querySelector(".up-synergy-preview"),sc
       if(!alive||!row?.isConnected||E!==deck)return;
       const price=row.querySelector(".directory-price");
       if(price?.querySelector("[data-browse-price]")&&!card.preview)price.innerHTML=synergyBrowsePrice(card);
+      syncSynergyPrintMeta(row,card);
       refreshSynergyViewer(name);
       renderSynergyRowArt(row,card,priority).then(ok=>{if(!ok)jobs.set(row,Date.now()+2500)});
     },artContext.signal).finally(()=>{
@@ -14697,7 +15045,7 @@ function synergyOracleCard(raw){
 }
 function synergyPageState(deck){
   const run=ue(deck);let state=deckSynergyStates.get(run);
-  if(!state){state={query:"",layout:"grid",density:directoryGridDensity(false),role:"",shown:synergyPageSize,bySlug:new Map(),results:[],status:"loading",checked:0};deckSynergyStates.set(run,state)}
+  if(!state){state={scope:"discovery",query:"",layout:"grid",density:directoryGridDensity(false),role:"",shown:synergyPageSize,bySlug:new Map(),results:[],status:"loading",checked:0};deckSynergyStates.set(run,state)}
   return state;
 }
 function synergyPageMatches(state,rows=state.results){
@@ -14725,12 +15073,15 @@ function syncSynergyRoleFilter(state,screen){
   field.syncInstantPicker?.();
 }
 function synergyPageKind(state){
+  // Owned interactions are a different result set, never an interim grid for
+  // discovery. Retain explicit owned/all scopes for independent owned browsing.
+  if(state.scope==="owned")return "owned";
   if(state.checked)return "verified";
   if(state.mechanical?.checked&&state.mechanical.key[1]===h.prefs.noInfinite)return "potential";
-  return "fallback";
+  return state.scope==="discovery"?"pending":"fallback";
 }
 function synergyPageRows(state,kind=synergyPageKind(state)){
-  return kind==="verified"?state.results:kind==="potential"?state.mechanical.results:state.ownedFits||synergyEmptyRows;
+  return kind==="verified"?state.results:kind==="potential"?state.mechanical.results:kind==="pending"?synergyEmptyRows:state.ownedFits||synergyEmptyRows;
 }
 function synergyPageKey(state){
   const kind=synergyPageKind(state);
@@ -14761,6 +15112,7 @@ function validateSynergyPagePolicy(state){
 function synergyPageStatus(state){
   const kind=synergyPageKind(state);
   if(kind==="owned")return "";
+  if(kind==="pending")return state.status==="error"?"Card matches temporarily unavailable. Reconnect to retry.":state.status==="unavailable"?"Checking card matches and Commander legality…":"Finding card matches…";
   if(kind==="potential")return "Mechanical matches · Commander legality check pending";
   return state.status==="loading"?"Checking the card catalog…":state.status==="error"?"Catalog refresh pending · showing your deck interactions":
     state.status==="stale"?"Using the last available catalog":
@@ -14778,7 +15130,7 @@ function warmOwnedSynergyFallback(deck,run,state){
       if(!sameRun()||accountShellDocument!==account)return;
       state.comboModel=model;
       state.ownedFits=model.rankOwnedDeckSynergies(roster);
-      if(!state.checked&&M.base==="synergy"&&!document.querySelector(".viewer"))refreshSynergyResults(state);
+      if(state.scope!=="discovery"&&!state.checked&&M.base==="synergy"&&!document.querySelector(".viewer"))refreshSynergyResults(state);
     }).catch(()=>{}).finally(()=>{state.ownedRequest=null});
 }
 // Show reviewed complete recipes independently of network availability. Legal
@@ -14872,7 +15224,8 @@ I["analysis-deck-combos"]=function(_data,button){
 function synergyPageResults(state){
   validateSynergyPagePolicy(state);
   const kind=synergyPageKind(state),rows=synergyPageMatches(state,synergyPageRows(state,kind)),shown=rows.slice(0,state.shown),status=synergyPageStatus(state);
-  const owned=kind==="fallback";
+  if(kind==="pending")return '<p class="synergy-catalog-status synergy-discovery-pending" role="status">'+o(status)+'</p>';
+  const owned=kind==="fallback"||kind==="owned";
   const hasResults=owned?Array.isArray(state.ownedFits):true;
   const label=(state.query||state.role)?"Matching cards":owned?"Interactions in your deck":kind==="potential"?"Potential deck matches":"Cards matched to your deck";
   const listClass=owned?"synergy-owned-results":kind==="potential"?"synergy-provisional-results":"synergy-results";
@@ -15011,7 +15364,11 @@ function prepareDeckSynergy(deck,{refreshCatalog=false}={}){
         unavailable();
         // Preserve responsive status even if the catalog is slow. Finish
         // ranking in the background and use the existing recovery scheduler.
-        void work.then(match=>{if(valid()&&match&&currentCommanderRuntime())void prepareDeckSynergy(E);else render()});
+        void work.then(match=>{
+          if(!valid())return;
+          if(match&&currentCommanderRuntime())void prepareDeckSynergy(E);
+          else{if(!match&&!state.mechanical&&!state.checked)state.status="error";render()}
+        });
         return;
       }
       const match=await work;
@@ -16641,7 +16998,7 @@ function rememberPriceRow(raw,checkedAt=Date.now(),alias=null){
     markets[finish]={usd,eur,last:usd??previous?.markets?.[finish]?.last??null,
       lastAt:usd!==null?checkedAt:previous?.markets?.[finish]?.lastAt??0};
   }
-  const entry={id,oracle:raw.oracle_id,name:raw.name,paper,checkedAt,usdAt:checkedAt,markets};
+  const entry={id,oracle:raw.oracle_id,name:raw.name,paper,set:raw.set,cn:raw.collector_number,lang:raw.lang,setName:raw.set_name,checkedAt,usdAt:checkedAt,markets};
   for(const key of [id,alias].filter(Boolean)){priceQuotes.delete(key);priceQuotes.set(key,entry)}
   while(priceQuotes.size>900)priceQuotes.delete(priceQuotes.keys().next().value);
   priceWrite=true;
@@ -16827,13 +17184,13 @@ function livePriceMarkup(card,printing,finish,options={}){
   const subject=artwork?artwork.subject():priceSubject(card,printing,finish);
   const key=exactPriceKey(subject);
   const stamp=artwork?"price:synergy-art|"+artwork.key+"|"+nt(card.n):
-    key?"price:"+(key+"|"+subject.finish+"|"+(options.recommendation?"estimate:"+priceNumber(card?.usd):options.preorder?"p":"r")):null;
+    key?"price:"+(key+"|"+subject.finish+"|"+(options.recommendation?"estimate:"+priceNumber(card?.usd):options.preorder?"p":options.exactOnly?"exact":"r")):null;
   if(stamp){
     if(priceViews.size>=1600)priceViews.delete(priceViews.keys().next().value);
-    priceViews.set(stamp,{subject,artwork,preorder:options.preorder,recommendation:options.recommendation?card:null});
+    priceViews.set(stamp,{subject,artwork,exactOnly:!!options.exactOnly,preorder:options.preorder,recommendation:options.recommendation?card:null});
   }
   const tag=options.tag||"span";
-  const quote=options.recommendation?recommendationQuote(card,true):resolvePrice(subject);
+  const quote=options.recommendation?recommendationQuote(card,true):resolvePrice(subject,{estimate:!options.exactOnly});
   const displayCurrency=options.directory||options.directoryDetail||options.id==="cdprice"||options.id==="vprice";
   const discloseFX=options.directoryDetail||options.id==="cdprice"||options.id==="vprice";
   const text=options.browsePrice?synergyBrowsePriceLabel(quote,subject,artwork?.key):
@@ -16855,11 +17212,15 @@ function quoteUI(){
       const item=priceViews.get(element.dataset.cardPrice);
       if(!item)continue;
       const subject=item.artwork?item.artwork.subject():item.subject;
-      const quote=item.recommendation?recommendationQuote(item.recommendation,true):resolvePrice(subject);
+      const quote=item.recommendation?recommendationQuote(item.recommendation,true):resolvePrice(subject,{estimate:!item.exactOnly});
       const shortUpgrade=element.hasAttribute("data-upgrade-compact-price");
       const browsePrice=element.hasAttribute("data-browse-price");
       const browseLabel=browsePrice?synergyBrowsePriceLabel(quote,subject,item.artwork?.key):null;
-      if(browsePrice){const full=quote?quoteText(quote,false,subject):browseLabel;element.title=full;element.setAttribute("aria-label",full)}
+      if(browsePrice){
+        const full=quote?quoteText(quote,false,subject):browseLabel;element.title=full;element.setAttribute("aria-label",full);
+        const row=element.closest("[data-synergy-name]");
+        if(row?.querySelector("[data-synergy-print-meta]"))syncSynergyPrintMeta(row,synergyCard(row.dataset.synergyName));
+      }
       const label=browsePrice?browseLabel:
         element.hasAttribute("data-directory-price")?surfaceCurrencyLabel(quote,subject,item.preorder,element.hasAttribute("data-directory-price-origin")):
         shortUpgrade?upgradePriceShort(quote,item.subject):quoteText(quote,item.preorder,item.subject);
@@ -19455,7 +19816,7 @@ function updateDirectoryFitOptions(){
     filterDirectoryFitOptions();
     [...options.querySelectorAll("button")].find(button=>key?button.dataset.d===key:button.dataset.a==="cxfitall")?.focus({preventScroll:true});
   }
-  Et.lim=12;
+  Et.lim=12;Et.directoryAllScope=null;
   ts();
 }
 I.cxfitdeck=function({d}){
@@ -19531,9 +19892,10 @@ function releaseDay(value){
   parsedReleaseDays.set(date,day);
   return day;
 }
+// Catalog release dates and snapshot asOf are UTC date-only values.
 function todayReleaseDay(){
   const now=new Date();
-  return Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+  return Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate());
 }
 function recentlyReleased(value,days){
   const age=todayReleaseDay()-releaseDay(value);
@@ -20856,6 +21218,7 @@ function feedAlternateThumbnail(card){
     .find(url=>isReadableCardArtwork(url)&&url!==source)||"";
 }
 function warmDirectoryThumbnails(view,urgent){
+  if(view==="sets")return;
   if(!G||G.error||navigator.connection?.saveData)return;
   if(view==="printings"){
     // The existing printings rail warms normal images; readable grid tiles
@@ -20990,7 +21353,7 @@ function warmMagicThumbnails(){
   // Do not run every analyzed deck/card fit just to warm images. The real
   // fit view remains authoritative; its rendered tiles use the existing
   // visible-card artwork observer. Only warm upcoming leads here.
-  const cards=Ma(true).slice(0,12).map(feedThumbnail).filter(Boolean);
+  const cards=(M.base==="new"&&magicReleaseTab(M.id,M.q)==="previews"?magicCardsForExpansion(exactUpcomingCards(),magicSelectedExpansion(M.q)):Ma(true)).slice(0,12).map(feedThumbnail).filter(Boolean);
   const releases=Object.values(releaseArtwork).map(art=>art[0]).filter(Boolean);
   const key=JSON.stringify([cards,releases]);
   if(key===magicThumbnailsWarmKey)return;
@@ -21017,7 +21380,11 @@ function releaseViewerEntries(list){
   if(group==="directory")return (Et.releaseViewer||[]).map(row=>row.targets?
     releaseViewerEntry(directoryPrintingCard(row),directoryPrintingArtwork(row),row.sid,row.identity||String(row.set).toLowerCase()+"/"+row.cn):
     feedCard(row)).filter(row=>row.printing.large);
-  if(group==="previews")return magicPreviewPresentationGroups(exactUpcomingCards()).flatMap(group=>group.rows).map(feedCard).filter(row=>row.printing.large);
+  if(group==="previews"){
+    const cards=exactUpcomingCards();
+    const visible=list?.dataset.magicPreviewScope==="expansion"?magicCardsForExpansion(cards,magicSelectedExpansion(M.q)):cards;
+    return visible.map(feedCard).filter(row=>row.printing.large);
+  }
   if(group==="releases")return oo().map(feedCard).filter(row=>row.printing.large);
   if(group==="printings")return Qr({forDecks:!!h.prefs.printingsFits}).map(printing);
   if(group==="lair")return Kd().map(({k,drop})=>feedCard(po(k,drop))).filter(row=>row.printing.large);
@@ -21051,8 +21418,19 @@ function es(card,options){
     '</span>'+(preview?'<span class="tag iris preview-at-end">Preview</span>':m.next)+'</button>'+'</li>';
 }
 function exactUpcomingCards(){
-  if(!Array.isArray(G?.previewPrints))return Ma();
-  const today=todayReleaseDay(), exact=new Map(), byOracle=new Map();
+  const today=todayReleaseDay(), now=Date.now();
+  // Use authoritative reveal dates first, otherwise verified observation
+  // time. Missing evidence stays in stable feed order; release dates are
+  // never evidence of when a card was revealed.
+  const order=cards=>cards.map(card=>{
+    const day=releaseDay(card.pv?.previewed_at);
+    const observed=card.pv?.observed_at;
+    const time=typeof observed==="string"&&Number.isFinite(releaseDay(observed))?Date.parse(observed):NaN;
+    const published=Number.isFinite(day)&&day<=today?day:Number.isFinite(time)&&time<=now?time:-Infinity;
+    return {card,published};
+  }).sort((a,b)=>a.published===b.published?0:b.published-a.published).map(row=>row.card);
+  if(!Array.isArray(G?.previewPrints))return order(xa().filter(card=>card.status==="preview"));
+  const exact=new Map(), byOracle=new Map();
   for(const row of G.previews||[]){
     if(row.rel_state!=="confirmed"||releaseDay(row.released)<=today)continue;
     const card=releasePreviewCard(row);
@@ -21066,33 +21444,33 @@ function exactUpcomingCards(){
     const card={ot:"",kw:[],faces:[{n:name,tl,mc,ot:""}],...base,s:nt(name),n:name,oid,tl,ci,mc,
       sid,set:set.toUpperCase(),cn,setName,uri,lang,layout,fin:finishes,usd:null,reprint,
       preview:true,status:"preview",statusLabel:"Preview",legal:"pending_release",released,relState:"confirmed",
-      pv:{...base?.pv,previewed_at:revealed||base?.pv?.previewed_at||""},
+      pv:{...base?.pv,previewed_at:revealed||same?.pv?.previewed_at||""},
       remote:{small:mn(sid,"small"),normal:mn(sid,"normal"),large:mn(sid,"large"),art:mn(sid,"art_crop")},
       feedId:same?.feedId||"preview-print:"+sid};
     exact.set(sid,card);
   }
-  return [...exact.values()].sort((a,b)=>String(b.pv?.previewed_at||"").localeCompare(String(a.pv?.previewed_at||""))||
-    releaseDay(a.released)-releaseDay(b.released)||a.n.localeCompare(b.n)||String(a.cn).localeCompare(String(b.cn),undefined,{numeric:true})||a.sid.localeCompare(b.sid));
+  return order([...exact.values()]);
 }
-function Ma(exact=false){if(exact)return exactUpcomingCards();return xa().filter(function(e){return e.status==="preview"}).sort(function(e,t){return(t.pv&&t.pv.previewed_at||"")<(e.pv&&e.pv.previewed_at||"")?-1:1})}function oo(){const decks=discoveryDecks();return xa().filter(function(e){return e.status==="released"}).map(function(e){return[e,De(e,decks)]}).filter(function(e){return e[1].length}).sort(function(e,t){var n=e[1][0],a=t[1][0];return(a.strength==="strong")-(n.strength==="strong")||a.score-n.score}).map(function(e){return e[0]})}var La={released:"Recently Released",upcoming:"Upcoming Cards",printings:"New Printings"};function lo(){
+function Ma(exact=false){if(exact)return exactUpcomingCards();return xa().filter(function(e){return e.status==="preview"}).sort(function(e,t){return String(t.pv?.previewed_at||"").localeCompare(String(e.pv?.previewed_at||""))})}function oo(){const decks=discoveryDecks();return xa().filter(function(e){return e.status==="released"}).map(function(e){return[e,De(e,decks)]}).filter(function(e){return e[1].length}).sort(function(e,t){var n=e[1][0],a=t[1][0];return(a.strength==="strong")-(n.strength==="strong")||a.score-n.score}).map(function(e){return e[0]})}var La={released:"Recently Released",upcoming:"Upcoming Cards",printings:"New Printings"};function lo(){
   return xa().filter(card=>card.status==="released").sort((a,b)=>releaseDay(b.released)-releaseDay(a.released)||a.n.localeCompare(b.n));
 }
 function directoryEmpty(title,detail,actions=""){
   return '<div class="directory-empty" role="status"><b>'+o(title)+'</b><p>'+o(detail)+'</p>'+(actions?'<div>'+actions+'</div>':"")+'</div>';
 }
+const directoryTabLabels={released:"Recent",upcoming:"Upcoming",printings:"Printings",sets:"Sets"};
 function directoryToolbar(view,allDecks,decks,count=null,status=""){
   const fits=view==="printings"?!!h.prefs.printingsFits:!!h.prefs.cxFits;
   const hasCount=Number.isInteger(count)&&decks.length>0;
   const fitLabel="Fits my decks"+(hasCount?", "+count+" matching "+(count===1?"card":"cards"):"");
   return '<div class="directory-toolbar archive-browse-controls"><div class="seg directory-tabs directory-category-rail" role="tablist" aria-label="Discover">'+
-    Object.keys(La).map(key=>'<button role="tab" id="directory-tab-'+key+'" aria-controls="directory-panel" tabindex="'+((key===view||view==="search"&&key===(h.prefs.cxView||"released"))?"0":"-1")+
-      '" aria-selected="'+(key===view)+'" class="'+(key===view?"on":"")+'" data-a="cxv" data-v="'+key+'">'+La[key]+'</button>').join("")+
-    '</div><div class="directory-tools">'+(view==="printings"?printingFitButton():
+    Object.keys(directoryTabLabels).map(key=>'<button role="tab" id="directory-tab-'+key+'" aria-controls="directory-panel" tabindex="'+((key===view||view==="search"&&key===(h.prefs.cxView||"released"))?"0":"-1")+
+      '" aria-selected="'+(key===view)+'" class="'+(key===view?"on":"")+'" data-a="cxv" data-v="'+key+'" aria-label="'+o(La[key]||directoryTabLabels[key])+'">'+directoryTabLabels[key]+'</button>').join("")+
+    '</div>'+(view==="sets"?"":'<div class="directory-tools">'+(view==="printings"?printingFitButton():
       '<button class="chip cxfit'+(fits?" on":"")+'" data-a="cxfits" aria-pressed="'+fits+'" aria-label="'+o(fitLabel)+'">'+(fits?m.check:"")+
       'Fits my decks'+(hasCount?'<span class="directory-match-count" aria-hidden="true">('+count+')</span>':"")+'</button>'+
       '<button type="button" class="directory-deck-button" data-a="cxfitmanage" aria-haspopup="dialog" aria-label="Choose analyzed decks, '+decks.length+' selected">'+
       (allDecks.length?decks.length+' '+(decks.length===1?"deck":"decks"):"Decks")+m.down+'</button>')+
-    directoryBrowseLayout()+'</div>'+(status?'<p class="directory-fit-status" role="status">'+o(status)+'</p>':"")+'</div>';
+    directoryBrowseLayout()+'</div>')+(status?'<p class="directory-fit-status" role="status">'+o(status)+'</p>':"")+'</div>';
 }
 function directoryReplaceResults(root,markup,append=false){
   const active=root.contains(document.activeElement)?document.activeElement:null;
@@ -21109,6 +21487,12 @@ function directoryReplaceResults(root,markup,append=false){
       const newTail=fresh.parentElement.querySelector("[data-browse-tail]");
       if(newTail&&previousTail)previousTail.replaceWith(newTail);
       else previousTail?.remove();
+      if(old.matches("[data-release-group=directory]")){
+        const heading=old.parentElement.querySelector(".directory-heading-row");
+        const nextHeading=fresh.parentElement.querySelector(".directory-heading-row");
+        const seeAll=heading?.querySelector('[data-a="cxallbrowse"]');
+        if(seeAll&&!nextHeading?.querySelector('[data-a="cxallbrowse"]'))seeAll.remove();
+      }
       Qa(root); return;
     }
   }
@@ -21168,8 +21552,10 @@ function replaceBrowseMarkupPreservingArtwork(root,markup){
       const row=image.closest("[data-synergy-name]"),name=row?.dataset.synergyName;
       if(synergyDecoded.has(name)){
         const card=synergyCard(name),list=!!row.closest(".directory-list");
-        const sources=list?synergyThumbnailSources(card):synergyArtSources(card);
-        old=synergyDecoded.get(name).find(node=>!used.has(node)&&sources.includes(node.getAttribute("src")));
+        const sources=list?synergyThumbnailSources(card,undefined,row.querySelector(".synergy-list-copy")?synergyDiscoveryListArtWidth:42):synergyArtSources(card);
+        old=synergyDecoded.get(name).find(node=>!used.has(node)&&sources.includes(node.getAttribute("src"))&&
+          (list||!(node.closest(".directory-list")&&node.closest("[data-synergy-name]").querySelector(".synergy-list-copy"))||
+           node.getAttribute("src")===sources[0]));
         if(old){
           image.hidden=false;
           const placeholder=row.querySelector(".magic-preview-art-placeholder");
@@ -21195,6 +21581,41 @@ function directoryPrintingCard(row){
   const tl=row.card.tl||oracle?.type_line||"",mc=row.card.mc||oracle?.mana_cost||oracle?.faces?.[0]?.mana_cost||oracle?.card_faces?.[0]?.mana_cost||"";
   return {...row.card,tl,mc,set:row.set.toUpperCase(),cn:row.cn,sid:row.sid||"",setName:row.set.toUpperCase(),uri:row.uri||null,
     usd:null,lang:row.lang||"en",remote:{normal:newPrintingRemoteThumbnail(row),large:directoryPrintingArtwork(row)},fin:row.finishes||[],directoryPrintingRow:row};
+}
+function cardPrintIdentity(card){
+  const code=directorySetCode(card?.set),number=card?.collector_number??card?.cn;
+  const cn=Number.isSafeInteger(number)&&number>=0?String(number):directoryMetadataText(number);
+  const lang=directoryMetadataText(card?.lang);
+  return {code,cn,language:/^[a-z]{2,3}$/i.test(lang)&&lang.toLowerCase()!=="en"?lang.toUpperCase():"",name:directoryMetadataText(card?.setName||card?.set_name)||code.toUpperCase()};
+}
+function cardPrintMetadata(card,{fullName=false,pending=false,synergy=false}={}){
+  const identity=cardPrintIdentity(card),{code,cn,language,name}=identity;
+  const text=[fullName?name:code.toUpperCase(),cn?"#"+cn:"",language].filter(Boolean).join(" · ");
+  const title=[name,cn?"#"+cn:"",language].filter(Boolean).join(" · ");
+  return '<span class="directory-print-id ec-card-print-meta"'+(synergy?' data-synergy-print-meta data-print-identity="'+o([code,cn,language].join("|"))+'"':"")+(code?' data-print-set="'+o(code)+'"':"")+
+    (cn?' data-print-collector="'+o(cn)+'"':"")+' title="'+o(title||"Printing unavailable")+'">'+
+    (code?setIconMarkup(code,directorySetIcons.get(code)):'<span class="ec-set-symbol-space" aria-hidden="true"></span>')+
+    '<span>'+o(text|| (pending?"Printing pending":"Printing unavailable"))+'</span></span>';
+}
+function synergyPrintSubject(card){
+  const printing=ge(card);
+  if(printing)return printing;
+  const id=synergyPrintingId(card);
+  if(exactArtworkPrinting(id)&&id!==card.sid){
+    const record=priceQuotes.get(id.toLowerCase());
+    return record&&nt(record.name)===nt(card.n)&&(!card.oid||!record.oracle||record.oracle===card.oid)&&record.set?record:null;
+  }
+  return card;
+}
+function syncSynergyPrintMeta(row,card){
+  const meta=row.querySelector("[data-synergy-print-meta]");
+  if(!meta)return;
+  const subject=synergyPrintSubject(card),identity=cardPrintIdentity(subject);
+  const signature=[identity.code,identity.cn,identity.language].join("|");
+  if(meta.dataset.printIdentity===signature)return;
+  const template=document.createElement("template");
+  template.innerHTML=cardPrintMetadata(subject,{synergy:true,pending:!subject,fullName:!!row.closest(".directory-list")});
+  meta.replaceWith(template.content.firstElementChild);
 }
 function directoryMetadataText(value){
   return typeof value==="string"&&!/^(?:nan|undefined|null|invalid date|infinity)$/i.test(value.trim())?value.trim():"";
@@ -21245,7 +21666,7 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const large=printing?directoryPrintingArtwork(printing):releaseViewerArt(exact);
   const eager=index<6&&!navigator.connection?.saveData;
   const placeholder='<span class="magic-preview-art-placeholder" aria-hidden="true"'+(url?' hidden':"")+'>'+m.image+'<span>Art unavailable</span></span>';
-  const synergySources=options.synergyDiscovery?(list?synergyThumbnailSources(exact):synergyArtSources(exact)):[];
+  const synergySources=options.synergyDiscovery?(list?synergyThumbnailSources(exact,undefined,synergyDiscoveryListArtWidth):synergyArtSources(exact)):[];
   const cachedSynergyArt=list?synergySources.find(source=>Ps(source)||source.startsWith("data:image/")):
     synergySources[0]&&Ps(synergySources[0])?synergySources[0]:null;
   const image=synergy?'<img class="synergy-row-art" alt="" width="488" height="680" decoding="async"'+(cachedSynergyArt?' src="'+o(cachedSynergyArt)+'"':' hidden')+'>'+
@@ -21259,8 +21680,8 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   // A browse preview with several available finishes has no selected finish.
   const shownFinish=!exact.preview&&exact.fin?.length===1?exact.fin[0]:null;
   const iconFinish=/^(foil|etched)$/.test(shownFinish||"");
-  // Card Directory grid tiles stay clean (art, name, price): the finish sparkle
-  // is not floated above the title; List view marks foil inline instead.
+  // The exact set/collector line sits below the name. No floating finish
+  // sparkle; List view still marks foil inline.
   const gridIndicators=!list&&!options.synergyProvisional?cardGridIndicators(isDeckGameChanger(exact,null),null,{layout:"directory-card-indicators"}):"";
   const lang=directoryMetadataText(exact.lang);
   const language=/^[a-z]{2,3}$/i.test(lang)&&lang.toLowerCase()!=="en"?lang.toUpperCase():"";
@@ -21274,23 +21695,30 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const commanderNote=commanderRow?directoryCommanderNote(commanderRow):"";
   const fit=commanderNote?'<small class="directory-commander-note">'+o(commanderNote)+'</small>':
     match?'<span class="card-fit-line"><em class="fits1">Could fit '+o(match.deck.name.split(/[:,]/)[0])+'</em>'+(matches.length>1?'<span class="card-fit-count">+'+(matches.length-1)+' more</span>':"")+'</span>':"";
-  const printMeta=[(printing||magicPreview||magicMatch||commanderRow)&&set&&collector&&set+" #"+collector,!exact.preview&&!iconFinish&&finish===Ne.nonfoil&&finish,language].filter(Boolean).join(" · ");
-  const printLabel=printMeta?'<small class="directory-print-id">'+o(printMeta)+'</small>':"";
+  const metadataSubject=synergy?synergyPrintSubject(exact):exact;
+  const printLabel=cardPrintMetadata(metadataSubject,{synergy:!!synergy,pending:!metadataSubject});
   const printDetails=printLabel+(released?'<small class="directory-print-id">Released '+o(released)+'</small>':magicPreview&&date?'<small class="directory-print-id">'+o(date)+'</small>':"");
   const listFinish=!exact.preview&&finish||"";
   const listFinishSparkle=listFinish&&/^(foil|etched)$/.test(exact.fin?.[0]||"")?viewerFinishSparkle(exact.fin[0]):"";
   const listSubtitle=[date?"Releases "+date:"",released?"Released "+released:"",listFinishSparkle?'<span class="card-panel-finish directory-list-finish">'+listFinishSparkle+o(listFinish)+'</span>':listFinish?o(listFinish):"",language?o(language):""].filter(Boolean).join(" · ");
-  const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(options.synergyProvisional?"Rules check pending":directoryLegalityText(exact,date))+'</small>'+(listSubtitle?'<small>'+listSubtitle+'</small>':"")+(synergy?'<small class="synergy-card-role">'+o(synergy.role||"Strategy match")+'</small><small class="up-browse-summary">'+o(synergy.oracle)+'</small>':"")+fit+
+  const caption=list?'<span class="fr-t">'+title+'<small>'+cardPrintMetadata(metadataSubject,{fullName:true,synergy:!!synergy,pending:!metadataSubject})+' · '+o(options.synergyProvisional?"Rules check pending":directoryLegalityText(exact,date))+'</small>'+(listSubtitle?'<small>'+listSubtitle+'</small>':"")+(synergy?'<small class="synergy-card-role">'+o(synergy.role||"Strategy match")+'</small><small class="up-browse-summary">'+o(synergy.oracle)+'</small>':"")+fit+
   '</span>':'<span class="directory-card-name">'+title+'</span>'+
-    // Grouped New Releases preview/matched feeds keep their edition captions;
-    // Card Directory grid tiles show only art, name and price.
-    (synergy?.role?'<small class="synergy-card-role">'+o(synergy.role)+'</small>':"")+
-    ((magicPreview||magicMatch)?(options.alignCaptions&&printDetails?'<span class="directory-card-edition">'+printDetails+'</span>':printDetails):"")+fit;
+    ((magicPreview||magicMatch)&&options.alignCaptions?'<span class="directory-card-edition">'+printDetails+'</span>':printDetails)+
+    (synergy?.role?'<small class="synergy-card-role">'+o(synergy.role)+'</small>':"")+fit;
   const price=magicPreview?"":'<span class="directory-price">'+(exact.preview||synergy?.preview?'<small class="directory-preview">Preview</small>':
-    synergy?synergyBrowsePrice(exact):livePriceMarkup(exact,null,exact.fin?.[0],{directory:true}))+'</span>';
+    synergy?synergyBrowsePrice(exact):exact.digital?'<span class="n">Digital card</span>':livePriceMarkup(exact,null,exact.fin?.[0],{directory:true,exactOnly:!!options.setArchive}))+'</span>';
   const attr=synergy?(options.synergyProvisional?'data-a="synergy-account-card" data-source="potential" data-s="'+o(exact.s)+'"':options.synergyDiscovery&&accountShellDocument?'data-a="synergy-account-card" data-s="'+o(exact.s)+'"':'data-card="'+o(exact.s)+'" data-ctx="synergy"')+' data-synergy-name="'+o(synergy.name)+
     '" aria-label="Open '+o(synergy.name)+'"':commanderRow?'data-a="commander-discover-detail" data-key="'+o(key)+'"':'data-cxpick="'+o(exact.s)+'" '+(magicPreview||magicMatch||magicLinked?'data-magic-preview-exact':magicPrinting?'data-magic-printing-exact':'data-directory-exact')+'="'+o(key)+'"';
-  const body='<span class="directory-card-art">'+image+'</span>'+gridIndicators+caption+price;
+  // Synergy LIST only: arrange information in stable reading order. The
+  // price remains the same exact-printing live price node; only its placement
+  // changes. Keep legality explicit for provisional and verified results.
+  const synergyList=!!(list&&synergy&&options.synergyDiscovery);
+  const compactCaption=synergyList?'<span class="fr-t synergy-list-copy">'+title+
+    '<span class="synergy-list-facts"><small class="synergy-card-role">'+o(synergy.role||"Strategy match")+'</small>'+price+'</span>'+
+    '<small class="up-browse-summary" title="'+o(synergy.oracle)+'">'+o(synergy.oracle)+'</small>'+
+    '<small class="synergy-list-printing" title="'+o([options.synergyProvisional?"Rules check pending":directoryLegalityText(exact,date),edition,subtitle].filter(Boolean).join(" · "))+'"><span class="synergy-list-legality">'+o(options.synergyProvisional?"Rules check pending":directoryLegalityText(exact,date))+'</span>'+
+    ' · '+cardPrintMetadata(metadataSubject,{fullName:true,synergy:true,pending:!metadataSubject})+(listSubtitle?' · '+listSubtitle:"")+'</small>'+fit+'</span>':"";
+  const body='<span class="directory-card-art">'+image+'</span>'+gridIndicators+(synergyList?compactCaption:caption+price);
   const action='<button type="button" class="directory-card frow" '+attr+'>'+body+'</button>';
   return '<li class="fitem-row'+(magicPrinting?" printing-row":"")+'"'+((magicPreview||magicMatch||magicLinked)&&exact.feedId?' data-release-id="'+o(exact.feedId)+'" tabindex="-1"':"")+'>'+action+'</li>';
 }
@@ -21306,7 +21734,7 @@ function directoryRecommendation(card,key,image,matches){
   const details='<button type="button" class="directory-rec-card" data-cxpick="'+o(card.s)+
     '" data-directory-exact="'+o(key)+'"><span class="directory-card-art">'+image+'</span><span class="directory-rec-meta">'+
     '<b class="directory-rec-name">'+o(card.n)+'</b>'+
-    '<small>'+o([preview?"Preview":"",date,printing,finish].filter(Boolean).join(" · "))+'</small>'+
+    cardPrintMetadata(card)+'<small>'+o([preview?"Preview":"",date,finish].filter(Boolean).join(" · "))+'</small>'+
     '<span class="cmdleg '+legality.k+'">Commander · '+o(legalText)+'</span>'+
     (preview?"":'<span class="directory-rec-price">'+livePriceMarkup(card,null,card.fin?.[0],{directory:true})+'</span>')+'</span></button>';
   const lead=matches[0].deck.name;
@@ -21490,7 +21918,7 @@ function Jd(){
   Et.exactCards??=new Map();
   Et.exactCards.clear();
   const view=Object.hasOwn(La,h.prefs.cxView)?h.prefs.cxView:"released";
-  const list=h.prefs.cxLayout==="list",fits=!!h.prefs.cxFits,limit=view==="printings"&&Et.printingsAll?Infinity:Et.lim||12;
+  const list=h.prefs.cxLayout==="list",fits=!!h.prefs.cxFits,limit=Et.lim||12,allMode=Et.directoryAllScope===view;
   const allDecks=view==="printings"?[]:discoveryDecks();
   const decks=directoryFitDecks(allDecks);
   if(!G){Xr();return directoryToolbar(view,allDecks,decks,null)+catalogStatus('Loading new releases…',true)}
@@ -21504,18 +21932,17 @@ function Jd(){
   const upcomingFallback=!visible.length&&!fits&&view==="released"?directoryUniqueCards(exactUpcomingCards()).slice(0,6):[];
   Et.releaseViewer=upcomingFallback.length?upcomingFallback:visible.map(({card,printing})=>printing||card);
   Et.viewerResults=view==="printings"?null:visible.map(({card})=>card.s);
-  const link=view==="printings"?"#/new/printings":view==="upcoming"?"#/new/previews":"#/new/releases";
   const empty=fits&&view!=="printings"?
     directoryEmpty(decks.length?"No checked fits in this tab":allDecks.length?"No decks selected":"Analyze a saved deck first",
       decks.length?"Browse all cards or choose more analyzed decks.":"Fits my decks uses analysis for your current saved list.",
       '<button class="btn sm" data-a="cxshowall">Show all cards</button>'+(allDecks.length?'<button class="btn sm" data-a="cxfitmanage">Choose decks</button>':'<a class="btn sm" href="#/decks">Open Decks</a>')):
     directoryEmpty("Nothing here yet",view==="printings"?"Newly released printings will appear here. You can turn off Fits my decks to see every printing.":"Try another tab or search the full card catalog.",
       '<button class="btn sm" data-a="cxsearchfocus">Search cards</button>');
-  const recommended=!fits&&view!=="printings"?directoryUniqueCards(matched,row=>row.card).sort((a,b)=>(b.matches[0].strength==="strong")-(a.matches[0].strength==="strong")||b.matches[0].score-a.matches[0].score).slice(0,3):[];
+  const recommended=!allMode&&!fits&&view!=="printings"?directoryUniqueCards(matched,row=>row.card).sort((a,b)=>(b.matches[0].strength==="strong")-(a.matches[0].strength==="strong")||b.matches[0].score-a.matches[0].score).slice(0,3):[];
   return directoryToolbar(view,allDecks,decks,matched.length,view==="printings"&&sharedReleaseStale?"Showing available printings. Checking for updates.":!fits&&view!=="printings"&&!decks.length?(allDecks.length?"Choose analyzed decks to check for fits.":"Analyze a saved deck to check for fits."):"")+'<section class="directory-section" id="directory-panel" role="tabpanel" aria-labelledby="directory-tab-'+view+'">'+
     '<div class="directory-heading-row"><h2 class="directory-heading" tabindex="-1">'+(upcomingFallback.length?La.upcoming:La[view])+'</h2>'+
-    (view==="printings"?(size>limit?'<button type="button" class="link" data-a="cxallprint" aria-controls="directory-panel">See all '+m.next+'</button>':""):
-      upcomingFallback.length?'<button class="link" data-a="cxv" data-v="upcoming">See all '+m.next+'</button>':'<a class="link" href="'+link+'">See all '+m.next+'</a>')+'</div>'+
+    (upcomingFallback.length?'<button type="button" class="link" data-a="cxv" data-v="upcoming">See all '+m.next+'</button>':
+      size>limit&&!allMode?'<button type="button" class="link" data-a="cxallbrowse" aria-controls="directory-panel">See all '+m.next+'</button>':"")+'</div>'+
     (visible.length?'<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory">'+
       visible.slice(0,limit).map(({card,matches,printing},index)=>directoryCard(card,list,matches,index,printing)).join("")+'</ul>'+
       (size>limit?progressiveBrowseMarkup("cxmore"):""):
@@ -21525,14 +21952,17 @@ function Jd(){
     (recommended.length?'<section class="directory-section directory-personal"><h2 class="directory-heading">Recommended for you</h2><ul class="directory-results directory-recommendations">'+
       recommended.map(({card,matches})=>directoryCard(card,true,matches,12,null,true)).join("")+'</ul></section>':"");
 }
-I.cxallprint=function(){
-  if(M.base!=="cards"||h.prefs.cxView!=="printings")return;
-  const page=document.querySelector(".directory-page");
-  const offset=page?.scrollTop||0;
-  Et.printingsAll=true;
-  ts();
+I.cxallbrowse=function(){
+  if(M.base!=="cards"||!Object.hasOwn(La,h.prefs.cxView)||M.id==="commanders")return;
+  const page=document.querySelector(".directory-page"),offset=page?.scrollTop||0;
+  // Keep the same category, exact cards, selected decks and layout. New
+  // Releases has its own deck-fit route; it is not the full directory.
+  Et.directoryAllScope=h.prefs.cxView;
+  Et.lim=Math.max(48,(Et.lim||12)+24);
+  Et.refresh?.(0);
   if(page?.isConnected){page.scrollTop=offset;page.querySelector(".directory-heading")?.focus({preventScroll:true})}
 };
+I.cxallprint=I.cxallbrowse;
 I.cxsearchfocus=function(){document.getElementById("cq")?.focus()};
 I.cxlayout=function({v},button){
   if(!["list","grid"].includes(v))return;
@@ -21690,7 +22120,7 @@ function Xd(){
     const strategy=directoryCardStrategy(card);
     const status=card.preview?"Preview · "+Ot(card.released):"Recently released";
     return '<li><button class="home-fit-card" type="button" data-cxpick="'+o(card.s)+'" data-home-exact="'+o(key)+'">'+
-      be(card,{source:feedThumbnail(card),decorative:true})+'<span><b>'+o(card.n)+'</b><small>'+o(status)+'</small>'+
+      be(card,{source:feedThumbnail(card),decorative:true})+'<span><b>'+o(card.n)+'</b>'+cardPrintMetadata(card)+'<small>'+o(status)+'</small>'+
       '<strong>Potential fit for '+o(fit.deck.name)+'</strong>'+
       (strategy.shortWarning?'<small class="home-fit-warning">'+o(strategy.shortWarning)+'</small>':"")+'</span></button>'+
       (card.preview&&card.feedId?releaseReminder({id:card.feedId,n:card.n},card.released):"")+'</li>';
@@ -21706,7 +22136,8 @@ function Zd(e){return e=String(e).replace(/^[^:]{0,60}:\s*/,""),e.length>140?e.s
     '<input id="cq" type="search" placeholder="'+o(placeholder)+'" value="'+o(query)+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
     '<p class="credit cards-hint">'+o(hint)+'</p></section>';
 }
-var fo={previews:"Card Previews",precons:"Commander Precons",sl:"Secret Lair"};
+var fo={previews:"Upcoming Sets",revealed:"Recently Revealed",precons:"Commander Precons",sl:"Secret Lair"};
+const magicTabLabels={previews:"Upcoming",revealed:"Reveals",precons:"Precons",sl:"Secret Lair"};
 var magicSearch="";
 var lastMagicRoute;
 
@@ -21719,7 +22150,8 @@ function getMagicSearchIndex(){
   const day=todayReleaseDay();
   if(magicSearchIndex?.day===day)return magicSearchIndex.groups;
   var groups=[
-    ["previews",[...exactUpcomingCards(),...lo()].map(function(card){
+    ["previews",[...magicUpcomingExpansions().map(item=>({id:item.id,title:item.title,subtitle:"Upcoming expansion",terms:[item.set.code,item.set.name],artwork:expansionArtworkFor(item)?.path})),...lo().map(card=>({id:card.feedId,title:card.n,subtitle:card.setName,terms:[card.set,String(card.cn||"")],artwork:feedThumbnail(card)}))]],
+    ["revealed",exactUpcomingCards().map(function(card){
       return {id:card.feedId,title:card.n,subtitle:card.setName,terms:[card.set,String(card.cn||"")],artwork:feedThumbnail(card)};
     })],
     ["precons",visiblePrecons().map(function(item){
@@ -21772,7 +22204,7 @@ function magicSearchResults(query,routeTab,preferredTab){
   }).join("");
   var top=groups[0].matches.slice(0,4).map(match=>match.entry.artwork);
   Zn(top,true);
-  if(category==="previews"&&top[0])Zn([no(top[0])],true);
+  if((category==="previews"||category==="revealed")&&top[0])Zn([no(top[0])],true);
   return {tab:category,categories:groups.map(group=>group.category),html:html};
 }
 function renderMagicSearch(results,category,detail,match){
@@ -21823,7 +22255,7 @@ function refreshMagicFeed(){
   var results=Bt.querySelector(".magic-screen #cres");
   if(!results)return;
   var route=M.id;
-  var category=Object.hasOwn(fo,route)?route:"previews";
+  var category=magicReleaseTab(route,M.q);
   var detail=magicExpandedRoute(route);
   if(!detail&&!magicSearch.trim()&&deferReleaseFeedArtwork(results,{base:"new",id:route,q:M.q}))return;
   const top=re();
@@ -21835,6 +22267,7 @@ function refreshMagicFeed(){
 }
 function magicScrollKey(route,query){
   const id=route||"";
+  if((!id||id==="previews")&&query?.all==="1"&&!query.release)return "newrevealed";
   if(!id||id==="previews")return "newpreviews";
   if(id==="precons"&&query?.set&&!query.release)return "new"+id+"?set="+encodeURIComponent(query.set)+"&day="+encodeURIComponent(query.day||"");
   return "new"+id;
@@ -21848,10 +22281,12 @@ function magicFeed(tab,detail){
   feedEagerRemaining=4;
   if(tab==="precons")return nu()||'<p class="empty">No recent Commander precons are listed yet.</p>';
   if(tab==="sl")return au()||'<p class="empty">No recent Secret Lair drops are listed yet.</p>';
-  const expansionId=M.q.release;
-  const linkedExpansion=expansionId?.startsWith("expansion:")?magicExpansionRecords().find(candidate=>candidate.id===expansionId):null;
   magicPreviewExactCards.clear();
-  var feed=(detail?"":magicFeaturedRelease(linkedExpansion,{setLevel:true})+magicExpansionSchedule(linkedExpansion))+eu(detail);
+  const selected=magicSelectedExpansion(M.q);
+  const all=exactUpcomingCards();
+  var feed=detail?eu(detail):tab==="revealed"?magicPreviewGallery(all,"Recently Revealed","all"):
+    magicFeaturedRelease(selected,{setLevel:true})+magicExpansionSchedule(selected)+
+    magicPreviewGallery(magicCardsForExpansion(all,selected),"Revealed Cards","expansion");
   if(sharedReleaseStale&&sharedReleaseFeed?.checkedAt)feed='<p class="directory-browse-note" role="status">Showing verified cards while release data catches up.</p>'+feed;
   var item=M.q.release&&G.previews.find(entry=>entry.id===M.q.release);
   const linkedCard=M.q.release&&exactUpcomingCards().find(card=>card.feedId===M.q.release);
@@ -22033,7 +22468,7 @@ function Qd(route){
     magicSearch="";magicSearchTab=null;magicFeedWindow={key:"",size:18};
   }
   lastMagicRoute=location.hash;
-  var tab=Object.hasOwn(fo,route)?route:"previews";
+  var tab=magicReleaseTab(route,M.q);
   var detail=magicExpandedRoute(route);
   const caption='<div class="primary-banner-caption"><p class="magic-kicker" data-illustrated-subtitle>WHAT’S NEXT</p><h1 id="cards-title">New Releases</h1></div>'+magicReminderManager();
   return ae({})+'<main class="screen cards-page magic-screen primary-five">'+primaryArtwork("new","magic-original-art",caption)+'<div class="sec cards-surface">'+
@@ -22043,15 +22478,19 @@ function Qd(route){
     '<div class="cxbar"><div class="seg magic-tabs" role="tablist" aria-label="New Releases">'+
       Object.keys(fo).map(function(key){
         return '<a role="tab" id="magic-tab-'+key+'" aria-controls="cres" tabindex="'+(tab===key?"0":"-1")+
-          '" data-magic-tab="'+key+'" href="#/new/'+key+'" class="'+(tab===key?"on":"")+'" aria-selected="'+(tab===key)+'">'+fo[key]+'</a>';
+          '" data-magic-tab="'+key+'" href="#/new/'+key+'" class="'+(tab===key?"on":"")+'" aria-selected="'+(tab===key)+'" aria-label="'+o(key==="revealed"?magicTabLabels[key]+" — "+fo[key]:fo[key])+'">'+magicTabLabels[key]+'</a>';
       }).join("")+
     '</div></div><section class="feed cres" id="cres" role="tabpanel" aria-labelledby="magic-tab-'+tab+'" aria-live="polite" data-magic-preview-grid-columns="'+magicCardGridDensity("preview")+'" data-magic-printing-grid-columns="'+magicCardGridDensity("printing")+'">'+magicFeed(tab,detail)+'</section></div>'+
     "</main>";
 }
 const magicPrintingExactCards=new Map();
 let magicFeedWindow={key:"",size:18};
-function magicPreviewRoute(route){return !route||route==="previews";}
-function magicFeedPageKey(){return magicPreviewRoute(M.id)?"previews":M.id+"?"+(M.q.all||"");}
+function magicReleaseTab(route,query){
+  if((!route||route==="previews")&&query?.all==="1"&&!query.release)return "revealed";
+  return Object.hasOwn(fo,route)?route:"previews";
+}
+function magicPreviewRoute(route){return !route||route==="previews"||route==="revealed";}
+function magicFeedPageKey(){return magicReleaseTab(M.id,M.q)==="revealed"?"revealed":magicPreviewRoute(M.id)?"previews:"+(M.q.release||""):M.id+"?"+(M.q.all||"");}
 function magicFeedRows(rows,expanded,compact){
   const key=magicFeedPageKey();
   const limit=expanded?Math.max(compact,key===magicFeedWindow.key?magicFeedWindow.size:18):compact;
@@ -22069,7 +22508,7 @@ function advanceMagicFeed(results,tail,manual){
   const position=scroll?.scrollTop;
   magicFeedWindow={key,size:before+18};
   const template=document.createElement("template");
-  template.innerHTML=magicFeed("previews",magicExpandedRoute(M.id));
+  template.innerHTML=magicFeed(magicReleaseTab(M.id,M.q),magicExpandedRoute(M.id));
   let firstNew;
   const groups=template.content.querySelectorAll("[data-release-group]");
   for(const list of groups){
@@ -22100,7 +22539,7 @@ function printingFitButton(){
 }
 I["printing-fits"]=function(){
   h.prefs.printingsFits=!h.prefs.printingsFits;
-  Et.lim=12;Et.printingsAll=false;magicFeedWindow={key:"",size:18};
+  Et.lim=12;Et.directoryAllScope=null;magicFeedWindow={key:"",size:18};
   persistDeviceLocalState();
   if(M.base==="new"){
     refreshMagicFeed();
@@ -22138,7 +22577,7 @@ function magicLowerFeedSection(key,title,rows,empty,more=""){
       '<p class="empty">'+o(empty)+'</p>')+'</section>';
 }
 function eu(route){
-  let output=!route||route==="previews"?magicPreviewGroups(exactUpcomingCards()):"";
+  let output="";
   if(!route||route==="releases"){
     const page=magicFeedRows(oo(),!!route,4);
     if(page.rows.length||route==="releases"){
@@ -22709,22 +23148,20 @@ function magicNextFeaturedRelease(allowText=false){
 }
 // Release previews are more than exact card scans. The first scroll's
 // marketing art must be decoded before the new screen is committed, too.
-// Keep only the hero, three nearby rail entries, two set tabs and first
-// group banner. No entire-catalog preload, no recurring scroll work.
+// Keep only the hero and three nearby rail entries. No entire-catalog
+// preload, no recurring scroll work.
 function releaseViewportKey(role,id){return "release-viewport:"+role+":"+id}
 function releaseViewportMarker(role,id){return ' data-release-surface-key="'+o(releaseViewportKey(role,id))+'"'}
 function stageReleaseViewportArtwork(route,priority="low"){
-  if(!G||G.error||route.base!=="new"||route.id&&route.id!=="previews")return [];
+  if(!G||G.error||route.base!=="new"||magicReleaseTab(route.id,route.q)!=="previews"||route.id&&route.id!=="previews")return [];
   const upcoming=magicUpcomingExpansions();
-  const selected=route.q?.release?.startsWith("expansion:")?magicExpansionRecords().find(row=>row.id===route.q.release):null;
-  const hero=selected||upcoming[0];
+  const hero=magicSelectedExpansion(route.q);
   const descriptors=[];
   const add=(role,id,art)=>{if(art?.path)descriptors.push([releaseViewportKey(role,id),art.path])};
   if(hero)add("hero",hero.id,expansionArtworkFor(hero));
   for(const item of upcoming.filter(row=>row.id!==hero?.id).slice(0,3))add("rail",item.id,expansionArtworkFor(item));
-  const groups=magicPreviewPresentationGroups(Ma(true)).slice(0,2);
-  for(const group of groups)add("tab",group.id,magicPreviewSetArtwork(group));
-  if(groups[0])add("group",groups[0].id,magicPreviewSetArtwork(groups[0]));
+  // The only marketing art on this tab is the hero and expansion rail. The
+  // flat reveal gallery uses the existing exact-card artwork staging path.
   const allowed=new Set(descriptors.map(row=>row[0]));
   for(const key of surfaceArt.keys())if(key.startsWith("release-viewport:")&&!allowed.has(key))surfaceArt.delete(key);
   return descriptors.map(([key,source])=>stageSurfaceArt(key,source,{priority}));
@@ -23117,24 +23554,26 @@ function magicPreviewScrollToSet(id){
   const stickyBottom=stickTop+(tabs?.offsetHeight||0);
   magicPreviewAnimateScroll(screen,screen.scrollTop+section.getBoundingClientRect().top-stickyBottom);
 }
-function magicPreviewGroups(cards){
+function magicSelectedExpansion(query){
+  const id=query?.release;
+  return (id?.startsWith("expansion:")?magicExpansionRecords().find(row=>row.id===id):null)||magicUpcomingExpansions()[0];
+}
+function magicCardsForExpansion(cards,selected){
+  if(!selected)return [];
+  const code=String(selected.set?.parent_set_code||selected.set?.code||"").toLowerCase();
+  const group=magicPreviewPresentationGroups(cards).find(row=>row.id===code);
+  const members=new Set(group?.rows||[]);
+  return cards.filter(card=>members.has(card));
+}
+function magicPreviewGallery(cards,title,scope){
   const list=h.prefs.magicPreviewLayout==="list";
   const toggle=magicReleaseLayoutSwitch(list,"Preview");
-  const allGroups=magicPreviewPresentationGroups(cards);
-  const page=magicFeedRows(magicPreviewBalanced(cards,allGroups),true,Math.max(18,allGroups.length));
-  const mounted=new Set(page.rows);
-  const heading='<div class="magic-preview-heading"><h2 class="vh2 magic-section-title">Recently Revealed <span class="n">'+cards.length+'</span></h2><div class="magic-feed-controls">'+
-    toggle+'</div></div>';
-  if(!cards.length)return heading+'<p class="empty">No recent card reveals. Check Commander Precons or Secret Lair for upcoming products.</p>';
-  const decks=directoryFitDecks(discoveryDecks());
-  const groups=allGroups.map(group=>({...group,rows:group.rows.filter(card=>mounted.has(card))}));
-  let index=0;
-  return heading+magicPreviewSetTabs(groups)+groups.map(group=>
-    '<section class="magic-group magic-preview-group" data-magic-feed-group="'+o(group.id)+'">'+
-    magicPreviewSetBanner(group)+
-    '<ul class="directory-results magic-preview-results '+(list?"directory-list":"directory-grid directory-caption-grid")+'" data-release-group="previews">'+
-    group.rows.map(card=>directoryCard(card,list,card.reprint?[]:De(card,decks),index++,null,false,{magicPreview:true,alignCaptions:!list,mixedReleaseDates:group.lastRelease!==group.release})).join("")+'</ul></section>').join("")+
-    magicFeedPager(page);
+  const page=magicFeedRows(cards,true,18);
+  const heading='<div class="magic-preview-heading"><h2 class="vh2 magic-section-title">'+o(title)+' <span class="n">'+cards.length+'</span></h2><div class="magic-feed-controls">'+toggle+'</div></div>';
+  if(!cards.length)return heading+'<p class="empty">No card reveals yet.</p>';
+  const decks=directoryFitDecks(discoveryDecks()),mixedReleaseDates=new Set(cards.map(item=>item.released)).size>1;
+  return heading+'<ul class="directory-results magic-preview-results '+(list?"directory-list":"directory-grid directory-caption-grid")+'" data-release-group="previews" data-magic-preview-scope="'+o(scope)+'">'+
+    page.rows.map((card,index)=>directoryCard(card,list,card.reprint?[]:De(card,decks),index,null,false,{magicPreview:true,alignCaptions:!list,mixedReleaseDates})).join("")+'</ul>'+magicFeedPager(page);
 }
 I["magic-preview-set"]=function({v}){
   if(M.base!=="new"||typeof v!=="string"||!v)return;
@@ -23345,22 +23784,24 @@ Me.new=function(){
 function mo(e){var t=new Date(e);return isNaN(t)?e:/T/.test(e)?Oe(t.getTime()).replace(/ /g,"\xA0"):Ot(e)}function ru(e){var t=(e.commanders||[]).slice(0,1),n=["Commander"];t.forEach(function(r){n.push("1 "+r)}),n.push("","Deck");var a=e.list.slice();return t.forEach(function(r){var s=a.findIndex(function(i){return i[1]===r});s>-1&&(a[s]=[a[s][0]-1,r],a[s][0]||a.splice(s,1))}),a.forEach(function(r){n.push(r[0]+" "+r[1])}),n.join(`
 `)}function su(e,t){if(!G||G.error||e.id!=="gandalf")return[];var n=[];return G.fitsG.forEach(function(a){if(!(!a.verified||a.status!=="released"||a.legal!=="legal"||!a.cut)){var r=Se[nt(a.n)],s=nt(a.cut.name),i=ee(s);if(!(!r||!i||!(e.cards[s]>0)||e.cards[r.s])){var l=Object.assign({},e.cards);l[s]-=1,l[s]<=0&&delete l[s],l[r.s]=1;var c=$e(l,e);!c||!c.valid||n.push({out:i,inC:r,d:c.score-t.base.score,after:c,sec:"plan",lowers:c.bracket<t.base.bracket,alts:[],fw:so({s:r.s,n:a.n},{why:a.why,deck:e}),ft:a.cut.why,checked:G.verified_at,strength:a.strength,mscore:a.score,feed:1})}}}),n.sort(function(a,r){return r.mscore-a.mscore||r.d-a.d}),n}function ts(){if(M.base==="cards")Et.refresh?.(0)}
 I.cxv=function(e,button){
-  if(!Object.hasOwn(La,e.v))return;
+  if(!Object.hasOwn(directoryTabLabels,e.v))return;
   const landing=button?.closest(".card-world"),screen=landing?.closest(".directory-page");
   const input=document.getElementById("cq");
   if(input){input.value="";Et.q=""}
   Et.discoverySelection=null;
   setDiscoveryFilterPrefs({});
   directorySyncFilterButton();
-  warmDirectoryThumbnails(e.v,true);
+  if(e.v!=="sets")warmDirectoryThumbnails(e.v,true);
   h.prefs.cxView=e.v;
-  Et.lim=12;
+  if(e.v==="sets"){document.getElementById("cq")?.removeAttribute("aria-label");}
+  Et.lim=12;Et.directoryAllScope=null;
+  Et.resetDirectoryBrowse?.();
   persistDeviceLocalState();
   ts();
   // Opening a new destination from a long discovery feed is a fresh browse,
   // not a continuation of its previous scroll offset. Result tabs stay put.
   if(screen){screen.scrollTop=0;Et.scroll=0;document.getElementById("directory-tab-"+e.v)?.focus({preventScroll:true});}
-},I.cxfits=function(){h.prefs.cxFits=!h.prefs.cxFits;if(h.prefs.cxFits&&!Object.hasOwn(La,h.prefs.cxView))h.prefs.cxView="released";Et.lim=12;persistDeviceLocalState();ts()};var R={cards:[],q:"",ans:null,mode:"ask",open:{},busy:0},Q=null,Tt={},ho={};"a an the of to in on at is are be it its this that and or if i my me you your do does can could would will what when how who which with as by for from than then there their they them was were has have had any all not no into onto up out about after before while so just get gets got".split(" ").forEach(function(e){ho[e]=1});function iu(e){return e.length>4&&/ies$/.test(e)?e.slice(0,-3)+"y":e.length>4&&/ing$/.test(e)?e.slice(0,-3):e.length>3&&/ed$/.test(e)||e.length>3&&/es$/.test(e)&&!/ses$/.test(e)?e.slice(0,-2):e.length>3&&/s$/.test(e)&&!/ss$/.test(e)?e.slice(0,-1):e}function ns(e){return String(e).toLowerCase().replace(/[’']/g,"").replace(/\+1\/\+1/g," plusonecounter ").replace(/[^a-z0-9]+/g," ").split(" ").filter(function(t){return t&&!ho[t]}).map(iu)}
+},I.cxfits=function(){h.prefs.cxFits=!h.prefs.cxFits;if(h.prefs.cxFits&&!Object.hasOwn(La,h.prefs.cxView))h.prefs.cxView="released";Et.lim=12;Et.directoryAllScope=null;persistDeviceLocalState();ts()};var R={cards:[],q:"",ans:null,mode:"ask",open:{},busy:0},Q=null,Tt={},ho={};"a an the of to in on at is are be it its this that and or if i my me you your do does can could would will what when how who which with as by for from than then there their they them was were has have had any all not no into onto up out about after before while so just get gets got".split(" ").forEach(function(e){ho[e]=1});function iu(e){return e.length>4&&/ies$/.test(e)?e.slice(0,-3)+"y":e.length>4&&/ing$/.test(e)?e.slice(0,-3):e.length>3&&/ed$/.test(e)||e.length>3&&/es$/.test(e)&&!/ses$/.test(e)?e.slice(0,-2):e.length>3&&/s$/.test(e)&&!/ss$/.test(e)?e.slice(0,-1):e}function ns(e){return String(e).toLowerCase().replace(/[’']/g,"").replace(/\+1\/\+1/g," plusonecounter ").replace(/[^a-z0-9]+/g," ").split(" ").filter(function(t){return t&&!ho[t]}).map(iu)}
 const loadRulesSnapshot=(()=>{
   const rulesSnapshotRoot="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/rules-data/";
   const verifiedRulesCache="ec5-verified-rules-v2";
@@ -28779,7 +29220,7 @@ function _u(){const quick=document.getElementById("deck-quick-query");if(quick)b
   var results=document.getElementById("cres");
   if(M.base==="new"){
     var route=M.id;
-    var category=Object.hasOwn(fo,route)?route:"previews";
+    var category=magicReleaseTab(route,M.q);
     var detail=magicExpandedRoute(route);
     results.addEventListener("error",function(event){
       // Keep the reserved thumbnail box when artwork is unavailable; removing
@@ -29390,7 +29831,7 @@ function mountedBrowseAllows(mounted,node){
     if(route==="cards"&&M.id==="commanders"&&node.closest('.directory-archive[data-archive-mode="commanders"]')&&
       node.matches?.("button[data-dial-color],button[data-dial-mode],button[data-dial-reset],button[data-journey],button[data-a='commander-build'],button[data-commander-facets],button[data-commander-facet-page],button[data-commander-facet-retry],button[data-commander-path-role]"))return true;
     if(route==="cards"&&M.id==="commanders"&&node.closest("[data-commander-community-slot]")?.communityMounted===true&&node.matches?.("button[data-community-action],summary"))return true;
-    if(route==="cards"&&node.closest(".directory-page")&&node.matches?.("#cq,label,summary,button[data-a='cxfilter'],button[data-a='cxv'],button[data-a='cxfits'],button[data-a='cxfitmanage'],button[data-a='cxlayout'],select[data-directory-grid-density],select#directory-result-sort[data-directory-sort],button[data-a='cxallcatalog'],button[data-a='cxstrategy'],button[data-a='cxallprint'],button[data-a='cxsearchfocus'],button[data-a='cxretry'],button[data-a='cxclear'],button[data-a='cxclearfilters'],button[data-a='cxshowall'],button[data-commander-tab],button[data-commander-layout],button[data-commander-strategy],button[data-commander-color],button.browse-continue[data-a='cxmore'],button.browse-continue[data-a='cxsearchmore'],button.browse-continue[data-a='commander-read-more'],button.browse-continue[data-a='magic-feed-page']"))return true;
+    if(route==="cards"&&node.closest(".directory-page")&&node.matches?.("#cq,label,summary,button[data-a='cxfilter'],button[data-a='cxv'],button[data-a='cxfits'],button[data-a='cxfitmanage'],button[data-a='cxlayout'],select[data-directory-grid-density],select#directory-result-sort[data-directory-sort],button[data-a='cxallcatalog'],button[data-a='cxstrategy'],button[data-a='cxallprint'],button[data-a='cxallbrowse'],button[data-a='directory-set-open'],button[data-a='directory-set-back'],button[data-a='directory-set-retry'],button[data-a='directory-set-more'],select#directory-set-sort,button[data-a='cxsearchfocus'],button[data-a='cxretry'],button[data-a='cxclear'],button[data-a='cxclearfilters'],button[data-a='cxshowall'],button[data-commander-tab],button[data-commander-layout],button[data-commander-strategy],button[data-commander-color],button.browse-continue[data-a='cxmore'],button.browse-continue[data-a='cxsearchmore'],button.browse-continue[data-a='commander-read-more'],button.browse-continue[data-a='magic-feed-page']"))return true;
     if(route==="new"&&node.closest(".magic-screen")&&node.matches?.("#cq,label,summary,button[data-a='magic-clear-search'],button[data-a='magic-printing-layout'],button[data-a='magic-preview-layout'],button[data-a='magic-preview-set'],button[data-a='magic-reminder-remove'],button[data-a='printing-fits'],button.browse-continue[data-a='cxmore'],button.browse-continue[data-a='cxsearchmore'],button.browse-continue[data-a='commander-read-more'],button.browse-continue[data-a='magic-feed-page'],input[data-alert],input[data-release-reminders-setting],button[data-a='phone-notification-test']"))return true;
     if(route==="ask"&&node.closest(".forge-interactions")&&node.matches?.("#rqq,#rup,label,summary,button[data-a='rask'],button[data-a='rdel'],button[data-a='rrul'],button[data-a='scan'][data-m='attach']"))return true;
     if(route==="scan"&&node.closest(".tool-workspace-scan")&&node.matches?.("#rq,#rup,label,button[data-a='scan'][data-m='detail'],button[data-a='rpick'],button[data-a='reopen-price-check']"))return true;

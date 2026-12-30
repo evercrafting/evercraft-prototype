@@ -34,6 +34,16 @@ window.qa={
  async invalidate(){policy=null;eligible=false;await reconcileCommanderPolicy();queue.shift()?.()},
  async recover(){policy='verified-again';eligible=true;await reconcileCommanderPolicy();queue.shift()?.()},
  async switchAccount(){policy='verified-other';await reconcileCommanderPolicy();accountShellDocument={...owner};queue.shift()?.()},
+ async replaceHome(){
+  // Route animation can leave the old Home connected outside the app.
+  // The retired callback must not render into IDs in the new mount.
+  accountShellDocument=owner;policy='verified-replacement';await reconcileCommanderPolicy();
+  const replacement=main.cloneNode(true);
+  document.body.append(main);Bt.append(replacement);
+  queue.shift()?.();
+  return {oldConnected:main.isConnected,replacementStillCurrent:Bt.querySelector('main')===replacement,
+   replacementRendered:!!replacement.querySelector('#home-new-cards').renderedMarkup,controls,remounts};
+ },
  inspect:()=>({sameHome:Bt.querySelector('main')===main,sameHero:main.querySelector('header')===hero,sameCard:main.querySelector('[data-cxpick]')===card,focused:document.activeElement===card,hasFit:!!main.querySelector('.home-fits'),remounts,controls})
 };
 `;
@@ -55,6 +65,9 @@ window.qa={
   const before=await page.evaluate(()=>window.qa.inspect());
   await page.evaluate(()=>window.qa.switchAccount());
   assert.deepEqual(await page.evaluate(()=>window.qa.inspect()),before,'old pending callback must not touch changed account');
+  assert.deepEqual(await page.evaluate(()=>window.qa.replaceHome()),{
+   oldConnected:true,replacementStillCurrent:true,replacementRendered:false,controls:before.controls,remounts:0
+  },'connected but superseded Home must not update the new mount');
   await context.close();
   console.log(engine+' account Home scoped policy refresh: preserved exact nodes, verified removal, scope fence PASS');
  }finally{await browser.close()}

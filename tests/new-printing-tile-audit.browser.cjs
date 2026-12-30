@@ -60,7 +60,7 @@ function quote(r){
      const box=(selector)=>{const node=el.querySelector(selector);const {x,y,width,height,bottom}=node.getBoundingClientRect();return{x,y,width,height,bottom}};
      const img=el.querySelector("img");
      return {tile:box(".directory-card-art"),title:box(".directory-card-name"),price:box(".directory-price"),
-       clutter:el.querySelectorAll(".directory-print-id,.ec-card-print-sparkle,.directory-card-indicators").length,
+       clutter:el.querySelectorAll(".ec-card-print-sparkle,.directory-card-indicators").length,meta:el.querySelector(".ec-card-print-meta")?box(".ec-card-print-meta"):null,metaSymbol:el.querySelectorAll(".ec-card-print-meta .ec-set-symbol").length,
        artFit:getComputedStyle(img).objectFit,outline:getComputedStyle(img).outlineWidth,src:img.src,aria:el.textContent};
     }));
     const [a,b,c,d,e]=g;
@@ -69,9 +69,14 @@ function quote(r){
     console.log(engine.name(),width,text+"%","spread art/title/price",["tile","title","price"].map(delta),"row gap",gap.toFixed(2));
     assert(g.every(r=>r.artFit==="contain"&&r.outline==="0px"&&Math.abs(r.tile.width/r.tile.height-146/204)<.02&&r.src.includes("/a1111111-")));
     assert(Math.abs(d.tile.x-a.tile.x)<1&&Math.abs(e.tile.x-b.tile.x)<1&&Math.abs(d.tile.y-e.tile.y)<1);
-    // Card Directory grid tiles show only art, name and price: no set/collector line, no floating foil sparkle.
-    assert(g.every(r=>r.clutter===0),"grid tiles carry no set/collector/finish line or floating sparkle");
-    assert.doesNotMatch(g.map(r=>r.aria).join("\n"),/QAXY #|QA #|Non-foil|Etched/);
+    // Preserve the finish-art contract while asserting the revised printing caption.
+    assert(g.every(r=>r.clutter===0),"no floating foil sparkle or extra finish badges");
+    if(!baseline){
+     assert(g.every(r=>r.meta&&r.metaSymbol===1&&r.meta.y>=r.title.bottom-1&&r.price.y>=r.meta.bottom-1),"exact printing symbol and metadata before price");
+     assert(delta("meta")<1,"printing identity row aligns");
+     assert.match(g[0].aria,/QAXY · #2030714-2100-2142/);
+    }
+    assert.doesNotMatch(g.map(r=>r.aria).join("\n"),/Non-foil|Etched/);
     if(process.env.EC_PRINT_TILE_SHOTS)await grid.screenshot({path:process.env.EC_PRINT_TILE_SHOTS+"/"+(baseline?"before-":"after-")+engine.name()+"-"+width+"-"+text+".png"});
     for(const k of ["tile","title","price"])assert(delta(k)<1,"shared row "+k+" origin must align");
     const tokenGap=await grid.evaluate(el=>parseFloat(getComputedStyle(el).rowGap));

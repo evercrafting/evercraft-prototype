@@ -79,6 +79,13 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
     await page.goto(base+"#/settings/account");
     const deleteAccount=page.getByRole("button",{name:/Request account deletion/});
     const saved=await page.evaluate(()=>localStorage.getItem("ec5"));
+    const navGeometry=await deleteAccount.evaluate(n=>{
+      const box=e=>e.getBoundingClientRect().toJSON(),title=n.querySelector("b"),detail=n.querySelector("small");
+      return {row:box(n),title:box(title),detail:box(detail),chevron:box(n.querySelector("svg")),line:parseFloat(getComputedStyle(title).lineHeight)};
+    });
+    assert(navGeometry.row.height>=44);
+    assert(Math.abs(navGeometry.chevron.top+navGeometry.chevron.height/2-(navGeometry.title.top+navGeometry.line/2))<=1.5,"Account-only deletion navigation chevron aligns to first title line");
+    assert(Math.abs(navGeometry.title.left-navGeometry.detail.left)<=1.5&&navGeometry.detail.top>=navGeometry.title.bottom,"Account-only title and detail share left rail");
     await deleteAccount.click();
     const submit=page.getByRole("button",{name:"Submit deletion request"});
     assert.equal(await submit.isDisabled(),true);

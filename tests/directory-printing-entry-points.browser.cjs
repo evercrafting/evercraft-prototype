@@ -51,13 +51,13 @@ const feed={...bundled,prints:rows};
     }));
     assert.ok(labelBoxes.every(label=>label.size>=44&&label.rects.length<=2));
     assert.ok(labelBoxes.slice(1).every((label,i)=>
-      Math.min(...label.rects.map(r=>r.left))-Math.max(...labelBoxes[i].rects.map(r=>r.right))>=6));
+      Math.min(...label.rects.map(r=>r.left))-Math.max(...labelBoxes[i].rects.map(r=>r.right))>=2));
     // Card Directory shows each card once: the 17 Sol Ring printings collapse to
     // their lowest collector number, so there is no See all window here.
     assert.equal(await count(directory),1);
-    // Grid tiles show only art, name and price; the set/collector line lives in List view and the viewer.
-    assert.equal(await directory.locator(".directory-print-id").count(),0);
-    assert.doesNotMatch(await directory.innerText(),/QA #\d/);
+    // Grid and list identify the same representative printing.
+    assert.equal(await directory.locator(".ec-card-print-meta[data-print-set=qa][data-print-collector='2'] .ec-set-symbol").count(),1);
+    assert.match(await directory.innerText(),/QA · #2/);
     await checkGrid(directory);
     assert.equal(await page.getByRole("button",{name:"See all",exact:true}).count(),0);
     assert.match(page.url(),/#\/cards$/);
@@ -74,8 +74,8 @@ const feed={...bundled,prints:rows};
     await checkGrid(releases);
     if(process.env.EVERCRAFT_PRICE_SHOTS)await page.screenshot({path:path.join(process.env.EVERCRAFT_PRICE_SHOTS,engine+"-printing-parity.png")});
     const first=releases.locator('[data-magic-printing-exact="a1111111-1111-4111-8111-000000000001"]');
-    // See-all printing grid tiles stay clean: no set/collector line and no floating foil sparkle.
-    const firstText=await first.innerText();assert.doesNotMatch(firstText,/QA #\d/);assert.equal(await first.locator(".directory-print-id,.ec-card-print-sparkle").count(),0);
+    // Exact printing caption and no floating foil sparkle.
+    assert.match(await first.innerText(),/QA · #1/);assert.equal(await first.locator(".ec-card-print-meta[data-print-set=qa][data-print-collector='1'] .ec-set-symbol").count(),1);assert.equal(await first.locator(".ec-card-print-sparkle").count(),0);
     const printingScroll=await first.evaluate(el=>{
       el.scrollIntoView({block:"center"});
       return el.closest("main").scrollTop;

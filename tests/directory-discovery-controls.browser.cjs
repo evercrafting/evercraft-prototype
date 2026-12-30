@@ -92,7 +92,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         for(const name of ["New Printings","Recently Released","Upcoming Cards","Recently Released","Upcoming Cards"]){
           const tab=page.getByRole("tab",{name,exact:true});
           await tab.tap();
-          await page.waitForFunction(label=>[...document.querySelectorAll('.directory-tabs [aria-selected="true"]')].some(n=>n.textContent===label),name);
+          await page.waitForFunction(label=>[...document.querySelectorAll('.directory-tabs [aria-selected="true"]')].some(n=>n.getAttribute("aria-label")===label),name);
           await stable();
         }
         assert.equal((await read(".directory-section .directory-grid")).background,"rgba(0, 0, 0, 0)");
