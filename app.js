@@ -15185,16 +15185,31 @@ function synergyComboResults(state){
     (rows.length?'<ul class="synergy-combo-results">'+synergyComboTiles(rows,0,state.comboShown)+'</ul>':'<p class="up-empty">'+(state.comboQuery?"No combos match your search.":"No reviewed combos match this deck yet.")+'</p>')+
     synergyComboTail(state,rows)+'<p class="synergy-combo-coverage">Reviewed setups only. Requirements must be met during play.</p>';
 }
+// Potential flags are analysis observations, not reviewed wins. Resolve only
+// cards in the exact saved run and never turn an unresolved name into a card.
+const synergyFlagSheetOwners=new WeakMap();
+function synergyFlagCards(deck,run){
+  const names=new Set((run?.engine?.comboFlags||[]).flatMap(flag=>flag.cards||[]).filter(name=>typeof name==="string").map(name=>name.trim().toLowerCase()));
+  const roster=comboDeckEntries(deck,run?.list||{});
+  return roster.filter(row=>row.card?.s&&row.card?.n&&names.has(row.card.n.trim().toLowerCase())&&deck.cards[row.card.s]>0);
+}
+function synergyFlagCardMarkup(deck,run,name){
+  const matches=synergyFlagCards(deck,run).filter(row=>row.card.n.trim().toLowerCase()===String(name).trim().toLowerCase());
+  if(matches.length!==1)return '<span class="combo-card-name">'+o(name)+' · Details unavailable</span>';
+  const card=matches[0].card;
+  return '<button type="button" class="combo-card" data-a="synergy-account-card" data-source="flag" data-s="'+o(card.s)+'" aria-label="Open '+o(card.n)+'"><span class="combo-card-art">'+be(card,{saved:true,evidencePrinting:true,decorative:true,eager:true})+'</span><span class="combo-card-name">'+o(card.n)+'</span></button>';
+}
 I["analysis-deck-combos"]=function(_data,button){
   const deck=E,run=ue(deck),account=accountShellDocument;
   if(M.base!=="synergy"||!run||Ht(deck)!=="current"||hasReadinessDraft(deck)||account&&!account.guard())return;
   const state=synergyPageState(deck),view={comboShown:comboPageSize,comboQuery:""};
   let disposeBrowse;
   const sheet=le('<div class="pk-head"><h3>Deck combos &amp; engines</h3><button type="button" class="ib ec-floating-control" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
-    (run.engine?.comboFlags?.length?'<div class="analysis-detail-group"><h4>Potential interactions flagged by analysis</h4>'+run.engine.comboFlags.map(flag=>'<p><b>'+o((flag.cards||[]).join(" + "))+'</b> · '+o(gd(flag))+'</p>').join("")+'</div>':"")+
+    (run.engine?.comboFlags?.length?'<div class="analysis-detail-group"><h4>Potential interactions flagged by analysis</h4>'+run.engine.comboFlags.map(flag=>'<div class="combo-result"><p><b>'+o((flag.cards||[]).join(" + "))+'</b> · '+o(gd(flag))+'</p><div class="combo-cards" aria-label="Cards involved">'+(flag.cards||[]).map(name=>synergyFlagCardMarkup(deck,run,name)).join("")+'</div></div>').join("")+'</div>':"")+
     '<p class="analysis-detail-copy">Partial coverage. No match is not proof that the deck has no combos.</p>'+
     '<div class="directory-search"><label class="search big">'+m.search+'<input id="analysis-combo-query" type="search" aria-label="Search deck combos" placeholder="Find a combo or card" autocomplete="off"></label></div><div class="analysis-combo-browser" role="region" aria-label="Reviewed deck combos"><p role="status">Checking reviewed combos…</p></div>',
     "picker analysis-deck-combo-sheet",{returnFocus:button,onDismiss:()=>{disposeBrowse?.();K()}});
+  synergyFlagSheetOwners.set(sheet,{deck,run,account});
   const host=sheet.querySelector(".analysis-combo-browser"),scroll=sheet.querySelector(".sheet-scroll"),search=sheet.querySelector("#analysis-combo-query");
   const active=()=>sheet.isConnected&&!sheet.hasAttribute("data-dismissing")&&M.base==="synergy"&&E?.id===deck.id&&ue(E)===run&&accountShellDocument===account&&!hasReadinessDraft(E);
   function render(){
@@ -15527,6 +15542,14 @@ I["synergy-account-card"]=function(data,button){
   if((M.base!=="synergy"&&!comboSource)||!state||Ht(E)!=="current"||hasReadinessDraft(E)||accountShellDocument&&!accountShellDocument.guard())return;
   validateSynergyPagePolicy(state);
   const source=data.source,kind=synergyPageKind(state);
+  if(source==="flag"){
+    const sheet=button.closest(".analysis-deck-combo-sheet"),owner=sheet&&synergyFlagSheetOwners.get(sheet),run=ue(E);
+    if(!button.isConnected||!owner||sheet.hasAttribute("data-dismissing")||owner.deck!==E||owner.run!==run||owner.account!==accountShellDocument)return;
+    const matches=synergyFlagCards(E,run).filter(row=>row.card.s===data.s);
+    if(matches.length!==1)return;
+    openSynergyReadOnlyDetail(matches[0].card,button,"");
+    return;
+  }
   if(comboSource&&accountShellDocument){
     syncDeckComboRows(E,state);
     const part=state.comboRows?.flatMap(row=>row.parts).find(part=>part.present&&part.card.s===data.s);
@@ -29951,7 +29974,7 @@ function accountEditorControls(node){
   if(href==="#/decks"||deckRoute?.id===editor.id)return true;
   if(!Dt()&&["deck","list","analysis","upgrades","synergy"].includes(editor.route)&&node.matches?.("[data-a='analyze']"))return true;
   if(editor.route==="synergy"&&!Dt()&&!ot.running){
-      if(Ht(E)==="current"&&node.closest?.(".analysis-deck-combo-sheet")&&node.matches?.("#analysis-combo-query,summary,[data-a='closesheet'],[data-a='analysis-combo-more'],[data-a='synergy-account-card'][data-source='combo']"))return true;
+      if(Ht(E)==="current"&&node.closest?.(".analysis-deck-combo-sheet")&&node.matches?.("#analysis-combo-query,summary,[data-a='closesheet'],[data-a='analysis-combo-more'],[data-a='synergy-account-card'][data-source='combo'],[data-a='synergy-account-card'][data-source='flag']"))return true;
     if(node.closest?.("main.synergy-screen")&&node.matches?.("#deck-synergy-query,#synergy-role-filter,summary,[data-a=synergy-layout],[data-a=synergy-more],[data-a=synergy-account-card],[data-a=analysis-deck-combos]"))return true;
     if(node.closest?.(".synergy-account-sheet")&&node.matches?.("[data-a=closesheet],[data-a=synergy-detail-enlarge]"))return true;
     if(node.closest?.(".viewer[data-synergy-standalone]")&&node.matches?.("[data-a=close],[data-a=prev],[data-a=next],[data-a=flip]"))return true;

@@ -37,38 +37,53 @@ const noExternalHints = (name, bytes) => name === "/index.html"
     return route.fulfill({status:404,headers:{"access-control-allow-origin":"*"},body:"Not used by this fixture"});
    });
    const page=await context.newPage();page.setDefaultTimeout(30000);
-   const bounds=async()=>await page.locator(".lay-card").first().evaluate(b=>{
-    const box=b.getBoundingClientRect(),parent=document.querySelector(".lay").getBoundingClientRect();
+   const bounds=async()=>await page.locator("#sec-Commander [data-card]").evaluateAll(cards=>cards.map(card=>{
+    const box=card.getBoundingClientRect(),parent=card.closest("#sec-Commander").getBoundingClientRect();
     return [box.left-parent.left,box.top-parent.top,box.width,box.height].map(x=>Math.round(x*100)/100);
-   });
+   }));
    for(const [id,names] of [["gisa",["Ghoulcaller Gisa"]],["gandalf",["Gandalf the White"]],["partners",["Ghoulcaller Gisa","Gandalf the White"]]]){
-    let original, originalArtist;
+    let previousCells,originalArtist;
     if(older){
-     await page.goto(older.base+"#/deck/"+id);await page.locator(".lay-card img").first().waitFor();
-     original=await bounds(); originalArtist=await page.locator("#herocredit").textContent();
+     await page.goto(older.base+"#/deck/"+id);
+     const oldCredit=page.locator("#herocredit [data-commander-rights],#decklist-cover-rights [data-commander-rights]").first();
+     await oldCredit.waitFor({state:"attached"});
+     originalArtist=await oldCredit.getAttribute("data-full-attribution");
+     await page.goto(older.base+"#/list/"+id);
+     await page.locator("#sec-Commander [data-card]").first().waitFor();
+     previousCells=await bounds();
     }
     await page.goto((live||candidate.base)+"#/deck/"+id);
-    const art=page.locator(".deck-overview .lay-head"),cards=art.locator(".lay-card");
+    const deck=page.locator("#listmain"),cards=deck.locator("#sec-Commander [data-card]");
     await cards.first().waitFor();
+    assert.equal(await page.locator("main.deck-overview").count(),0);
     assert.equal(await cards.count(),names.length);
-    assert.equal(await art.locator(".overview-commander-link,.credit-chip").count(),0);
-    if(original)assert.deepEqual(await bounds(),original,id+" exact previous card geometry");
+    assert.equal(await deck.locator(".overview-commander-link,.credit-chip").count(),0);
+    const aliasGeometry=await bounds();
+    if(previousCells)assert.deepEqual(aliasGeometry,previousCells,id+" preserves previous native Deck editor command cell geometry");
     for(let i=0;i<names.length;i++){
-     assert.match(await cards.nth(i).getAttribute("aria-label"),new RegExp("^Open "+names[i]));
-     await cards.nth(i).locator("img").waitFor();
+     assert.match(await cards.nth(i).getAttribute("aria-label"),new RegExp("^"+names[i]));
+     await cards.nth(i).locator("img").evaluate(im=>im.decode());
      const shown=await cards.nth(i).locator("img").evaluate(im=>({source:im.currentSrc||im.src,width:im.naturalWidth}));
      assert.match(shown.source,/\.(?:webp|jpg|png)(?:\?|$)/i);assert(shown.width>0,"actual artwork painted");
     }
-    const credit=art.locator(".overview-art-credit");await credit.waitFor();
+    const credit=deck.locator("#decklist-cover-rights [data-commander-rights]");await credit.waitFor();
+    assert.equal(await credit.count(),1);
     const geo=await credit.evaluate(c=>{
-     const a=c.closest(".overview-hero-identity").getBoundingClientRect(),b=c.getBoundingClientRect(),s=getComputedStyle(c),identity=c.closest(".overview-hero-identity").querySelector(".overview-identity").getBoundingClientRect(),card=c.closest(".lay-head").querySelector(".lay-card").getBoundingClientRect();
-     return {right:a.right-b.right,bottom:a.bottom-b.bottom,clear:b.top-Math.max(identity.bottom,card.bottom),bg:s.backgroundColor,filter:s.backdropFilter,size:s.fontSize,text:c.textContent};
+     const a=c.closest(".decklist-summary").getBoundingClientRect(),b=c.getBoundingClientRect(),s=getComputedStyle(c),
+       stats=c.closest(".decklist-summary").querySelector("#decklist-stats").getBoundingClientRect();
+     return {contained:b.left>=a.left-1&&b.right<=a.right+1,clear:b.top>=stats.bottom-1,bg:s.backgroundColor,filter:s.backdropFilter,size:parseFloat(s.fontSize),text:c.textContent,scroll:c.scrollWidth>c.clientWidth+1};
     });
-    assert(Math.abs(geo.right)<1&&geo.bottom>=0&&geo.bottom<6&&geo.clear>=0,JSON.stringify(geo));
-    assert.equal(geo.bg,"rgba(0, 0, 0, 0)");assert.equal(geo.filter,"none");assert.equal(geo.size,"10px");assert.match(geo.text,/^Art by .+/);
-    if(originalArtist)assert.equal(geo.text,originalArtist,"preserve real cover artist");
-    assert.equal(await page.getByRole("link",{name:"Edit deck",exact:true}).count(),1);
-    assert.equal(await page.getByRole("link",{name:"Playtest",exact:true}).count(),1);
+    assert(geo.contained&&geo.clear&&!geo.scroll,JSON.stringify(geo));
+    assert.equal(geo.bg,"rgba(0, 0, 0, 0)");assert.equal(geo.filter,"none");assert(geo.size>=10);assert.match(geo.text,/^Art by .+/);
+    const full=await credit.getAttribute("data-full-attribution");
+    assert(full.startsWith(geo.text+" · ")&&full.length>geo.text.length);
+    if(originalArtist)assert.equal(full,originalArtist,"retain the exact previous attribution, including rights");
+    assert.equal(await page.getByRole("link",{name:"Edit deck",exact:true}).count(),0);
+    assert.equal(await deck.getByRole("link",{name:"Playtest",exact:true}).count(),1);
+    await page.goto((live||candidate.base)+"#/list/"+id);
+    await cards.first().waitFor();
+    assert.deepEqual(await bounds(),aliasGeometry,"legacy and canonical entry are the same editor layout");
+    assert.equal(await credit.getAttribute("data-full-attribution"),full);
     if(id==="gandalf"&&width===390&&process.env.EVERCRAFT_OVERVIEW_SHOTS){
      await page.screenshot({path:process.env.EVERCRAFT_OVERVIEW_SHOTS+"/"+e+"-390-gandalf.png"});
     }
@@ -78,7 +93,7 @@ const noExternalHints = (name, bytes) => name === "/index.html"
     await page.keyboard.press("Escape");
     await page.locator(".viewer").waitFor({state:"detached"});
    }
-   console.log(e+" "+width+": historical thumbnail geometry, readable right-aligned artist credit and tappable single/paired commanders PASS");
+   console.log(e+" "+width+": editor geometry and exact visible attribution, canonical and alias routes, tappable single/paired commanders PASS");
    await context.close();
   }
  }finally{await browser.close();await candidate.close();await older?.close()}
