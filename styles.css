@@ -11050,7 +11050,7 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 /* Overlay badges on artwork stay compact so the artwork remains the focus. */
 :root body #app :is(
  .home-page .recent-deck-name>.when,
- .dtile .dt-flags>:is(.lo-tag,.pin-tag):where(:not(#app .decks-screen[data-library-layout=list] #dlist>.library-cover:not(:has(>.dt-flags>.pin-tag))>.dt-flags>.lo-tag)),
+ .dtile .dt-flags>:is(.lo-tag,.pin-tag):where(:not(#app .decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-flags>.lo-tag)),
  #listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.qb,
  #listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.newtag,
  #listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.flag,
@@ -11993,7 +11993,7 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 }
 /* Status uses a fixed rail, never copy space or a larger featured card. */
 #app .decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-flags:not(:empty){
- position:absolute;grid-area:auto;inset:4px 0 4px auto;inline-size:50px;max-inline-size:50px;margin:0;padding:0;
+ position:absolute;grid-area:auto;inset:4px 0 4px auto;align-self:stretch;inline-size:50px;max-inline-size:50px;margin:0;padding:0;
  display:block;pointer-events:none;
 }
 :root body #app .decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-flags>.pin-tag{
