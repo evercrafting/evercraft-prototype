@@ -18879,7 +18879,150 @@ function settleEnlargedNativePreview(view){
   // and its completed entrance; re-sampling would flash charcoal during save.
   setViewerAtmosphere(view.d.querySelector(".lb-bg"),request.source,next,{sameFace:true});
 }
+// Scryfall JPG/WebP full-card scans bake opaque white (or black) pixels into
+// the square corners outside the printed rounded card. CSS clip-path hides
+// them on screen, but an OS touch-lift/Save snapshot can use the raw bitmap,
+// and clip timing is not reliable on every device. Give the enlarged <img>
+// itself a corner-safe bitmap: the same decoded pixels with only the area
+// outside the printed rounded corner made transparent. The source URL stays
+// in view.lo; original bytes are kept when the corners are already clear.
+const enlargedCornerSafeBitmaps=new Map();
+const enlargedCornerSafeSources=new WeakMap();
+const ENLARGED_CARD_CORNER_RADIUS=0.046;
+const enlargedCornerSafeDecoded=new Set();
+const enlargedCornerSafeResults=new Map();
+function enlargedCornerSource(image){
+  return enlargedCornerSafeSources.get(image)||image.getAttribute("src")||"";
+}
+async function cornerSafeCardBitmap(source){
+  if(enlargedCornerSafeBitmaps.has(source))return enlargedCornerSafeBitmaps.get(source);
+  const job=(async()=>{
+    const response=await fetch(source,{mode:"cors",credentials:"omit"});
+    if(!response.ok)throw new Error("Artwork unavailable");
+    const blob=await response.blob();
+    const bitmap=await createImageBitmap(blob);
+    try{
+      const w=bitmap.width,h=bitmap.height;
+      if(w<200||h<280||Math.abs(w/h-63/88)>0.06)return null;
+      const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+      const ctx=canvas.getContext("2d",{willReadFrequently:true});
+      ctx.drawImage(bitmap,0,0);
+      const r=w*ENLARGED_CARD_CORNER_RADIUS,limit=Math.ceil(r)+1;
+      let baked=false;
+      for(const [cx,cy,sx,sy] of [[0,0,1,1],[w-1,0,-1,1],[0,h-1,1,-1],[w-1,h-1,-1,-1]]){
+        const x0=sx>0?0:w-limit,y0=sy>0?0:h-limit;
+        const data=ctx.getImageData(x0,y0,limit,limit);
+        for(let y=0;y<limit&&!baked;y++)for(let x=0;x<limit;x++){
+          const px=sx>0?x:limit-1-x,py=sy>0?y:limit-1-y;
+          if(px+.5<r&&py+.5<r&&Math.hypot(r-px-.5,r-py-.5)>r+1&&data.data[(y*limit+x)*4+3]>200&&Math.min(data.data[(y*limit+x)*4],data.data[(y*limit+x)*4+1],data.data[(y*limit+x)*4+2])>170){baked=true;break}
+        }
+        if(baked)break;
+      }
+      if(!baked)return null;
+      ctx.save();
+      ctx.globalCompositeOperation="destination-in";
+      ctx.beginPath();ctx.roundRect(0,0,w,h,r);ctx.fill();
+      ctx.restore();
+      const out=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+      return out?URL.createObjectURL(out):null;
+    }finally{bitmap.close?.()}
+  })().catch(()=>null);
+  enlargedCornerSafeBitmaps.set(source,job);
+  job.then(result=>{enlargedCornerSafeResults.set(source,result||null);if(result){const decoded=new Image();decoded.src=result;decoded.decode().then(()=>enlargedCornerSafeDecoded.add(result),()=>{})}});
+  if(enlargedCornerSafeBitmaps.size>64){
+    const oldest=enlargedCornerSafeBitmaps.keys().next().value;
+    enlargedCornerSafeBitmaps.delete(oldest);
+  }
+  return job;
+}
+async function applyCornerSafeEnlargedBitmap(view,image){
+  if(!image||image.dataset.ecCornerSafe)return;
+  const source=image.getAttribute("src");
+  if(!source||/^(blob|data):/i.test(source))return;
+  const key=new URL(source,document.baseURI).href;
+  if(enlargedCornerSafeResults.has(key)){
+    const ready=enlargedCornerSafeResults.get(key);
+    if(!ready){image.dataset.ecCornerSafe="original";return}
+    if(view&&view.nativeLiftImage===image){image.dataset.ecCornerSafe="deferred";return}
+    enlargedCornerSafeSources.set(image,source);
+    image.dataset.ecCornerSafe="safe";
+    image.src=ready;
+    return;
+  }
+  image.dataset.ecCornerSafe="pending";
+  const safe=await cornerSafeCardBitmap(new URL(source,document.baseURI).href);
+  if(!safe){image.dataset.ecCornerSafe="original";return}
+  // Never swap the bitmap while the OS owns a touch lift of this image, and
+  // never replace a face that changed while the safe bitmap was prepared.
+  const apply=()=>{
+    if(!image.isConnected||image.getAttribute("src")!==source)return;
+    if(view&&view.nativeLiftImage===image){image.dataset.ecCornerSafe="deferred";return}
+    enlargedCornerSafeSources.set(image,source);
+    image.dataset.ecCornerSafe="safe";
+    image.src=safe;
+  };
+  if(view&&view.nativeLiftImage===image){
+    image.dataset.ecCornerSafe="deferred";
+    const resume=()=>{if(view.nativeLiftImage===image)return;image.removeEventListener("pointerdown",resume);apply()};
+    image.addEventListener("pointerdown",resume);
+    return;
+  }
+  if(!enlargedCornerSafeDecoded.has(safe)){
+    const decoded=new Image();decoded.src=safe;
+    try{await decoded.decode()}catch{}
+    enlargedCornerSafeDecoded.add(safe);
+  }
+  apply();
+}
+// Start preparing corner-safe bitmaps as soon as a finger or pointer goes
+// down on a card that can open the enlarged viewer, so the safe bitmap is
+// normally ready before the enlarged image is mounted.
+function prefetchCornerSafeFromTarget(target){
+  if(typeof createImageBitmap!=="function"||!target?.closest)return;
+  const host=target.closest(".viewer,.cdsheet,.sheet,#cdimg,[data-cxpick],.gc,.directory-card");
+  if(!host)return;
+  const images=[...host.querySelectorAll("img")].filter(img=>img.getClientRects().length&&img.naturalWidth>=200).slice(0,4);
+  if(target.matches?.("img")&&!images.includes(target))images.unshift(target);
+  for(const img of images){
+    const src=img.currentSrc||img.getAttribute("src");
+    if(!src||/^(blob|data):/i.test(src))continue;
+    const candidates=new Set([src]);
+    try{
+      const m=src.match(/^(https:\/\/cards\.scryfall\.io\/)(?:small|normal|large)\/(front|back)\/(.+)\.jpg(\?.*)?$/);
+      if(m){candidates.add(m[1]+"large/"+m[2]+"/"+m[3]+".jpg"+(m[4]||""));candidates.add(m[1]+"png/"+m[2]+"/"+m[3]+".png"+(m[4]||""));}
+    }catch{}
+    for(const url of candidates)cornerSafeCardBitmap(new URL(url,document.baseURI).href);
+  }
+}
+if(typeof document!=="undefined"&&typeof document.addEventListener==="function")
+  document.addEventListener("pointerdown",event=>prefetchCornerSafeFromTarget(event.target),{capture:true,passive:true});
+  if(typeof document.addEventListener==="function")document.addEventListener("load",event=>{const img=event.target;if(img?.tagName==="IMG"&&img.closest(".viewer,.cdsheet,.lb"))prefetchCornerSafeFromTarget(img)},{capture:true,passive:true});
+// Card detail surfaces (deck viewer, Directory/Discovery/New Releases sheet)
+// mount before the user enlarges a card; prepare their scans right away.
+if(typeof document!=="undefined"&&typeof MutationObserver==="function"){
+  const warm=root=>{
+    if(!(root instanceof Element))return;
+    const surfaces=root.matches(".viewer,.cdsheet")?[root]:[...root.querySelectorAll(".viewer,.cdsheet")];
+    for(const surface of surfaces)prefetchCornerSafeFromTarget(surface);
+  };
+  const start=()=>new MutationObserver(records=>{
+    for(const record of records)for(const node of record.addedNodes)warm(node);
+  }).observe(document.documentElement,{childList:true,subtree:true});
+  if(document.documentElement)start();else document.addEventListener("readystatechange",start,{once:true});
+}
+function watchEnlargedCornerBitmaps(view){
+  const stage=view?.d?.querySelector(".lb-stage");
+  if(!stage||stage.__ecCornerWatch||typeof MutationObserver!=="function")return;
+  stage.__ecCornerWatch=true;
+  const scan=()=>{for(const image of stage.querySelectorAll("img.lb-img")){
+    if(image.dataset.ecCornerSafe==="deferred"&&view.nativeLiftImage!==image){delete image.dataset.ecCornerSafe;}
+    if(!image.dataset.ecCornerSafe&&image.getAttribute("src"))applyCornerSafeEnlargedBitmap(view,image);
+  }};
+  new MutationObserver(scan).observe(stage,{childList:true,subtree:true,attributes:true,attributeFilter:["src"]});
+  scan();
+}
 function prepareEnlargedNativePreview(view,{retry=false}={}){
+  watchEnlargedCornerBitmaps(view);
   if(typeof touchRouteMedia==="undefined"||!touchRouteMedia.matches||W!==view||view.finished)return;
   const source=exactNativePreviewPNG(view.lo,view.c,view.printing,view.back);
   if(!source||source===view.lo)return;
