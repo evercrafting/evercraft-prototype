@@ -12146,20 +12146,13 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 }
 
 /* Exact artwork can contain opaque backing outside the physical card.
-   An independent raster clip stays in effect during compositor promotion,
-   shared flight, decode replacement, swipe and native image-menu return.
-   Do not rely on border-radius alone on a transformed replaced element.
-   The enlarged surface uses the approved stronger scan radius; grid
-   wrappers keep their existing geometry and cached rim. The native OS
-   image menu still owns its preview (prefer the exact transparent PNG). */
+   Keep an independent raster clip on the enlarged image during compositor
+   promotion, decode replacement, swipe and native image-menu return.
+   The existing Deck Edit/Directory flight layers already own their
+   rounded overflow and calibrated rim; do not introduce a second
+   clip-path on those layers. The native OS owns its preview. */
 .lb-img{
   border-radius:var(--ec-card-scan-radius-x) / var(--ec-card-scan-radius-y);
   clip-path:inset(0 round var(--ec-card-scan-radius-x) / var(--ec-card-scan-radius-y));
   -webkit-tap-highlight-color:transparent;
-}
-.viewer .slot .slide > img.cardimg,
-.cdsheet #cdimg img,
-.decklist-shared-flight,
-.discovery-shared-flight{
-  clip-path:inset(0 round var(--cr));
 }

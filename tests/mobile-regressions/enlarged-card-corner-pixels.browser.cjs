@@ -8,7 +8,15 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
  try{
   const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width:390,height:844},serviceWorkers:"block",reducedMotion:"no-preference"});
   await useLocalLibrary(ctx,"Enlarged card corner QA");
-  await ctx.route(url=>url.origin!==new URL(host.base).origin,r=>r.abort());
+  // The actual viewer must finish its normal decoded-art handoff before
+  // installing the controlled white-backed scan. Keep external traffic
+  // deterministic/offline, as the existing native-art regressions do.
+  await ctx.route(url=>url.origin!==new URL(host.base).origin,r=>{
+   const url=new URL(r.request().url());
+   if(url.hostname==="cards.scryfall.io"||url.hostname==="api.scryfall.com"&&url.searchParams.get("format")==="image")
+    return r.fulfill({path:"img/sol-ring-lg.webp",contentType:"image/webp",headers:{"access-control-allow-origin":"*"}});
+   return r.fulfill({status:404,contentType:"application/json",body:"{}",headers:{"access-control-allow-origin":"*"}});
+  });
   const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto(host.base+"?test=#/list/gisa");
   await page.getByRole("button",{name:/^Sol Ring.*open card detail/i}).tap({timeout:20000});
