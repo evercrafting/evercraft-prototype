@@ -6893,9 +6893,7 @@ img[data-deck-art-failed]{visibility:hidden}
 /* Editor-only unified search. The artwork retains its source/framing, but the
    editor uses a shorter masthead so removing controls actually exposes cards. */
 @media(min-width:0) and (max-width:720px){
-  /* Keep the Deck title/search anchored to the header, not to the variable
-     bottom credit or late artwork fallback. Excess masthead height stays below. */
-  body.chrome #listmain .list-chrome{--masthead-depth:clamp(224px,66vw,280px);justify-content:flex-start}
+  body.chrome #listmain .list-chrome{--masthead-depth:clamp(224px,66vw,280px)}
 }
 #listmain .decklist-head-stack{position:relative;top:auto;z-index:auto;display:block}
 #listmain .decklist-jumpbar{position:relative;top:auto;z-index:auto;padding-block:3px}
@@ -6906,15 +6904,9 @@ img[data-deck-art-failed]{visibility:hidden}
 #listmain .decklist-options svg{display:block;flex:none;margin:0}
 #listmain .decklist-return:not([hidden]){display:none}
 #listmain .decklist-summary{margin-bottom:8px;padding-inline-end:0}
-/* Artwork can switch from a landscape crop to an exact full-card preview
-   after the first paint. Reserve the small fallback rail only beside the
-   title and identity from initial render; never narrow the statistics or
-   move the search when the image's hidden state changes. */
-#listmain .list-chrome:has(.decklist-commander-art[data-commander-cover-deck]) :is(.decklist-title,.deck-workspace-meta){padding-inline-end:60px}
 #listmain #deck-workspace-price{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #listmain .decklist-quick-add{margin:0}
-#listmain .decklist-quick-add>.trow{display:grid;grid-template-columns:minmax(0,1fr) 44px;margin:0;gap:6px;align-items:center}
-#listmain .decklist-quick-add>.trow>.deck-scan-trigger{margin:0;align-self:center}
+#listmain .decklist-quick-add>.trow{margin:0;gap:6px;align-items:center}
 #listmain .decklist-unified-search{height:44px;min-height:44px}
 #listmain .decklist-unified-search input{min-width:0;flex:1;font-size:var(--ec-type-body)}
 #listmain .decklist-unified-search select{flex:none;max-width:80px;min-height:42px;min-width:66px;margin:0 -2px 0 0;padding:0 2px 0 6px;border:0;border-inline-start:1px solid transparent;border-radius:8px;background:rgba(255,255,255,.045);color:var(--text);font:var(--ec-weight-600) var(--ec-type-subhead)/var(--ec-leading-x1) var(--font)}
@@ -7293,8 +7285,15 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   background:var(--ec-tonal-control);
 }
 #listmain .decklist-options circle{fill:var(--ec-tonal-control)}
-#listmain .dsec-h{border-top-color:transparent}
-#listmain button.dsec-h:active{background:rgba(255,255,255,.05)}
+/* Deck Edit's in-flow category bars share the established dark glass tint.
+   A painted sheen is sufficient on the matte canvas; no per-row blur layers.
+   Keep identical material while pressed; touch browsers may retain :active. */
+#listmain .dsec-h,#listmain button.dsec-h:active{
+  border-top-color:transparent;border-radius:10px;padding-inline:8px;
+  background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-dense));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.065);
+}
+#listmain button.dsec-h:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-2px}
 /* Dedicated accordion clip: preserve natural grid rows, exact artwork and side rims.
    Horizontal bleed is present at rest too, so toggling clipping cannot shift a tile. */
 #listmain .decklist-section-mask{display:flow-root;margin-inline:-3px;padding-inline:3px}
@@ -12124,22 +12123,6 @@ html body #app [role=tablist].seg.magic-tabs>a{
  font-size:var(--ec-type-caption);
 }
 
-/* Consolidated Deck workspace: preserve the editor's existing palette and
-   use its native typography, control treatment and spacing. */
-#listmain .deck-workspace-meta{display:grid;gap:2px;margin:0 0 8px;min-width:0}
-#listmain .deck-workspace-identity,#listmain .deck-workspace-strategy{
-  margin:0;line-height:var(--ec-leading-x1-35);font-size:var(--ec-type-caption);color:var(--soft);
-  overflow-wrap:anywhere;
-}
-#listmain .deck-workspace-identity .mana{vertical-align:middle}
-#listmain .deck-workspace-strategy{color:var(--muted)}
-#listmain .decklist-stats dd.deck-workspace-legality{
-  font-size:var(--ec-type-caption);font-weight:var(--ec-weight-550);margin-top:2px;
-}
-#listmain .decklist-art-information{margin-top:6px;overflow-anchor:none}
-#listmain .decklist-art-information:has(#decklist-cover-rights:empty){display:none}
-#listmain .deck-workspace-actions{display:flex;align-items:center;margin-top:8px}
-#listmain .deck-workspace-actions .btn{min-height:44px;display:inline-flex;align-items:center;gap:6px}
 .analysis-compact .deck-workspace-game-changers,.analysis-compact .deck-workspace-score-total{border-top:1px solid var(--line)}
 .analysis-compact .deck-workspace-game-changers small{display:block;font-size:var(--ec-type-caption)}
 .synergy-screen .deck-workspace-combos{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;margin:8px 0 12px}

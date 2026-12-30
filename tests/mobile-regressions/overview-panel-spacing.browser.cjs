@@ -22,13 +22,15 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
    async function measureDeck(){
     const data=await deck.evaluate(el=>{
      const title=el.querySelector(".decklist-title").getBoundingClientRect(),
-       meta=el.querySelector(".deck-workspace-meta").getBoundingClientRect(),
        stats=el.querySelector("#decklist-stats").getBoundingClientRect(),
-       action=el.querySelector(".deck-workspace-actions").getBoundingClientRect();
-     return {ordered:title.bottom<=meta.top+1&&meta.bottom<=stats.top+1&&stats.bottom<=action.top+1,
-       contained:el.scrollWidth<=el.clientWidth+1};
+       search=el.querySelector(".decklist-quick-add>.trow").getBoundingClientRect(),
+       tabs=el.querySelector(".decklist-category-tools").getBoundingClientRect();
+     const hidden=el.querySelector(".decklist-art-information");
+     return {ordered:title.bottom<=stats.top+1&&stats.bottom<=search.top+1&&search.bottom<=tabs.top+1,
+       contained:el.scrollWidth<=el.clientWidth+1,compact:hidden.hidden&&hidden.getClientRects().length===0&&
+       !el.querySelector(".deck-workspace-meta,.deck-workspace-actions,.deck-workspace-legality")};
     });
-    assert(data.ordered&&data.contained,JSON.stringify(data));
+    assert(Object.values(data).every(Boolean),JSON.stringify(data));
    }
    for(const width of [320,390]){await page.setViewportSize({width,height:844});await measureDeck();}
    await page.locator("#capin").getByRole("link",{name:"Analysis",exact:true}).tap();

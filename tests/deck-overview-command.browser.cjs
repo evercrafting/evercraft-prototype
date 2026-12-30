@@ -35,7 +35,7 @@ const noExternalHints = (name, bytes) => name === "/index.html"
     await overview();
     await layout.waitFor();
     assert.equal(await layout.getByRole("link",{name:"Edit deck",exact:true}).count(),0);
-    assert.match(await layout.getByRole("link", { name: "Playtest", exact: true }).getAttribute("href"), /#\/play\/gisa$/);
+    assert.equal(await layout.getByRole("link", { name: "Playtest", exact: true }).count(),0);
     assert.equal(await layout.locator(".overview-ratings").count(), 0, "No score before a current manual analysis");
     assert.equal(await layout.getByText("Card roles", { exact: true }).count(), 0);
     assert.equal(await layout.locator(".lay-art~.lay-in .cover-btn").count(), 0);
