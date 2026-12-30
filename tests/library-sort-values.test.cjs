@@ -59,3 +59,28 @@ test("settled market changes notify only the mounted route subscriber, never dur
  vm.runInContext("deckCoverMarketChangeHandler=null",context);quote="$300";
  update();assert.equal(updates,2,"unmounted route is not notified");assert.equal(node.textContent,"$300");
 });
+
+test("compact layout observes the mounted rows while Gallery still observes its visible price chips",()=>{
+ const body=app.slice(app.indexOf("let deckCoverPriceObserver,"),app.indexOf("function overviewMarketMarkup("));
+ const screen={dataset:{libraryLayout:"list"},addEventListener(){},removeEventListener(){}};
+ const rows=[{},{}],nodes=rows.map((row,index)=>({
+   dataset:{deckCoverValue:String(index)},isConnected:true,textContent:"—",title:"",setAttribute(){},
+   closest(sel){return sel==="main.screen"?screen:sel===".library-cover"?row:null}
+ }));
+ const instances=[];
+ class Observer{
+   constructor(callback,options){this.callback=callback;this.options=options;this.targets=[];instances.push(this)}
+   observe(node){this.targets.push(node)}
+   disconnect(){this.disconnected=true}
+ }
+ const context=vm.createContext({document:{querySelectorAll:()=>nodes},performance:{now:()=>100},clearTimeout(){},setTimeout(){},
+   h:{decks:{"0":{id:"0"},"1":{id:"1"}}},M:{base:"decks"},IntersectionObserver:Observer,
+   deckCoverMarketSnapshot:deck=>({priced:1,usd:Number(deck.id)+10}),deckMarketAmount:s=>"$"+s.usd,deckCoverMarketLabel:s=>"$"+s.usd});
+ vm.runInContext(body+"\nbindDeckCoverPrices()",context);
+ const compact=instances[0];assert.deepEqual(compact.targets,rows);assert.equal(compact.options.root,screen);assert.equal(compact.options.rootMargin,"400px 0px");
+ compact.callback([{target:rows[0],isIntersecting:true},{target:rows[1],isIntersecting:false}]);
+ assert.equal(nodes[0].textContent,"$10");assert.equal(nodes[1].textContent,"—");
+ screen.dataset.libraryLayout="gallery";vm.runInContext("bindDeckCoverPrices()",context);
+ assert.equal(compact.disconnected,true);const gallery=instances[1];assert.deepEqual(gallery.targets,nodes);
+ gallery.callback([{target:nodes[1],isIntersecting:true}]);assert.equal(nodes[1].textContent,"$11");
+});
