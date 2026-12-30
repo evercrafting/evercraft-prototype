@@ -28478,6 +28478,22 @@ function replaceClassicArtworkContent(content,scope){
   }
 }
 function mountClassicMarkup(markup){
+  // Commander policy can arrive after the first Analysis paint. Keep the
+  // unchanged Analyze action while updating the surrounding readiness data.
+  const previous=!accountShellDocument&&M.base==="analysis"?
+    Bt.querySelector(':scope > main.analysis-screen.deck-readiness-screen .deck-readiness'):null;
+  const button=previous?.dataset.readinessDeck===M.id?
+    previous.querySelector('button#ovan[data-a="analyze"]:not([disabled])'):null;
+  const original=button?.outerHTML;
+  mountClassicScreenMarkup(markup);
+  if(button&&!button.isConnected){
+    const current=Bt.querySelector(':scope > main.analysis-screen.deck-readiness-screen .deck-readiness');
+    const next=current?.dataset.readinessDeck===M.id?
+      current.querySelector('button#ovan[data-a="analyze"]:not([disabled])'):null;
+    if(next&&next.outerHTML===original)next.replaceWith(button);
+  }
+}
+function mountClassicScreenMarkup(markup){
   const route=illustratedDestination(M),old=Bt.querySelector("main.primary-five > .primary-five-banner");
   const scope=M.base+":"+(M.id||"");
   // Ordinary non-cinematic routes keep their original direct mount unless
