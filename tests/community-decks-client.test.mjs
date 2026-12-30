@@ -93,3 +93,102 @@ test('discussion, reaction and report commands stay scoped to selected public ID
  assert.deepEqual(await m.client.report({publicationId:P,reason:'spam',requestId:R}),{reportId:R});
  assert.ok(m.calls.every(c=>c.body.publicationId===P));
 });
+
+test('analyzed completion is member-only, exact revision only, and rejects malformed receipts',async()=>{
+  const guest=make({guest:true});
+  await assert.rejects(guest.client.analyzeComplete(D,REV),{status:401});assert.equal(guest.calls.length,0);
+  const m=make({handler:()=>({data:{status:'published'}})});
+  await assert.rejects(m.client.analyzeComplete(D,'old'),{status:400});assert.equal(m.calls.length,0);
+  assert.deepEqual(await m.client.analyzeComplete(D,REV),{status:'published'});
+  assert.deepEqual(m.calls[0].body,{action:'communityDecks.analyzeComplete',deckId:D,confirmedRevision:REV});
+  for(const data of [{status:'published',receiptId:P},{status:'not-published',reason:'raw private data'},{status:'success'}]){
+    const n=make({handler:()=>({data})});await assert.rejects(n.client.analyzeComplete(D,REV),{status:502});
+  }
+  const n=make({handler:()=>({data:{status:'not-published',reason:'public-intent-absent'}})});
+  assert.deepEqual(await n.client.analyzeComplete(D,REV),{status:'not-published',reason:'public-intent-absent'});
+});
+
+test('visibility uses explicit owner-selected CAS and only the three real choices',async()=>{
+  const initial={revision:REV,visibility:'unknown',version:0,active:false};
+  const saved={version:1,visibility:'friends',currentVersion:1,currentVisibility:'friends',publication:{status:'not-published',reason:'public-intent-absent'}};
+  const m=make({handler:body=>({data:body.action.endsWith('visibilityState')?initial:saved})});
+  const selected=await m.client.prepareVisibility(D);
+  assert.deepEqual(selected,{deckId:D,...initial});
+  await assert.rejects(m.client.confirmVisibility({...selected},{visibility:'friends'}),{status:400});
+  await assert.rejects(m.client.confirmVisibility(selected,{visibility:'pod'}),{status:400});
+  assert.equal(m.calls.length,1);
+  assert.deepEqual(await m.client.confirmVisibility(selected,{visibility:'friends'}),saved);
+  assert.deepEqual(m.calls[1].body,{action:'communityDecks.setVisibility',deckId:D,expectedVersion:0,visibility:'friends',requestId:R});
+  await assert.rejects(m.client.confirmVisibility(selected,{visibility:'private'}),{status:400});
+  const guest=make({guest:true});await assert.rejects(guest.client.prepareVisibility(D),{status:401});assert.equal(guest.calls.length,0);
+});
+test('visibility retry keeps the same request and returns newer observed setting without misreporting original',async()=>{
+  let writes=0;
+  const initial={revision:REV,visibility:'public',version:3,active:true};
+  const receipt={version:4,visibility:'private',currentVersion:5,currentVisibility:'friends',publication:{status:'not-published',reason:'public-intent-absent'}};
+  const m=make({handler:body=>{
+    if(body.action.endsWith('visibilityState'))return {data:initial};
+    if(++writes===1)throw Error('ambiguous');
+    return {data:receipt};
+  }});
+  const selected=await m.client.prepareVisibility(D);
+  await assert.rejects(m.client.confirmVisibility(selected,{visibility:'private'}));
+  await assert.rejects(m.client.confirmVisibility(selected,{visibility:'public'}),{status:409});
+  assert.deepEqual(await m.client.confirmVisibility(selected,{visibility:'private'}),receipt);
+  assert.deepEqual(m.calls[1].body,m.calls[2].body);
+  const next=await m.client.prepareVisibility(D);
+  m.setContext({state:'member',subject:B,generation:2});
+  await assert.rejects(m.client.confirmVisibility(next,{visibility:'private'}),{status:401});
+});
+
+
+test('friends-only detail requires a verified member and the selected canonical deck, never a public feed fallback',async()=>{
+  const data={deckId:D,title:'Friends deck',visibility:'friends',cards:[{...line,commander:true}]};
+  const guest=make({guest:true});await assert.rejects(guest.client.friendsDetail(D),{status:401});assert.equal(guest.calls.length,0);
+  const m=make({handler:()=>({data})});
+  await assert.rejects(m.client.friendsDetail('not-a-deck'),{status:400});assert.equal(m.calls.length,0);
+  assert.deepEqual(await m.client.friendsDetail(D),data);
+  assert.deepEqual(m.calls[0].body,{action:'communityDecks.friendsDetail',deckId:D});
+  assert.equal(m.calls[0].options.cache,'no-store');
+  assert.equal(m.calls[0].options.headers.Authorization,'Bearer '+'a'.repeat(43));
+  for(const malformed of [{...data,deckId:P},{...data,visibility:'public'},{...data,privateNotes:'not for friends'},
+    {...data,cards:[{...line,commander:true,privateNotes:'not for friends'}]},{...data,cards:[line]}]){
+    const n=make({handler:()=>({data:malformed})});
+    await assert.rejects(n.client.friendsDetail(D),{status:502});
+  }
+});
+
+test('friends-only read rejects revoked access and responses from a retired account',async()=>{
+  const data={deckId:D,title:'Friends deck',visibility:'friends',cards:[{...line,commander:true}]};
+  let allowed=true;
+  const m=make({handler:()=>allowed?{data}:Response.json({error:'not_found'},{status:404})});
+  await m.client.friendsDetail(D);allowed=false;
+  await assert.rejects(m.client.friendsDetail(D),{status:404,code:'not_found'});
+  assert.equal(m.calls.length,2);
+  let release,started;
+  const ready=new Promise(resolve=>{started=resolve;});
+  const n=make({handler:async()=>{started();await new Promise(resolve=>{release=resolve;});return {data};}});
+  const pending=n.client.friendsDetail(D);await ready;
+  n.setContext({state:'member',subject:B,generation:2});release();
+  await assert.rejects(pending,{status:401,code:'sign_in_required'});
+});
+
+
+test('candidate receipt has exact authenticated capability; guests and forged shapes cannot advertise it',async()=>{
+ const admission={status:'admitted',generation:D,policyVersion:'fixture',capabilities:{analyzedPublication:true,disclosedCreation:true}};
+ const member=make({handler:()=>({data:admission})});assert.deepEqual(await member.client.admission(),admission);
+ const guest=make({guest:true,handler:()=>({data:admission})});await assert.rejects(guest.client.admission(),{status:502});
+ const invalid=make({handler:()=>({data:{...admission,capabilities:{analyzedPublication:false,disclosedCreation:true}}})});
+ await assert.rejects(invalid.client.admission(),{status:502});
+});
+test('friend shelf requests exact member creator and cursor; mismatched and private response fields fail closed',async()=>{
+ const data={creatorId:B,items:[{deckId:D,title:'Friends deck',cardCount:100,commanders:[line]}],next:null};
+ const m=make({handler:()=>({data})});assert.deepEqual(await m.client.friendsList(B),data);
+ assert.deepEqual(m.calls[0].body,{action:'communityDecks.friendsList',creatorId:B});
+ assert.equal(m.calls[0].options.cache,'no-store');
+ await assert.rejects(m.client.friendsList(B,{cursor:D}),{status:502});
+ const guest=make({guest:true});await assert.rejects(guest.client.friendsList(B),{status:401});assert.equal(guest.calls.length,0);
+ for(const wrong of [{...data,creatorId:A},{...data,items:[{...data.items[0],privateNotes:'not for friends'}]},{...data,next:D}]){
+   const n=make({handler:()=>({data:wrong})});await assert.rejects(n.client.friendsList(B),{status:502});
+ }
+});

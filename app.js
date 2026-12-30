@@ -10494,7 +10494,7 @@ function Nc(){
     '<h3 id="scratch-title">'+(scan?"Scan a deck":"Build from scratch")+'</h3><button class="ec-floating-control ib ec-sheet-close" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
     '<div class="scratch-form">'+(scan?"":'<label class="fld"><span>Deck name <small>Optional</small></span>'+
     '<input id="ndname" type="text" placeholder="Name your deck" maxlength="60" autocomplete="off"></label>')+
-    '<div id="ndsel"></div><div id="nd-search">'+(scan?'<div class="scan-commander-row">':"")+'<label class="search">'+m.search+
+    (accountOperation?accountCreationDisclosure(accountOperation.mounted,accountOperation.op):"")+'<div id="ndsel"></div><div id="nd-search">'+(scan?'<div class="scan-commander-row">':"")+'<label class="search">'+m.search+
     '<span class="vh">Search commanders</span><input id="ndq" type="search" placeholder="Search commanders" autocomplete="off" autocapitalize="off" spellcheck="false"></label>'+
     (scan?'<button class="btn deck-scan-trigger" type="button" id="nd-scan-commander" data-a="scan-commander" aria-label="Scan commander" title="Scan commander">'+m.scan+'</button></div>':"")+
     '<div id="ndres" class="ad-res inline" aria-live="polite"></div></div></div>'+
@@ -10788,13 +10788,13 @@ async function Uc(rows,isCurrent){
   return {items,unavailable};
 }
 function Yt(){return B.items?ta(B.items,{cmd:B.cmd?[B.cmd]:null}):null}
-function Ti(){
+function Ti(accountOperation=null){
   return '<div class="pk-head"><h1 id="import-route-title">Import Deck</h1><button type="button" class="ec-floating-control ib ec-sheet-close" data-a="closesheet" aria-label="Close Import Deck">'+m.x+'</button></div>'+
     '<section class="sec import-deck"><div class="import-source box">'+
     '<div class="import-heading"><span class="create-deck-icon" aria-hidden="true">'+m.imp+'</span><div><label for="ptext">Paste your decklist</label>'+
     '<p id="import-help">Use plain text. Add a Commander section or mark your commander with (Commander).</p></div></div>'+
     '<textarea id="ptext" class="ptext" rows="7" spellcheck="false" autocorrect="off" autocapitalize="off" aria-describedby="import-help" placeholder="1 Giada, Font of Hope (Commander)&#10;1 Sol Ring&#10;36 Plains">'+o(B.text)+'</textarea>'+
-    '<div class="import-actions"><button class="btn ec-action ec-action--secondary" data-a="ppaste">Paste</button><button class="btn ec-action ec-action--primary import-primary" data-a="pimport" id="import-check"'+(B.busy||!B.text.trim()?" disabled":"")+'><span>'+(B.busy?"Importing…":B.saved?"Open deck":"Import Deck")+'</span>'+m.next+'</button></div><p class="credit" id="import-paste-status" role="status"></p></div>'+
+    (accountOperation?accountCreationDisclosure(accountOperation.mounted,accountOperation.op):"")+'<div class="import-actions"><button class="btn ec-action ec-action--secondary" data-a="ppaste">Paste</button><button class="btn ec-action ec-action--primary import-primary" data-a="pimport" id="import-check"'+(B.busy||!B.text.trim()?" disabled":"")+'><span>'+(B.busy?"Importing…":B.saved?"Open deck":"Import Deck")+'</span>'+m.next+'</button></div><p class="credit" id="import-paste-status" role="status"></p></div>'+
     '<details class="import-extras"><summary>'+m.next+'<span>Examples and prebuilt decks</span></summary><div class="chips wrap"><button class="chip btnchip" data-a="psample">Try a sample</button>'+
     N.precons.map((deck,index)=>'<button class="chip btnchip" data-precon="'+index+'">'+o(deck.label)+'</button>').join("")+'</div></details>'+
     '<div id="pprev" aria-live="polite">'+ft()+'</div>'+
@@ -29773,11 +29773,22 @@ function accountOperationSheet(mounted,op,title,body){
   restrictMountedAccountControls();
 }
 const accountOperationButtons=(label,danger=false)=>'<div class="acts"><button type="button" class="btn ec-action ec-action--secondary" data-account-op="close">Cancel</button><button type="button" class="btn '+(danger?'danger':'ec-action ec-action--primary')+'" data-account-op="commit">'+label+'</button></div>';
+function accountCreationDisclosure(mounted,op){
+  if(mounted.actions.disclosedCreationEnabled!==true)return "";
+  return '<div class="mut"><p>New decks are set to Public. Discovery only shows a verified, eligible 100-card Commander deck after you complete analysis.</p>'+
+    '<label class="fld" data-account-creation-label><span>Keep this deck private</span><input type="checkbox" data-account-creation-private'+(op.creationPrivate?" checked":"")+'></label></div>';
+}
+function accountCreationChoice(mounted,op){
+  if(mounted.actions.disclosedCreationEnabled!==true)return {};
+  const field=op.sheet?.querySelector("[data-account-creation-private]");
+  if(!field?.isConnected||typeof field.checked!=="boolean")throw Error("New deck visibility disclosure unavailable");
+  return {creationVisibility:{visibility:field.checked?"private":"public",disclosure:"public-after-analysis-v1"}};
+}
 function accountNameSheet(mounted,op,create){
   op.kind=create?"create":"rename";
   accountOperationSheet(mounted,op,create?"New account deck":"Rename deck",
     '<label class="fld"><span>Deck name</span><input type="text" maxlength="'+(create?80:300)+'" data-account-deck-name value="'+o(create?"":op.edit.deck.name)+'" autocomplete="off"></label>'+
-    accountOperationButtons(create?"Create deck":"Save")+(create?'<button class="btn ec-action ec-action--secondary" data-account-op="import">Import decklist</button>'+
+    (create?accountCreationDisclosure(mounted,op):"")+accountOperationButtons(create?"Create deck":"Save")+(create?'<button class="btn ec-action ec-action--secondary" data-account-op="import">Import decklist</button>'+
       '<button class="printbtn create-deck-option" data-account-op="scratch"><span class="create-deck-icon">'+m.newd+'</span><span><b>Build from scratch</b><small>Choose your commander</small></span>'+m.next+'</button>'+
       '<button class="printbtn create-deck-option" data-account-op="scan"><span class="create-deck-icon">'+m.scan+'</span><span><b>Scan a deck</b><small>Scan cards into a draft</small></span>'+m.next+'</button>':""));
 }
@@ -29790,8 +29801,163 @@ function accountDeckOptions(mounted,op,id){
     '<button type="button" class="printbtn" data-account-op="pin">'+m.pin+'<span><b>'+(pinned?'Unpin':'Pin to top')+'</b></span></button>'+
     '<button type="button" class="printbtn" data-account-op="export"><span><b>Export decklist</b></span>'+m.next+'</button>'+
     '<button type="button" class="printbtn" data-account-op="history"><span><b>Recovery history</b></span>'+m.next+'</button>'+
-    (deck.kind!=="showcase"&&exactArtworkPrinting(id)&&typeof window.EvercraftCommunityDeckVisibility==="function"?'<button type="button" class="printbtn" data-account-op="community"><span><b>Public discovery</b></span>'+m.next+'</button>':"")+
+    (deck.kind!=="showcase"&&typeof mounted.actions.prepareVisibility==="function"?'<button type="button" class="printbtn" data-account-op="visibility">'+m.eye+'<span><b>Visibility</b></span>'+m.next+'</button><button type="button" class="printbtn" data-account-op="bulk-visibility">'+m.people+'<span><b>Bulk visibility</b><small>Select multiple decks</small></span>'+m.next+'</button>':
+      deck.kind!=="showcase"&&exactArtworkPrinting(id)&&typeof window.EvercraftCommunityDeckVisibility==="function"?'<button type="button" class="printbtn" data-account-op="community"><span><b>Public discovery</b></span>'+m.next+'</button>':"")+
     '<div class="menu-div" role="separator"></div><button type="button" class="printbtn danger" data-account-op="delete">'+m.trash+'<span><b>Delete deck</b></span></button></div>');
+}
+const accountVisibilityChoices=[
+  ["public","Public","Discoverable after a verified 100-card analysis.","eye"],
+  ["friends","Friends only","Only accepted friends can view this deck.","people"],
+  ["private","Private","Only you can view this deck.","lock"]
+];
+async function prepareAccountVisibility(mounted,op){
+  if(!accountOperationActive(mounted,op)||op.loading||op.committing||typeof mounted.actions.prepareVisibility!=="function")return;
+  op.kind="visibility";op.loading=true;op.visibilitySelection=null;op.visibilityPending=null;
+  accountOperationSheet(mounted,op,"Visibility",'<p class="mut">Checking your saved visibility…</p>');
+  try{
+    const selected=await mounted.actions.prepareVisibility(op.id);
+    if(!accountOperationActive(mounted,op)||!op.sheet?.isConnected)return;
+    op.visibilitySelection=selected;op.loading=false;
+    const legacy=selected.visibility==="unknown"?
+      '<p class="mut">'+(selected.active?"This deck has an earlier public version. Choose its visibility below.":"Choose who can view this deck.")+'</p>':"";
+    accountOperationSheet(mounted,op,"Visibility",legacy+'<div class="dmore">'+accountVisibilityChoices.map(([value,label,description,icon])=>
+      '<button type="button" class="printbtn" data-account-op="visibility-choice" data-visibility="'+value+'" aria-pressed="'+(selected.visibility===value)+'">'+
+      m[icon]+'<span><b>'+label+'</b><small>'+description+'</small></span>'+(selected.visibility===value?m.check:"")+'</button>').join("")+'</div>');
+  }catch{
+    if(!accountOperationActive(mounted,op))return;
+    op.loading=false;
+    accountOperationSheet(mounted,op,"Visibility",'<p class="mut">Visibility could not be verified. No change was requested.</p><button type="button" class="btn" data-account-op="visibility">Retry</button>');
+  }
+}
+async function commitAccountVisibility(mounted,op,choice){
+  if(!accountOperationActive(mounted,op)||op.kind!=="visibility"||op.committing||!op.visibilitySelection||
+    !accountVisibilityChoices.some(row=>row[0]===choice)||op.visibilityPending&&op.visibilityPending!==choice)return;
+  op.visibilityPending=choice;op.committing=true;
+  accountOperationStatus(op,"Updating visibility…");restrictMountedAccountControls();
+  try{
+    const result=await op.visibilitySelection.commit(choice);
+    if(!accountOperationActive(mounted,op))return;
+    op.committing=false;op.visibilitySelection=null;op.visibilityPending=null;
+    if(!op.sheet?.isConnected){mounted.operation=null;return;}
+    const label=accountVisibilityChoices.find(row=>row[0]===result.currentVisibility)?.[1];
+    if(!label)throw Error("Visibility not confirmed");
+    let message=result.currentVersion!==result.version?"Visibility changed elsewhere. Current setting: "+label+".":"Visibility set to "+label+".";
+    if(result.currentVersion===result.version&&result.currentVisibility==="public"){
+      message+=["published","already-published"].includes(result.publication.status)?" The verified deck is available in Discovery.":
+        result.publication.status==="retry-required"?" Publication could not be confirmed. Check visibility again or reanalyze.":
+        result.publication.reason==="profile-not-public"?" Your profile must be public before the deck can appear in Discovery.":
+        " Discovery waits for a verified eligible analysis.";
+    }
+    accountOperationSheet(mounted,op,"Visibility",'<p class="mut" role="status">'+o(message)+'</p><button type="button" class="btn ec-action ec-action--primary" data-account-op="close">Done</button>');
+  }catch(error){
+    if(!accountOperationActive(mounted,op))return;
+    op.committing=false;
+    if(!op.sheet?.isConnected){mounted.operation=null;return;}
+    if(error?.status===409){
+      op.visibilitySelection=null;op.visibilityPending=null;
+      accountOperationSheet(mounted,op,"Visibility",'<p class="mut">The setting changed. Check the latest visibility before selecting again.</p><button type="button" class="btn" data-account-op="visibility">Refresh</button>');
+    }else{
+      accountOperationStatus(op,"Visibility could not be confirmed. Retry the same choice, or close and check the latest setting.");
+      restrictMountedAccountControls();
+    }
+  }
+}
+function renderAccountBulkSelection(mounted,op){
+  const bulk=op.bulkVisibility;
+  if(!accountOperationActive(mounted,op)||!bulk||op.kind!=="bulk-visibility")return;
+  const all=bulk.selected.size===bulk.rows.length&&bulk.rows.length>0;
+  accountOperationSheet(mounted,op,"Select decks",bulk.rows.length?
+    '<p class="mut">Only saved cloud decks are listed.</p><button type="button" class="btn" data-account-op="bulk-toggle-all" aria-pressed="'+all+'">'+(all?"Clear selection":"Select all decks")+'</button>'+
+    '<div class="dmore">'+bulk.rows.map((row,index)=>{
+      const checked=bulk.selected.has(row.id);
+      return '<button type="button" class="printbtn" data-account-op="bulk-toggle" data-index="'+index+'" aria-pressed="'+checked+'"><span><b>'+o(row.name)+'</b></span>'+(checked?m.check:"")+'</button>';
+    }).join("")+'</div><button type="button" class="btn ec-action ec-action--primary" data-account-op="bulk-review"'+(bulk.selected.size?"":" disabled")+'>Continue · '+bulk.selected.size+' selected</button>':
+    '<p class="mut">No saved cloud decks are available for visibility changes.</p>');
+}
+function startAccountBulkVisibility(mounted,op){
+  if(!accountOperationActive(mounted,op)||op.loading||op.committing||typeof mounted.actions.prepareVisibility!=="function")return;
+  // Every known cloud deck, not merely the currently filtered or visible
+  // Library grid. Do not claim an unsynced new deck or a deleted copy.
+  const rows=[],seen=new Set();
+  for(const row of mounted.states){
+    if(row.state==="deleted"||row.state==="recovering"||row.state==="delete-pending"||
+      !row.summary?.updated_at||typeof row.summary.name!=="string"||seen.has(row.deckId))continue;
+    seen.add(row.deckId);rows.push({id:row.deckId,name:row.summary.name});
+  }
+  op.kind="bulk-visibility";op.bulkVisibility={rows,selected:new Set(rows.some(row=>row.id===op.id)?[op.id]:[])};
+  renderAccountBulkSelection(mounted,op);
+}
+function toggleAccountBulkSelection(mounted,op,index){
+  const bulk=op.bulkVisibility;
+  if(!accountOperationActive(mounted,op)||op.kind!=="bulk-visibility"||op.loading||op.committing||!bulk||bulk.handles)return;
+  if(index===null){
+    bulk.selected=bulk.selected.size===bulk.rows.length?new Set():new Set(bulk.rows.map(row=>row.id));
+  }else{
+    const row=bulk.rows[index];if(!row)return;
+    if(bulk.selected.has(row.id))bulk.selected.delete(row.id);else bulk.selected.add(row.id);
+  }
+  renderAccountBulkSelection(mounted,op);
+}
+async function reviewAccountBulkVisibility(mounted,op){
+  const bulk=op.bulkVisibility;
+  if(!accountOperationActive(mounted,op)||op.kind!=="bulk-visibility"||op.loading||op.committing||!bulk?.selected.size||bulk.handles)return;
+  op.loading=true;
+  const chosen=bulk.rows.filter(row=>bulk.selected.has(row.id));
+  bulk.handles=new Map();bulk.results=new Map();
+  accountOperationSheet(mounted,op,"Visibility",'<p class="mut">Checking '+chosen.length+' selected decks…</p>');
+  try{
+    for(const row of chosen){
+      if(!accountOperationActive(mounted,op)||!op.sheet?.isConnected)return;
+      try{const selection=await mounted.actions.prepareVisibility(row.id);
+        if(!accountOperationActive(mounted,op)||!op.sheet?.isConnected)return;
+        bulk.handles.set(row.id,selection);
+      }catch{if(!accountOperationActive(mounted,op))return;bulk.results.set(row.id,"unavailable");}
+    }
+    if(!accountOperationActive(mounted,op)||!op.sheet?.isConnected)return;
+    op.loading=false;const checked=bulk.handles.size;
+    accountOperationSheet(mounted,op,"Visibility",'<p class="mut">'+checked+' of '+chosen.length+' selected decks verified.'+
+      (checked!==chosen.length?" Unavailable decks will not be changed.":"")+'</p>'+
+      (checked?'<div class="dmore">'+accountVisibilityChoices.map(([value,label,description,icon])=>
+        '<button type="button" class="printbtn" data-account-op="bulk-choice" data-visibility="'+value+'">'+m[icon]+'<span><b>'+label+'</b><small>'+description+'</small></span></button>').join("")+'</div>':'')+
+      '<button type="button" class="btn" data-account-op="close">Cancel</button>');
+  }finally{if(accountOperationActive(mounted,op))op.loading=false;}
+}
+async function commitAccountBulkVisibility(mounted,op,choice){
+  const bulk=op.bulkVisibility;
+  if(!accountOperationActive(mounted,op)||op.kind!=="bulk-visibility"||op.loading||op.committing||!bulk?.handles?.size||
+    !accountVisibilityChoices.some(row=>row[0]===choice)||bulk.choice&&bulk.choice!==choice)return;
+  bulk.choice=choice;op.committing=true;restrictMountedAccountControls();
+  const attempts=[...bulk.handles];let attempted=0;
+  for(const [id,selection] of attempts){
+    if(!accountOperationActive(mounted,op))return;
+    accountOperationStatus(op,"Updating "+(++attempted)+" of "+attempts.length+" verified decks…");
+    try{
+      const r=await selection.commit(choice);
+      if(!accountOperationActive(mounted,op))return;
+      // Delayed replay may report a later visibility decision. Never count
+      // the original write as a successful update in that case.
+      bulk.results.set(id,r.currentVisibility!==choice||r.currentVersion!==r.version?"changed":
+        choice==="public"?["published","already-published"].includes(r.publication.status)?"published":"public-pending":"updated");
+      bulk.handles.delete(id);
+    }catch(error){
+      if(!accountOperationActive(mounted,op))return;
+      if(error?.status===409||error?.status===400){bulk.results.set(id,"changed");bulk.handles.delete(id);}
+      else bulk.results.set(id,"unconfirmed"); // retry same per-deck request
+    }
+  }
+  if(!accountOperationActive(mounted,op))return;
+  op.committing=false;
+  if(!op.sheet?.isConnected){mounted.operation=null;void mounted.actions.refresh();return;}
+  const successes=["updated","published","public-pending"];
+  const updated=[...bulk.results.values()].filter(v=>successes.includes(v)).length;
+  const publicReady=[...bulk.results.values()].filter(v=>v==="published").length;
+  const label=accountVisibilityChoices.find(row=>row[0]===choice)[1];
+  const failures=bulk.rows.filter(row=>bulk.selected.has(row.id)&&!successes.includes(bulk.results.get(row.id)));
+  accountOperationSheet(mounted,op,"Visibility",'<p class="mut" role="status">'+updated+' of '+bulk.selected.size+' decks confirmed '+label+'.'+
+    (choice==="public"&&updated?" "+publicReady+" available in Discovery; "+(updated-publicReady)+" publication not yet confirmed.":"")+'</p>'+
+    (failures.length?'<div class="dmore">'+failures.map(row=>'<p class="mut">'+o(row.name)+' · '+(bulk.results.get(row.id)==="changed"?"Changed elsewhere; reopen to review":bulk.results.get(row.id)==="unavailable"?"Unavailable; reopen to retry":"Not confirmed; retry same choice")+'</p>').join("")+'</div>':"")+
+    (bulk.handles.size?'<button type="button" class="btn ec-action ec-action--primary" data-account-op="bulk-retry">Retry unconfirmed</button>':"")+
+    '<button type="button" class="btn" data-account-op="close">Done</button>');
 }
 async function prepareAccountCommunity(mounted,op){
   if(!accountOperationActive(mounted,op)||op.loading||op.committing||!exactArtworkPrinting(op.id))return;
@@ -29927,7 +30093,7 @@ async function commitAccountOperation(mounted,op){
   try{
     if(kind==="create"){
       const deck={...op.edit.deck,name,created:X(),edited:X()};
-      receipt=await mounted.actions.save(op.edit.handle,deck,{pinned:false});
+      receipt=await mounted.actions.save(op.edit.handle,deck,{pinned:false,...accountCreationChoice(mounted,op)});
     }else if(kind==="rename")receipt=await mounted.actions.rename(op.edit.handle,name);
     else if(kind==="pin")receipt=await mounted.actions.pin(op.edit.handle,!op.edit.pinned);
     else if(kind==="delete")receipt=await mounted.actions.remove(op.edit.handle);
@@ -29969,6 +30135,7 @@ function startAccountOperation(mounted,button,kind){
 }
 function openMountedScratchDeck(mounted,op,scan){
   if(!accountOperationActive(mounted,op)||op.loading||op.committing)return;
+  op.creationPrivate=accountCreationChoice(mounted,op).creationVisibility?.visibility==="private";
   op.kind="scratch";op.edit=null;Fc(scan,{mounted,op});
 }
 async function saveMountedScratchDeck(){
@@ -29991,7 +30158,7 @@ async function saveMountedScratchDeck(){
     op.edit=edit;
     const deck={...edit.deck,name,cmd,cards,pr,cover:null,runs:[],plan:null,status:"draft",newAt:{},
       opened:now,created:now,edited:now,notes:[],tests:[],commanderBracketTarget:null,visibility:"private",...(isScan?{scanBuild:true}:{})};
-    receipt=await mounted.actions.save(edit.handle,deck,{pinned:false});
+    receipt=await mounted.actions.save(edit.handle,deck,{pinned:false,...accountCreationChoice(mounted,op)});
   }catch{
     if(accountOperationActive(mounted,op)){
       op.committing=false;restrictMountedAccountControls();
@@ -30014,15 +30181,16 @@ async function saveMountedScratchDeck(){
 }
 function openMountedAccountImporter(mounted,op){
   if(!accountOperationActive(mounted,op)||op.loading||op.committing)return;
+  op.creationPrivate=accountCreationChoice(mounted,op).creationVisibility?.visibility==="private";
   op.kind="import";op.edit=null;
   resetImportReview(mounted.importDraft||"");
-  op.sheet=le(Ti(),"import-route-sheet account-library-operation",{motion:"notifications",returnFocus:op.opener,onDismiss:()=>closeAccountOperation(mounted,op)});
+  op.sheet=le(Ti({mounted,op}),"import-route-sheet account-library-operation",{motion:"notifications",returnFocus:op.opener,onDismiss:()=>closeAccountOperation(mounted,op)});
   const input=op.sheet.querySelector("#ptext");
   input.addEventListener("input",()=>{resetImportReview(input.value);renderImportReview(false);});
   renderImportReview(false);restrictMountedAccountControls();
 }
 // The standard importer checks the list and exact printings before creating
-// a private UUID account deck. Never call legacy Gc(), P(), or localStorage.
+// a UUID account deck (private storage; disclosed intent only when enabled). Never call legacy Gc(), P(), or localStorage.
 async function saveMountedAccountImport(field){
   const mounted=accountShellDocument,op=mounted?.operation;
   if(!op||op.kind!=="import"||op.committing||B.busy||!ownsImportInput(field)||!importCanSave(Yt()))return false;
@@ -30046,7 +30214,7 @@ async function saveMountedAccountImport(field){
     const edit=await mounted.actions.beginCreate();
     if(!accountOperationActive(mounted,op))return false;
     const now=X(),deck={...edit.deck,...draft,created:now,edited:now,newAt:{},notes:[],tests:[],unresolved:[]};
-    receipt=await mounted.actions.save(edit.handle,deck,{pinned:false});
+    receipt=await mounted.actions.save(edit.handle,deck,{pinned:false,...accountCreationChoice(mounted,op)});
   }catch{
     if(!accountOperationActive(mounted,op))return false;
     op.committing=false;B.busy=false;
@@ -30073,6 +30241,14 @@ function handleAccountOperation(mounted,button){
     op.kind="export";Zc(op.id);op.sheet=document.querySelector(".deck-export-sheet");restrictMountedAccountControls();return;
   }
   if(["rename","pin","delete"].includes(action)){void prepareAccountOperation(mounted,op,action);return;}
+  if(action==="visibility"){void prepareAccountVisibility(mounted,op);return;}
+  if(action==="visibility-choice"){void commitAccountVisibility(mounted,op,button.dataset.visibility);return;}
+  if(action==="bulk-visibility"){startAccountBulkVisibility(mounted,op);return;}
+  if(action==="bulk-toggle-all"){toggleAccountBulkSelection(mounted,op,null);return;}
+  if(action==="bulk-toggle"){toggleAccountBulkSelection(mounted,op,Number(button.dataset.index));return;}
+  if(action==="bulk-review"){void reviewAccountBulkVisibility(mounted,op);return;}
+  if(action==="bulk-choice"){void commitAccountBulkVisibility(mounted,op,button.dataset.visibility);return;}
+  if(action==="bulk-retry"){void commitAccountBulkVisibility(mounted,op,op.bulkVisibility?.choice);return;}
   if(action==="community"){void prepareAccountCommunity(mounted,op);return;}
   if(action==="community-publish"||action==="community-withdraw"){confirmAccountCommunity(mounted,op,action==="community-publish"?"publish":"withdraw");return;}
   if(action==="community-confirm"){void commitAccountCommunity(mounted,op);return;}
@@ -30198,15 +30374,17 @@ function accountEditorControls(node){
   if(mounted.operation){
     const op=mounted.operation;
     if(!op.sheet?.contains(node))return false;
-    if(op.kind==="scratch")return !op.committing&&node.matches?.("#ndname,#ndq,label,button[data-cmdpick],[data-a=ndrm],[data-a=ndcreate],[data-a=closesheet],[data-a=scan-commander]")===true;
+    if(op.kind==="scratch")return !op.committing&&node.matches?.("#ndname,#ndq,[data-account-creation-private],label,button[data-cmdpick],[data-a=ndrm],[data-a=ndcreate],[data-a=closesheet],[data-a=scan-commander]")===true;
     if(op.kind==="export")return node.matches?.("#extext,[data-a='closesheet'],[data-a='excopy'],[data-a='exshare']")===true;
     if(op.kind==="import"){
       if(node.matches?.("[data-a='closesheet']"))return !op.committing;
       if(op.committing||B.busy)return false;
-      return node.matches?.("#ptext,summary,[data-a='pimport'],[data-a='ppaste'],[data-a='ppreview'],[data-a='pedit'],[data-a='psave'],[data-a='psample'],[data-pcmd],[data-precon]")===true;
+      return node.matches?.("#ptext,summary,[data-account-creation-private],[data-account-creation-label],[data-a='pimport'],[data-a='ppaste'],[data-a='ppreview'],[data-a='pedit'],[data-a='psave'],[data-a='psample'],[data-pcmd],[data-precon]")===true;
     }
     if(node.matches?.("[data-account-op='close']"))return true;
-    return !op.loading&&!op.committing&&!!node.matches?.("[data-account-op],[data-account-deck-name],[data-account-community-description]");
+    if(op.kind==="visibility"&&node.matches?.("[data-account-op='visibility-choice']"))
+      return !op.loading&&!op.committing&&(!op.visibilityPending||node.dataset.visibility===op.visibilityPending);
+    return !op.loading&&!op.committing&&!!node.matches?.("[data-account-op],[data-account-deck-name],[data-account-community-description],[data-account-creation-private],[data-account-creation-label]");
   }
   if(mounted.settings==="deck")return !!node.closest?.("[data-account-preference-panel]")||node.matches?.("a[href='#/settings/account']")===true;
   if(mounted.settings==="account")return node.matches?.("a[href='#/profile/edit?from=settings-account']")===true||!!node.closest?.("[data-account-deck-copy]")||!!node.closest?.("[data-account-profile-summary]")&&node.matches?.("[data-account-profile-input],[data-account-profile-action],label")===true||node.matches?.("a[href='#/decks'],a[href='#/settings/deck'],[data-a='signout']")===true||!!settingsDeletionSheet?.sheet?.contains(node)&&node.matches?.("[data-a='closesheet']")===true;
@@ -30427,7 +30605,7 @@ async function saveMountedAccountAnalysis(deck,run){
   // The canonical codec independently checks size and rejects private fields.
   const saved=JSON.parse(JSON.stringify(run));
   if(!selectMountedAccountAnalysis(deck,[saved]))throw Error("Analysis result cannot be verified for this deck.");
-  if(!await saveMountedAccountMetadata(deck.id,base=>({...base,runs:[saved]}))) {
+  if(!await saveMountedAccountMetadata(deck.id,base=>({...base,runs:[saved]}),{analysisCompleted:true})) {
     const error=new Error("Couldn’t save the analysis on this device.");
     error.name="AnalysisSaveError";error.failureCode="save-failed";throw error;
   }
@@ -30435,7 +30613,7 @@ async function saveMountedAccountAnalysis(deck,run){
 }
 // Ordinary metadata actions use the same account-only CAS transaction as
 // card edits. Never persist renderer-only defaults or write the guest cache.
-async function saveMountedAccountMetadata(id,update){
+async function saveMountedAccountMetadata(id,update,{analysisCompleted=false}={}){
   const mounted=accountShellDocument,editor=mounted?.editor;
   if(!editor||editor.id!==id||editor.phase!=="editing"||!accountEditorActive(mounted,editor)||E?.id!==id||Dt())return false;
   let deck;
@@ -30443,7 +30621,7 @@ async function saveMountedAccountMetadata(id,update){
   catch{mountedAccountMessage("Couldn’t prepare this change.");return false;}
   editor.phase="saving";mountedAccountMessage("Saving to this device…");restrictMountedAccountControls();
   try{
-    const receipt=await mounted.actions.save(editor.handle,deck,{pinned:editor.pinned,allowUndo:true});
+    const receipt=await mounted.actions.save(editor.handle,deck,{pinned:editor.pinned,allowUndo:true,analysisCompleted:analysisCompleted===true});
     if(!accountEditorActive(mounted,editor))return false;
     mounted.undo=receipt.undo?{id,token:receipt.undo}:null;
     return await completeMountedAccountSave(mounted,editor,receipt);
@@ -30767,7 +30945,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       const target=event.target?.closest?.("button,input,select,textarea,a,[role=button],[contenteditable][role=textbox]")||
         (mounted.primary==="profileedit"?event.target?.closest?.("label,.profile-banner.positioning,form.profile-giphy-search"):null)||
         (["cards","new","ask","scan","guide","help"].includes(mounted.primary)||mounted.settings?event.target?.closest?.("summary,label,form.directory-filter-form"):null)||
-        (mounted.editor||["import","scratch"].includes(mounted.operation?.kind)?event.target?.closest?.("summary,label"):null)||
+        (mounted.editor||["import","scratch","create"].includes(mounted.operation?.kind)?event.target?.closest?.("summary,label"):null)||
         (mounted.settings==="deck"?event.target?.closest?.("[data-account-preference-panel] label"):mounted.settings==="account"?event.target?.closest?.("[data-account-profile-summary] label"):null);
       // Let native focus navigation move without letting unrelated keyboard
       // shortcuts or pending classic mutation routes execute.

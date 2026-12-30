@@ -17,7 +17,7 @@ import {openAccountOutbox,hasPendingGuestCopies,listSyncedGuestCopies} from './o
 // every route's durable writer has passed protected candidate acceptance.
 // Test callers exercise the exact same composition; no query or storage
 // switch, account ID input, or production credentials are introduced.
-export async function connectInstalledAccountSync({enabled=false,collectionsEnabled=false,account,client,window,document,indexedDB}){
+export async function connectInstalledAccountSync({enabled=false,collectionsEnabled=false,analyzedPublicationEnabled=false,creationVisibilityEnabled=false,account,client,window,document,indexedDB}){
   if(enabled!==true)return null;
   document??=window.document;indexedDB??=window.indexedDB;
   const ports=window.EvercraftAccountSyncPorts;
@@ -40,6 +40,21 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
   }
   const check=()=>{if(!closed){mount?.check();collections?.check();}};
   const refresh=()=>{if(!closed&&mount?.check())void mount.refresh().then(()=>{if(!closed&&mount.check())return collections?.refresh();});};
+  async function prepareVisibility(deckId){
+    const scope=currentScope();
+    const context=()=>{
+      const now=currentScope();
+      return scope&&now&&scope.subject===now.subject&&scope.generation===now.generation?
+        {state:'member',subject:now.subject,generation:now.generation}:null;
+    };
+    if(analyzedPublicationEnabled!==true||!context()||typeof client.communityDeckClient!=='function')throw Error('Visibility unavailable');
+    const community=await client.communityDeckClient({enabled:true,currentContext:context});
+    if(!context())throw Error('Account changed');
+    const selected=await community.prepareVisibility(deckId);
+    if(!context())throw Error('Account changed');
+    return Object.freeze({visibility:selected.visibility,active:selected.active,
+      commit:visibility=>community.confirmVisibility(selected,{visibility})});
+  }
   const catalog=createNativeCatalog(ports);
   const surface=ports.createView(()=>mount?.check()===true,{
     exportCachedDecks:()=>mount.exportCachedDecks(),
@@ -57,6 +72,8 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
     cancelConflict:handle=>mount.cancelConflict(handle),
     save:(...args)=>mount.save(...args),
     undo:(...args)=>mount.undo(...args),
+    ...(analyzedPublicationEnabled===true?{prepareVisibility}:{}),
+    disclosedCreationEnabled:analyzedPublicationEnabled===true&&creationVisibilityEnabled===true,
     refresh:options=>mount.refresh(options),
     saveProfileMedia:(before,next)=>media.save(before,next),
     readDeviceState:()=>device.read(),
@@ -75,7 +92,7 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
   try{
     // Seal a verified document before awaiting IndexedDB open. An account
     // change during DB initialization must retire rather than show old data.
-    const opened=openInstalledShellLibrary({enabled:true,account,client,window,document,indexedDB,
+    const opened=openInstalledShellLibrary({enabled:true,analyzedPublicationEnabled,creationVisibilityEnabled,account,client,window,document,indexedDB,
       ...catalog,notify:status=>{if(status.state!=='checking')refresh();},notifyPreference:status=>preferencePanel?.notify(status),notifyProfile:status=>{profilePanel?.notify(status);if(status.state==='checked')void refreshProfile();}});
     const delayedShell={
       snapshot:async()=>(await opened).shell.snapshot(),
