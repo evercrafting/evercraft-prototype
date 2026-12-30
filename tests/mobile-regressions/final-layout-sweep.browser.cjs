@@ -183,6 +183,27 @@ function inspectWords(el){
      if(row.id==="#dt-gandalf"||row.id==="#dt-kaalia")assert(!row.titleClipped,label+"Library title clipped: "+row.title);
     }
    }
+   // Owner spec (#1136 comment 8208515206): compact List rows show no price chip,
+   // whether the price is missing or loaded. The chip stays mounted for price sort.
+   const listPrice=await page.evaluate(()=>{
+    const card=document.querySelector("#dt-kaalia");
+    if(!card)return null;
+    const meta=card.querySelector(".dt-meta"),saved=meta.innerHTML;
+    const shown=chip=>getComputedStyle(chip).display!=="none"&&getComputedStyle(chip).visibility!=="hidden"&&chip.getBoundingClientRect().width>1;
+    try{
+     meta.innerHTML='<span class="chip"><b class="n" data-deck-cover-value="qa" data-cover-price-missing>—</b></span>';
+     const chip=meta.firstElementChild,node=chip.firstElementChild;
+     const missingShown=shown(chip);
+     node.textContent="$12.00";node.removeAttribute("data-cover-price-missing");
+     return {layout:card.closest(".decks-screen")?.dataset.libraryLayout,missingShown,loadedShown:shown(chip)};
+    }finally{meta.innerHTML=saved;}
+   });
+   assert(listPrice,label+"Kaalia Library fixture missing");
+   assert.equal(listPrice.layout,"list",label+"Library is in compact List view");
+   assert(!listPrice.missingShown&&!listPrice.loadedShown,label+"compact List rows hide the price chip: "+JSON.stringify(listPrice));
+   // Gallery keeps its price chip; the loaded price must be visible there.
+   await page.getByRole("button",{name:"Gallery view",exact:true}).click();
+   await page.waitForFunction(()=>document.querySelector(".decks-screen")?.dataset.libraryLayout==="gallery");
    const price=await page.evaluate(()=>{
     const card=document.querySelector("#dt-kaalia");
     if(!card)return null;
@@ -199,8 +220,7 @@ function inspectWords(el){
     }finally{meta.innerHTML=saved;}
    });
    assert(price,label+"Kaalia Library fixture missing");
-   assert(price.hidden&&price.visible,label+"missing Library price should stay hidden until a price loads");
-   assert.equal(price.border,"rgba(0, 0, 0, 0)",label+"Library price chip has a stray border");
+   assert(price.visible,label+"Gallery price chip is visible once the price loads");
 
    await go("#/new/revealed");
    await page.locator('[data-magic-preview-scope="all"] .directory-card-name').first().waitFor();

@@ -6295,7 +6295,13 @@ function Mn(){
     if(latest===undefined||(h.decks[id].opened||0)>(h.decks[latest].opened||0))latest=id;
   }
   return latest;
-}function ca(e,t){t=t||{};var n=Rt(e),art=deckCommanderCoverPresentation(e),cover=art?.source,priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=deckTileAssessmentStatus(e,r),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/list/"+e.id,g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":deckTileAssessmentMarkup(e,r,s)+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+(t.library?libraryDeckRasterStyle(a):"")+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" draggable="false" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+decorativeDeckImage(e,art,"tile",{priority:t.lead||priority==="high"})+'<div class="sh"></div>'+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(u.length&&e.kind!=="showcase"?'<p class="dt-cr" data-commander-cover-caption>'+commanderCoverCaption(art,e)+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}
+}function ca(e,t){t=t||{};var n=Rt(e),art=deckCommanderCoverPresentation(e),cover=art?.source,priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=deckTileAssessmentStatus(e,r),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/list/"+e.id,g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":deckTileAssessmentMarkup(e,r,s)+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+(t.library?libraryDeckRasterStyle(a):"")+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" draggable="false" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+decorativeDeckImage(e,art,"tile",{priority:t.lead||priority==="high"})+'<div class="sh"></div>'+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+(t.library?deckCompactCountMarkup(i,c):"")+'</div></div>'+(u.length&&e.kind!=="showcase"?'<p class="dt-cr" data-commander-cover-caption>'+commanderCoverCaption(art,e)+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}
+function deckCompactCountMarkup(count,draft){
+  // Retain the exact current count and existing completion/legal draft semantics.
+  // This one compact chip and the Gallery's own metadata share the mounted
+  // tile without repainting its decoded artwork on a layout switch.
+  return '<span class="chip dt-compact-count'+(draft?' draft':'')+'"><b class="n">'+count+'</b> / 100'+(draft?' · Draft':'')+'</span>';
+}
 function deckTileAssessmentMarkup(deck,run=ue(deck),status=deckTileAssessmentStatus(deck,run)){
   if(status!=="current"||!run||!Number.isFinite(run.score))return "";
   const p=commanderLibraryOrdinal(deck,run),last=p===null?commanderHistoricalBracket(deck,run):null;
@@ -6716,7 +6722,9 @@ function syncDeckLibraryLayout(){
   const screen=document.querySelector("main.decks-screen[data-library-layout]");
   if(!screen)return;
   const mode=deckLibraryLayout();
+  const changed=screen.dataset.libraryLayout!==mode;
   screen.dataset.libraryLayout=mode;
+  if(changed)bindDeckCoverPrices();
   screen.querySelectorAll("[data-a=deck-library-layout]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.v===mode)));
 }
 I["deck-library-layout"]=function({v}){
@@ -17606,16 +17614,21 @@ function bindDeckCoverPrices(){
   if(remaining>0)deckCoverScrollTimer=setTimeout(updateRenderedCoverMarkets,Math.ceil(remaining)+25);
   screen?.addEventListener("scroll",deckCoverPriceScrolled,{passive:true});
   if(globalThis.IntersectionObserver){
+    // List only: its suppressed Gallery price still supplies the existing
+    // price sort. Observe the mounted row rather than a display:none chip.
+    const compact=screen?.dataset?.libraryLayout==="list";
+    const observed=new Map(covers.map(node=>[compact?(node.closest(".library-cover")||node):node,node]));
     deckCoverPriceObserver=new IntersectionObserver(entries=>{
       let gained=false;
       for(const {target,isIntersecting} of entries){
-        if(!target.isConnected)continue;
-        if(isIntersecting){nearDeckCoverPrices.add(target);gained=true}
-        else nearDeckCoverPrices.delete(target);
+        const node=observed.get(target);
+        if(!node?.isConnected)continue;
+        if(isIntersecting){nearDeckCoverPrices.add(node);gained=true}
+        else nearDeckCoverPrices.delete(node);
       }
       if(gained)updateRenderedCoverMarkets();
     },{root:screen,rootMargin:"400px 0px"});
-    covers.forEach(node=>deckCoverPriceObserver.observe(node));
+    for(const target of observed.keys())deckCoverPriceObserver.observe(target);
   }else{
     covers.slice(0,6).forEach(node=>nearDeckCoverPrices.add(node));
     updateRenderedCoverMarkets();
