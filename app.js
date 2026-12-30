@@ -2598,9 +2598,29 @@ function placeFloatingNotice(current){
       if(box&&box.bottom>bottom-110)collect(item);
     }
   }
-  const {y,room}=floatingNoticePlacement({top,bottom,
-    height:node.scrollHeight+node.offsetHeight-node.clientHeight,obstacles,
+  const height=node.scrollHeight+node.offsetHeight-node.clientHeight;
+  let {y,room}=floatingNoticePlacement({top,bottom,height,obstacles,
     modalTop:hostBox||anchor||current.spec.success?null:surfaceBox?.top,chromeBottom});
+  if(!hostBox&&!anchor&&surface?.matches(".viewer")){
+    const panel=visibleNoticeBox(surface.querySelector(".card-detail-panel"));
+    const market=visibleNoticeBox(surface.querySelector(".card-panel-market"));
+    const notice=node.getBoundingClientRect();
+    const overlaps=(box,at)=>!!box&&at<box.bottom&&at+height>box.top&&notice.left<box.right&&notice.right>box.left;
+    if(overlaps(panel,y)||overlaps(market,y)){
+      const upper=Math.max(top+noticeGap,(chromeBottom??top)+noticeGap);
+      const lower=Math.min(bottom,...obstacles)-noticeGap-height;
+      const preferred=panel?panel.top-noticeGap-height:market.top-noticeGap-height;
+      const candidates=[preferred,...(market?[market.bottom+noticeGap,market.top-noticeGap-height]:[]),upper,lower];
+      const fits=at=>at>=upper&&at<=Math.max(upper,lower);
+      const safe=candidates.find(at=>fits(at)&&!overlaps(market,at)&&
+        ![...surface.querySelectorAll(".card-panel-printing,.card-panel-actions")].some(item=>overlaps(visibleNoticeBox(item),at)));
+      const fallback=candidates.find(at=>fits(at)&&!overlaps(market,at));
+      if(safe!==undefined||fallback!==undefined){
+        y=safe??fallback;
+        room=Math.max(room,height);
+      }
+    }
+  }
   node.style.setProperty("--notice-room",Math.floor(room)+"px");
   node.toggleAttribute("data-notice-scrollable",node.scrollHeight>node.clientHeight+1);
   node.style.setProperty("--notice-y",Math.round(y-(hostBox?.top??0)-(hostBox?host.clientTop:0))+"px");
@@ -2626,6 +2646,9 @@ function trackFloatingNotice(current){
   for(const node of [current.node,current.host,current.spec.anchor,document.getElementById("dock"),document.querySelector(".ec-context-save")])
     if(node)observer?.observe(node);
   current.spec.anchor?.closest(".sheet-scroll")?.addEventListener("scroll",current.position,{signal,passive:true});
+  document.addEventListener("scroll",event=>{
+    if(event.target instanceof Element&&event.target.closest?.(".viewer"))current.position();
+  },{signal,capture:true,passive:true});
   const mountObserver=new MutationObserver(current.position);
   mountObserver.observe(document.body,{childList:true,attributes:true,attributeFilter:["class"]});
   for(const event of ["resize","orientationchange"])window.addEventListener(event,current.position,{signal,passive:true});
@@ -12388,7 +12411,7 @@ function decklistSearchResults(sections=pa(),empty=true){
       '<div class="dsec-hr">'+heading+'</div>'+
       '<div class="decklist-section-mask"><div class="decklist-section-viewport" id="section-cards-'+section+'"'+(closed?' inert':'')+'><div class="decklist-section-face"><div class="grid">'+matches.map(card=>Oi(card,section)).join("")+'</div></div></div></div></section>';
   }).join("");
-  return results||(empty&&query?'<p class="empty">No card in this deck matches “'+o(b.q)+'”.</p>':"");
+  return results||(empty&&query&&!decklistTokenEntries().length?'<p class="empty">No card in this deck matches “'+o(b.q)+'”.</p>':"");
 }
 // A bounded editor-local search; the advanced Add Cards picker remains unchanged.
 let decklistQuickAddState=null;
@@ -12741,6 +12764,7 @@ function updateDecklistSearch(input){
   if(query&&!wasSearching)decklistSearchAnchor={deck:b.id,y:main.scrollTop,tile:bi()};
   b.q=input.value;
   results.innerHTML=decklistSearchResults();
+  if(query||wasSearching)zn();
   Xn(results);
   Qa(results);
   refreshDecklistSelection();
@@ -12755,7 +12779,7 @@ function updateDecklistSearch(input){
   ha();
 }
 function decklistJumpCount(section,lands){
-  if(section==="Tokens")return on().length;
+  if(section==="Tokens")return b.q?.trim()?decklistTokenEntries().length:on().length;
   if(section!=="Land")return Wa(decklistCards(section));
   lands??=decklistLandStats();
   return lands.eff;
@@ -12771,7 +12795,7 @@ function decklistUpdateJumpCount(label,lands){
 }
 function decklistJumpButtons(sections){
   const lands=sections.includes("Land")?decklistLandStats():null;
-  return [...sections,"Tokens"].map((section,index)=>'<button data-jump="'+o(section)+'" aria-current="'+String(index===0)+'"'+(section==="Land"?' aria-label="'+o(decklistJumpLandLabel(lands))+'"':"")+(index===0?' class="on"':"")+'>'+o(decklistSectionLabel(section))+
+  return [...sections,"Tokens"].map((section,index)=>'<button data-jump="'+o(section)+'" aria-current="'+String(index===0)+'"'+(section==="Land"?' aria-label="'+o(decklistJumpLandLabel(lands))+'"':"")+(index===0?' class="on"':"")+(section==="Tokens"&&b.q?.trim()&&!decklistTokenEntries().length?" hidden":"")+'>'+o(decklistSectionLabel(section))+
     ' <span class="n" data-cnt="'+o(section)+'">'+o(decklistJumpCount(section,lands))+'</span></button>').join("");
 }
 let decklistSelection=null;
@@ -13001,11 +13025,12 @@ var decklistUSD=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"})
 function Pi(){
   var count=ke();
   var lands=kn(Ve(b.qty));
-  const summary=deckMarketSummary(E);
+  const summary=decklistMarketSummary(E);
+  const priceLabel=summary?deckMarketAccessibleLabel(summary):"Checking deck market value";
   return '<div><dt>Cards</dt><dd><span id="subtotal" class="'+(count!==100?"neg":"")+'">'+count+'</span><small> / 100</small></dd></div>'+
     '<div><dt>Effective lands</dt><dd class="decklist-land-total"><span class="decklist-effective-count">'+lands.eff+'</span>'+
       (lands.mdfc?'<small class="decklist-mdfc-inline" aria-label="'+o(landCompositionText(lands))+'">'+lands.mdfc+' '+(lands.mdfc===1?"MDFC":"MDFCs")+'</small>':"")+'</dd></div>'+
-    '<div><dt>Est. deck value</dt><dd id="deck-workspace-price" title="'+o(deckMarketAccessibleLabel(summary))+'" aria-label="'+o(deckMarketAccessibleLabel(summary))+'">'+o(deckMarketAmount(summary))+'</dd></div>';
+    '<div><dt>Est. deck value</dt><dd id="deck-workspace-price" title="'+o(priceLabel)+'" aria-label="'+o(priceLabel)+'"'+(summary?'':' aria-busy="true"')+'>'+o(summary?deckMarketAmount(summary):"Loading…")+'</dd></div>';
 }
 function syncDecklistLandHeading(results){
   const land=results.querySelector("#sec-Land");
@@ -13086,7 +13111,7 @@ function updateDecklistMembership(slug,scroll=re()){
   else if(strip)strip.innerHTML=ji(!!strip.querySelector(".decklist-issue-more[open]"));
   else document.getElementById("decklist-head-stack").insertAdjacentHTML("afterend",'<div class="vstrip" id="vstrip">'+ji()+'</div>');
   const tokenSection=document.getElementById("sec-Tokens");
-  if(tokenSection&&Number(tokenSection.querySelector(".c")?.textContent)!==on().length)zn();
+  if(tokenSection&&(b.q.trim()||Number(tokenSection.querySelector(".c")?.textContent)!==on().length))zn();
   const emptyPrompt=main.querySelector(".emptydeck");
   const count=ke();
   if(count>=20)emptyPrompt?.remove();
@@ -13397,7 +13422,7 @@ function ha(){
   // A short final section may stop below the sticky edge at the bottom.
   const atEnd=scrollTop>0&&main.scrollHeight-main.clientHeight-scrollTop<2;
   const tokens=document.getElementById("sec-Tokens");
-  if(tokens&&(atEnd||tokens.getBoundingClientRect().top<=inset)){Ni("Tokens");return}
+  if(tokens&&!tokens.hidden&&(atEnd||tokens.getBoundingClientRect().top<=inset)){Ni("Tokens");return}
   if(atEnd){
     const tail=[...sections].reverse().find(section=>section.id.startsWith("sec-"));
     if(tail){Ni(tail.id.slice(4));return}
@@ -17631,6 +17656,17 @@ function deckPriceSummary(cards,qty,{selected=ge,refresh=true,cover=false}={}){
   const summary={usd:cents/100,count:count+unresolved,priced,foreign,estimated,missing:missing+unresolved,checking};
   return scope?{...summary,refreshing,scope:JSON.stringify([...scope.keys()].sort().map(slug=>scope.get(slug)))}:summary;
 }
+const decklistMarketSnapshots=new WeakMap();
+function decklistMarketSummary(deck){
+  const summary=deckMarketSummary(deck,{cover:true});
+  const previous=decklistMarketSnapshots.get(deck);
+  if(navigator.onLine!==false&&summary.refreshing)
+    return previous?.scope===summary.scope?previous:null;
+  if(summary.count>0&&summary.priced===summary.count)decklistMarketSnapshots.set(deck,summary);
+  else decklistMarketSnapshots.delete(deck);
+  return summary;
+}
+window.addEventListener("offline",()=>{if(document.getElementById("deck-workspace-price"))quoteUI()});
 function deckMarketDraft(deck){
   return deck.id===b.id?b:Ua[deck.id];
 }
@@ -27400,7 +27436,18 @@ I["flip-token"]=async function(data,button){
     if(button.isConnected)A("Couldn’t load the other token face. Tap again to retry.",false);
   }finally{button.disabled=false}
 };
-function Ho(){if(!E)return"";var e=on(),t=_.st==="loading"&&!e.length?'<p class="tk-wait" role="status"><span class="spin" aria-hidden="true"></span>Finding the tokens your cards make, from Scryfall and Oracle text\u2026</p>':_.st==="error"&&!e.length?'<p class="tk-wait err" role="alert">'+o(_.err)+'. Your list is safe. Tokens from rules text are shown when we can read them. <button class="btn sm" data-a="tkretry">Retry</button></p>':e.length?'<ul class="tk-grid">'+e.map(xu).join("")+"</ul>"+(_.st==="error"?'<p class="tk-wait err">'+o(_.err)+' Some images may be missing. <button class="btn sm" data-a="tkretry">Retry</button></p>':""):"";return'<section class="dsec tok" id="sec-Tokens"><div class="dsec-hr"><div class="dsec-h static"><h2>Tokens</h2><span class="c n">'+e.length+'</span></div></div>'+t+"</section>"}function zn(){var e=document.getElementById("sec-Tokens");if(e&&M.base==="list"){var t=document.createElement("div");t.innerHTML=Ho(),e.replaceWith(t.firstChild),zo(t.firstChild||document.getElementById("sec-Tokens"));var n=document.querySelector('[data-cnt="Tokens"]');n&&(n.textContent=on().length)}M.base==="play"&&refreshPlaytestTokens()}
+function decklistTokenEntries(entries=on()){
+  const query=b.q.trim().toLowerCase();
+  return query?entries.filter(entry=>String(entry.info.n||"").toLowerCase().includes(query)):entries;
+}
+function syncDecklistTokenJump(count){
+  const button=document.querySelector('#jump [data-jump="Tokens"]');
+  if(!button)return;
+  button.hidden=!!b.q.trim()&&!count;
+  const label=button.querySelector('[data-cnt="Tokens"]');
+  if(label)label.textContent=count;
+}
+function Ho(){if(!E)return"";var e=decklistTokenEntries(),hidden=!!b.q.trim()&&!e.length,t=hidden?"":_.st==="loading"&&!e.length?'<p class="tk-wait" role="status"><span class="spin" aria-hidden="true"></span>Finding the tokens your cards make, from Scryfall and Oracle text\u2026</p>':_.st==="error"&&!e.length?'<p class="tk-wait err" role="alert">'+o(_.err)+'. Your list is safe. Tokens from rules text are shown when we can read them. <button class="btn sm" data-a="tkretry">Retry</button></p>':e.length?'<ul class="tk-grid">'+e.map(xu).join("")+"</ul>"+(_.st==="error"?'<p class="tk-wait err">'+o(_.err)+' Some images may be missing. <button class="btn sm" data-a="tkretry">Retry</button></p>':""):"";return'<section class="dsec tok" id="sec-Tokens"'+(hidden?" hidden":"")+'><div class="dsec-hr"><div class="dsec-h static"><h2>Tokens</h2><span class="c n">'+e.length+'</span></div></div>'+t+"</section>"}function zn(){var e=document.getElementById("sec-Tokens");if(e&&M.base==="list"){var t=document.createElement("div");t.innerHTML=Ho(),e.replaceWith(t.firstChild),zo(t.firstChild||document.getElementById("sec-Tokens"));syncDecklistTokenJump(decklistTokenEntries().length)}M.base==="play"&&refreshPlaytestTokens()}
 let cancelPlaytestTokenSearch;
 function Uo(){
   const input=document.getElementById("tkq");
