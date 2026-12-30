@@ -53,8 +53,9 @@ function result(action,x,member){
   switch(action){
     case 'analyzeComplete':need(member);return analyzedResult(x);
     case 'visibilityState':
-      need(member&&exact(x,['revision','visibility','version','active'])&&revision(x.revision)&&visibilityVersion(x.version)&&
-        (x.visibility==='unknown'?x.version===0:visibilities.includes(x.visibility)&&x.version>0)&&typeof x.active==='boolean');
+      need(member&&exact(x,['revision','visibility','version','active'],['legacySharing'])&&revision(x.revision)&&visibilityVersion(x.version)&&
+        (x.visibility==='unknown'?x.version===0:visibilities.includes(x.visibility)&&x.version>0)&&typeof x.active==='boolean'&&
+        (!Object.hasOwn(x,'legacySharing')||x.visibility==='unknown'&&['none','shared'].includes(x.legacySharing)));
       return {...x};
     case 'setVisibility':
       need(member&&exact(x,['version','visibility','currentVersion','currentVisibility','publication'])&&visibilityVersion(x.version)&&x.version>0&&

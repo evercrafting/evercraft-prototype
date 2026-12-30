@@ -192,3 +192,23 @@ test('friend shelf requests exact member creator and cursor; mismatched and priv
    const n=make({handler:()=>({data:wrong})});await assert.rejects(n.client.friendsList(B),{status:502});
  }
 });
+
+test('visibility state passes through only legacySharing none or shared on an unset deck',async()=>{
+  const base={revision:REV,visibility:'unknown',version:0,active:false};
+  for(const legacySharing of ['none','shared']){
+    const m=make({handler:()=>({data:{...base,legacySharing}})});
+    assert.deepEqual(await m.client.prepareVisibility(D),{deckId:D,...base,legacySharing});
+  }
+  const plain=make({handler:()=>({data:base})});
+  assert.deepEqual(await plain.client.prepareVisibility(D),{deckId:D,...base});
+  for(const legacySharing of ['public','friends','private','',true,null,1,{}]){
+    const m=make({handler:()=>({data:{...base,legacySharing}})});
+    await assert.rejects(m.client.prepareVisibility(D),{status:502});
+  }
+  for(const visibility of ['public','friends','private']){
+    const m=make({handler:()=>({data:{revision:REV,visibility,version:2,active:false,legacySharing:'none'}})});
+    await assert.rejects(m.client.prepareVisibility(D),{status:502});
+  }
+  const extra=make({handler:()=>({data:{...base,legacySharing:'none',podShares:1}})});
+  await assert.rejects(extra.client.prepareVisibility(D),{status:502});
+});
