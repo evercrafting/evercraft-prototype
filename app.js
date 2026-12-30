@@ -759,7 +759,16 @@ function exactNativePreviewPNG(url,card,printing,back=false){
     if(back||!card)return "";
     const id=printing?.id||card.sid;
     if(!exactArtworkPrinting(id))return "";
-    const local=url.replace(/^\.\//,"").split(/[?#]/)[0];
+    let local=url.replace(/^\.\//,"").split(/[?#]/)[0];
+    // A decoded DOM image exposes an absolute URL, whereas the bundled
+    // manifest uses a relative one. Admit the exact same origin and scope.
+    if(typeof document!=="undefined"&&/^https?:/i.test(local)){
+      try{
+        const absolute=new URL(local,document.baseURI),scope=new URL(".",document.baseURI);
+        if(absolute.origin===scope.origin&&absolute.pathname.startsWith(scope.pathname))
+          local=absolute.pathname.slice(scope.pathname.length);
+      }catch{}
+    }
     if(local!=="img/upcoming/"+id+".webp"&&
        !(id===card.sid&&["img/"+card.s+".webp","img/"+card.s+"-lg.webp"].includes(local)))return "";
     return "https://cards.scryfall.io/png/front/"+id[0]+"/"+id[1]+"/"+id+".png";
@@ -18119,7 +18128,8 @@ function enlargedNeighborSources(view,card,printing){
     // A saved or release printing cannot borrow the base card's artwork.
     const exact=url=>url&&(!id||!url.startsWith("https://cards.scryfall.io/")||
       (url.includes("/front/")&&url.includes("/"+id+".")));
-    return [...new Set([printing.large,id&&We(id,"large"),printing.normal,id&&We(id,"normal")].filter(exact))];
+    return [...new Set([fullCardArtworkSource(printing.large,"large"),id&&We(id,"large"),
+      fullCardArtworkSource(printing.normal),id&&We(id,"normal")].filter(url=>exact(url)&&isReadableCardArtwork(url)))];
   }
   if(view.upgrades)return [...new Set([...synergyArtSources(card,view.deck),fullCardArtworkSource(tile)].filter(isReadableCardArtwork))];
   const normal=Te(card,false,view.deck);
@@ -18157,6 +18167,10 @@ function enlargedNeighbor(view,index){
       sources=enlargedNeighborSources(view,card,null);
     }
     neighbor.preferred=sources[0];
+    // The CDN's JPG can be an undersized preview while the exact PNG is
+    // readable. Try that face before declaring the neighbor unavailable.
+    if(typeof enlargedQualitySources==="function")
+      sources=[...new Set([...sources,...sources.flatMap(url=>enlargedQualitySources(url,card,printing,false))])];
     neighbor.failure=sources.length?"source-load-failed":"no-source";
     if(name&&!printing){
       // Do not settle a full-screen neighbor to a warmed 42px rail image.
@@ -18176,7 +18190,7 @@ function enlargedNeighbor(view,index){
         image.src=url;
         if(image.decode)await image.decode();
         if(!current())return false;
-        if(!image.naturalWidth){neighbor.failure="decode-failed";continue}
+        if(image.naturalWidth<488){neighbor.failure="undersized-scan";continue}
         neighbor.url=url;
         neighbor.decoded=true;
         return true;
@@ -18192,7 +18206,11 @@ function enlargedNeighbor(view,index){
     if(current()&&navigator.onLine!==false&&exactArtworkPrinting(id)){
       const exactSources=async()=>{
         const recovered=await recoverPrintingArtwork(sources[0],id,"large");
-        if(recovered||!current())return recovered;
+        if(!current())return null;
+        if(recovered){
+          try{const bitmap=await bn(recovered,neighbor.urgent);if(!current())return null;
+            if(bitmap?.naturalWidth>=488)return recovered;}catch{}
+        }
         try{
           const raw=await Ee("https://api.scryfall.com/cards/"+id);
           if(!current()||raw.id!==id||card.oid&&raw.oracle_id!==card.oid||nt(raw.name)!==nt(card.n))return null;
@@ -18200,7 +18218,12 @@ function enlargedNeighbor(view,index){
           for(const url of [images.large,images.normal,images.png]){
             if(!current())return null;
             if(!isReadableCardArtwork(url)||!/^https:\/\/cards\.scryfall\.io\//.test(url)||!url.includes("/front/")||!url.includes("/"+id+"."))continue;
-            try{await bn(url,neighbor.urgent);return url;}catch{}
+            try{
+              const bitmap=await bn(url,neighbor.urgent);
+              if(!current())return null;
+              if(bitmap&&bitmap.naturalWidth<488)continue;
+              return url;
+            }catch{}
           }
         }catch{}
         return null;
@@ -18209,7 +18232,7 @@ function enlargedNeighbor(view,index){
       if(current()&&recovered){
         try{
           image.src=recovered;if(image.decode)await image.decode();
-          if(current()&&image.naturalWidth){
+          if(current()&&image.naturalWidth>=488){
             recoveredPrintingArt.set(artworkRecoveryKey(sources[0],id,"large"),recovered);
             if(recoveredPrintingArt.size>200)recoveredPrintingArt.delete(recoveredPrintingArt.keys().next().value);
             neighbor.url=recovered;neighbor.decoded=true;return true;
@@ -18391,6 +18414,7 @@ function showEnlargedNeighbor(view,index,next,direction,animate=true){
   view.ty=0;
   view.back=false;
   prepareEnlargedNativePreview(view);
+  if(image.naturalWidth<672)queueEnlargedResolution(view,next.url);
   view.d.dataset.zoom="1";
   view.d.setAttribute("aria-label","Enlarged card: "+next.card.n);
   var flip=view.d.querySelector(".lb-flip");
@@ -18428,7 +18452,7 @@ function showEnlargedNeighbor(view,index,next,direction,animate=true){
     const settled=()=>{
       if(W!==view||view.slide!==slide)return;
       view.slide=null;
-      drainEnlargedSteps(view);settleEnlargedNativePreview(view);
+      drainEnlargedSteps(view);settleEnlargedResolution(view);settleEnlargedNativePreview(view);
     };
     slide.finished.then(settled,settled);
   }
@@ -18897,7 +18921,7 @@ function sameEnlargedSource(a,b){
   try{return new URL(a,document.baseURI).href===new URL(b,document.baseURI).href}catch{return a===b}
 }
 function visibleEnlargedSource(image,selection,preferred){
-  if(!image.complete||!image.naturalWidth||!image.naturalHeight||image.hidden)return null;
+  if(!image.complete||image.naturalWidth<488||!image.naturalHeight||image.hidden)return null;
   const source=image.currentSrc||image.getAttribute("src");
   if(!source||/^data:image/i.test(source)&&selection.printing)return null;
   const raw=image.getAttribute("src");
@@ -18922,6 +18946,23 @@ function visibleEnlargedSource(image,selection,preferred){
   if(selection.printing||selection.printingPreview||selection.carousel)return null;
   return sameEnlargedSource(source,raw)?raw:source;
 }
+// Source quality is decided from the actual image dimensions, not a filename
+// or an assumed CDN tier. Only the same card, printing and face may promote.
+function enlargedQualitySources(source,card,printing,back=false){
+  if(!source)return [];
+  const match=source.match(/^https:\/\/cards\.scryfall\.io\/(small|normal|large|png)\/(front|back)\/([a-f0-9])\/([a-f0-9])\/([a-f0-9-]{36})\.(?:jpg|png)([?#].*)?$/i);
+  const selected=printing?.id;
+  if(match&&exactArtworkPrinting(match[5])){
+    if(selected&&selected!==match[5]||match[2]!== (back?"back":"front"))return [];
+    const base=match[2]+"/"+match[3]+"/"+match[4]+"/"+match[5];
+    const png="https://cards.scryfall.io/png/"+base+".png"+(match[6]||"");
+    const big="https://cards.scryfall.io/large/"+base+".jpg"+(match[6]||"");
+    return [...new Set([match[1]==="png"?source:big,png,match[1]!=="small"?source:null].filter(Boolean))];
+  }
+  const png=typeof exactNativePreviewPNG==="function"?exactNativePreviewPNG(source,card,printing,back):"";
+  const large=typeof fullCardArtworkSource==="function"?fullCardArtworkSource(source,"large"):source;
+  return [...new Set([large,png,source].filter(url=>url&&!/^data:image|\/small\/|(?:^|\/)img\/t\/|[?&]version=small(?:&|$)/i.test(url)))];
+}
 function settleEnlargedNativePreview(view){
   const request=view.nativePreviewRequest;
   if(!request?.image||W!==view||view.finished||view.phase!=="open"||view.dragging||view.slide||view.faceTurn||
@@ -18943,7 +18984,187 @@ function settleEnlargedNativePreview(view){
   // and its completed entrance; re-sampling would flash charcoal during save.
   setViewerAtmosphere(view.d.querySelector(".lb-bg"),request.source,next,{sameFace:true});
 }
+// Scryfall JPG/WebP full-card scans bake opaque white (or black) pixels into
+// the square corners outside the printed rounded card. CSS clip-path hides
+// them on screen, but an OS touch-lift/Save snapshot can use the raw bitmap,
+// and clip timing is not reliable on every device. Give the enlarged <img>
+// itself a corner-safe bitmap: the same decoded pixels with only the area
+// outside the printed rounded corner made transparent. The source URL stays
+// in view.lo; original bytes are kept when the corners are already clear.
+const enlargedCornerSafeBitmaps=new Map();
+const enlargedCornerSafeResults=new Map();
+const enlargedCornerSafeSources=new WeakMap();
+const ENLARGED_CARD_CORNER_RADIUS=0.046;
+const ENLARGED_CORNER_SAFE_LIMIT=6;
+// Corner-safe bitmaps are kept only for a few recently opened cards. An
+// evicted blob URL is revoked unless a mounted enlarged image still shows it.
+function releaseCornerSafeBitmap(url){
+  if(!url||!url.startsWith("blob:"))return;
+  for(const image of document.querySelectorAll(".lb-img"))if(image.getAttribute("src")===url)return;
+  URL.revokeObjectURL(url);
+}
+function rememberCornerSafeBitmap(source,result){
+  enlargedCornerSafeBitmaps.delete(source);
+  enlargedCornerSafeBitmaps.set(source,Promise.resolve(result));
+  enlargedCornerSafeResults.set(source,result);
+  while(enlargedCornerSafeResults.size>ENLARGED_CORNER_SAFE_LIMIT){
+    const oldest=enlargedCornerSafeResults.keys().next().value;
+    releaseCornerSafeBitmap(enlargedCornerSafeResults.get(oldest));
+    enlargedCornerSafeResults.delete(oldest);
+    enlargedCornerSafeBitmaps.delete(oldest);
+  }
+}
+function enlargedCornerSource(image){
+  return enlargedCornerSafeSources.get(image)||image.getAttribute("src")||"";
+}
+let cornerSafeCRCTable=null;
+function encodeStoredPNG(rgba,w,h){
+  if(!cornerSafeCRCTable){
+    cornerSafeCRCTable=new Uint32Array(256);
+    for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;cornerSafeCRCTable[n]=c>>>0}
+  }
+  const table=cornerSafeCRCTable;
+  const stride=w*4+1,raw=new Uint8Array(stride*h);
+  for(let y=0;y<h;y++)raw.set(rgba.subarray(y*w*4,(y+1)*w*4),y*stride+1);
+  const rawLen=raw.length,blocks=Math.ceil(rawLen/65535),zLen=2+blocks*5+rawLen+4;
+  const out=new Uint8Array(8+25+8+zLen+4+12),dv=new DataView(out.buffer);
+  out.set([137,80,78,71,13,10,26,10]);
+  let o=8;
+  const crc=(start,end)=>{let c=0xffffffff;for(let i=start;i<end;i++)c=table[(c^out[i])&255]^(c>>>8);return (c^0xffffffff)>>>0};
+  dv.setUint32(o,13);out.set([73,72,68,82],o+4);dv.setUint32(o+8,w);dv.setUint32(o+12,h);out[o+16]=8;out[o+17]=6;
+  o+=21;dv.setUint32(o,crc(o-17,o));o+=4;
+  dv.setUint32(o,zLen);out.set([73,68,65,84],o+4);
+  const dataStart=o+4;
+  let zp=o+8;
+  out[zp]=0x78;out[zp+1]=0x01;zp+=2;
+  for(let rp=0;rp<rawLen;){
+    const n=Math.min(65535,rawLen-rp),last=rp+n>=rawLen?1:0;
+    out[zp]=last;out[zp+1]=n&255;out[zp+2]=n>>8;out[zp+3]=(~n)&255;out[zp+4]=(~n>>8)&255;
+    out.set(raw.subarray(rp,rp+n),zp+5);
+    zp+=5+n;rp+=n;
+  }
+  let a=1,b=0;
+  for(let i=0;i<rawLen;i++){a=(a+raw[i])%65521;b=(b+a)%65521}
+  dv.setUint32(zp,((b<<16)|a)>>>0);
+  o=dataStart+4+zLen;dv.setUint32(o,crc(dataStart,o));o+=4;
+  dv.setUint32(o,0);out.set([73,69,78,68],o+4);o+=8;dv.setUint32(o,crc(o-4,o));
+  return out;
+}
+async function cornerSafeCardBitmap(source){
+  if(enlargedCornerSafeBitmaps.has(source)){
+    const known=enlargedCornerSafeBitmaps.get(source);
+    // Refresh recency so the card on screen is the last to be evicted.
+    if(enlargedCornerSafeResults.has(source)){enlargedCornerSafeResults.delete(source);enlargedCornerSafeResults.set(source,await known)}
+    return known;
+  }
+  const job=(async()=>{
+    const response=await fetch(source,{mode:"cors",credentials:"omit"});
+    if(!response.ok)throw new Error("Artwork unavailable");
+    const bitmap=await createImageBitmap(await response.blob());
+    try{
+      const w=bitmap.width,h=bitmap.height;
+      if(w<200||h<280||Math.abs(w/h-63/88)>0.06)return null;
+      const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+      const ctx=canvas.getContext("2d",{willReadFrequently:true});
+      ctx.drawImage(bitmap,0,0);
+      const r=w*ENLARGED_CARD_CORNER_RADIUS,limit=Math.ceil(r)+1;
+      let baked=false;
+      for(const [cx,cy,sx,sy] of [[0,0,1,1],[w-1,0,-1,1],[0,h-1,1,-1],[w-1,h-1,-1,-1]]){
+        const x0=sx>0?0:w-limit,y0=sy>0?0:h-limit;
+        const data=ctx.getImageData(x0,y0,limit,limit);
+        for(let y=0;y<limit&&!baked;y++)for(let x=0;x<limit;x++){
+          const px=sx>0?x:limit-1-x,py=sy>0?y:limit-1-y;
+          if(px+.5<r&&py+.5<r&&Math.hypot(r-px-.5,r-py-.5)>r+1&&data.data[(y*limit+x)*4+3]>200&&Math.min(data.data[(y*limit+x)*4],data.data[(y*limit+x)*4+1],data.data[(y*limit+x)*4+2])>170){baked=true;break}
+        }
+        if(baked)break;
+      }
+      if(!baked)return null;
+      ctx.save();
+      ctx.globalCompositeOperation="destination-in";
+      ctx.beginPath();ctx.roundRect(0,0,w,h,r);ctx.fill();
+      ctx.restore();
+      // Encode the corner-cleared pixels as an uncompressed PNG here instead
+      // of waiting for the browser PNG encoder, which takes about 250 ms on
+      // WebKit. The safe bitmap then replaces the shown scan within a few
+      // frames of opening, before a hold can lift it.
+      const out=encodeStoredPNG(ctx.getImageData(0,0,w,h).data,w,h);
+      return URL.createObjectURL(new Blob([out],{type:"image/png"}));
+    }finally{bitmap.close?.()}
+  })();
+  enlargedCornerSafeBitmaps.set(source,job);
+  // Only a finished result is cached. A failed fetch or decode is forgotten,
+  // so the next time this card is opened or held it is tried again.
+  job.then(result=>{if(enlargedCornerSafeBitmaps.get(source)===job)rememberCornerSafeBitmap(source,result)},
+    error=>{if(enlargedCornerSafeBitmaps.get(source)===job)enlargedCornerSafeBitmaps.delete(source)});
+  return job;
+}
+function cornerSafeLiftActive(view,image){
+  return !!view&&view.nativeLiftImage===image;
+}
+async function applyCornerSafeEnlargedBitmap(view,image){
+  if(!image||image.dataset.ecCornerSafe)return;
+  const source=image.getAttribute("src");
+  if(!source||/^(blob|data):/i.test(source))return;
+  const key=new URL(source,document.baseURI).href;
+  const settle=safe=>{
+    if(!image.isConnected||image.getAttribute("src")!==source)return;
+    if(!safe){image.dataset.ecCornerSafe="original";return}
+    // Never swap the bitmap while the OS owns a touch lift of this image, and
+    // never replace a face that changed while the safe bitmap was prepared.
+    if(cornerSafeLiftActive(view,image)){image.dataset.ecCornerSafe="deferred";return}
+    // Swap synchronously: the browser keeps the current pixels painted until
+    // the new blob has decoded, so there is no blank or white-corner frame,
+    // and the raw bitmap is corner-safe as soon as the swap happens.
+    if(!image.isConnected||image.getAttribute("src")!==source)return;
+    if(cornerSafeLiftActive(view,image)){image.dataset.ecCornerSafe="deferred";return}
+    enlargedCornerSafeSources.set(image,source);
+    image.dataset.ecCornerSafe="safe";
+    image.src=safe;
+  };
+  if(enlargedCornerSafeResults.has(key)){settle(enlargedCornerSafeResults.get(key));return}
+  image.dataset.ecCornerSafe="pending";
+  let safe;
+  try{safe=await cornerSafeCardBitmap(key)}
+  catch{
+    if(image.getAttribute("src")===source&&image.dataset.ecCornerSafe==="pending")image.dataset.ecCornerSafe="failed";
+    return;
+  }
+  settle(safe);
+}
+// Runs only for the enlarged viewer: when it opens, when its shown face or
+// rendition changes, and when a hold on the enlarged card is recognized.
+// Nothing is prepared on pointerdown, scrolling, image loads or sheet mounts.
+function watchEnlargedCornerBitmaps(view){
+  const stage=view?.d?.querySelector(".lb-stage");
+  if(!stage||typeof createImageBitmap!=="function")return;
+  const scan=()=>{
+    const image=view.img;
+    if(!image||!image.isConnected||W!==view||view.finished)return;
+    const state=image.dataset.ecCornerSafe;
+    if(state==="deferred"&&!cornerSafeLiftActive(view,image))delete image.dataset.ecCornerSafe;
+    if(!image.dataset.ecCornerSafe&&image.getAttribute("src"))applyCornerSafeEnlargedBitmap(view,image);
+  };
+  view.cornerSafeScan=scan;
+  if(!stage.__ecCornerWatch&&typeof MutationObserver==="function"){
+    stage.__ecCornerWatch=true;
+    new MutationObserver(scan).observe(stage,{childList:true,subtree:true,attributes:true,attributeFilter:["src"]});
+  }
+  scan();
+}
+// A hold on the enlarged card: retry a failed preparation and apply a bitmap
+// that was deferred because the OS owned an earlier lift.
+function retryEnlargedCornerBitmap(view){
+  const image=view?.img;
+  if(!image)return;
+  const state=image.dataset.ecCornerSafe;
+  // A failed preparation is retried even while the OS owns a lift; the swap
+  // itself still waits until the lift is over. A deferred bitmap is applied
+  // only once the lift has ended.
+  if(state==="failed"||state==="deferred"&&!cornerSafeLiftActive(view,image))delete image.dataset.ecCornerSafe;
+  view.cornerSafeScan?.();
+}
 function prepareEnlargedNativePreview(view,{retry=false}={}){
+  watchEnlargedCornerBitmaps(view);
   if(typeof touchRouteMedia==="undefined"||!touchRouteMedia.matches||W!==view||view.finished)return;
   const source=exactNativePreviewPNG(view.lo,view.c,view.printing,view.back);
   if(!source||source===view.lo)return;
@@ -18968,7 +19189,7 @@ function settleEnlargedResolution(view){
      view.artSettle||view.requestedIndex!=null||view.s!==1||view.nativeLiftImage===view.img||view.img!==request.image||view.c!==request.card||
      view.i!==request.index||view.back!==request.back||next.isConnected)return;
   view.resolutionRequest=null;
-  if(!next.naturalWidth||next.naturalWidth<old.naturalWidth||next.naturalHeight<old.naturalHeight)return;
+  if(next.naturalWidth<488||next.naturalWidth<old.naturalWidth||next.naturalHeight<old.naturalHeight)return;
   // Replace the *decoded* DOM image, not its URL. The frame, matte, rim,
   // transform and focus remain untouched; no crossfade or second animation.
   next.className="lb-img";next.alt=old.alt;next.draggable=false;
@@ -18980,18 +19201,30 @@ function settleEnlargedResolution(view){
   settleEnlargedNativePreview(view);
 }
 function queueEnlargedResolution(view,source){
-  if(!source||sameEnlargedSource(source,view.lo))return;
-  const request={source,image:view.img,card:view.c,index:view.i,back:view.back};
+  const sources=enlargedQualitySources(source,view.c,view.printing,view.back).filter(url=>!sameEnlargedSource(url,view.lo));
+  if(!sources.length)return;
+  const request={source:null,image:view.img,card:view.c,index:view.i,back:view.back};
   view.resolutionRequest=request;
-  bn(source,true,true).then(async image=>{
-    if(W!==view||view.resolutionRequest!==request||view.img!==request.image)return;
-    if(image.isConnected){
-      image=image.cloneNode(false);image.removeAttribute("srcset");image.removeAttribute("sizes");
-      try{await image.decode?.()}catch{return}
+  const valid=()=>W===view&&view.resolutionRequest===request&&view.img===request.image;
+  (async()=>{
+    for(const url of sources){
+      if(!valid())return;
+      let image;
+      try{
+        image=await bn(url,true,true);
+        if(!valid())return;
+        if(image.isConnected){
+          image=image.cloneNode(false);image.removeAttribute("srcset");image.removeAttribute("sizes");
+          await image.decode?.();
+        }
+      }catch{continue}
+      if(!valid())return;
+      if(image.naturalWidth<Math.max(488,view.img.naturalWidth)||image.naturalHeight<view.img.naturalHeight||
+         image.naturalWidth===view.img.naturalWidth&&image.naturalHeight===view.img.naturalHeight)continue;
+      request.source=url;request.bitmap=image;settleEnlargedResolution(view);
+      return;
     }
-    if(W!==view||view.resolutionRequest!==request||view.img!==request.image)return;
-    request.bitmap=image;settleEnlargedResolution(view);
-  }).catch(()=>{}); // A failed upgrade never obscures the already visible card.
+  })().catch(()=>{}); // Failed high-resolution sources never obscure an admitted exact face.
 }
 function warmCurrentDetailResolution(){
   if(navigator.connection?.saveData)return;
@@ -19002,7 +19235,8 @@ function warmCurrentDetailResolution(){
   const shown=image.getAttribute("src");
   // Only the selected detail, never the entire printings strip or browse grid.
   // The normal image gets its own ready cache entry before the next tap.
-  Zn([shown,preferred,touchRouteMedia.matches?exactNativePreviewPNG(preferred,selection?.card,selection?.printing,selection?.back):""],false);
+  const candidates=enlargedQualitySources(preferred,selection?.card,selection?.printing,selection?.back);
+  Zn([shown,...candidates.slice(0,2)],false);
 }
 function Sa(e,showBack=false,stabilizing=false){
   if(W){
@@ -19040,25 +19274,27 @@ function Sa(e,showBack=false,stabilizing=false){
   const nativeReady=nativeSource&&readyArtwork.get(nativeSource);
   if(nativeReady?.naturalWidth>=Math.max(745,e.naturalWidth||0)&&nativeReady.naturalHeight>=Math.max(1000,e.naturalHeight||0)){open(nativeReady,nativeSource);return}
   const cached=readyArtwork.get(url);
-  if(cached?.naturalWidth){open(cached);return}
+  if(cached?.naturalWidth>=488){open(cached);return}
   // Never await a remote large/PNG request before honoring a tap when the
   // exact face is already decoded on screen (or in the existing cache).
   const shown=visibleEnlargedSource(e,selection,url);
   if(shown){
     const bitmap=readyArtwork.get(shown);
-    open(bitmap?.naturalWidth?bitmap:e,shown);return;
+    open(bitmap?.naturalWidth>=488?bitmap:e,shown);return;
   }
   for(const source of selection.printingPreview||[]){
     const bitmap=readyArtwork.get(source);
-    if(bitmap?.naturalWidth){open(bitmap,source);return}
+    if(bitmap?.naturalWidth>=488){open(bitmap,source);return}
   }
   async function load(){
-    for(const source of selection.printingPreview||[url]){
+    const sources=[...new Set([url,...(selection.printingPreview||[])].flatMap(source=>
+      enlargedQualitySources(source,selection.card,selection.printing,selection.back)))];
+    for(const source of sources){
       if(pendingCardOpen!==intent||!e.isConnected)return;
       const image=await bn(source,true).catch(()=>null);
-      if(image){open(image,source);return}
+      if(image?.naturalWidth>=488){open(image,source);return}
     }
-    throw new Error("Artwork unavailable");
+    throw new Error("Readable artwork unavailable");
   }
   load().catch(()=>{
     if(pendingCardOpen!==intent||!e.isConnected)return;
@@ -19305,6 +19541,7 @@ function ro(e){if(e.s<=1){e.s=1,e.tx=0,e.ty=0;return}var t=(e.f.w*e.s-e.f.w)/2+4
     if(event.target===t.img&&(event.isTrusted||t.dragging)){
       if(s)s.nativeMenu=true;
       t.nativeLiftImage=t.img;t.resolutionRequest=null;
+      if(typeof retryEnlargedCornerBitmap==="function")retryEnlargedCornerBitmap(t);
       t.requestedIndex=null;t.afterDrag=null;t.queuedSteps=[];
     }
   });
@@ -19351,6 +19588,7 @@ draw()}}});function u(d){if(!n[d.pointerId])return;flush();var f=n[d.pointerId],
         (s.nativeMenu||d.type!=="pointerup"||performance.now()-s.t>=300);
       if(nativeHandoff){
         t.nativeLiftImage=t.img;t.resolutionRequest=null;
+        if(typeof retryEnlargedCornerBitmap==="function")retryEnlargedCornerBitmap(t);
         t.requestedIndex=null;t.afterDrag=null;t.queuedSteps=[];
         delete n[d.pointerId];a=null;r=null;s=null;
         // The OS is taking a snapshot. No transform reset, animation,
@@ -19361,6 +19599,7 @@ draw()}}});function u(d){if(!n[d.pointerId])return;flush();var f=n[d.pointerId],
       if(d.type==="pointerup"&&t.nativeLiftImage===t.img&&s&&
         (s.axis||performance.now()-s.t<300)){
         t.nativeLiftImage=null;
+        if(typeof retryEnlargedCornerBitmap==="function")retryEnlargedCornerBitmap(t);
         if(t.nativeResizePending){t.nativeResizePending=false;queueMicrotask(()=>{if(W===t)resizeEnlargedView()});}
       }
       if(t.afterDrag){queueMicrotask(t.afterDrag);t.afterDrag=null}
@@ -19401,8 +19640,20 @@ async function Gd(){
   button?.setAttribute("aria-busy","true");
   try{
     const printing=view.printing;
-    const url=await decodedFaceArtwork(back?reverse:view.front,
-      back?reverseFaceArtwork(card,printing,false):null);
+    const requested=back?reverse:view.front;
+    let url=await decodedFaceArtwork(requested,back?reverseFaceArtwork(card,printing,false):null);
+    const first=cachedArtworkBitmap(url);
+    if(first&&first.naturalWidth<488){
+      let readable=null;
+      for(const candidate of enlargedQualitySources(url,card,printing,back)){
+        if(!current())return;
+        try{const bitmap=await bn(candidate,true,true);
+          if(bitmap?.naturalWidth>=488){readable=candidate;break}
+        }catch{}
+      }
+      if(!readable)throw new Error("Readable face unavailable");
+      url=readable;
+    }
     await animateCardTurn(view.img,current,()=>{
       view.back=back;view.nativeLiftImage=null;view.nativeResizePending=false;
       updateFaceControl(button,reverse,back);
@@ -19429,6 +19680,7 @@ async function Gd(){
     if(view.faceTurn===turn){
       view.faceTurn=null;
       button?.removeAttribute("aria-busy");
+      if(W===view&&view.img.naturalWidth<672)queueEnlargedResolution(view,view.lo);
       settleEnlargedNativePreview(view);
     }
   }
