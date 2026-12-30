@@ -8165,6 +8165,12 @@ function bindProgressiveBrowse(root,scroll,advance,onDispose){
     triggered=tail;
     advance(tail,false);
   }
+  function resetAtTop(){
+    if(!automatic||disposed)return;
+    hasScrolled=false;triggered=null;
+    scroll.removeEventListener("scroll",firstScroll);
+    scroll.addEventListener("scroll",firstScroll,options);
+  }
   const io=automatic?new IntersectionObserver(entries=>{
     for(const entry of entries){
       if(entry.isIntersecting)maybeAdvance(entry.target);
@@ -8207,6 +8213,7 @@ function bindProgressiveBrowse(root,scroll,advance,onDispose){
   if(Bt)owner.observe(Bt,{childList:true});
   syncObserver();
   function dispose(){if(disposed)return;disposed=true;actions.abort();io?.disconnect();tailObserver.disconnect();owner.disconnect();onDispose?.()}
+  dispose.resetAtTop=resetAtTop;
   return dispose;
 }
 function bindDirectorySearch(input, results){
@@ -8214,7 +8221,7 @@ function bindDirectorySearch(input, results){
   const saved=Et.catalogPageState;
   if(saved&&Date.now()-saved.at<5*60*1000){({rendered,limit,page}=saved);}
   const screen=results.closest(".directory-page");
-  bindProgressiveBrowse(results,screen,(tail,manual)=>{
+  const directoryBrowse=bindProgressiveBrowse(results,screen,(tail,manual)=>{
     const rawQuery=input.value.trim();
     const filters=cleanDirectoryFilters(discoveryFilterPrefs());
     if(rawQuery.length>=2||Object.keys(filters).length){
@@ -8243,11 +8250,18 @@ function bindDirectorySearch(input, results){
     if(manual)results.querySelector("[data-release-group=directory]")?.children[before]?.querySelector("button")?.focus({preventScroll:true});
   },()=>{clearTimeout(timer);request?.abort()});
   let pendingScroll=Et.scroll||0;
+  // Category changes must not inherit the previous category's auto-scroll
+  // eligibility or a pending restoration that can expand a fresh preview.
+  Et.resetDirectoryBrowse=()=>{
+    if(!results.isConnected)return;
+    pendingScroll=0;Et.scroll=0;screen.scrollTop=0;
+    directoryBrowse.resetAtTop();
+  };
   function restoreScroll(){
     if(!pendingScroll)return;
     const saved=pendingScroll;
     requestAnimationFrame(()=>{
-      if(!results.isConnected||!results.querySelector(".directory-section"))return;
+      if(!results.isConnected||pendingScroll!==saved||!results.querySelector(".directory-section"))return;
       pendingScroll=0;
       screen.scrollTop=saved;
     });
@@ -21142,6 +21156,12 @@ function directoryReplaceResults(root,markup,append=false){
       const newTail=fresh.parentElement.querySelector("[data-browse-tail]");
       if(newTail&&previousTail)previousTail.replaceWith(newTail);
       else previousTail?.remove();
+      if(old.matches("[data-release-group=directory]")){
+        const heading=old.parentElement.querySelector(".directory-heading-row");
+        const nextHeading=fresh.parentElement.querySelector(".directory-heading-row");
+        const seeAll=heading?.querySelector('[data-a="cxallbrowse"]');
+        if(seeAll&&!nextHeading?.querySelector('[data-a="cxallbrowse"]'))seeAll.remove();
+      }
       Qa(root); return;
     }
   }
@@ -23401,6 +23421,7 @@ I.cxv=function(e,button){
   warmDirectoryThumbnails(e.v,true);
   h.prefs.cxView=e.v;
   Et.lim=12;Et.directoryAllScope=null;
+  Et.resetDirectoryBrowse?.();
   persistDeviceLocalState();
   ts();
   // Opening a new destination from a long discovery feed is a fresh browse,

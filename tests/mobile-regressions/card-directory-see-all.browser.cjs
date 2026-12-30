@@ -30,7 +30,9 @@ const previews=Array.from({length:112},(_,i)=>{
    const tab=page.getByRole("tab",{name:title,exact:true});
    if(await tab.getAttribute("aria-selected")!=="true")await tab.tap();
    const seeAll=page.getByRole("button",{name:"See all",exact:true});await seeAll.waitFor({timeout:20000});
-   const before=await names();assert.equal(before.length,12);
+   const before=await names();
+   const position=await page.locator(".directory-page").evaluate(e=>({scrollTop:e.scrollTop,scrollHeight:e.scrollHeight,viewport:e.clientHeight}));
+   assert.equal(before.length,12,title+" fresh preview count; "+JSON.stringify(position));
    assert(before.every(c=>c.name.startsWith(title==="Recently Released"?"Released QA ":"Upcoming QA ")));
    // Retain the exact same first page and selected category, rather than
    // navigating to the unrelated analyzed-deck recommendations route.
