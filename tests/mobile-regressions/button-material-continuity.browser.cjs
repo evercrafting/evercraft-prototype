@@ -158,8 +158,18 @@ const fixture='<main id="app"><section class="deck-overview">'+
     await page.goto(host.base+"#/deck/gisa",{waitUntil:"domcontentloaded"});
     const edit=page.locator("#sec-Commander button.dsec-h");
     await edit.waitFor({state:"visible"});
-    const paint=el=>{const s=getComputedStyle(el);return [s.backgroundImage,s.backgroundColor,s.color,s.borderTopColor];};
-    const resting=await edit.evaluate(paint);
+    // Startup can replace the Deck section after the locator resolves it.
+    // Resolve and measure the current section in one browser task: a detached
+    // element has an empty computed background. Keep the material assertions.
+    const readPaint=async()=>{
+     await edit.waitFor({state:"visible"});
+     return await edit.evaluateAll(nodes=>{
+      if(nodes.length!==1||!nodes[0].isConnected)throw Error("Expected one connected Commander section; found "+JSON.stringify(nodes.map(n=>({connected:n.isConnected}))));
+      const s=getComputedStyle(nodes[0]);
+      return [s.backgroundImage,s.backgroundColor,s.color,s.borderTopColor];
+     });
+    };
+    const resting=await readPaint();
     assert.match(resting[0],/linear-gradient/,"actual Decklist section uses the EverCraft glass sheen");
     const bounds=await edit.boundingBox();
     assert(await edit.evaluate(el=>parseFloat(getComputedStyle(el).borderRadius)>=8),"rounded glass bar");
@@ -171,7 +181,7 @@ const fixture='<main id="app"><section class="deck-overview">'+
      await edit.tap();await page.locator("#sec-Commander:not(.closed)").waitFor();
      assert.equal(await edit.getAttribute("aria-expanded"),"true");
      await edit.waitFor({state:"visible"});
-     assert.deepEqual(await edit.evaluate(paint),resting);
+     assert.deepEqual(await readPaint(),resting);
      const next=await edit.boundingBox();assert.equal(next.width,bounds.width);assert.equal(next.height,bounds.height);
      assert.equal(await edit.evaluate(el=>el.getAnimations().some(a=>a.id==="evercraft-shared-tap-feedback")),false);
     }
