@@ -844,6 +844,11 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.locator('main.home-page').waitFor();
     await page.locator('#capin').getByRole('link',{name:'Forge',exact:true}).click();
     await page.waitForFunction(()=>location.hash==='#/tools');
+    const forgeDeck=page.locator('main.forge-analysis-hub [data-forge-analysis-deck][href="#/analysis/'+D+'"]');
+    await forgeDeck.waitFor();assert.equal(await forgeDeck.getAttribute('aria-disabled'),null);
+    await forgeDeck.click();await page.waitForFunction(D=>location.hash==='#/analysis/'+D&&document.querySelector('main.analysis-screen'),D);
+    await page.locator('.bar').getByRole('link',{name:'Forge',exact:true}).click();
+    await page.locator('main.forge-analysis-hub').waitFor();
     await page.locator('#capin').getByRole('link',{name:'Cards',exact:true}).click();
     await page.waitForFunction(()=>location.hash==='#/cards');
     await page.locator('#capin').getByRole('link',{name:'Decks',exact:true}).click();

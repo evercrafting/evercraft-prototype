@@ -22,7 +22,7 @@ const cards=require("./fixtures/viewer-printings.json");
       return r.abort();
     });
     const p=await ctx.newPage();p.setDefaultTimeout(10000);
-    await p.goto(host.base+"#/tools");
+    await p.goto(host.base+"#/utilities");
     await p.getByRole("link",{name:"Rules & Interactions",exact:true}).tap();
     await p.getByRole("link",{name:"Record the stack manually",exact:true}).tap();
     await p.getByRole("button",{name:"Add by name",exact:true}).tap();
