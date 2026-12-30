@@ -9726,11 +9726,12 @@ function directoryPreviewNotice(card,feed){
   const date=feed?(feed.relState==="confirmed"?feed.released:null):card.released;
   const dateLabel=directoryReleaseLabel(date);
   const showToggle=M.base!=="scan"&&feed?.feedId&&dateLabel&&!releaseDatePassed(date);
-  return '<div class="directory-preview-notice card-release-info"><div><b>Upcoming release</b>'+
+  // Keep optional attribution out of the row that positions the exact release reminder.
+  return '<div class="directory-preview-notice card-release-info"><div class="card-release-date-action"><div><b>Upcoming release</b>'+
     (dateLabel?'<span>'+o(dateLabel)+'</span>':'<span>Release date unconfirmed</span>')+
-    (feed?.source?'<a class="link" '+externalHref(feed.source.url)+' target="_blank" rel="noopener noreferrer">'+o(feed.source.label)+'</a>':'')+
     '</div>'+(showToggle?'<button type="button" class="ec-action card-release-toggle" data-a="card-release-toggle" data-v="'+o(feed.feedId)+'" aria-pressed="'+
-    !!h.feed.alerts[feed.feedId]+'">'+notificationBell+'<span>'+cardReminderText(feed.feedId)+'</span></button>':"")+'</div>';
+    !!h.feed.alerts[feed.feedId]+'">'+notificationBell+'<span>'+cardReminderText(feed.feedId)+'</span></button>':"")+'</div>'+
+    (feed?.source?'<a class="link" '+externalHref(feed.source.url)+' target="_blank" rel="noopener noreferrer">'+o(feed.source.label)+'</a>':'')+'</div>';
 }
 function cardReminderText(id){return h.feed.alerts[id]?"Reminder Set":"Remind Me"}
 I["card-release-toggle"]=function({v},button){
@@ -20374,8 +20375,13 @@ function feedThumbnail(card){
   return visibleCardArt(card);
 }
 function updateHomeCardFeed(){
+  const mounted=accountShellDocument,home=Bt.querySelector("main.home-page");
+  // A transition can keep a retired Home connected with the same IDs.
+  // Only the current route and verified account projection may render fits.
+  if(M.base!=="home"||!home?.isConnected||mounted&&
+    (mounted.state!=="ready"||mounted.primary!=="home"||!mounted.guard()))return;
   for(const [id,render] of [["home-new-cards",Xd],["home-coming-soon",homeComingSoon]]){
-    const region=document.getElementById(id);
+    const region=home.querySelector("#"+id);
     if(!region)continue;
     const markup=render();
     if(region.renderedMarkup===markup)continue;
@@ -28780,6 +28786,13 @@ function mountClassicScreenMarkup(markup){
     if(newLibrary&&keepHeader)next.replaceWith(old);
     replaceClassicArtworkContent(content,scope);
   }else routeArtworkScope=scope;
+  // The static Home document includes the deck rows, greeting and discovery
+  // region, but not its separately reconciled recommendation/coming shelves.
+  // Remember the exact generated source on this mounted node only.
+  if(route==="home"){
+    const home=Bt.querySelector("main.home-page");
+    if(home)home.renderedHomeSource=markup;
+  }
   if(leadSelector&&!navigator.connection?.saveData){
     const mounted=Bt.querySelector(leadSelector),entry=surfaceArt.get("lead:"+route);
     if(mounted&&entry?.source!==mounted.getAttribute("src"))stageLeadCover(route);
@@ -30577,6 +30590,22 @@ function restoreMountedRouteVisit(visit,keep){
   if(visit)restoreRouteOffset(visit.top);
   return visit?.top??(keep?re():0);
 }
+function retainMountedHomePublication(mounted,primary,background){
+  // Canonical account notifications are not navigation. Reuse only an
+  // identical static Home projection in the very same admitted document.
+  // Always recompute the shelves from the newly published current model,
+  // release feed, policy and saved analysis; never retain stale suggestions.
+  if(!background||primary?.base!=="home"||mounted!==accountShellDocument||
+    mounted.state!=="ready"||mounted.primary!=="home"||M.base!=="home"||
+    mounted.primaryHash!==location.hash||!mounted.guard())return false;
+  const home=Bt.querySelector("main.home-page");
+  if(!home?.isConnected||typeof home.renderedHomeSource!=="string"||
+    home.renderedHomeSource!==gs.home())return false;
+  updateHomeCardFeed();
+  refreshHomeReleases();
+  restrictMountedAccountControls();
+  return true;
+}
 function renderMountedAccountLibrary(keep=false,background=false){
   const mounted=accountShellDocument;
   if(!mounted)return;
@@ -30642,6 +30671,7 @@ function renderMountedAccountLibrary(keep=false,background=false){
   // Restore safe ordinary browsing destinations while maintaining the
   // same verified projection and the capture fence around non-ported actions.
   const primary=mountedAccountPrimaryRoute();
+  if(retainMountedHomePublication(mounted,primary,background))return;
   if(mounted.state==="ready"&&primary&&primary.base!=="decks"){
     const editingProfile=primary.base==="profileedit";
     if(background&&["cards","new","ask","scan"].includes(primary.base)&&mounted.primaryHash===location.hash&&Bt.querySelector("main")){restrictMountedAccountControls();return;}
