@@ -332,7 +332,7 @@ const SHELL_INTEGRITY = {
   "account-sync/guest-consent-ui.mjs": "sha256-iqevNI7T/huzMP0iA8JQxGnTrpOOQwosEdF9qRFj4Rs=",
   "account-sync/guest-device-source.mjs": "sha256-MAw/AJ5acL7PSUGHgWd/M75CEagG8gObjFPH3sWfEmM=",
   "account-sync/installed-backup.mjs": "sha256-LiU5JDFFWK7N4P6iDhTvBsm5/zXxRBFbqMNFKUUqoFQ=",
-  "account-sync/installed-shell-bootstrap.mjs": "sha256-OpEqUVL9O5BpR/6eSKHPIbP/59hc2uSl3vS6vAGwIzs=",
+  "account-sync/installed-shell-bootstrap.mjs": "sha256-uFza2Xc11TYopjAZrn6WmAj3RogNsGAQexgxaa5iSl4=",
   "account-sync/release-admission.mjs": "sha256-WBQdzMA/yGzTkatk4gAAzpxdGrDdk3rH6MPnUC1wrsM=",
   "account-sync/release-admission.mjs?v=device-continuity1": "sha256-WBQdzMA/yGzTkatk4gAAzpxdGrDdk3rH6MPnUC1wrsM=",
   "account-sync/release-admission.mjs?v=retained-device-sync1": "sha256-WBQdzMA/yGzTkatk4gAAzpxdGrDdk3rH6MPnUC1wrsM=",

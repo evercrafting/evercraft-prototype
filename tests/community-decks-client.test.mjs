@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCommunityDeckClient} from '../installed-social/community-decks-client.mjs';
+import {prepareInstalledVisibilitySelection} from '../account-sync/installed-shell-bootstrap.mjs';
+import {currentStateCopy} from '../deck-visibility/visibility-ui.mjs';
 const A='00000000-0000-4000-8000-000000000001',B='00000000-0000-4000-8000-000000000002',D='00000000-0000-4000-8000-000000000003',P='00000000-0000-4000-8000-000000000004',R='00000000-0000-4000-8000-000000000005';
 const REV='a'.repeat(64),at='2026-12-20T12:00:00Z';
 const line={printingId:B,oracleId:A,quantity:1,finish:'foil'};
@@ -217,3 +219,56 @@ test('visibility state passes through only legacySharing none or shared on an un
   const extra=make({handler:()=>({data:{...base,legacySharing:'none',podShares:1}})});
   await assert.rejects(extra.client.prepareVisibility(D),{status:502});
 });
+
+
+test('installed Library port preserves validated unset sharing evidence and exact CAS without exposing deck identity',async()=>{
+  const base={revision:REV,visibility:'unknown',version:0,active:false};
+  const saved={version:1,visibility:'friends',currentVersion:1,currentVisibility:'friends',publication:{status:'not-published',reason:'public-intent-absent'}};
+  const cases=[
+    [base,undefined,/No visibility is set for this deck yet/],
+    [{...base,legacySharing:'none'},'none',/^Private\. Only you can view this deck\.$/],
+    [{...base,legacySharing:'shared'},'shared',/still shared the old way/],
+    [{...base,legacySharing:'none',active:true},undefined,/earlier public version/],
+    [{...base,legacySharing:'shared',active:true},'shared',/earlier public version.*still shared the old way/],
+    [{revision:REV,visibility:'friends',version:7,active:false},undefined,/^Friends only/]
+  ];
+  for(const [state,legacySharing,copy] of cases){
+    const m=make({handler:body=>({data:body.action.endsWith('visibilityState')?state:saved})});
+    let scope={subject:A,generation:1};
+    const client={communityDeckClient:async({enabled,currentContext})=>{
+      assert.equal(enabled,true);assert.deepEqual(currentContext(),{state:'member',...scope});return m.client;
+    }};
+    const projection=await prepareInstalledVisibilitySelection({enabled:true,currentScope:()=>scope,client,deckId:D});
+    assert.equal(Object.isFrozen(projection),true);
+    assert.equal(projection.visibility,state.visibility);assert.equal(projection.active,state.active);assert.equal(projection.version,state.version);
+    assert.equal(Object.hasOwn(projection,'legacySharing'),legacySharing!==undefined);
+    assert.equal(projection.legacySharing,legacySharing);
+    assert.equal(Object.hasOwn(projection,'deckId'),false);assert.equal(Object.hasOwn(projection,'revision'),false);
+    assert.match(currentStateCopy(projection),copy);
+    // The original protected selection, including the exact expected version,
+    // is retained inside commit, not sent back by the displayed sheet.
+    if(state.version===0){
+      const result=await projection.commit('friends');
+      assert.equal(result.currentVisibility,'friends');
+      assert.deepEqual(m.calls[1].body,{action:'communityDecks.setVisibility',deckId:D,expectedVersion:0,visibility:'friends',requestId:R});
+    }else{
+      scope={subject:B,generation:2};
+      await assert.rejects(projection.commit('private'),/Account changed/);
+      assert.equal(m.calls.length,1);
+    }
+  }
+});
+
+test('installed Library visibility port refuses disabled or retired scope before any write',async()=>{
+  const m=make({handler:()=>({data:{revision:REV,visibility:'unknown',version:0,active:false}})});
+  let scope={subject:A,generation:1};
+  const client={communityDeckClient:async()=>m.client};
+  const options={currentScope:()=>scope,client,deckId:D};
+  await assert.rejects(prepareInstalledVisibilitySelection({...options,enabled:false}),/Visibility unavailable/);
+  assert.equal(m.calls.length,0);
+  const handle=await prepareInstalledVisibilitySelection({...options,enabled:true});
+  scope=null;
+  await assert.rejects(handle.commit('private'),/Account changed/);
+  assert.equal(m.calls.length,1);
+});
+

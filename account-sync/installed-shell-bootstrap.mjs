@@ -13,6 +13,29 @@ import {createAccountFeatureRuntime} from './feature-runtime.mjs';
 import {bindAccountSyncLifecycle} from './lifecycle.mjs';
 import {openAccountOutbox,hasPendingGuestCopies,listSyncedGuestCopies} from './outbox.mjs';
 
+// Preserve only the validated visibility projection, not the selected deck
+// revision, identity or raw server response. The original handle stays in the
+// closure so compare-and-set and account-generation fences remain authoritative.
+export async function prepareInstalledVisibilitySelection({enabled,currentScope,client,deckId}){
+  const scope=currentScope();
+  const context=()=>{
+    const now=currentScope();
+    return scope&&now&&scope.subject===now.subject&&scope.generation===now.generation?
+      {state:'member',subject:now.subject,generation:now.generation}:null;
+  };
+  if(enabled!==true||!context()||typeof client.communityDeckClient!=='function')throw Error('Visibility unavailable');
+  const community=await client.communityDeckClient({enabled:true,currentContext:context});
+  if(!context())throw Error('Account changed');
+  const selected=await community.prepareVisibility(deckId);
+  if(!context())throw Error('Account changed');
+  return Object.freeze({visibility:selected.visibility,active:selected.active,version:selected.version,
+    ...(Object.hasOwn(selected,'legacySharing')?{legacySharing:selected.legacySharing}:{}),
+    commit:async visibility=>{
+      if(!context())throw Error('Account changed');
+      return community.confirmVisibility(selected,{visibility});
+    }});
+}
+
 // The ordinary installed bootstrap does not enable this integration until
 // every route's durable writer has passed protected candidate acceptance.
 // Test callers exercise the exact same composition; no query or storage
@@ -40,21 +63,7 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
   }
   const check=()=>{if(!closed){mount?.check();collections?.check();}};
   const refresh=()=>{if(!closed&&mount?.check())void mount.refresh().then(()=>{if(!closed&&mount.check())return collections?.refresh();});};
-  async function prepareVisibility(deckId){
-    const scope=currentScope();
-    const context=()=>{
-      const now=currentScope();
-      return scope&&now&&scope.subject===now.subject&&scope.generation===now.generation?
-        {state:'member',subject:now.subject,generation:now.generation}:null;
-    };
-    if(analyzedPublicationEnabled!==true||!context()||typeof client.communityDeckClient!=='function')throw Error('Visibility unavailable');
-    const community=await client.communityDeckClient({enabled:true,currentContext:context});
-    if(!context())throw Error('Account changed');
-    const selected=await community.prepareVisibility(deckId);
-    if(!context())throw Error('Account changed');
-    return Object.freeze({visibility:selected.visibility,active:selected.active,
-      commit:visibility=>community.confirmVisibility(selected,{visibility})});
-  }
+  const prepareVisibility=deckId=>prepareInstalledVisibilitySelection({enabled:analyzedPublicationEnabled,currentScope,client,deckId});
   const catalog=createNativeCatalog(ports);
   const surface=ports.createView(()=>mount?.check()===true,{
     exportCachedDecks:()=>mount.exportCachedDecks(),

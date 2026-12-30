@@ -297,6 +297,22 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
       },{A,deckId});
       assert.deepEqual(metadata,{visibility,disclosure:'public-after-analysis-v1'});
     };
+    // Drive the real Library adapter + client validator + rendered sheet,
+    // not a replacement mock visibility port. No write is made by these reads.
+    const unsetCases=[
+      [{},/No visibility is set for this deck yet/],
+      [{legacySharing:'none'},/^Private\. Only you can view this deck\.$/],
+      [{legacySharing:'shared'},/still shared the old way/],
+      [{legacySharing:'none',active:true},/earlier public version/],
+    ];
+    for(const [extra,expected] of unsetCases){
+      await page.evaluate(({D,extra})=>{fixtureVisibility.states[D]={revision:'a'.repeat(64),visibility:'unknown',version:0,active:false,...extra};},{D,extra});
+      await openVisibility();
+      assert.match(await shared.locator('[data-visibility-state]').innerText(),expected);
+      assert.equal(await shared.locator('[data-visibility-choice][aria-checked="true"]').count(),0);
+      await closeShared();
+    }
+    await page.evaluate(D=>{fixtureVisibility.states[D]={revision:'a'.repeat(64),visibility:'unknown',version:0,active:false};},D);
     await openVisibility();
     await shared.locator('[data-visibility-choice="friends"]').click();
     await shared.getByText('Visibility set to Friends only.',{exact:false}).waitFor();
