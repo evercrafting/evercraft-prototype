@@ -258,7 +258,7 @@ export function connectInstalledCommunityLifecycle({window,account,pagesClient,p
     // A retained-device publication review is pinned to the exact canonical
     // readback shown to the owner. The normal publication service still
     // independently verifies this revision and Commander legality.
-    if(expectedRevision!==undefined&&selection.revision!==expectedRevision)throw Error("Deck changed; review the current version");
+    if(expectedRevision!==undefined&&selection.revision!==expectedRevision)throw Object.assign(Error("Deck changed; review the current version"),{code:"stale_publication"});
     return Object.freeze({active:selection.active,version:selection.version,
       publish:({confirmed,description,signal}={})=>client.confirmPublication(selection,{confirmed,description,signal}),
       withdraw:({confirmed,signal}={})=>client.confirmWithdrawal(selection,{confirmed,signal})});
