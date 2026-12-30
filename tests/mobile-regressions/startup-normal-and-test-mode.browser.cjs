@@ -12,7 +12,9 @@ const engines=process.env.EVERCRAFT_QA_ENGINE?[process.env.EVERCRAFT_QA_ENGINE]:
       assert(["webkit","chromium"].includes(engine),"unknown engine "+engine);
       const browser=await(engine==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
       try{
-        for(const mode of ["normal","test"]){
+        const modes=["normal","test"],routes=["#/decks","#/home","#/list/gisa"];
+        const resultsByMode={normal:[],test:[]};
+        async function runStartup(mode,selectedRoute){
           const context=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],reducedMotion:"reduce",serviceWorkers:"block"});
           const errors=[];
           try{
@@ -26,7 +28,7 @@ const engines=process.env.EVERCRAFT_QA_ENGINE?[process.env.EVERCRAFT_QA_ENGINE]:
               const u=new URL(route.request().url());
               return u.origin===new URL(host.base).origin?route.continue():route.abort();
             });
-            for(const route of ["#/decks","#/home","#/list/gisa"]){
+            for(const route of [selectedRoute]){
               // A fresh page for each route exercises startup itself.
               const page=await context.newPage();
               page.setDefaultTimeout(15000);
@@ -53,10 +55,16 @@ const engines=process.env.EVERCRAFT_QA_ENGINE?[process.env.EVERCRAFT_QA_ENGINE]:
               }catch(error){errors.push(route+": "+error.message);}
               finally{await page.close();}
             }
-            const unique=[...new Set(errors)];
-            if(unique.length)failures.push(engine+" "+mode+":\n"+unique.join("\n"));
-            else console.log("PASS",engine,mode,"Library, Home and deck startup");
+            resultsByMode[mode].push(...errors);
           }finally{await context.close();}
+        }
+        // Each startup is isolated; retain every fresh page and the full observation window.
+        const results=await Promise.allSettled(modes.flatMap(mode=>routes.map(route=>runStartup(mode,route))));
+        for(const result of results)if(result.status==="rejected")throw result.reason;
+        for(const mode of modes){
+          const unique=[...new Set(resultsByMode[mode])];
+          if(unique.length)failures.push(engine+" "+mode+":\n"+unique.join("\n"));
+          else console.log("PASS",engine,mode,"Library, Home and deck startup");
         }
       }finally{await browser.close();}
     }
