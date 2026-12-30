@@ -4,7 +4,7 @@ import {createAccountShellMount} from './shell-mount.mjs';
 import {createInstalledBackupPort,recordVerifiedDeviceTransfer,createRetainedCopyPublication} from './installed-backup.mjs';
 import {mountAccountPreferences} from './preference-panel.mjs';
 import {mountAccountProfile} from './profile-panel.mjs';
-import {createDeviceStateStore} from './device-state.mjs';
+import {createDeviceStateStore,createAccountDeckOpens} from './device-state.mjs';
 import {createDeviceProfileMedia} from './profile-media.mjs';
 import {createVerifiedInventoryReader} from './inventory-reader.mjs';
 import {createInstalledCollectionsSurface} from '../collections/collection-installed-surface.mjs';
@@ -25,6 +25,7 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
   let mount,binding,backup,preferencePanel,profilePanel,collections,closed=false,profileTicket=0;
   const currentScope=()=>!closed&&mount?.current()?account.syncScope():null;
   const media=createDeviceProfileMedia({indexedDB,currentScope});
+  const deckOpens=createAccountDeckOpens({storage:{getItem:key=>window.localStorage.getItem(key),setItem:(key,value)=>window.localStorage.setItem(key,value),removeItem:key=>window.localStorage.removeItem(key)},currentScope});
   const device=createDeviceStateStore({storage:{getItem:key=>window.localStorage.getItem(key),setItem:(key,value)=>window.localStorage.setItem(key,value)},currentScope});
   async function refreshProfile(){
     const ticket=++profileTicket,scope=currentScope();
@@ -59,10 +60,12 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
     refresh:options=>mount.refresh(options),
     saveProfileMedia:(before,next)=>media.save(before,next),
     readDeviceState:()=>device.read(),
+    readDeckOpens:()=>deckOpens.read(),
+    saveDeckOpen:(id,at)=>deckOpens.write(id,at),
     saveDeviceState:value=>device.save(value),
     refreshProfile
   });
-  const view={...surface,withdraw(){collections?.close();media.close();profilePanel?.close();preferencePanel?.close();backup?.close();surface.withdraw();}};
+  const view={...surface,withdraw(){deckOpens.retire();collections?.close();media.close();profilePanel?.close();preferencePanel?.close();backup?.close();surface.withdraw();}};
   const listeners=[
     [window,'evercraft:account-changed',refresh],
     [window,'storage',check],
