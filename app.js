@@ -7445,7 +7445,14 @@ function scryfallRetryDelay(value){
   const duration=/^\d+$/.test(seconds||"")?Number(seconds)*1000:seconds?Date.parse(seconds)-now:NaN;
   return Number.isFinite(duration)?Math.max(0,duration):30000;
 }
-async function Ee(url,options={}){
+function Ee(url,options={}){
+  const pending=requestScryfall(url,options);
+  // Observe every Scryfall rejection immediately so an aborted collection or
+  // search cannot become an uncaught promise before its caller handles it.
+  pending.catch(()=>{});
+  return pending;
+}
+async function requestScryfall(url,options={}){
   const {retryTransient,...requestOptions}=options;
   const controller=options.signal?null:new AbortController();
   const signal=options.signal||controller.signal;
@@ -12780,15 +12787,7 @@ function toggleAllDecklistSections(close){
 }
 I["decklist-expand-all"]=()=>toggleAllDecklistSections(false);
 I["decklist-collapse-all"]=()=>toggleAllDecklistSections(true);
-function deckWorkspaceIdentity(deck){
-  const commanders=deckDraftCommanderIds().map(slug=>F[slug]||ee(slug)).filter(Boolean);
-  const identity=Ft(commanders),run=ue(deck);
-  const report=Ht(deck)==="current"&&!hasReadinessDraft(deck)&&run?ia():null;
-  const plan=report?.engine?commanderPlanPresentation(report,run).name:null;
-  return '<p class="deck-workspace-identity">Commander · '+o(Qc(identity))+' '+ed(identity)+'</p>'+
-    (plan?'<p class="deck-workspace-strategy">'+o(plan)+'</p>':"");
-}
-function ud(){var n=pa(),r=ke(),s=de(b.qty),art=decklistCommanderArt();return'<main class="screen" id="listmain" data-decklist-layout="'+decklistLayout()+'"><div class="decklist-head-stack" id="decklist-head-stack"><div class="list-chrome" id="listchrome">'+decorativeDeckImage(E,art,"decklist",{priority:true})+' '+ae({back:"#/decks",backLabel:"Decks",title:"Deck"})+'<div class="tools"><div class="decklist-summary">'+decklistRenameTitle(E)+'<div id="deck-workspace-identity" class="deck-workspace-meta">'+deckWorkspaceIdentity(E)+'</div><dl id="decklist-stats" class="decklist-stats">'+Pi()+'</dl><div class="deck-workspace-actions"><a class="btn" href="#/play/'+o(E.id)+'">'+m.dice+'Playtest</a></div></div>'+decklistQuickAdd()+'<div class="decklist-art-information"><div id="decklist-cover-rights" data-commander-cover-caption>'+commanderCoverCaption(art,E)+'</div></div></div></div>'+decklistCategoryControls(n)+'</div>'+(r!==100||!s.ok?'<div class="vstrip" id="vstrip">'+ji()+"</div>":"")+'<div class="decklist-browse"><div id="decklist-results" style="display:contents">'+decklistSearchResults(n)+'</div>'+Ho()+'</div>'+(r<20?'<div class="emptydeck"><p>'+(r===1?"Just the commander so far.":r+" cards so far.")+" Use <b>Quick add</b> to search for cards and add them to this draft.</p></div>":"")+'</main>'}function decklistIssueText(issue){
+function ud(){var n=pa(),r=ke(),s=de(b.qty),art=decklistCommanderArt();return'<main class="screen" id="listmain" data-decklist-layout="'+decklistLayout()+'"><div class="decklist-head-stack" id="decklist-head-stack"><div class="list-chrome" id="listchrome">'+decorativeDeckImage(E,art,"decklist",{priority:true})+' '+ae({back:"#/decks",backLabel:"Decks",title:"Decklist"})+'<div class="tools"><div class="decklist-summary">'+decklistRenameTitle(E)+'<dl id="decklist-stats" class="decklist-stats">'+Pi()+'</dl><div class="decklist-art-information" hidden><div id="decklist-cover-rights" data-commander-cover-caption>'+commanderCoverCaption(art,E)+'</div></div></div>'+decklistQuickAdd()+'</div></div>'+decklistCategoryControls(n)+'</div>'+(r!==100||!s.ok?'<div class="vstrip" id="vstrip">'+ji()+"</div>":"")+'<div class="decklist-browse"><div id="decklist-results" style="display:contents">'+decklistSearchResults(n)+'</div>'+Ho()+'</div>'+(r<20?'<div class="emptydeck"><p>'+(r===1?"Just the commander so far.":r+" cards so far.")+" Use <b>Quick add</b> to search for cards and add them to this draft.</p></div>":"")+'</main>'}function decklistIssueText(issue){
   if(issue.code!=="count")return issue.msg;
   const difference=Math.abs(issue.count-100);
   return (issue.count>100?"Remove ":"Add ")+El(difference)+" to analyze this deck.";
@@ -12810,9 +12809,8 @@ var decklistUSD=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"})
 function Pi(){
   var count=ke();
   var lands=kn(Ve(b.qty));
-  const legal=de(b.qty,{...E,cmd:deckDraftCommanderIds()}).ok;
   const summary=deckMarketSummary(E);
-  return '<div><dt>Cards</dt><dd><span id="subtotal" class="'+(count!==100?"neg":"")+'">'+count+'</span><small> / 100</small></dd><dd class="deck-workspace-legality '+(legal?'pos':'neg')+'">'+(legal?'Legal':'Needs attention')+'</dd></div>'+
+  return '<div><dt>Cards</dt><dd><span id="subtotal" class="'+(count!==100?"neg":"")+'">'+count+'</span><small> / 100</small></dd></div>'+
     '<div><dt>Effective lands</dt><dd class="decklist-land-total"><span class="decklist-effective-count">'+lands.eff+'</span>'+
       (lands.mdfc?'<small class="decklist-mdfc-inline" aria-label="'+o(landCompositionText(lands))+'">'+lands.mdfc+' '+(lands.mdfc===1?"MDFC":"MDFCs")+'</small>':"")+'</dd></div>'+
     '<div><dt>Est. deck value</dt><dd id="deck-workspace-price" title="'+o(deckMarketAccessibleLabel(summary))+'" aria-label="'+o(deckMarketAccessibleLabel(summary))+'">'+o(deckMarketAmount(summary))+'</dd></div>';
@@ -12891,8 +12889,6 @@ function updateDecklistMembership(slug,scroll=re()){
   }
   const stats=document.getElementById("decklist-stats");
   if(stats)stats.innerHTML=Pi();
-  const identity=document.getElementById("deck-workspace-identity");
-  if(identity)identity.innerHTML=deckWorkspaceIdentity(E);
   const strip=document.getElementById("vstrip"),valid=ke()===100&&de(b.qty).ok;
   if(valid)strip?.remove();
   else if(strip)strip.innerHTML=ji(!!strip.querySelector(".decklist-issue-more[open]"));
@@ -14376,6 +14372,11 @@ function deckAnalysisHeader(deck,upgrades=false){
 function hasReadinessDraft(deck){
   return b.id===deck.id&&Dt()>0;
 }
+function analysisPlaytestLink(deck,readiness=false){
+  const href='#/play/'+o(deck.id);
+  return readiness?'<a class="btn deck-readiness-action" href="'+href+'" data-analysis-playtest>'+m.dice+'<span>Playtest</span></a>':
+    '<a class="analysis-compact-row analysis-compact-action" href="'+href+'" data-analysis-playtest><span><strong>Playtest</strong></span>'+m.next+'</a>';
+}
 function deckReadinessMarkup(deck,upgrades=false){
   const pending=hasReadinessDraft(deck),list=pending?b.qty:deck.cards;
   const validation=de(list,pending?{...deck,cmd:deckDraftCommanderIds()}:deck),history=ue(deck);
@@ -14441,7 +14442,7 @@ function deckReadinessMarkup(deck,upgrades=false){
     (lands.mdfc?'<div><dt class="vh">Land and MDFC breakdown</dt><dd>'+landCompositionText(lands)+'</dd></div>':"")+'</dl>'+
     '<div class="deck-readiness-resolution">'+(message||"")+
     (otherIssues.length?'<ul class="deck-readiness-issues" aria-label="Other validation issues">'+otherIssues.map(issue=>'<li>'+o(concise(issue))+'</li>').join("")+'</ul>':"")+
-    action+'</div></div>'+(!upgrades?commanderTargetMarkup(deck):"")+
+    action+(!upgrades?analysisPlaytestLink(deck,true):"")+'</div></div>'+(!upgrades?commanderTargetMarkup(deck):"")+
     (upgrades==="synergy"&&!pending&&!accountShellDocument&&globalThis.EvercraftComboCheck?.snapshot?'<div class="deck-workspace-reviewed-combos">'+infiniteComboBadge(deck)+'</div>':"")+
     (issueDetails.length?'<details class="deck-readiness-details" data-readiness-disclosure="rules"><summary>Commander rules &amp; details</summary><ul>'+
       issueDetails.map(issue=>'<li>'+o(issue.detail||issue.msg)+'</li>').join("")+'</ul></details>':"")+
@@ -14461,9 +14462,9 @@ I["analysis-history-open"]=(_data,trigger)=>{
   openAnalysisDetail("Analysis history",trend+body,trigger);
 };
 function analysisCompactActions(deck,run,report){
-  const history=compactAnalysisHistoryRuns(deck);
-  const rows=history.length?'<button type="button" class="analysis-compact-row analysis-compact-action" data-a="analysis-history-open" aria-haspopup="dialog"><span><strong>Analysis history</strong><small>'+o("Latest "+history[0].score.toFixed(1)+(history.length>1?' · '+(history.length-1)+' earlier':""))+'</small></span>'+m.next+'</button>':"";
-  return rows?'<section class="sec analysis-compact-actions" aria-label="More analysis"><div class="analysis-compact-card">'+rows+'</div></section>':"";
+  const history=report?.engine?compactAnalysisHistoryRuns(deck):[];
+  const rows=analysisPlaytestLink(deck)+(history.length?'<button type="button" class="analysis-compact-row analysis-compact-action" data-a="analysis-history-open" aria-haspopup="dialog"><span><strong>Analysis history</strong><small>'+o("Latest "+history[0].score.toFixed(1)+(history.length>1?' · '+(history.length-1)+' earlier':""))+'</small></span>'+m.next+'</button>':"");
+  return '<section class="sec analysis-compact-actions" aria-label="More analysis"><div class="analysis-compact-card">'+rows+'</div></section>';
 }
 function synergyDeckComboEntry(){
   return '<button class="btn deck-workspace-combos" type="button" data-a="analysis-deck-combos" aria-haspopup="dialog">Deck combos &amp; engines '+m.next+'</button>';
@@ -14488,7 +14489,7 @@ function yd(){
     (metadata?'<p class="analysis-compact-meta">'+o(metadata)+'</p>':"")+'<div class="vh analysis-completion" id="analysis-completion" role="status">'+completion+'</div>'+
     (a.incomplete?'<p class="analysis-coverage">Card data incomplete</p>':"")+'</section>';
   return header+'<main class="screen analysis-screen analysis-compact">'+hero+
-    (a.engine?analysisInsights(run)+analysisSnapshot(a,run,deck)+analysisCompactActions(deck,run,a):"")+
+    (a.engine?analysisInsights(run)+analysisSnapshot(a,run,deck):"")+analysisCompactActions(deck,run,a)+
     (a.engine?.scoreEvidence?.parts?.length?'<div class="analysis-feedback-slot"><button type="button" class="link analysis-feedback-entry" data-a="analysisfeedback"'+(ot.running||analysisReveal?.id===deck.id?' disabled':"")+'>Give analysis feedback</button></div>':"")+'</main>';
 }
 var kd={flow:["ramp","draw","tutor"],plan:null,win:["finisher","anthem","drain","altwin"],inter:["removal","counter","wipe","wipe1","stax"],res:["protection","recursion","rebuild"]};function wd(e,t){var n=kd[t]||Object.keys((ce[e.plan]||ce.midrange).jobs);return n.filter(function(a){return e.jobCards[a]&&e.jobCards[a].length}).map(function(a){return'<p class="evh">'+_e[a]+" \xB7 "+e.jobCards[a].length+'</p><div class="evl">'+e.jobCards[a].map(function(r){var s=rt.filter(function(i){return i.n===r})[0];return s?'<button class="chip btnchip" data-card="'+s.s+'" data-ctx="ev">'+o(r.split(" // ")[0])+"</button>":""}).join("")+"</div>"}).join("")||'<p class="mut">Nothing in the list does this job.</p>'}var Y={key:null,res:null,goal:"all",budget:h.prefs.budget??null,all:!1,batch:[],preview:null,focus:null};function Ui(e){var t={},n=[];return N.cands.map(function(a){return N.cards[a]}).concat(e&&e.id==="gandalf"?[]:xa()).forEach(function(a){a&&!t[a.s]&&(t[a.s]=1,n.push(a))}),n}function pt(e){e=e||E;if(!e||Ht(e)!=="current"||!commanderRecommendationReport(e,ue(e)))return null;return Hl(e)}var jn={};function Gi(){var e=window.EvercraftUpgradeEngine;return e&&typeof e.genUpgrades=="function"?{gen:e.genUpgrades,v:"ext:"+(e.version||"?")}:{gen:sr,v:gt}}var Cd={"smothering-tithe>kindred-judgment":"Makes a Treasure whenever an opponent draws a card and doesn\u2019t pay two mana, which your token doublers and payoffs can use. Kindred Judgment is a one-shot typal wipe and doesn\u2019t make tokens or help the flash-token plan.","bennie-bracks-zoologist>galadriels-dismissal":"Draws a card at the end of any turn you made a token, which this list does often. Galadriel\u2019s Dismissal phases a creature out for a turn, or a whole team if you pay the kicker, and doesn\u2019t add to the token plan.","bennie-bracks-zoologist>galadriel-s-dismissal":"Draws a card at the end of any turn you made a token, which this list does often. Galadriel\u2019s Dismissal phases a creature out for a turn, or a whole team if you pay the kicker, and doesn\u2019t add to the token plan.","archivist-of-oghma>belladonna-took":"Flashes in and draws a card, and gains a life, whenever an opponent searches their library. Belladonna Took already turns the first three tokens each turn into life, a card, and counters, and the list has other token payoffs doing similar work.","idol-of-oblivion>windcrag-siege":"Draws a card every turn you make a token, and later becomes a 10/10. Windcrag Siege\u2019s Mardu mode only copies attack triggers, which Kaalia already gets.","morbid-opportunist>armageddon":"Draws a card the first time another creature dies each turn, which this list does through combat and removal. Armageddon destroys all lands, including yours, and doesn\u2019t support the cheat-attack plan.","skullclamp>rogues-gloves":"Equips for one mana and draws two cards whenever that creature dies, a cheap way to turn combat and chump blocks into cards. Rogue\u2019s Gloves only draws when the equipped creature deals combat damage to a player.","loran-of-the-third-path>unholy-annex":"Destroys an artifact or enchantment when it enters, and can tap to have you and an opponent each draw a card. Unholy Annex draws at your end step but makes you lose 2 life each time unless you control a Demon.","loran-of-the-third-path>unholy-annex-ritual-chamber":"Destroys an artifact or enchantment when it enters, and can tap to have you and an opponent each draw a card. Unholy Annex draws at your end step but makes you lose 2 life each time unless you control a Demon.","selfless-spirit>galadriels-dismissal":"Can be sacrificed to give your creatures indestructible for a turn, which protects Kaalia and the creatures she cheats in. Galadriel\u2019s Dismissal phases a creature out for a turn, or a whole team if you pay the kicker.","selfless-spirit>galadriel-s-dismissal":"Can be sacrificed to give your creatures indestructible for a turn, which protects Kaalia and the creatures she cheats in. Galadriel\u2019s Dismissal phases a creature out for a turn, or a whole team if you pay the kicker.","cemetery-reaper>pact-of-the-serpent":"Gives your other Zombies +1/+1 and can exile a creature card from a graveyard to make a Zombie token, which this sacrifice plan can use again. Pact of the Serpent is a one-shot spell that makes a player draw cards equal to their creatures of a chosen type and lose that much life.","warren-soultrader>sting-the-glinting-dagger":"Pays one life and a creature to make a Treasure, which this Zombie-sacrifice list can repeat. Sting gives one creature a power boost, haste, and a combat untap, and doesn\u2019t feed the sacrifice plan.","ashnods-altar>throne-of-the-god-pharaoh":"Sacrificing a creature adds two colorless mana, which this list can spend on Gisa and more Zombies. Throne of the God-Pharaoh drains opponents from your tapped creatures at the end step, but it doesn\u2019t make or sacrifice tokens.","gray-merchant-of-asphodel>crypt-ghast":"Hits every opponent for your devotion to black when it enters and gains you that much life, a direct payoff for a black Zombie list. Crypt Ghast adds extra black from Swamps and a little Extort drain, but it doesn\u2019t close a game the way the devotion drain does."};function Ed(e){var t=(e.inC&&e.inC.s||"")+">"+(e.out&&e.out.s||"");return Cd[t]||""}function Sd(e){return e=String(e||""),/\{[TQWUBRG0-9CXYZ]+\}|•\s|\n/.test(e)||/:\s*"/.test(e)}function xd(e){function t(n,a){if(!n)return"";var r=[];return n.faces&&n.faces.length&&n.faces.forEach(function(s){s.ot&&r.push((n.faces.length>1&&s.n?s.n+`
@@ -17912,8 +17913,6 @@ function wa(e,t){var n=document.getElementById("pkprev");if(n){var a,r=e.n,s;if(
   }
   var stats=document.getElementById("decklist-stats");
   if(stats)stats.innerHTML=Pi();
-  const identity=document.getElementById("deck-workspace-identity");
-  if(identity)identity.innerHTML=deckWorkspaceIdentity(E);
   if(deckDraftCommanderIds()[0]===card.s)refreshDecklistCommanderArt();
   Tn();
 }
@@ -27255,12 +27254,12 @@ function Uo(){
     },250);
   });
 }
-I.tkretry=function(){Ro(!0),zn()},I.tkqretry=function(){var e=document.getElementById("tkq");e&&e.dispatchEvent(new Event("input"))},I.tkadd=function(e){var t=_.info[e.id];if(t&&M.base==="play"){S.toks.push(t.id),Po(),typeof Ct=="function"&&Ct("Created "+t.n+" token.");var n=document.getElementById("tkq");if(n){n.value="";var a=document.getElementById("tkres");a&&(a.innerHTML="")}me();return}};var of=[];I.tkdel=function(){};function Tu(){var e=0;Object.keys(h.decks||{}).forEach(function(t){var n=h.decks[t];n&&n.tokens&&(delete n.tokens,e=1)}),e&&P()}function Ra(){
+I.tkretry=function(){Ro(!0).catch(()=>{}),zn()},I.tkqretry=function(){var e=document.getElementById("tkq");e&&e.dispatchEvent(new Event("input"))},I.tkadd=function(e){var t=_.info[e.id];if(t&&M.base==="play"){S.toks.push(t.id),Po(),typeof Ct=="function"&&Ct("Created "+t.n+" token.");var n=document.getElementById("tkq");if(n){n.value="";var a=document.getElementById("tkres");a&&(a.innerHTML="")}me();return}};var of=[];I.tkdel=function(){};function Tu(){var e=0;Object.keys(h.decks||{}).forEach(function(t){var n=h.decks[t];n&&n.tokens&&(delete n.tokens,e=1)}),e&&P()}function Ra(){
   Tu();
   if(M.base==="list")warmTokenArtwork();
   if(_.st!=="loading"||_.deck!==E){
     _.deck=E;
-    Ro(false);
+    Ro(false).catch(()=>{});
     if(M.base==="list")zn();
   }
 }function Go(){Ra(),M.base==="list"&&zn()}var S={id:null};function Mu(range){
@@ -27480,7 +27479,8 @@ function Au(){
   const graveyard=active&&S.gy.length?'<details class="sec pt-extra" data-playtest-detail="graveyard"'+
     (S.expanded.has("graveyard")?" open":"")+'><summary>Graveyard · '+S.gy.length+'</summary><div class="pt-row">'+
     S.gy.map(slug=>$(slug)).filter(Boolean).map(card=>'<button class="pt-c" data-card="'+o(card.s)+'" aria-label="View '+o(card.n)+'">'+playtestImage(card,S)+'</button>').join("")+'</div></details>':"";
-  return ae({back:"#/list/"+E.id,backLabel:"Deck",title:"Playtest",sub:o(E.name),
+  const fromAnalysis=routeVisits.get(routeVisit?.parent)?.hash==="#/analysis/"+E.id;
+  return ae({back:(fromAnalysis?"#/analysis/":"#/list/")+E.id,backLabel:fromAnalysis?"Analysis":"Deck",title:"Playtest",sub:o(E.name),
     right:'<a class="ib" href="#/list/'+E.id+'" aria-label="Decklist">'+m.grid+'</a>'})+
     '<main class="screen play pt-workspace">'+playtestControls()+playtestZone("h","Hand",S.hand,handActions)+Jo()+
     (active?playtestZone("b","Battlefield",S.bf,boardActions,tokens):"")+playtestCommandZone()+graveyard+
@@ -27996,7 +27996,10 @@ function beginRouteVisit(route,hashEvent){
   // keeps their current viewport rather than replaying a different tab's
   // saved offset. Real page/detail returns still use their own visit state.
   const releaseCategory=incoming?.kind==="release-category"&&M.base==="new"&&route.base==="new"&&Object.hasOwn(fo,route.id)&&!route.q.release&&!route.q.set&&!route.q.all;
-  const isView=incoming?.kind==="view"||releaseCategory||priorWorkspace;
+  // Playtest opens from Analysis as a detail, not as another deck dock tab.
+  // Keep the Analysis visit (and its Forge parent, if any) for contextual Back.
+  const analysisPlaytestDetail=M.base==="analysis"&&route.base==="play"&&M.id===route.id;
+  const isView=!analysisPlaytestDetail&&(incoming?.kind==="view"||releaseCategory||priorWorkspace);
   const exploreSaved=incoming?.kind==="explore-tab"?incoming.restore:null;
   const saved=exploreSaved?exploreSaved.top:releaseCategory?top:(isView||primaryReturn?workspaceViews.get(workspaceKey(route,hash)):0);
   const parent=isView?routeVisits.get(old.parent):old;
