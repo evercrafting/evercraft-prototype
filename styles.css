@@ -11775,6 +11775,23 @@ body.has-dock.chrome #app>main.screen.deck-overview,
  html body #app [role=tablist].directory-tabs.directory-category-rail:has(>#directory-tab-released)>button{flex:1 1 0;min-inline-size:0}
 }
 
+/* Card Directory detail (owner report, Dec 29): the Printings strip, Finish rows and
+   links share the detail panel's 14px content gutter, clear of the sheet scrollbar. */
+@media(max-width:600px){
+ .directory-card-detail :is(.directory-printings-heading,.directory-finish-heading,.cd-links){margin-inline:14px}
+ .directory-card-detail #cdfins{margin-inline:14px}
+ .directory-card-detail #cdstrip{margin-inline:14px;width:auto;max-width:none}
+}
+/* The reserved back-face lane stays only while a back face control is shown. */
+.directory-card-detail .card-detail-panel .card-preview-face-slot:has(>.preview-face[hidden]){display:none}
+/* Compact Add to Deck face beside the card title; the target stays 44px tall. */
+.cdsheet .browse-quick-add-panel .card-detail-name-row .browse-card-quick-add:not(:disabled){
+  position:relative;min-height:40px;height:40px;padding:4px 7px;gap:4px;
+}
+.cdsheet .browse-quick-add-panel .card-detail-name-row .browse-card-quick-add::before{
+  content:"";position:absolute;inset-inline:0;top:50%;height:var(--ec-control-touch,44px);transform:translateY(-50%);
+}
+
 /* Card Directory only: the Commander Discovery dial's geometry, with native
    draft checkboxes/radios so choosing colors never submits or changes routes. */
 .directory-card-filter-sheet .directory-card-mana-dial{
