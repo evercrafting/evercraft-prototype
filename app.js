@@ -794,7 +794,18 @@ function printingGridCardWidth(){
 // Shared public print presentation: read-only, bounded, exact printing and
 // oracle checks. No account, admission, publication or private library access.
 // Both Commander and an authorized player profile use this same cache.
+document.addEventListener("load",event=>{
+  const image=event.target;
+  if(!image?.dataset?.journeyBannerArt||image.prepareArtworkCrop)return;
+  if(!window.ECCommanderFraming?.isFullArtCrop(image.naturalWidth,image.naturalHeight))return;
+  sharedPublicDeckPresentation();
+  bindJourneyFullArtCrop(image,{printingId:image.dataset.journeyBannerArt});
+  image.prepareArtworkCrop();
+},true);
 var communityPublicDeckPresentation;
+var fullArtPrintingMetadata;
+var bindJourneyFullArtCrop;
+const fullArtLookups=new Map();
 function sharedPublicDeckPresentation(){
   if(communityPublicDeckPresentation)return communityPublicDeckPresentation;
   const records=new Map(),requests=new Map();
@@ -806,17 +817,73 @@ function sharedPublicDeckPresentation(){
     if(records.has(key))return records.get(key);
     if(!requests.has(key))requests.set(key,Ee("https://api.scryfall.com/cards/"+printing).then(raw=>{
       if(raw?.id!==printing||raw?.oracle_id!==oracle||!isPaperPrinting(raw))return null;
-      const record={name:raw.name};if(records.size>=500)records.delete(records.keys().next().value);records.set(key,record);return record;
+      const record={name:raw.name,printedFullArt:raw.full_art===true&&raw.textless===false};if(records.size>=500)records.delete(records.keys().next().value);records.set(key,record);return record;
     }).catch(()=>null).finally(()=>requests.delete(key)));
     return requests.get(key);
+  };
+
+  const fullArtPainters=new Map();
+  let fullArtResize=null;
+  const bindFullArtCrop=(image,ref)=>{
+    let pending=null;
+    const prepare=()=>{
+      if(pending)return pending;
+      const framing=typeof window!=="undefined"?window.ECCommanderFraming:null;
+      if(!framing?.isFullArtCrop?.(image.naturalWidth,image.naturalHeight))return null;
+      image.style.visibility="hidden";
+      const metadata=ref.oracleId?resolveCard(ref.printingId,ref.oracleId):fullArtPrintingMetadata(ref.printingId);
+      pending=metadata.then(record=>{
+        if(!record?.printedFullArt)return;
+        image.style.objectFit="cover";image.style.objectPosition="center";
+        const paint=()=>{
+          const cs=getComputedStyle(image);
+          const box=framing.fullArtTransform(image.naturalWidth,image.naturalHeight,parseFloat(cs.width),parseFloat(cs.height));
+          if(!box)return;
+          Object.assign(image.style,{transformOrigin:"0 0",
+            objectPosition:box.ox+"px "+box.oy+"px",
+            transform:"translate("+box.tx+"px,"+box.ty+"px) scale("+box.k+")",
+            clipPath:"inset("+box.clip.map(n=>n.toFixed(4)+"%").join(" ")+")"});
+          image.dataset.fullArtCrop="1";
+        };
+        paint();
+        if(typeof ResizeObserver==="function"){
+          if(!fullArtResize)fullArtResize=new ResizeObserver(entries=>{
+            for(const {target} of entries)fullArtPainters.get(target)?.();
+          });
+          for(const observed of fullArtPainters.keys())if(!observed.isConnected&&fullArtPainters.size>=300){
+            fullArtResize.unobserve(observed);fullArtPainters.delete(observed);
+          }
+          fullArtPainters.set(image,paint);fullArtResize.observe(image);
+        }
+      }).catch(()=>{}).finally(()=>{image.style.visibility="";});
+      return pending;
+    };
+    image.prepareArtworkCrop=prepare;
+    image.addEventListener("load",prepare);
   };
   const renderArtwork=(frame,refs,{eager=false}={})=>{
     for(const ref of refs){
       if(!exactArtworkPrinting(ref.printingId)||!exactArtworkPrinting(ref.oracleId))continue;
       const image=document.createElement("img");image.src=We(ref.printingId,"art_crop");image.alt="";image.decoding="async";image.loading=eager?"eager":"lazy";image.draggable=false;frame.append(image);
+      if(typeof image.addEventListener==="function")bindFullArtCrop(image,ref);
     }
     if(refs.length===2)frame.classList.add("journey-community-pair-art");
   };
+  fullArtPrintingMetadata=async id=>{
+    for(const [key,record] of records)if(key.startsWith(id+":"))return record;
+    if(fullArtLookups.has(id))return fullArtLookups.get(id);
+    const request=Ee("https://api.scryfall.com/cards/"+id).then(raw=>{
+      if(raw?.id!==id||!isPaperPrinting(raw))return null;
+      return {printedFullArt:raw.full_art===true&&raw.textless===false};
+    }).catch(()=>null).then(record=>{
+      if(!record)fullArtLookups.delete(id);
+      return record;
+    });
+    if(fullArtLookups.size>=100)fullArtLookups.delete(fullArtLookups.keys().next().value);
+    fullArtLookups.set(id,request);
+    return request;
+  };
+  bindJourneyFullArtCrop=bindFullArtCrop;
   return communityPublicDeckPresentation=Object.freeze({cardName,resolveCard,renderArtwork});
 }
 function exactArtworkPrinting(id){
@@ -5981,7 +6048,8 @@ function deckCanFrameCover(deck){
 }
 function cinematicCoverRatio(img,surface){
   const [width,height]=commanderArtSize(img);
-  const window=commanderIllustrationWindow(img)||[0,0,1,1];
+  const selected=commanderIllustrationWindow(img);
+  const window=selected&&selected!==globalThis.ECCommanderFraming?.fullArtWindow?selected:[0,0,1,1];
   const ratio=width*(window[2]-window[0])/(height*(window[3]-window[1]));
   if(!Number.isFinite(ratio)||ratio<=0)return 626/457;
   const [min,max]=surface==="tile"?[1.14,2.2]:surface==="overview"?[1.05,2.25]:[1.18,2.35];
@@ -6021,7 +6089,13 @@ function commanderArtSize(img){
     [img.naturalHeight,img.naturalWidth]:[img.naturalWidth,img.naturalHeight];
 }
 function commanderIllustrationWindow(img){
-  return window.ECCommanderFraming.sourceWindow(img.dataset.commanderFrame,img.naturalWidth,img.naturalHeight);
+  const framing=window.ECCommanderFraming;
+  const existing=framing.sourceWindow(img.dataset.commanderFrame,img.naturalWidth,img.naturalHeight);
+  if(existing)return existing;
+  if(img.ecPrintedFullArtKey&&img.ecPrintedFullArtKey===img.dataset.commanderFrame&&
+     framing.isFullArtCrop(img.naturalWidth,img.naturalHeight)&&
+     !img.dataset.commanderCrop&&!img.dataset.commanderNudge)return framing.fullArtWindow;
+  return null;
 }
 function positionCommanderLayer(img,box,rotated,target,measured){
   const pct=n=>(n*100).toFixed(4)+"%";
@@ -6181,11 +6255,31 @@ function bindCommanderCoverFraming(root){
         if(full?.hasAttribute("data-commander-full-card"))full.remove();
       }
       const key=img.dataset.commanderFrame;
-      // Stage the final crop once, before publishing it. A decoded first-frame
-      // node already owns its prepared crop; refresh metadata applies on the
-      // next mount, never by shifting the artwork currently on screen.
-      const frame=(img.ecPreparedCommanderFrameKey===key?img.commanderFrame:null)||prepareCommanderFrame(img,key);
-      finishCommanderFrame(img,frame);
+      const finish=()=>{
+        // Stage the final crop once, before publishing it. A decoded first-frame
+        // node already owns its prepared crop; refresh metadata applies on the
+        // next mount, never by shifting the artwork currently on screen.
+        const frame=(img.ecPreparedCommanderFrameKey===key?img.commanderFrame:null)||prepareCommanderFrame(img,key);
+        finishCommanderFrame(img,frame);
+      };
+      const framing=window.ECCommanderFraming;
+      if(img.hasAttribute("data-deck-decoration")&&key?.startsWith("front:")&&
+         framing.isFullArtCrop?.(img.naturalWidth,img.naturalHeight)&&
+         !framing.sourceWindow(key,img.naturalWidth,img.naturalHeight)&&
+         !img.dataset.commanderCrop&&!img.dataset.commanderNudge){
+        img.ecPrintedFullArtKey=null;
+        const previousVisibility=img.style.visibility;
+        img.style.visibility="hidden";
+        sharedPublicDeckPresentation();
+        fullArtPrintingMetadata(key.split(":")[1]).then(record=>{
+          if(record?.printedFullArt&&img.dataset.commanderFrame===key)img.ecPrintedFullArtKey=key;
+        }).catch(()=>{}).finally(()=>{
+          img.style.visibility=previousVisibility;
+          if(img.dataset.commanderFrame===key)finish();
+        });
+        return;
+      }
+      finish();
     };
     const retryDisplay=()=>{
       if(img.hasAttribute("data-commander-rights-image")){
@@ -9384,7 +9478,12 @@ function bindPublicCommanderDiscovery(input,slot){
     presentation.renderArtwork(frame,refs,options);
     for(const image of frame.querySelectorAll("img")){
       image.dataset.publicArt="pending";
-      const ready=()=>{if(image.naturalWidth>0)image.dataset.publicArt="ready";};
+      const ready=()=>{
+        if(!(image.naturalWidth>0))return;
+        const pending=image.prepareArtworkCrop?.();
+        if(pending)pending.then(()=>{if(image.naturalWidth>0)image.dataset.publicArt="ready";});
+        else image.dataset.publicArt="ready";
+      };
       if(image.complete)ready();
       else if(typeof image.decode==="function")image.decode().then(ready).catch(()=>{});
       else image.addEventListener("load",ready,{once:true});
@@ -20740,7 +20839,7 @@ function commanderJourneyMana(card){
 }
 function commanderJourneyArtwork(card){
   if(!exactArtworkPrinting(card.sid))return "";
-  return '<img src="'+o(We(card.sid,"art_crop"))+'" alt="" decoding="async" loading="lazy" draggable="false">';
+  return '<img src="'+o(We(card.sid,"art_crop"))+'" data-journey-banner-art="'+o(card.sid)+'" alt="" decoding="async" loading="lazy" draggable="false">';
 }
 function commanderJourneyMarkup(rows,state,busy,missing){
   const {strategy,colors,role,editing,view,saved,pairs}=state;
