@@ -1,6 +1,5 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
-const {PNG}=require(process.env.EVERCRAFT_PNGJS||"pngjs");
 const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 (async()=>{
@@ -37,19 +36,29 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    const box=await card.boundingBox(),style=await card.evaluate(e=>({clip:getComputedStyle(e).clipPath,src:e.src}));
    assert(style.src.startsWith("data:image/png"),"the exact fixture must remain mounted");
    assert.notEqual(style.clip,"none","independent compositor-safe clipping: "+label);
-   const p=PNG.sync.read(await page.screenshot({scale:"css"}));
-   const bright=(x,y)=>{const i=(y*p.width+x)*4;return Math.min(p.data[i],p.data[i+1],p.data[i+2])>175};
-   const rx=box.width*.06,ry=box.height*.044;
-   for(const right of [false,true])for(const bottom of [false,true]){
-    let exposed=0,tested=0;
-    for(let dx=1;dx<rx;dx++)for(let dy=1;dy<ry;dy++){
-     if(Math.hypot((dx+.5-rx)/rx,(dy+.5-ry)/ry)<1.12)continue;
-     const x=Math.floor(right?box.x+box.width-1-dx:box.x+dx),y=Math.floor(bottom?box.y+box.height-1-dy:box.y+dy);
-     if(x>=0&&y>=0&&x<p.width&&y<p.height){tested++;if(bright(x,y))exposed++}
+   const screenshot=await page.screenshot({scale:"css"});
+   // Decode via the browser canvas, as the existing density regression does.
+   // No external PNG parser is required by either protected mobile profile.
+   const pixels=await page.evaluate(async ({data,box})=>{
+    const img=new Image();img.src="data:image/png;base64,"+data;await img.decode();
+    const canvas=document.createElement("canvas");canvas.width=img.width;canvas.height=img.height;
+    const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0);
+    const p=ctx.getImageData(0,0,img.width,img.height);
+    const bright=(x,y)=>{const i=(y*p.width+x)*4;return Math.min(p.data[i],p.data[i+1],p.data[i+2])>175};
+    const rx=box.width*.06,ry=box.height*.044,corners=[];
+    for(const right of [false,true])for(const bottom of [false,true]){
+     let exposed=0,tested=0;
+     for(let dx=1;dx<rx;dx++)for(let dy=1;dy<ry;dy++){
+      if(Math.hypot((dx+.5-rx)/rx,(dy+.5-ry)/ry)<1.12)continue;
+      const x=Math.floor(right?box.x+box.width-1-dx:box.x+dx),y=Math.floor(bottom?box.y+box.height-1-dy:box.y+dy);
+      if(x>=0&&y>=0&&x<p.width&&y<p.height){tested++;if(bright(x,y))exposed++}
+     }
+     corners.push({right,bottom,tested,exposed});
     }
-    assert(tested>6&&exposed===0,JSON.stringify({label,right,bottom,tested,exposed}));
-   }
-   assert(bright(Math.floor(box.x+box.width/2),Math.floor(box.y+box.height*10/1040)),"intentional interior white print preserved: "+label);
+    return {corners,interior:bright(Math.floor(box.x+box.width/2),Math.floor(box.y+box.height*10/1040))};
+   },{data:screenshot.toString("base64"),box});
+   for(const corner of pixels.corners)assert(corner.tested>6&&corner.exposed===0,JSON.stringify({label,...corner}));
+   assert(pixels.interior,"intentional interior white print preserved: "+label);
    return box;
   };
   const initial=await sample("settled");
