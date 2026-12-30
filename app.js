@@ -18904,6 +18904,15 @@ const enlargedCornerSafeSources=new WeakMap();
 const ENLARGED_CARD_CORNER_RADIUS=0.046;
 const enlargedCornerSafeDecoded=new Set();
 const enlargedCornerSafeResults=new Map();
+const enlargedCornerSafePixels=new Map();
+function encodeCornerSafePixels(source){
+  const pixels=enlargedCornerSafePixels.get(source);
+  if(!pixels)return null;
+  try{
+    const url=pixels.canvas.toDataURL("image/png");
+    return url&&url.startsWith("data:image/png")?url:null;
+  }catch{return null}
+}
 function enlargedCornerSource(image){
   return enlargedCornerSafeSources.get(image)||image.getAttribute("src")||"";
 }
@@ -18932,16 +18941,19 @@ async function cornerSafeCardBitmap(source){
         if(baked)break;
       }
       if(!baked)return null;
+      // Keep the decoded pixels so a mount that happens before PNG encoding
+      // finishes can still produce the corner-safe bitmap synchronously.
+      enlargedCornerSafePixels.set(source,{bitmap,canvas,ctx,w,h,r});
       ctx.save();
       ctx.globalCompositeOperation="destination-in";
       ctx.beginPath();ctx.roundRect(0,0,w,h,r);ctx.fill();
       ctx.restore();
       const out=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
       return out?URL.createObjectURL(out):null;
-    }finally{bitmap.close?.()}
+    }finally{if(!enlargedCornerSafePixels.has(source))bitmap.close?.()}
   })().catch(()=>null);
   enlargedCornerSafeBitmaps.set(source,job);
-  job.then(result=>{enlargedCornerSafeResults.set(source,result||null);if(result){const decoded=new Image();decoded.src=result;decoded.decode().then(()=>enlargedCornerSafeDecoded.add(result),()=>{})}});
+  job.then(result=>{const pixels=enlargedCornerSafePixels.get(source);if(pixels){pixels.bitmap.close?.();enlargedCornerSafePixels.delete(source)}enlargedCornerSafeResults.set(source,result||null);if(result){const decoded=new Image();decoded.src=result;decoded.decode().then(()=>enlargedCornerSafeDecoded.add(result),()=>{})}});
   if(enlargedCornerSafeBitmaps.size>64){
     const oldest=enlargedCornerSafeBitmaps.keys().next().value;
     enlargedCornerSafeBitmaps.delete(oldest);
@@ -18961,6 +18973,16 @@ async function applyCornerSafeEnlargedBitmap(view,image){
     image.dataset.ecCornerSafe="safe";
     image.src=ready;
     return;
+  }
+  if(enlargedCornerSafePixels.has(key)&&!(view&&view.nativeLiftImage===image)){
+    cornerSafeCardBitmap(key);
+    const sync=encodeCornerSafePixels(key);
+    if(sync){
+      enlargedCornerSafeSources.set(image,source);
+      image.dataset.ecCornerSafe="safe";
+      image.src=sync;
+      return;
+    }
   }
   image.dataset.ecCornerSafe="pending";
   const safe=await cornerSafeCardBitmap(new URL(source,document.baseURI).href);

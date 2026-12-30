@@ -41,7 +41,8 @@ async function bitmapCorners(page){
  });
 }
 async function screenCorners(page){
- const box=await page.locator(".lb .lb-img:not([aria-hidden])").first().boundingBox();
+ let box=null;
+ try{box=await page.locator(".lb .lb-img:not([aria-hidden])").first().boundingBox({timeout:1000})}catch{return null}
  if(!box)return null;
  const shot=await page.screenshot({scale:"css"});
  return page.evaluate(async({data,box})=>{
