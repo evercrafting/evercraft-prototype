@@ -12177,3 +12177,37 @@ html body #app [role=tablist].seg.magic-tabs>a{
 @media(max-width:350px){.explore-options:has(>.explore-choice-origin:nth-child(5):last-child){column-gap:8px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child) .explore-choice b{overflow-wrap:normal}}
 @media(max-height:660px){.explore-field:has(.explore-options>.explore-choice-origin:nth-child(5):last-child){gap:14px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child){row-gap:6px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child) .explore-choice{min-height:0}}
 @media(max-height:410px) and (min-width:540px){.explore-field:has(.explore-options>.explore-choice-origin:nth-child(5):last-child){gap:9px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr));column-gap:12px;max-width:540px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child)>.explore-choice-origin{grid-column:span 1}}
+
+/* #1125 deck visibility UI: three-choice sheet and Library multi-select.
+   Fill and depth only; orange marks the current choice. */
+.ec-visibility-sheet .ec-visibility-deck{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;font-size:var(--ec-type-subhead);color:var(--muted)}
+.ec-visibility-sheet .pk-head>div{min-width:0}
+.ec-visibility-sheet .ec-visibility-state{margin:10px 0 12px;font-size:var(--ec-type-body);line-height:var(--ec-leading-body)}
+.ec-visibility-sheet .ec-visibility-note{margin:12px 2px 0;font-size:var(--ec-type-footnote);color:var(--muted)}
+.ec-visibility-sheet .ec-visibility-choices{grid-template-columns:minmax(0,1fr)}
+.sheet.deck-options-sheet.ec-visibility-sheet .ec-visibility-choice{grid-template-columns:20px minmax(0,1fr) 24px}
+.sheet.deck-options-sheet.ec-visibility-sheet .ec-visibility-choice>.ec-visibility-mark{grid-column:3;grid-row:1;align-self:center}
+.sheet.deck-options-sheet.ec-visibility-sheet .ec-visibility-choice>.ec-visibility-mark svg{width:18px;height:18px;color:var(--ec-visibility-accent);stroke:var(--ec-visibility-accent)}
+.ec-visibility-sheet,.decks-screen.ec-library-selecting{--ec-visibility-accent:#eeb06d}
+.ec-visibility-sheet .ec-visibility-choice .ec-visibility-mark{display:grid;place-items:center;width:24px;height:24px;flex:none;color:var(--ec-visibility-accent);opacity:0}
+.ec-visibility-sheet .ec-visibility-choice[aria-checked="true"] .ec-visibility-mark{opacity:1}
+.ec-visibility-sheet .ec-visibility-choice[aria-checked="true"]{background:rgba(255,255,255,.08)}
+.ec-visibility-sheet .ec-visibility-choice:disabled{opacity:.55}
+.ec-visibility-sheet .ec-visibility-confirm{margin-top:14px;padding:14px;border-radius:16px;background:rgba(255,255,255,.06)}
+.ec-visibility-sheet .ec-visibility-confirm p{margin:0 0 12px;font-size:var(--ec-type-body);line-height:var(--ec-leading-body)}
+.ec-visibility-sheet .ec-visibility-failures{margin:8px 0 0;padding-left:20px;font-size:var(--ec-type-subhead);color:var(--muted)}
+.decks-screen .library-view-row:has(.ec-library-select){display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px}
+.decks-screen .ec-library-select{margin-left:auto;min-height:44px}
+.decks-screen .ec-library-selection-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0 4px;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.06)}
+.decks-screen .ec-library-selection-count{flex:1 1 auto;font-size:var(--ec-type-body);font-weight:var(--ec-weight-600)}
+.decks-screen .ec-library-selection-bar .btn{min-height:44px}
+.decks-screen .ec-library-selection-bar [data-library-selection-visibility]{border-color:transparent;background:var(--ec-visibility-accent);color:#101214}
+.decks-screen .ec-library-selection-bar [data-library-selection-visibility]:disabled{background:rgba(255,255,255,.08);color:var(--muted);opacity:.55}
+.decks-screen.ec-library-selecting #dlist .library-cover .dt-more{visibility:hidden}
+.decks-screen #dlist .library-cover.ec-library-selected{box-shadow:inset 0 0 0 2px var(--ec-visibility-accent)}
+.decks-screen #dlist .library-cover[data-library-selectable]::after{content:"";position:absolute;top:8px;right:8px;z-index:4;width:26px;height:26px;border-radius:50%;background:rgba(18,18,18,.55);pointer-events:none}
+.decks-screen #dlist .library-cover.ec-library-selected::after{background:var(--ec-visibility-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23101214' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-8.5'/%3E%3C/svg%3E") center/18px no-repeat}
+.decks-screen .ec-library-select,.decks-screen .ec-library-selection-bar .btn:not(.ec-action--primary){border-color:transparent;background:rgba(255,255,255,.08)}
+.sheet.deck-options-sheet.ec-visibility-sheet{--ec-glass-opacity:.9}
+.sheet.ec-visibility-sheet .btn[data-visibility-apply],.sheet.ec-visibility-sheet .acts .btn[data-visibility-close]{border-color:transparent;background:var(--ec-visibility-accent);color:#101214}
+.sheet.ec-visibility-sheet .btn:is([data-visibility-back],[data-visibility-retry]){border-color:transparent;background:rgba(255,255,255,.08);color:var(--text)}

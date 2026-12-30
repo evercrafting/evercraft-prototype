@@ -30191,6 +30191,10 @@ function accountEditorControls(node){
   const notice=mounted.discoveryNotice;
   if(notice&&notice===floatingNotice&&notice.node.isConnected&&notice.node.contains(node)&&
      (node.matches?.('button')||mountedAccountDeckRoute(node.getAttribute?.('href')||''))&&(!mounted.editor||synergyQuickAddEditor(mounted))&&!mounted.operation)return true;
+  if(typeof window!=="undefined"&&typeof mounted.actions?.prepareVisibility==="function"){
+    const shared=deckVisibilityAccess(mounted,node);
+    if(shared!==null)return shared;
+  }
   if(mounted.operation){
     const op=mounted.operation;
     if(!op.sheet?.contains(node))return false;
@@ -30320,7 +30324,9 @@ function restrictMountedAccountControls(){
     }else if(!allowed){
       el.setAttribute("aria-disabled","true");el.tabIndex=-1;
     }else if(el.hasAttribute("aria-disabled")){
-      el.removeAttribute("aria-disabled");el.removeAttribute("tabindex");
+      el.removeAttribute("aria-disabled");
+      if(el.matches("#dlist .library-cover[data-library-selectable] .dt-hit[role=checkbox]"))el.tabIndex=0;
+      else el.removeAttribute("tabindex");
     }
   }
 }
@@ -30766,6 +30772,14 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       // Let native focus navigation move without letting unrelated keyboard
       // shortcuts or pending classic mutation routes execute.
       if(event.type==="keydown"&&event.key==="Tab")return;
+      if(typeof mounted.actions?.prepareVisibility==="function"){
+        if(event.type==="keydown"&&event.key==="Escape"&&!mounted.operation&&
+           document.querySelector(".sheet.ec-visibility-sheet:not([data-dismissing])")){
+          event.preventDefault();event.stopImmediatePropagation();K();return;
+        }
+        const choice=event.target?.closest?.("#dlist .library-cover[data-library-selectable] .dt-hit[role=checkbox]");
+        if(choice&&(event.type==="click"||event.type==="keydown")&&deckVisibilityAccess(mounted,choice)===true)return;
+      }
       if(event.type==="keydown"&&event.key==="Escape"&&mounted.discoveryPicker){
         event.preventDefault();event.stopImmediatePropagation();
         if(!mounted.discoveryPicker.busy)mounted.discoveryPicker.dialog.close();
@@ -31910,6 +31924,112 @@ document.addEventListener("visibilitychange",()=>{
   const start=()=>{watch();syncAll();};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })();
+
+function deckVisibilityAccess(mounted,node){
+  if(!node?.matches)return null;
+  const editable=id=>!!id&&mounted.states.some(row=>row.deckId===id&&row.editable);
+  if(mounted.editor)return null;
+  const sheet=node.closest(".sheet.ec-visibility-sheet:not([data-dismissing])");
+  if(sheet){
+    if(mounted.operation)return false;
+    return node.matches("[data-visibility-close],[data-visibility-retry],[data-visibility-choice],[data-visibility-back],[data-visibility-apply]");
+  }
+  if(node.matches(".sheet-bg[data-a='closesheet']")&&document.querySelector(".sheet.ec-visibility-sheet:not([data-dismissing])")&&!mounted.operation)return true;
+  if(node.matches("[data-deck-visibility]")){
+    const op=mounted.operation;
+    return editable(node.dataset.deckVisibility)&&(!op||op.kind==="options"&&op.id===node.dataset.deckVisibility&&!op.loading&&!op.committing&&!!op.sheet?.contains(node));
+  }
+  if(!mounted.operation&&!mounted.settings&&mounted.primary==="decks"&&node.closest("main.decks-screen")){
+    if(node.matches("[data-library-select],[data-library-select-all],[data-library-select-clear],[data-library-selection-visibility],[data-library-select-done]"))return true;
+    if(node.matches("#dlist .library-cover[data-library-selectable] .dt-hit"))
+      return editable(node.closest(".library-cover").id.replace(/^dt-/,""));
+  }
+  return null;
+}
+
+// #1125 deck visibility UI. Loads only for a signed-in account whose visibility
+// port exists (mounted.actions.prepareVisibility); otherwise nothing changes.
+(function installDeckVisibilityUI(){
+  let loading=null,ui=null,boundActions=null;
+  function port(){
+    const mounted=accountShellDocument,actions=mounted?.actions;
+    if(!actions||typeof actions.prepareVisibility!=="function")return null;
+    return {
+      prepareVisibility:id=>actions.prepareVisibility(id),
+      ...(typeof actions.prepareVisibilityBulk==="function"?{prepareVisibilityBulk:ids=>actions.prepareVisibilityBulk(ids)}:{})
+    };
+  }
+  function check(){
+    const actions=port();
+    if(!actions||boundActions===accountShellDocument?.actions)return;
+    boundActions=accountShellDocument.actions;
+    loading=loading||import("./deck-visibility/visibility-ui.mjs");
+    loading.then(({createDeckVisibilityUI})=>{
+      ui=createDeckVisibilityUI({port:{...actions,prepareVisibility:id=>accountShellDocument.actions.prepareVisibility(id),
+        ...(typeof accountShellDocument.actions.prepareVisibilityBulk==="function"?{prepareVisibilityBulk:ids=>accountShellDocument.actions.prepareVisibilityBulk(ids)}:{})},host:{
+        icons:{eye:m.eye,people:m.people,lock:m.lock,check:m.check},closeIcon:m.x,
+        openSheet:(html,opener)=>le(html,"deck-options-sheet ec-visibility-sheet",{returnFocus:opener,motion:"notifications-compact"}),
+        closeSheet:()=>K(),
+        deckName:id=>h.decks[id]?.name||"Deck",
+        syncControls:()=>{if(accountShellDocument)restrictMountedAccountControls();},
+        accountCurrent:()=>{const mounted=accountShellDocument,actions=mounted?.actions;return ()=>!!mounted&&accountShellDocument===mounted&&mounted.actions===actions&&mounted.state==="ready"&&mounted.guard();},
+        libraryDecks:()=>deckLibraryRows().decks.filter(deck=>deck.kind!=="showcase"&&accountShellDocument?.states?.some(row=>row.deckId===deck.id&&row.editable)).map(deck=>({id:deck.id,name:deck.name}))
+      }});
+      ui.start();
+    }).catch(()=>{loading=null;boundActions=null;});
+  }
+  const start=()=>{check();new MutationObserver(check).observe(document.documentElement,{childList:true,subtree:true});};
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
+  // Every existing deck menu gets the same Visibility entry, opening the shared sheet.
+  // Signed-in menus (accountDeckOptions, owned by Codex) get it added here unless they already have one.
+  function addMenuEntry(){
+    if(!ui?.canSingle||!port())return;
+    for(const menu of document.querySelectorAll(".sheet.deck-options-sheet:not(.account-library-operation) .dmore, .sheet.account-library-operation .dmore")){
+      if(menu.closest(".ec-visibility-sheet"))continue;
+      const accountMenu=menu.closest(".account-library-operation");
+      if(accountMenu){
+        const op=accountShellDocument?.operation;
+        if(!op||op.kind!=="options"||op.sheet!==accountMenu)continue;
+        // One shared sheet and one bulk flow: the Library selection.
+        menu.querySelectorAll('[data-account-op="bulk-visibility"]').forEach(button=>button.remove());
+        const existing=menu.querySelector('[data-account-op="visibility"]');
+        if(existing){
+          existing.removeAttribute("data-account-op");
+          existing.dataset.deckVisibility=op.id;
+          existing.querySelector("span")?.insertAdjacentHTML("beforeend","<small>Public, Friends only or Private</small>");
+        }
+      }
+      if(menu.querySelector('[data-a="vis"],[data-deck-visibility]'))continue;
+      const anchor=menu.querySelector('[data-a="sharedeck"],[data-account-op="history"],[data-account-op="export"]');
+      const id=anchor?.dataset.id||accountShellDocument?.operation?.id;
+      if(!anchor||!id||!h.decks[id]||h.decks[id].kind==="showcase")continue;
+      anchor.insertAdjacentHTML("afterend",'<button type="button" class="printbtn" data-deck-visibility="'+o(id)+'">'+m.eye+'<span><b>Visibility</b><small>Public, Friends only or Private</small></span>'+m.next+'</button>');
+    }
+  }
+  new MutationObserver(addMenuEntry).observe(document.documentElement,{childList:true,subtree:true});
+  // Signed-in deck options gain the same Visibility entry through the shared sheet.
+  document.addEventListener("click",event=>{
+    const button=event.target instanceof Element?event.target.closest("[data-deck-visibility]"):null;
+    if(!button||!ui)return;
+    event.preventDefault();event.stopImmediatePropagation();
+    const mounted=accountShellDocument,op=mounted?.operation;
+    if(!mounted||mounted.state!=="ready"||!mounted.guard()||
+       !mounted.states.some(row=>row.deckId===button.dataset.deckVisibility&&row.editable))return;
+    let opener=button;
+    if(op){
+      if(op.kind!=="options"||op.id!==button.dataset.deckVisibility||op.loading||op.committing||!op.sheet?.contains(button))return;
+      opener=op.opener||button;
+      op.sheet=null;mounted.operation=null;
+    }
+    void ui.openSingle(button.dataset.deckVisibility,opener);
+  },true);
+  // Window capture runs before the document handlers for keys on the shared sheet.
+  window.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&document.querySelector(".sheet.ec-visibility-sheet:not([data-dismissing])")){
+      event.preventDefault();event.stopImmediatePropagation();K();
+    }
+  },true);
+})();
 })();
 
 
@@ -32062,4 +32182,5 @@ function motionSurfaceChanged(records,previous,current){
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(schedule);
   const start=()=>{watch(railNow());schedule();};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+
 })();
