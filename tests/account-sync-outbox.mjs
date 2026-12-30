@@ -5,7 +5,7 @@ const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const a=id(1),b=id(2),d=id(3);
 const r1='1'.repeat(64),r2='2'.repeat(64),r9='9'.repeat(64);
 const intent=(name,deckId=d)=>({kind:'save',snapshot:{name,notes:null,prefs:{},organization:{},details:{},versions:[],cards:[{deck_id:deckId,board:'main',name:'Plains',qty:30,commander:false,printing_id:null,finish:null,set_code:null,collector_number:null,tags:[],role_add:[],role_remove:[],marks:[]}]}});
-function fixture(send,remoteRead,analyzedPublicationEnabled=false) {
+function fixture(send,remoteRead,analyzedPublicationEnabled=false,creationVisibilityEnabled=false) {
   const records=new Map();let n=10;
   let session={subject:a,generation:1},failMany=false;
   const key=(s,d)=>JSON.stringify([s,d]);
@@ -16,7 +16,7 @@ function fixture(send,remoteRead,analyzedPublicationEnabled=false) {
     async read(s,d){return structuredClone(records.get(key(s,d))??null);},
     async deckIds(s){return [...records.values()].filter(row=>row.subject===s).map(row=>row.deckId);}
   };
-  const create=()=>createAccountOutbox({storage,currentSession:()=>session,send,readConflictDeck:remoteRead&&((deckId)=>remoteRead(session,deckId)),analyzedPublicationEnabled,newId:()=>id(n++)});
+  const create=(creationEnabled=creationVisibilityEnabled)=>createAccountOutbox({storage,currentSession:()=>session,send,readConflictDeck:remoteRead&&((deckId)=>remoteRead(session,deckId)),analyzedPublicationEnabled,creationVisibilityEnabled:creationEnabled,newId:()=>id(n++)});
   return {create,storage,setSession:s=>session=s,failMany:value=>failMany=value};
 }
 const applied=({session,deckId,mutation},revision=r2)=>({subject:session.subject,deckId,mutationId:mutation.id,status:'applied',revision});
@@ -286,4 +286,37 @@ test('account switch during delivery cannot acknowledge old or new account marke
   assert.ok((await f.storage.read(a,d)).analysisDelivery);
   assert.equal(await f.storage.read(b,d),null);
   await q.flushAnalyzedPublications(()=>assert.fail('another account delivery'));
+});
+
+test('disclosed creation persists exact intent for retry and pause, never inherits into edits or legacy saves',async()=>{
+ const attempts=[];
+ const f=fixture(async input=>{attempts.push(input.mutation);if(attempts.length===1)throw Error('lost');return applied(input,attempts.length===2?r2:r9);},null,true,true);
+ const x=f.create(),choice={visibility:'public',disclosure:'public-after-analysis-v1'};
+ await assert.rejects(f.create(false).enqueue(d,null,intent('disabled'),{expectedContent:null,creationVisibility:choice}),/Invalid disclosed/);
+ await x.enqueue(d,null,intent('new'),{expectedContent:null,creationVisibility:choice});
+ choice.visibility='private';
+ assert.equal((await x.flush(d)).state,'queued');
+ assert.equal((await f.create(false).flush(d)).state,'queued');assert.equal(attempts.length,1);
+ await x.enqueue(d,null,intent('edit'));
+ await assert.rejects(x.enqueue(d,null,intent('invalid'),{expectedContent:null,creationVisibility:choice}),/Creation requires a new deck/);
+ assert.equal((await f.create().flush(d)).state,'queued');
+ assert.deepEqual(attempts[0],attempts[1]);assert.equal(attempts[0].creationVisibility.visibility,'public');
+ assert.equal((await x.flush(d)).state,'synced');assert.equal(attempts[2].baseRevision,r2);assert(!Object.hasOwn(attempts[2],'creationVisibility'));
+ await x.enqueue(id(7),null,intent('legacy',id(7)),{expectedContent:null});assert(!Object.hasOwn((await f.storage.read(a,id(7))).pending,'creationVisibility'));
+ await assert.rejects(x.enqueue(id(8),null,{kind:'restore',sourceDeckId:d,restoreRevision:r2},{expectedContent:null,creationVisibility:choice}),/Invalid disclosed/);
+});
+
+test('verified transport forwards the creation envelope only for exact fresh save, without mutating canonical intent',async()=>{
+ const {createVerifiedDeckTransport}=await import('../account-sync/verified-transport.mjs');
+ const session={subject:a,generation:1},sent=[];
+ const sender=createVerifiedDeckTransport({enabled:true,brokerURL:'https://broker.example',appOrigin:'https://app.example',currentScope:()=>session,
+  verifiedSession:async()=>({access:'a'.repeat(43),device:'b'.repeat(43)}),sameSession:()=>true,
+  transport:async(url,opts)=>{const body=JSON.parse(opts.body);sent.push(body);return Response.json({subject:a,deckId:d,mutationId:body.mutationId,status:'applied',revision:r2});}});
+ const mutation={id:id(10),baseRevision:null,intent:intent('new'),creationVisibility:{visibility:'private',disclosure:'public-after-analysis-v1'}};
+ await sender({session,deckId:d,mutation,isCurrent:()=>true});
+ assert.deepEqual(sent[0].intent.creationVisibility,mutation.creationVisibility);
+ assert(!Object.hasOwn(mutation.intent,'creationVisibility'));
+ await assert.rejects(sender({session,deckId:d,mutation:{...mutation,baseRevision:r1},isCurrent:()=>true}),e=>e.status===400);
+ await assert.rejects(sender({session,deckId:d,mutation:{...mutation,intent:{...mutation.intent,creationVisibility:mutation.creationVisibility}},isCurrent:()=>true}),e=>e.status===400);
+ assert.equal(sent.length,1);
 });

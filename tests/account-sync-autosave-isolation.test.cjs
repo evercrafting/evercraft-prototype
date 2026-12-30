@@ -236,3 +236,18 @@ test("bulk visibility stops dispatching immediately after account scope retires"
  await ctx.reviewAccountBulkVisibility(mounted,op);await ctx.commitAccountBulkVisibility(mounted,op,"private");
  assert.deepEqual(calls,["a"]);
 });
+
+test("disclosed creation UI defaults Public only when enabled and honors a private opt-out",()=>{
+ const code=app.slice(app.indexOf("function accountCreationDisclosure("),app.indexOf("function accountNameSheet("));
+ const ctx=vm.createContext({});vm.runInContext(code,ctx);
+ const field={isConnected:true,checked:false},op={sheet:{querySelector:()=>field}},mounted={actions:{disclosedCreationEnabled:false}};
+ assert.equal(ctx.accountCreationDisclosure(mounted,op),"");
+ assert.equal(JSON.stringify(ctx.accountCreationChoice(mounted,op)),"{}");
+ mounted.actions.disclosedCreationEnabled=true;
+ assert.match(ctx.accountCreationDisclosure(mounted,op),/Public.*verified, eligible 100-card/);
+ assert.match(ctx.accountCreationDisclosure(mounted,op),/Keep this deck private/);
+ assert.equal(ctx.accountCreationChoice(mounted,op).creationVisibility.visibility,"public");
+ field.checked=true;assert.equal(ctx.accountCreationChoice(mounted,op).creationVisibility.visibility,"private");
+ op.creationPrivate=true;assert.match(ctx.accountCreationDisclosure(mounted,op),/data-account-creation-private checked/);
+ field.isConnected=false;assert.throws(()=>ctx.accountCreationChoice(mounted,op),/disclosure unavailable/);
+});

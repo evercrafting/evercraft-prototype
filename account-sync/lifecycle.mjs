@@ -17,7 +17,7 @@ const maxConcurrent=4;
 // order. Compare every field of every row, ignoring only array row order.
 const orderedCopy=c=>({...c,cards:[...c.cards].sort((a,b)=>a.board.localeCompare(b.board)||a.name.localeCompare(b.name)),versions:[...c.versions].sort((a,b)=>a.id.localeCompare(b.id))});
 
-export function createAccountSyncLifecycle({enabled=false,analyzedPublicationEnabled=false,account,client,storage,preferenceStorage=null,profileStorage=null,notify=()=>{},notifyPreference=()=>{},notifyProfile=()=>{},newId=()=>crypto.randomUUID()}){
+export function createAccountSyncLifecycle({enabled=false,analyzedPublicationEnabled=false,creationVisibilityEnabled=false,account,client,storage,preferenceStorage=null,profileStorage=null,notify=()=>{},notifyPreference=()=>{},notifyProfile=()=>{},newId=()=>crypto.randomUUID()}){
   let disposed=false,active=null,analysisDrain=null;
   // This is deliberately the existing verified account object's scope, not
   // a copied profile, email, sessionStorage entry or user-selected owner.
@@ -26,7 +26,7 @@ export function createAccountSyncLifecycle({enabled=false,analyzedPublicationEna
   const reader=createVerifiedDeckReader({enabled,action:(name,params)=>client.action(name,params),currentScope});
   const library=createAccountLibrary({enabled,storage,reader,currentScope,newId});
   const sender=enabled===true?client.accountDeckSender({enabled:true,currentScope}):async()=>{throw unavailable();};
-  const queue=createAccountOutbox({storage,currentSession:currentScope,newId,readConflictDeck:reader.readDeck,send:sender,analyzedPublicationEnabled});
+  const queue=createAccountOutbox({storage,currentSession:currentScope,newId,readConflictDeck:reader.readDeck,send:sender,analyzedPublicationEnabled,creationVisibilityEnabled:analyzedPublicationEnabled===true&&creationVisibilityEnabled===true});
   const preferences=enabled===true&&preferenceStorage&&typeof sender.preferences==='function'?createAccountPreferenceSync({
     enabled:true,currentScope,storage:preferenceStorage,readPreferences:reader.readPreferences,send:sender.preferences,newId,notify:notifyPreference
   }):null;

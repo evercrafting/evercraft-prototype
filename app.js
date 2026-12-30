@@ -10295,7 +10295,7 @@ function Nc(){
     '<h3 id="scratch-title">'+(scan?"Scan a deck":"Build from scratch")+'</h3><button class="ec-floating-control ib ec-sheet-close" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
     '<div class="scratch-form">'+(scan?"":'<label class="fld"><span>Deck name <small>Optional</small></span>'+
     '<input id="ndname" type="text" placeholder="Name your deck" maxlength="60" autocomplete="off"></label>')+
-    '<div id="ndsel"></div><div id="nd-search">'+(scan?'<div class="scan-commander-row">':"")+'<label class="search">'+m.search+
+    (accountOperation?accountCreationDisclosure(accountOperation.mounted,accountOperation.op):"")+'<div id="ndsel"></div><div id="nd-search">'+(scan?'<div class="scan-commander-row">':"")+'<label class="search">'+m.search+
     '<span class="vh">Search commanders</span><input id="ndq" type="search" placeholder="Search commanders" autocomplete="off" autocapitalize="off" spellcheck="false"></label>'+
     (scan?'<button class="btn deck-scan-trigger" type="button" id="nd-scan-commander" data-a="scan-commander" aria-label="Scan commander" title="Scan commander">'+m.scan+'</button></div>':"")+
     '<div id="ndres" class="ad-res inline" aria-live="polite"></div></div></div>'+
@@ -10589,13 +10589,13 @@ async function Uc(rows,isCurrent){
   return {items,unavailable};
 }
 function Yt(){return B.items?ta(B.items,{cmd:B.cmd?[B.cmd]:null}):null}
-function Ti(){
+function Ti(accountOperation=null){
   return '<div class="pk-head"><h1 id="import-route-title">Import Deck</h1><button type="button" class="ec-floating-control ib ec-sheet-close" data-a="closesheet" aria-label="Close Import Deck">'+m.x+'</button></div>'+
     '<section class="sec import-deck"><div class="import-source box">'+
     '<div class="import-heading"><span class="create-deck-icon" aria-hidden="true">'+m.imp+'</span><div><label for="ptext">Paste your decklist</label>'+
     '<p id="import-help">Use plain text. Add a Commander section or mark your commander with (Commander).</p></div></div>'+
     '<textarea id="ptext" class="ptext" rows="7" spellcheck="false" autocorrect="off" autocapitalize="off" aria-describedby="import-help" placeholder="1 Giada, Font of Hope (Commander)&#10;1 Sol Ring&#10;36 Plains">'+o(B.text)+'</textarea>'+
-    '<div class="import-actions"><button class="btn ec-action ec-action--secondary" data-a="ppaste">Paste</button><button class="btn ec-action ec-action--primary import-primary" data-a="pimport" id="import-check"'+(B.busy||!B.text.trim()?" disabled":"")+'><span>'+(B.busy?"Importing…":B.saved?"Open deck":"Import Deck")+'</span>'+m.next+'</button></div><p class="credit" id="import-paste-status" role="status"></p></div>'+
+    (accountOperation?accountCreationDisclosure(accountOperation.mounted,accountOperation.op):"")+'<div class="import-actions"><button class="btn ec-action ec-action--secondary" data-a="ppaste">Paste</button><button class="btn ec-action ec-action--primary import-primary" data-a="pimport" id="import-check"'+(B.busy||!B.text.trim()?" disabled":"")+'><span>'+(B.busy?"Importing…":B.saved?"Open deck":"Import Deck")+'</span>'+m.next+'</button></div><p class="credit" id="import-paste-status" role="status"></p></div>'+
     '<details class="import-extras"><summary>'+m.next+'<span>Examples and prebuilt decks</span></summary><div class="chips wrap"><button class="chip btnchip" data-a="psample">Try a sample</button>'+
     N.precons.map((deck,index)=>'<button class="chip btnchip" data-precon="'+index+'">'+o(deck.label)+'</button>').join("")+'</div></details>'+
     '<div id="pprev" aria-live="polite">'+ft()+'</div>'+
@@ -29557,11 +29557,22 @@ function accountOperationSheet(mounted,op,title,body){
   restrictMountedAccountControls();
 }
 const accountOperationButtons=(label,danger=false)=>'<div class="acts"><button type="button" class="btn ec-action ec-action--secondary" data-account-op="close">Cancel</button><button type="button" class="btn '+(danger?'danger':'ec-action ec-action--primary')+'" data-account-op="commit">'+label+'</button></div>';
+function accountCreationDisclosure(mounted,op){
+  if(mounted.actions.disclosedCreationEnabled!==true)return "";
+  return '<div class="mut"><p>New decks are set to Public. Discovery only shows a verified, eligible 100-card Commander deck after you complete analysis.</p>'+
+    '<label class="fld" data-account-creation-label><span>Keep this deck private</span><input type="checkbox" data-account-creation-private'+(op.creationPrivate?" checked":"")+'></label></div>';
+}
+function accountCreationChoice(mounted,op){
+  if(mounted.actions.disclosedCreationEnabled!==true)return {};
+  const field=op.sheet?.querySelector("[data-account-creation-private]");
+  if(!field?.isConnected||typeof field.checked!=="boolean")throw Error("New deck visibility disclosure unavailable");
+  return {creationVisibility:{visibility:field.checked?"private":"public",disclosure:"public-after-analysis-v1"}};
+}
 function accountNameSheet(mounted,op,create){
   op.kind=create?"create":"rename";
   accountOperationSheet(mounted,op,create?"New account deck":"Rename deck",
     '<label class="fld"><span>Deck name</span><input type="text" maxlength="'+(create?80:300)+'" data-account-deck-name value="'+o(create?"":op.edit.deck.name)+'" autocomplete="off"></label>'+
-    accountOperationButtons(create?"Create deck":"Save")+(create?'<button class="btn ec-action ec-action--secondary" data-account-op="import">Import decklist</button>'+
+    (create?accountCreationDisclosure(mounted,op):"")+accountOperationButtons(create?"Create deck":"Save")+(create?'<button class="btn ec-action ec-action--secondary" data-account-op="import">Import decklist</button>'+
       '<button class="printbtn create-deck-option" data-account-op="scratch"><span class="create-deck-icon">'+m.newd+'</span><span><b>Build from scratch</b><small>Choose your commander</small></span>'+m.next+'</button>'+
       '<button class="printbtn create-deck-option" data-account-op="scan"><span class="create-deck-icon">'+m.scan+'</span><span><b>Scan a deck</b><small>Scan cards into a draft</small></span>'+m.next+'</button>':""));
 }
@@ -29866,7 +29877,7 @@ async function commitAccountOperation(mounted,op){
   try{
     if(kind==="create"){
       const deck={...op.edit.deck,name,created:X(),edited:X()};
-      receipt=await mounted.actions.save(op.edit.handle,deck,{pinned:false});
+      receipt=await mounted.actions.save(op.edit.handle,deck,{pinned:false,...accountCreationChoice(mounted,op)});
     }else if(kind==="rename")receipt=await mounted.actions.rename(op.edit.handle,name);
     else if(kind==="pin")receipt=await mounted.actions.pin(op.edit.handle,!op.edit.pinned);
     else if(kind==="delete")receipt=await mounted.actions.remove(op.edit.handle);
@@ -29908,6 +29919,7 @@ function startAccountOperation(mounted,button,kind){
 }
 function openMountedScratchDeck(mounted,op,scan){
   if(!accountOperationActive(mounted,op)||op.loading||op.committing)return;
+  op.creationPrivate=accountCreationChoice(mounted,op).creationVisibility?.visibility==="private";
   op.kind="scratch";op.edit=null;Fc(scan,{mounted,op});
 }
 async function saveMountedScratchDeck(){
@@ -29930,7 +29942,7 @@ async function saveMountedScratchDeck(){
     op.edit=edit;
     const deck={...edit.deck,name,cmd,cards,pr,cover:null,runs:[],plan:null,status:"draft",newAt:{},
       opened:now,created:now,edited:now,notes:[],tests:[],commanderBracketTarget:null,visibility:"private",...(isScan?{scanBuild:true}:{})};
-    receipt=await mounted.actions.save(edit.handle,deck,{pinned:false});
+    receipt=await mounted.actions.save(edit.handle,deck,{pinned:false,...accountCreationChoice(mounted,op)});
   }catch{
     if(accountOperationActive(mounted,op)){
       op.committing=false;restrictMountedAccountControls();
@@ -29953,15 +29965,16 @@ async function saveMountedScratchDeck(){
 }
 function openMountedAccountImporter(mounted,op){
   if(!accountOperationActive(mounted,op)||op.loading||op.committing)return;
+  op.creationPrivate=accountCreationChoice(mounted,op).creationVisibility?.visibility==="private";
   op.kind="import";op.edit=null;
   resetImportReview(mounted.importDraft||"");
-  op.sheet=le(Ti(),"import-route-sheet account-library-operation",{motion:"notifications",returnFocus:op.opener,onDismiss:()=>closeAccountOperation(mounted,op)});
+  op.sheet=le(Ti({mounted,op}),"import-route-sheet account-library-operation",{motion:"notifications",returnFocus:op.opener,onDismiss:()=>closeAccountOperation(mounted,op)});
   const input=op.sheet.querySelector("#ptext");
   input.addEventListener("input",()=>{resetImportReview(input.value);renderImportReview(false);});
   renderImportReview(false);restrictMountedAccountControls();
 }
 // The standard importer checks the list and exact printings before creating
-// a private UUID account deck. Never call legacy Gc(), P(), or localStorage.
+// a UUID account deck (private storage; disclosed intent only when enabled). Never call legacy Gc(), P(), or localStorage.
 async function saveMountedAccountImport(field){
   const mounted=accountShellDocument,op=mounted?.operation;
   if(!op||op.kind!=="import"||op.committing||B.busy||!ownsImportInput(field)||!importCanSave(Yt()))return false;
@@ -29985,7 +29998,7 @@ async function saveMountedAccountImport(field){
     const edit=await mounted.actions.beginCreate();
     if(!accountOperationActive(mounted,op))return false;
     const now=X(),deck={...edit.deck,...draft,created:now,edited:now,newAt:{},notes:[],tests:[],unresolved:[]};
-    receipt=await mounted.actions.save(edit.handle,deck,{pinned:false});
+    receipt=await mounted.actions.save(edit.handle,deck,{pinned:false,...accountCreationChoice(mounted,op)});
   }catch{
     if(!accountOperationActive(mounted,op))return false;
     op.committing=false;B.busy=false;
@@ -30141,17 +30154,17 @@ function accountEditorControls(node){
   if(mounted.operation){
     const op=mounted.operation;
     if(!op.sheet?.contains(node))return false;
-    if(op.kind==="scratch")return !op.committing&&node.matches?.("#ndname,#ndq,label,button[data-cmdpick],[data-a=ndrm],[data-a=ndcreate],[data-a=closesheet],[data-a=scan-commander]")===true;
+    if(op.kind==="scratch")return !op.committing&&node.matches?.("#ndname,#ndq,[data-account-creation-private],label,button[data-cmdpick],[data-a=ndrm],[data-a=ndcreate],[data-a=closesheet],[data-a=scan-commander]")===true;
     if(op.kind==="export")return node.matches?.("#extext,[data-a='closesheet'],[data-a='excopy'],[data-a='exshare']")===true;
     if(op.kind==="import"){
       if(node.matches?.("[data-a='closesheet']"))return !op.committing;
       if(op.committing||B.busy)return false;
-      return node.matches?.("#ptext,summary,[data-a='pimport'],[data-a='ppaste'],[data-a='ppreview'],[data-a='pedit'],[data-a='psave'],[data-a='psample'],[data-pcmd],[data-precon]")===true;
+      return node.matches?.("#ptext,summary,[data-account-creation-private],[data-account-creation-label],[data-a='pimport'],[data-a='ppaste'],[data-a='ppreview'],[data-a='pedit'],[data-a='psave'],[data-a='psample'],[data-pcmd],[data-precon]")===true;
     }
     if(node.matches?.("[data-account-op='close']"))return true;
     if(op.kind==="visibility"&&node.matches?.("[data-account-op='visibility-choice']"))
       return !op.loading&&!op.committing&&(!op.visibilityPending||node.dataset.visibility===op.visibilityPending);
-    return !op.loading&&!op.committing&&!!node.matches?.("[data-account-op],[data-account-deck-name],[data-account-community-description]");
+    return !op.loading&&!op.committing&&!!node.matches?.("[data-account-op],[data-account-deck-name],[data-account-community-description],[data-account-creation-private],[data-account-creation-label]");
   }
   if(mounted.settings==="deck")return !!node.closest?.("[data-account-preference-panel]")||node.matches?.("a[href='#/settings/account']")===true;
   if(mounted.settings==="account")return node.matches?.("a[href='#/profile/edit?from=settings-account']")===true||!!node.closest?.("[data-account-deck-copy]")||!!node.closest?.("[data-account-profile-summary]")&&node.matches?.("[data-account-profile-input],[data-account-profile-action],label")===true||node.matches?.("a[href='#/decks'],a[href='#/settings/deck'],[data-a='signout']")===true||!!settingsDeletionSheet?.sheet?.contains(node)&&node.matches?.("[data-a='closesheet']")===true;
@@ -30709,7 +30722,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       const target=event.target?.closest?.("button,input,select,textarea,a,[role=button],[contenteditable][role=textbox]")||
         (mounted.primary==="profileedit"?event.target?.closest?.("label,.profile-banner.positioning,form.profile-giphy-search"):null)||
         (["cards","new","ask","scan","guide","help"].includes(mounted.primary)||mounted.settings?event.target?.closest?.("summary,label,form.directory-filter-form"):null)||
-        (mounted.editor||["import","scratch"].includes(mounted.operation?.kind)?event.target?.closest?.("summary,label"):null)||
+        (mounted.editor||["import","scratch","create"].includes(mounted.operation?.kind)?event.target?.closest?.("summary,label"):null)||
         (mounted.settings==="deck"?event.target?.closest?.("[data-account-preference-panel] label"):mounted.settings==="account"?event.target?.closest?.("[data-account-profile-summary] label"):null);
       // Let native focus navigation move without letting unrelated keyboard
       // shortcuts or pending classic mutation routes execute.

@@ -200,19 +200,25 @@ export async function listSyncedGuestCopies({storage,scope,isCurrent}){
   }
   check();return eligible;
 }
-export function createAccountOutbox({storage,currentSession,send,readConflictDeck,analyzedPublicationEnabled=false,newId=()=>crypto.randomUUID()}) {
+export function createAccountOutbox({storage,currentSession,send,readConflictDeck,analyzedPublicationEnabled=false,creationVisibilityEnabled=false,newId=()=>crypto.randomUUID()}) {
   function capture(){return checkedSession(currentSession());}
   function same(s){return sessionEqual(s,currentSession());}
   function fence(s){if(!same(s))throw Error('Account changed');}
-  async function enqueue(deckId,baseRevision,intent,{expectedContent,analysisCompleted=false}={}) {
+  async function enqueue(deckId,baseRevision,intent,{expectedContent,analysisCompleted=false,creationVisibility}={}) {
     const s=capture(); validKey(s.subject,deckId);
     if(!rev(baseRevision))throw Error('Invalid base revision');
     const payload=checkedIntent(intent,deckId);
+    const creation=creationVisibility===undefined?null:clone(creationVisibility);
+    if(creationVisibility!==undefined&&(creationVisibilityEnabled!==true||!object(creation)||
+      Object.keys(creation).length!==2||!['public','friends','private'].includes(creation.visibility)||
+      creation.disclosure!=='public-after-analysis-v1'||payload.kind!=='save'||baseRevision!==null||
+      expectedContent!==null||payload.snapshot.versions.length!==0))throw Error('Invalid disclosed creation');
     if(payload.kind==='restore' && (baseRevision!==null || payload.sourceDeckId===deckId)) throw Error('Invalid recovery target or deletion revision');
     const expected=expectedContent===undefined||expectedContent===null?expectedContent:validateCanonicalContent(expectedContent,deckId);
     const analyzed=analyzedPublicationEnabled===true&&analysisCompleted===true&&newCompletedAnalysis(payload,expected);
     const record=await storage.change(s.subject,deckId,old=>{
       fence(s);
+      if(creation&&old!==null)throw Error("Creation requires a new deck");
       const row=old??initial(s.subject,deckId,baseRevision);
       if (row.revision !== baseRevision) throw Error('Deck revision changed; review the latest copy');
       if(expected!==undefined){
@@ -243,6 +249,7 @@ export function createAccountOutbox({storage,currentSession,send,readConflictDec
         if(analyzed)row.nextAnalysis=true;
       } else {
         row.pending=mutation(newId(),row.revision,payload);
+        if(creation)row.pending.creationVisibility=creation;
         if(analyzed)row.pendingAnalysis=row.pending.id;
       }
       return row;
@@ -361,6 +368,8 @@ export function createAccountOutbox({storage,currentSession,send,readConflictDec
     fence(s);
     if (!row?.pending || row.conflict) return {state:row?.conflict?'conflict':'idle'};
     const pending=clone(row.pending);
+    // Pausing the disclosed path cannot silently downgrade pending consent.
+    if(pending.creationVisibility&&creationVisibilityEnabled!==true)return {state:"queued"};
     // The transport MUST bind its bearer to this captured, verified account
     // and reject on an account switch before dispatch, including auto-renewal.
     // No authentication material is persisted here.
