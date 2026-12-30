@@ -11827,3 +11827,22 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 @media(min-width:390px){
  html body #app [role=tablist].directory-tabs.directory-category-rail:has(>#directory-tab-released)>button{flex:1 1 0;min-inline-size:0}
 }
+
+/* Exact artwork can contain opaque backing outside the physical card.
+   An independent raster clip stays in effect during compositor promotion,
+   shared flight, decode replacement, swipe and native image-menu return.
+   Do not rely on border-radius alone on a transformed replaced element.
+   The enlarged surface uses the approved stronger scan radius; grid
+   wrappers keep their existing geometry and cached rim. The native OS
+   image menu still owns its preview (prefer the exact transparent PNG). */
+.lb-img{
+  border-radius:var(--ec-card-scan-radius-x) / var(--ec-card-scan-radius-y);
+  clip-path:inset(0 round var(--ec-card-scan-radius-x) / var(--ec-card-scan-radius-y));
+  -webkit-tap-highlight-color:transparent;
+}
+.viewer .slot .slide > img.cardimg,
+.cdsheet #cdimg img,
+.decklist-shared-flight,
+.discovery-shared-flight{
+  clip-path:inset(0 round var(--cr));
+}
