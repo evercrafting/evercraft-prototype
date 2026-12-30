@@ -191,21 +191,29 @@ export function createDeckVisibilityUI({port, host}) {
         items.push({deckId, visibility: "unknown", active: false, unavailable: true});
       }
     }
-    return {items, async commit(choice) {
-      const results = [];
-      for (const deckId of ids) {
-        const selection = handles.get(deckId);
-        if (!selection) { results.push({deckId, ok: false, error: "unavailable"}); continue; }
-        try {
-          const r = await selection.commit(choice);
-          const later = Number.isFinite(r?.currentVersion) && Number.isFinite(r?.version) && r.currentVersion !== r.version;
-          results.push({deckId, ok: r?.currentVisibility === choice && !later, currentVisibility: r?.currentVisibility,
-            status: r?.publication?.status, reason: later ? "changed-elsewhere" : r?.publication?.reason});
-        } catch (error) {
-          results.push({deckId, ok: false, error: error?.status === 409 || error?.status === 400 ? "changed-elsewhere" : "unconfirmed"});
+    let firstChoice=null, previous=new Map(), running=false;
+    return {items, async commit(choice, retry=false) {
+      if(running||(firstChoice!==null&&(!retry||choice!==firstChoice)))throw Error("bulk unavailable");
+      firstChoice=choice;running=true;
+      const owner=host.accountCurrent?.();
+      try {
+        for(const deckId of ids){
+          if(retry&&previous.get(deckId)?.error!=="unconfirmed")continue;
+          if(owner&&!owner()){previous.set(deckId,{deckId,ok:false,error:"account-changed"});continue;}
+          const selection=handles.get(deckId);
+          if(!selection){previous.set(deckId,{deckId,ok:false,error:"unavailable"});continue;}
+          try {
+            const r=await selection.commit(choice);
+            const later=Number.isFinite(r?.currentVersion)&&Number.isFinite(r?.version)&&r.currentVersion!==r.version;
+            previous.set(deckId,{deckId,ok:r?.currentVisibility===choice&&!later,currentVisibility:r?.currentVisibility,
+              status:r?.publication?.status,reason:later?"changed-elsewhere":r?.publication?.reason});
+          } catch(error) {
+            previous.set(deckId,{deckId,ok:false,error:error?.status===409||error?.status===400?"changed-elsewhere":"unconfirmed"});
+          }
         }
-      }
-      return {choice, results};
+        const results=ids.map(id=>previous.get(id));
+        return {choice,results,retryable:results.some(r=>r.error==="unconfirmed")&&(!owner||owner())};
+      } finally {running=false;}
     }};
   }
   const icons = host.icons || {};
@@ -383,16 +391,35 @@ export function createDeckVisibilityUI({port, host}) {
     let result = null;
     try { result = await state.prepared.commit(choice); } catch { result = null; }
     if (sheetRoot() !== sheet) return;
+    showBulkResult(state, result);
+  }
+
+  function showBulkResult(state, result) {
+    const choice=state.choice;
     const summary = bulkResultSummary(choice, state.ids, result);
     const failures = summary.failed.map(item => "<li>" + escapeHTML(host.deckName(item.deckId)) +
       (item.currentVisibility ? " — still " + LABELS[item.currentVisibility] : " — not confirmed") + "</li>").join("");
-    show('<div class="pk-head"><div><h3 id="ec-visibility-title">Visibility</h3></div>' +
+    const next=show('<div class="pk-head"><div><h3 id="ec-visibility-title">Visibility</h3></div>' +
       '<button type="button" class="ec-floating-control ib" data-visibility-close aria-label="Close">' + closeIcon + "</button></div>" +
       '<p class="ec-visibility-state" role="status" data-visibility-bulk-result>' + escapeHTML(summary.text) + "</p>" +
       (failures ? '<ul class="ec-visibility-failures" aria-label="Decks not changed">' + failures + "</ul>" : "") +
-      '<div class="acts"><button type="button" class="btn ec-action ec-action--primary" data-visibility-close>Done</button></div>', state.opener);
+      '<div class="acts">'+(result?.retryable?'<button type="button" class="btn ec-action ec-action--secondary" data-visibility-retry="unconfirmed">Retry unconfirmed</button>':"")+
+      '<button type="button" class="btn ec-action ec-action--primary" data-visibility-close>Done</button></div>', state.opener);
+    if(result?.retryable)next.ecVisibility={...state,kind:"bulk-result",busy:false};
     if (summary.complete) setSelecting(false);
     else { selection = new Set(summary.failed.map(item => item.deckId)); syncLibrary(); }
+  }
+
+  async function retryBulk(sheet) {
+    const state=sheet.ecVisibility;
+    if(!state||state.kind!=="bulk-result"||state.busy)return;
+    state.busy=true;
+    sheet.querySelector("[data-visibility-retry]").disabled=true;
+    sheet.querySelector("[data-visibility-bulk-result]").textContent="Retrying unconfirmed decks…";
+    let result=null;
+    try{result=await state.prepared.commit(state.choice,true);}catch{result=null;}
+    if(sheetRoot()!==sheet)return;
+    showBulkResult(state,result);
   }
 
   function onClick(event) {
@@ -405,6 +432,8 @@ export function createDeckVisibilityUI({port, host}) {
       if (retry) {
         event.preventDefault();
         const value = retry.dataset.visibilityRetry;
+        if(retry.disabled)return;
+        if(value==="unconfirmed"){void retryBulk(sheet);return;}
         if (value === "bulk") void openBulk(null); else void openSingle(value.slice("single:".length), null);
         return;
       }

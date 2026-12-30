@@ -31752,6 +31752,7 @@ function deckVisibilityAccess(mounted,node){
         closeSheet:()=>K(),
         deckName:id=>h.decks[id]?.name||"Deck",
         syncControls:()=>{if(accountShellDocument)restrictMountedAccountControls();},
+        accountCurrent:()=>{const mounted=accountShellDocument,actions=mounted?.actions;return ()=>!!mounted&&accountShellDocument===mounted&&mounted.actions===actions&&mounted.state==="ready"&&mounted.guard();},
         libraryDecks:()=>deckLibraryRows().decks.filter(deck=>deck.kind!=="showcase"&&accountShellDocument?.states?.some(row=>row.deckId===deck.id&&row.editable)).map(deck=>({id:deck.id,name:deck.name}))
       }});
       ui.start();
