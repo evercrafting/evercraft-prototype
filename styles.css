@@ -12146,6 +12146,10 @@ html body #app [role=tablist].seg.magic-tabs>a{
 .ec-visibility-sheet .pk-head>div{min-width:0}
 .ec-visibility-sheet .ec-visibility-state{margin:10px 0 12px;font-size:var(--ec-type-body);line-height:var(--ec-leading-body)}
 .ec-visibility-sheet .ec-visibility-note{margin:12px 2px 0;font-size:var(--ec-type-footnote);color:var(--muted)}
+.ec-visibility-sheet .ec-visibility-choices{grid-template-columns:minmax(0,1fr)}
+.sheet.deck-options-sheet.ec-visibility-sheet .ec-visibility-choice{grid-template-columns:20px minmax(0,1fr) 24px}
+.sheet.deck-options-sheet.ec-visibility-sheet .ec-visibility-choice>.ec-visibility-mark{grid-column:3;grid-row:1;align-self:center}
+.sheet.deck-options-sheet.ec-visibility-sheet .ec-visibility-choice>.ec-visibility-mark svg{width:18px;height:18px}
 .ec-visibility-sheet .ec-visibility-choice .ec-visibility-mark{display:grid;place-items:center;width:24px;height:24px;flex:none;color:var(--analysis-orange);opacity:0}
 .ec-visibility-sheet .ec-visibility-choice[aria-checked="true"] .ec-visibility-mark{opacity:1}
 .ec-visibility-sheet .ec-visibility-choice[aria-checked="true"]{background:rgba(255,255,255,.08)}
