@@ -72,7 +72,10 @@ const cards=Array.from({length:28},(_,i)=>{
   const detail=page.locator(".cdsheet");await detail.waitFor();
   await page.waitForFunction(expected=>document.querySelector(".cdsheet #cdimg img")?.getAttribute("src")?.includes(expected),cards[1].id);
   await detail.getByRole("button",{name:"Close card detail"}).tap();await detail.waitFor({state:"detached"});
+  // Let the closing viewer restore its source before performing a new scroll.
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   await page.locator(".directory-page").evaluate(e=>e.scrollTop=e.scrollHeight);
+  await page.waitForFunction(()=>{const pane=document.querySelector(".directory-page");return pane.scrollTop>0&&pane.scrollHeight-pane.scrollTop-pane.clientHeight<4});
   await page.waitForFunction(()=>document.querySelectorAll("[data-set-prints=fin] .directory-card").length===28);
   assert.deepEqual(await tile.evaluateAll(nodes=>nodes.map(n=>n.dataset.directoryExact)),cards.map(c=>c.id));
   assert(queries.some(q=>q.page==="2"));

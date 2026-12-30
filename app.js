@@ -8487,6 +8487,19 @@ function createDirectorySetArchive(input,results,screen){
     if(button)button.hidden=false;
     input.placeholder="Find your next card";input.removeAttribute("aria-label");
   }
+  // WebKit may retain an old intersection state when the card sheet closes.
+  // A trailing scroll check recovers pagination, without polling or reading
+  // geometry on every scroll frame. Keep the shared observer as the fast path.
+  let setScrollTimer;
+  function checkSetTail(){
+    clearTimeout(setScrollTimer);
+    setScrollTimer=setTimeout(()=>{
+      if(!active()||!state.code||loading||screen.scrollTop<=0||navigator.connection?.saveData)return;
+      const tail=results.querySelector("[data-browse-tail]:not([data-browse-manual]):not([data-browse-loading])");
+      if(tail&&tail.getBoundingClientRect().top<=screen.getBoundingClientRect().bottom+600)advance(tail,false);
+    },120);
+  }
+  screen.addEventListener("scroll",checkSetTail,{passive:true});
   const foreground=()=>{if(active()&&!document.hidden){refreshIndex();void refreshCards()}};
   const tick=setInterval(foreground,directorySetIndexTTL);
   document.addEventListener("visibilitychange",foreground);window.addEventListener("online",foreground);window.addEventListener("focus",foreground);
@@ -8497,7 +8510,7 @@ function createDirectorySetArchive(input,results,screen){
     else if(target.dataset.a==="directory-set-back")back();
     else if(target.dataset.a==="directory-set-retry"){if(state.code){state.signature="";update()}else refreshIndex(true)}
   });
-  return {activate,update,advance,suspend,dispose(){if(loading)state.signature="";disposed=true;cancel();clearInterval(tick);document.removeEventListener("visibilitychange",foreground);window.removeEventListener("online",foreground);window.removeEventListener("focus",foreground)}};
+  return {activate,update,advance,suspend,dispose(){if(loading)state.signature="";disposed=true;cancel();clearTimeout(setScrollTimer);screen.removeEventListener("scroll",checkSetTail);clearInterval(tick);document.removeEventListener("visibilitychange",foreground);window.removeEventListener("online",foreground);window.removeEventListener("focus",foreground)}};
 }
 function bindDirectorySearch(input, results){
   let timer,sequence=0,rendered=null,request,limit=24,page=1,loadingMore=false;
