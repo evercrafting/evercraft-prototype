@@ -97,7 +97,21 @@ const directoryTypographyPreviews=Array.from({length:40},(_,i)=>{
    page.on("pageerror",e=>errors.push(String(e.message||e)));
 
    async function open(route,selector){
-    await page.goto(host.base+route,{waitUntil:"domcontentloaded"});
+    const target=host.base+route;
+    // page.goto() to the URL the page is already on reloads the document. The
+    // second "#/home" visit below does exactly that while background token
+    // artwork lookups are still running, and WebKit reports the lookup torn
+    // down by that reload as a page error ("... due to access control checks.").
+    // Stay in the same document instead, and close the Explore dialog that the
+    // reload used to dismiss. The page-error assertion is unchanged.
+    if(page.url()===target){
+      const explore=page.locator(".explore-toggle[aria-expanded=true]").first();
+      if(await explore.isVisible().catch(()=>false)){
+        await page.keyboard.press("Escape");
+        await page.locator("#explore-title").waitFor({state:"hidden"});
+      }
+      await page.evaluate(()=>{window.__typographySameDocument=(window.__typographySameDocument||0)+1});
+    }else await page.goto(target,{waitUntil:"domcontentloaded"});
     await page.locator(selector).first().waitFor({state:"attached"});
     for(const n of ["Continue as guest","Not now"]){
       const b=page.getByRole("button",{name:n,exact:true});
@@ -308,6 +322,8 @@ const directoryTypographyPreviews=Array.from({length:40},(_,i)=>{
      assert.ok(x.border.every(c=>c==="transparent"||/rgba\(.*,\s*0\)$/.test(c))||x.borderStyle==="none",
        label+"artwork badge outline: "+JSON.stringify(x));
    }
+   // The repeated "#/home" visit must not have reloaded the document.
+   assert.equal(await page.evaluate(()=>window.__typographySameDocument||0),1,label+"repeated Home visit kept the same document");
    assert.deepEqual(errors,[],label+"page errors");
    await context.close();
    console.log(label+"role typography passed");
