@@ -69,9 +69,10 @@ const noExternalHints = (name, bytes) => name === "/index.html"
     const credit=deck.locator("#decklist-cover-rights [data-commander-rights]");await credit.waitFor();
     assert.equal(await credit.count(),1);
     const geo=await credit.evaluate(c=>{
-     const a=c.closest(".decklist-summary").getBoundingClientRect(),b=c.getBoundingClientRect(),s=getComputedStyle(c),
-       stats=c.closest(".decklist-summary").querySelector("#decklist-stats").getBoundingClientRect();
-     return {contained:b.left>=a.left-1&&b.right<=a.right+1,clear:b.top>=stats.bottom-1,bg:s.backgroundColor,filter:s.backdropFilter,size:parseFloat(s.fontSize),text:c.textContent,scroll:c.scrollWidth>c.clientWidth+1};
+     const owner=c.closest(".list-chrome>.tools"),a=owner.getBoundingClientRect(),b=c.getBoundingClientRect(),s=getComputedStyle(c),
+       stats=owner.querySelector("#decklist-stats").getBoundingClientRect(),
+       search=owner.querySelector(".decklist-quick-add>.trow").getBoundingClientRect();
+     return {contained:b.left>=a.left-1&&b.right<=a.right+1,clear:b.top>=Math.max(stats.bottom,search.bottom)-1,bg:s.backgroundColor,filter:s.backdropFilter,size:parseFloat(s.fontSize),text:c.textContent,scroll:c.scrollWidth>c.clientWidth+1};
     });
     assert(geo.contained&&geo.clear&&!geo.scroll,JSON.stringify(geo));
     assert.equal(geo.bg,"rgba(0, 0, 0, 0)");assert.equal(geo.filter,"none");assert(geo.size>=10);assert.match(geo.text,/^Art by .+/);
