@@ -786,8 +786,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     // Use the already queued imported fixture. A pending offline save must
     // not invalidate the later clean-cloud ownership coverage fixture.
-    await page.locator('#capin').getByRole('link',{name:'Overview',exact:true}).click();
-    await page.locator('main.deck-overview').waitFor();
+    await page.locator('#capin').getByRole('link',{name:'Deck',exact:true}).click();
+    await page.locator('#listmain').waitFor();
     await page.getByRole('link',{name:'Playtest',exact:true}).first().click();
     await page.locator('main.pt-workspace').waitFor();
     await page.locator('[data-a="ptdraw7"]').click();
@@ -802,7 +802,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.deepEqual(playtestSaved.content.cards,credited.content.cards);
     assert.deepEqual(playtestSaved.content.details.native.runs,credited.content.details.native.runs);
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
-    await page.getByRole('link',{name:'Decklist',exact:true}).first().click();
+    await page.locator('#capin').getByRole('link',{name:'Deck',exact:true}).click();
     await page.locator('#listmain').waitFor();
     await page.locator('#capin').getByRole('link',{name:'Back to Decks',exact:true}).click();
     await page.locator('main.decks-screen').waitFor();
@@ -855,9 +855,10 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.waitForFunction(D=>location.hash==='#/analysis/'+D&&document.querySelector('[data-account-library-message]'),D);
     await page.locator('#capin').getByRole('link',{name:'Synergy',exact:true}).click();
     await page.waitForFunction(D=>location.hash==='#/synergy/'+D,D);
-    await page.locator('#capin').getByRole('link',{name:'Overview',exact:true}).click();
-    await page.locator('main.deck-overview').waitFor();
-    await page.locator('#capin').getByRole('link',{name:'Decklist',exact:true}).click();
+    await page.locator('#capin').getByRole('link',{name:'Deck',exact:true}).click();
+    await page.locator('#listmain').waitFor();
+    assert.equal(await page.locator('#capin').getByRole('link',{name:'Overview',exact:true}).count(),0);
+    await page.evaluate(D=>location.hash='#/deck/'+D,D);
     await page.locator('#listmain').waitFor({timeout:30000});
     await page.locator('#listmain .decklist-title-text').waitFor();
     assert.equal(await page.locator('#listmain .decklist-title-text').textContent(),'Private account cloud fixture');

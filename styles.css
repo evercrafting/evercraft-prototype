@@ -12210,3 +12210,24 @@ html body #app [role=tablist].directory-tabs.directory-category-rail:has(>#direc
 .directory-list .fr-t .ec-card-print-meta{display:inline-flex;vertical-align:middle;max-width:100%}
 .directory-card-edition .ec-card-print-meta{display:flex}
 .home-fit-card .ec-card-print-meta{display:flex;gap:4px}
+
+/* Consolidated Deck workspace: preserve the editor's existing palette and
+   use its native typography, control treatment and spacing. */
+#listmain .deck-workspace-meta{display:grid;gap:2px;margin:0 0 8px;min-width:0}
+#listmain .deck-workspace-identity,#listmain .deck-workspace-strategy{
+  margin:0;line-height:var(--ec-leading-x1-35);font-size:var(--ec-type-caption);color:var(--soft);
+  overflow-wrap:anywhere;
+}
+#listmain .deck-workspace-identity .mana{vertical-align:middle}
+#listmain .deck-workspace-strategy{color:var(--muted)}
+#listmain .decklist-stats dd.deck-workspace-legality{
+  font-size:var(--ec-type-caption);font-weight:var(--ec-weight-550);margin-top:2px;
+}
+#listmain .decklist-art-information{margin-top:6px}
+#listmain .decklist-art-information:has(#decklist-cover-rights:empty){display:none}
+#listmain .deck-workspace-actions{display:flex;align-items:center;margin-top:8px}
+#listmain .deck-workspace-actions .btn{min-height:44px;display:inline-flex;align-items:center;gap:6px}
+.analysis-compact .deck-workspace-game-changers,.analysis-compact .deck-workspace-score-total{border-top:1px solid var(--line)}
+.analysis-compact .deck-workspace-game-changers small{display:block;font-size:var(--ec-type-caption)}
+.synergy-screen .deck-workspace-combos{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;margin:8px 0 12px}
+.deck-workspace-reviewed-combos .infinite-combo-chip{display:inline-flex;width:auto;max-width:100%;min-height:44px;align-items:center;gap:6px;padding:8px 12px}

@@ -263,7 +263,7 @@ async function inspect(page,selector){
     await page.keyboard.press("Escape");
     await picker.waitFor({state:"hidden"});
 
-    await page.goto(host.base+"#/deck/gandalf",{waitUntil:"domcontentloaded"});
+    await page.goto(host.base+"#/synergy/gandalf",{waitUntil:"domcontentloaded"});
     const combo=page.locator(".infinite-combo-chip");
     await combo.waitFor({state:"visible"});
     const content=await combo.evaluate(e=>{
