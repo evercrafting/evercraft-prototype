@@ -12210,3 +12210,15 @@ html body #app [role=tablist].directory-tabs.directory-category-rail:has(>#direc
 .directory-list .fr-t .ec-card-print-meta{display:inline-flex;vertical-align:middle;max-width:100%}
 .directory-card-edition .ec-card-print-meta{display:flex}
 .home-fit-card .ec-card-print-meta{display:flex;gap:4px}
+
+/* Four peer New Releases tabs use the same compact geometry as Card Directory. */
+html body #app [role=tablist].seg.magic-tabs{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:column;
+ gap:2px;align-items:stretch;min-inline-size:0;max-inline-size:100%;overflow-x:hidden;
+}
+html body #app [role=tablist].seg.magic-tabs>a{
+ display:flex;align-items:center;justify-content:center;align-self:stretch;min-inline-size:0;
+ inline-size:100%;min-block-size:44px;block-size:auto;box-sizing:border-box;padding:4px 2px;
+ white-space:normal;text-align:center;line-height:var(--ec-leading-x1-2);text-wrap:balance;overflow-wrap:anywhere;
+ font-size:var(--ec-type-caption);
+}
