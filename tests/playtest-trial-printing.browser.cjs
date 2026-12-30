@@ -124,7 +124,8 @@ const exact={id:printing.id,set:printing.set,cn:printing.collector_number,lang:p
     await page.goto(server.base+"#/deck/gandalf");
     await page.reload({waitUntil:"domcontentloaded"});
     assert.equal(await page.getByRole("link",{name:"Playtest",exact:true}).count(),0);
-    await page.evaluate(()=>location.hash="#/play/gandalf");
+    await page.locator("#capin").getByRole("link",{name:"Analysis",exact:true}).tap();
+    await page.locator("main.analysis-screen").getByRole("link",{name:"Playtest",exact:true}).tap();
     await page.getByRole("button",{name:"Draw seven",exact:true}).tap();
     await page.waitForFunction(()=>!document.querySelector(".pt-dealing"));
     const hand=()=>page.locator(".pt-hand .pt-c").evaluateAll(entries=>entries.map(el=>({text:el.innerText,art:el.querySelector("img")?.getAttribute("src")})));

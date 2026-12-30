@@ -789,7 +789,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.locator('#capin').getByRole('link',{name:'Deck',exact:true}).click();
     await page.locator('#listmain').waitFor();
     assert.equal(await page.getByRole('link',{name:'Playtest',exact:true}).count(),0);
-    await page.evaluate(id=>location.hash='#/play/'+id,analysisDeck.deckId);
+    await page.locator('#capin').getByRole('link',{name:'Analysis',exact:true}).click();
+    await page.locator('main.analysis-screen').getByRole('link',{name:'Playtest',exact:true}).click();
     await page.locator('main.pt-workspace').waitFor();
     await page.locator('[data-a="ptdraw7"]').click();
     await page.locator('[data-a="ptkeep"]').waitFor();

@@ -41,6 +41,20 @@ test("Deck Edit keeps the original three live stats and no duplicate legality or
  assert.match(markup,/\$1,772\.35/);
  assert.doesNotMatch(markup,/deck-workspace-legality|Needs attention|Commander ·|Playtest/);
 });
+test("Playtest has one entry in shared Analysis, including not-yet-analyzed decks",()=>{
+ const ctx=scope({o:String,m:{dice:"<svg>dice</svg>",next:"<svg>next</svg>"},compactAnalysisHistoryRuns:()=>[{score:72.5}]},section("function analysisPlaytestLink(","function deckReadinessMarkup(")+section("function analysisCompactActions(","function synergyDeckComboEntry("));
+ const deck={id:"test-deck"};
+ for(const html of [ctx.analysisPlaytestLink(deck,true),ctx.analysisCompactActions(deck,null,{}),ctx.analysisCompactActions(deck,{}, {engine:{}})]){
+  assert.equal((html.match(/data-analysis-playtest/g)||[]).length,1);
+  assert.match(html,/href="#\/play\/test-deck"/);
+ }
+ assert.match(ctx.analysisCompactActions(deck,{}, {engine:{}}),/Analysis history/);
+ assert.doesNotMatch(ctx.analysisCompactActions(deck,null,{}),/Analysis history/);
+ const readiness=section("function deckReadinessMarkup(","function compactAnalysisHistoryRuns(");
+ assert.match(readiness,/!upgrades\?analysisPlaytestLink\(deck,true\)/);
+ assert.match(section("function yd(","var kd="),/analysisCompactActions\(deck,run,a\)/);
+ assert.match(section("function Au(","function playtestKnownCard("),/fromAnalysis\?"#\/analysis\/":"#\/list\/"/);
+});
 test("Analysis supports verified zero and unavailable distinctly; no guessed Game Changer count",()=>{
  const ctx=scope({deckGameChangerFact:()=>ctx.fact,o:String},section("function analysisGameChangerSummary(","function analysisSnapshot("));
  for(const [status,count,expected] of [["current",0,/Verified<\/small>.*>0<\/strong>/],["last-verified",2,/Last verified<\/small>.*>2<\/strong>/],["unavailable",null,/Unavailable<\/small>.*>—<\/strong>/]]){
