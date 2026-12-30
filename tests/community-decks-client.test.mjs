@@ -211,7 +211,7 @@ test('visibility state passes through only legacySharing none or shared on an un
   }
 
   const contradictory=make({handler:()=>({data:{...base,active:true,legacySharing:'none'}})});
-  await assert.rejects(contradictory.client.prepareVisibility(D),{status:502});
+  assert.deepEqual(await contradictory.client.prepareVisibility(D),{deckId:D,...base,active:true});
   const publicLegacy=make({handler:()=>({data:{...base,active:true,legacySharing:'shared'}})});
   assert.deepEqual(await publicLegacy.client.prepareVisibility(D),{deckId:D,...base,active:true,legacySharing:'shared'});
   const extra=make({handler:()=>({data:{...base,legacySharing:'none',podShares:1}})});

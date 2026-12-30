@@ -55,7 +55,12 @@ function result(action,x,member){
     case 'visibilityState':
       need(member&&exact(x,['revision','visibility','version','active'],['legacySharing'])&&revision(x.revision)&&visibilityVersion(x.version)&&
         (x.visibility==='unknown'?x.version===0:visibilities.includes(x.visibility)&&x.version>0)&&typeof x.active==='boolean'&&
-        (!Object.hasOwn(x,'legacySharing')||x.visibility==='unknown'&&(x.legacySharing==='shared'||x.legacySharing==='none'&&!x.active)));
+        (!Object.hasOwn(x,'legacySharing')||x.visibility==='unknown'&&['none','shared'].includes(x.legacySharing)));
+      // An active but moderated legacy publication is not currently visible,
+      // yet can be restored. Keep unset copy neutral instead of claiming Private.
+      if(x.active&&x.legacySharing==='none'){
+        const {legacySharing,...state}=x;return state;
+      }
       return {...x};
     case 'setVisibility':
       need(member&&exact(x,['version','visibility','currentVersion','currentVisibility','publication'])&&visibilityVersion(x.version)&&x.version>0&&
