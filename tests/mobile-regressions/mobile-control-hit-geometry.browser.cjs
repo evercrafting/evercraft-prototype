@@ -25,7 +25,8 @@ const rects=(locator)=>locator.evaluate(el=>{
     await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
   const device=devices[engine==='webkit'?'iPhone 13':'Pixel 7'];
   const viewports=[
-   {width:320,height:568},{width:375,height:667},{width:390,height:844},
+   {width:320,height:568},{width:360,height:780},{width:375,height:667},{width:390,height:844},
+   {width:440,height:956},
    {width:430,height:932},{width:667,height:320},{width:1280,height:800,desktop:true}
   ];
   for(const {width,height,desktop} of viewports){
@@ -188,31 +189,43 @@ const rects=(locator)=>locator.evaluate(el=>{
     await tap(chip,{x:cb.width/2,y:2});
     await chip.waitFor({state:'detached'});
     assert.equal(await page.locator('.directory-active-chip').count(),0,name+' edge tap on the chip target removes the filter');
-    // Directory Discover rail: equal segments wherever the labels fit (390px and up).
+    // Directory Discover rail: approved optical spacing. Segments are content-proportional
+    // (not equal-width boxes) and the visible gaps between labels are equal, with balanced
+    // outer edges and centered labels. Every label stays whole, including 320 and 360.
     await page.goto(host.base+'#/cards');
     const rail=page.locator('.directory-tabs.directory-category-rail').first();
     await rail.waitFor();
     await page.evaluate(()=>document.fonts.ready);
     const tabs=await rail.evaluate(el=>{
+     const rr=el.getBoundingClientRect();
      const items=[...el.querySelectorAll(':scope>button')];
-     return {scroll:el.scrollWidth,client:el.clientWidth,items:items.map(b=>{
+     return {scroll:el.scrollWidth,client:el.clientWidth,railLeft:rr.left,railRight:rr.right,items:items.map(b=>{
       const r=b.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(b);
       const rects=[...range.getClientRects()];
-      return {text:b.textContent.trim(),w:r.width,h:r.height,ink:Math.max(...rects.map(x=>x.width)),lines:rects.length,
+      return {text:b.textContent.trim(),w:r.width,h:r.height,ink:Math.max(...rects.map(x=>x.width)),lines:new Set(rects.map(x=>Math.round(x.top))).size,
+       textLeft:Math.min(...rects.map(x=>x.left)),textRight:Math.max(...rects.map(x=>x.right)),
+       centerError:Math.max(...rects.map(x=>Math.abs((x.left+x.right-r.left-r.right)/2))),
        spill:b.scrollWidth>b.clientWidth+1,size:parseFloat(getComputedStyle(b).fontSize)};
      })};
     });
     assert.equal(tabs.items.length,3,name+' three Directory segments');
-    for(const t of tabs.items){assert(t.h>=43.9,name+' segment target '+JSON.stringify(t));assert(!t.spill,name+' segment label spills '+JSON.stringify(t));}
-    if(width>=390){
-     for(const t of tabs.items){
-      assert(Math.abs(t.w-tabs.items[0].w)<=1,name+' Directory segments share equal widths '+JSON.stringify(tabs.items.map(i=>+i.w.toFixed(1))));
-      assert.equal(t.lines,1,name+' equal segment keeps its label on one line '+JSON.stringify(t));
-      assert(t.ink<=t.w+0.5,name+' equal segment contains its label '+JSON.stringify(t));
-     }
-    }else{
-     assert(tabs.items.every(t=>t.size>=13),name+' narrow segments keep their font size');
+    for(const t of tabs.items){
+     assert(t.h>=43.9,name+' segment target '+JSON.stringify(t));
+     assert(!t.spill,name+' segment label spills '+JSON.stringify(t));
+     assert(t.textLeft>=tabs.railLeft-0.5&&t.textRight<=tabs.railRight+0.5,name+' segment label leaves the track '+JSON.stringify(t));
+     assert(t.centerError<=1.5,name+' segment label not centered '+JSON.stringify(t));
     }
+    assert(Math.max(...tabs.items.map(t=>t.h))-Math.min(...tabs.items.map(t=>t.h))<=0.5,name+' Directory segments share equal heights');
+    assert(tabs.scroll<=tabs.client+1,name+' Directory rail scrolls horizontally');
+    if(tabs.items.every(t=>t.lines===1)){
+     const [a,b,c]=tabs.items;
+     const gaps=[b.textLeft-a.textRight,c.textLeft-b.textRight];
+     assert(Math.abs(gaps[0]-gaps[1])<=1.5,name+' Directory visible label gaps are unbalanced '+JSON.stringify(gaps.map(g=>+g.toFixed(1))));
+     const edges=[a.textLeft-tabs.railLeft,tabs.railRight-c.textRight];
+     assert(Math.abs(edges[0]-edges[1])<=1.5,name+' Directory outer label edges are unbalanced '+JSON.stringify(edges.map(g=>+g.toFixed(1))));
+     assert(Math.max(...tabs.items.map(t=>t.w))-Math.min(...tabs.items.map(t=>t.w))>1,name+' Directory optical rail must keep content-proportional segments, not equal-width boxes '+JSON.stringify(tabs.items.map(t=>+t.w.toFixed(1))));
+    }
+    if(width<390)assert(tabs.items.every(t=>t.size>=13),name+' narrow segments keep their font size');
     // Role geometry: 44px is the minimum target, not the visible size. Compact
     // faces stay compact, and controls that share a role share height and baseline.
     const box=async(sel)=>page.locator(sel).evaluateAll(ns=>ns.filter(n=>n.getBoundingClientRect().width>0).map(n=>{const r=n.getBoundingClientRect();return {w:r.width,h:r.height,top:r.top,bottom:r.bottom,cy:r.top+r.height/2};}));
