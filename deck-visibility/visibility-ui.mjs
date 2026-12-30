@@ -328,6 +328,7 @@ export function createDeckVisibilityUI({port, host}) {
       bar.querySelector("[data-library-select-all]").disabled = all.length > 0 && all.every(deck => selection.has(deck.id));
       bar.querySelector("[data-library-select-clear]").disabled = n === 0;
     }
+    host.syncControls?.();
   }
   function setSelecting(on) {
     selection = on ? new Set() : null;
@@ -335,6 +336,7 @@ export function createDeckVisibilityUI({port, host}) {
   }
   function toggleDeck(id) {
     if (!selection) return;
+    if (!host.libraryDecks().some(deck => deck.id === id)) return;
     if (selection.has(id)) selection.delete(id); else selection.add(id);
     syncLibrary();
   }

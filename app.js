@@ -30108,7 +30108,9 @@ function restrictMountedAccountControls(){
     }else if(!allowed){
       el.setAttribute("aria-disabled","true");el.tabIndex=-1;
     }else if(el.hasAttribute("aria-disabled")){
-      el.removeAttribute("aria-disabled");el.removeAttribute("tabindex");
+      el.removeAttribute("aria-disabled");
+      if(el.matches("#dlist .library-cover[data-library-selectable] .dt-hit[role=checkbox]"))el.tabIndex=0;
+      else el.removeAttribute("tabindex");
     }
   }
 }
@@ -30553,6 +30555,14 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       // Let native focus navigation move without letting unrelated keyboard
       // shortcuts or pending classic mutation routes execute.
       if(event.type==="keydown"&&event.key==="Tab")return;
+      if(typeof mounted.actions?.prepareVisibility==="function"){
+        if(event.type==="keydown"&&event.key==="Escape"&&!mounted.operation&&
+           document.querySelector(".sheet.ec-visibility-sheet:not([data-dismissing])")){
+          event.preventDefault();event.stopImmediatePropagation();K();return;
+        }
+        const choice=event.target?.closest?.("#dlist .library-cover[data-library-selectable] .dt-hit[role=checkbox]");
+        if(choice&&(event.type==="click"||event.type==="keydown")&&deckVisibilityAccess(mounted,choice)===true)return;
+      }
       if(event.type==="keydown"&&event.key==="Escape"&&mounted.discoveryPicker){
         event.preventDefault();event.stopImmediatePropagation();
         if(!mounted.discoveryPicker.busy)mounted.discoveryPicker.dialog.close();
@@ -31741,6 +31751,7 @@ function deckVisibilityAccess(mounted,node){
         openSheet:(html,opener)=>le(html,"deck-options-sheet ec-visibility-sheet",{returnFocus:opener,motion:"notifications-compact"}),
         closeSheet:()=>K(),
         deckName:id=>h.decks[id]?.name||"Deck",
+        syncControls:()=>{if(accountShellDocument)restrictMountedAccountControls();},
         libraryDecks:()=>deckLibraryRows().decks.filter(deck=>deck.kind!=="showcase"&&accountShellDocument?.states?.some(row=>row.deckId===deck.id&&row.editable)).map(deck=>({id:deck.id,name:deck.name}))
       }});
       ui.start();
