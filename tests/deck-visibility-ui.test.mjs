@@ -65,3 +65,17 @@ test("bulk partial failure is reported truthfully", () => {
   const all = bulkResultSummary("friends", ["a"], {results: [{deckId: "a", ok: true, currentVisibility: "friends"}]});
   assert(all.complete);
 });
+
+test("existing decks without a new setting never read as Private unless old sharing is proven absent", () => {
+  const unset = currentStateCopy({visibility: "unknown", active: false});
+  assert.match(unset, /No visibility is set/);
+  assert.match(unset, /earlier sharing with friends, a pod or a link stays as it was/);
+  assert(!/Private/.test(unset));
+  const shared = currentStateCopy({visibility: "unknown", active: false, legacySharing: "shared"});
+  assert.match(shared, /still shared the old way/);
+  assert(!/Private\./.test(shared));
+  assert.equal(currentStateCopy({visibility: "unknown", active: false, legacySharing: "none"}), "Private. Only you can view this deck.");
+  const earlier = currentStateCopy({visibility: "unknown", active: true, legacySharing: "none"});
+  assert.match(earlier, /earlier public version/);
+  assert(!/^Private/.test(earlier));
+});

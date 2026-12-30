@@ -29801,7 +29801,7 @@ function accountDeckOptions(mounted,op,id){
     '<button type="button" class="printbtn" data-account-op="pin">'+m.pin+'<span><b>'+(pinned?'Unpin':'Pin to top')+'</b></span></button>'+
     '<button type="button" class="printbtn" data-account-op="export"><span><b>Export decklist</b></span>'+m.next+'</button>'+
     '<button type="button" class="printbtn" data-account-op="history"><span><b>Recovery history</b></span>'+m.next+'</button>'+
-    (deck.kind!=="showcase"&&typeof mounted.actions.prepareVisibility==="function"?'<button type="button" class="printbtn" data-account-op="visibility">'+m.eye+'<span><b>Visibility</b></span>'+m.next+'</button><button type="button" class="printbtn" data-account-op="bulk-visibility">'+m.people+'<span><b>Bulk visibility</b><small>Select multiple decks</small></span>'+m.next+'</button>':
+    (deck.kind!=="showcase"&&typeof mounted.actions.prepareVisibility==="function"?'<button type="button" class="printbtn" data-account-op="visibility">'+m.eye+'<span><b>Visibility</b></span>'+m.next+'</button>':
       deck.kind!=="showcase"&&exactArtworkPrinting(id)&&typeof window.EvercraftCommunityDeckVisibility==="function"?'<button type="button" class="printbtn" data-account-op="community"><span><b>Public discovery</b></span>'+m.next+'</button>':"")+
     '<div class="menu-div" role="separator"></div><button type="button" class="printbtn danger" data-account-op="delete">'+m.trash+'<span><b>Delete deck</b></span></button></div>');
 }
@@ -32151,7 +32151,8 @@ function deckVisibilityAccess(mounted,node){
         deckName:id=>h.decks[id]?.name||"Deck",
         syncControls:()=>{if(accountShellDocument)restrictMountedAccountControls();},
         accountCurrent:()=>{const mounted=accountShellDocument,actions=mounted?.actions;return ()=>!!mounted&&accountShellDocument===mounted&&mounted.actions===actions&&mounted.state==="ready"&&mounted.guard();},
-        libraryDecks:()=>deckLibraryRows().decks.filter(deck=>deck.kind!=="showcase"&&accountShellDocument?.states?.some(row=>row.deckId===deck.id&&row.editable)).map(deck=>({id:deck.id,name:deck.name}))
+        libraryDecks:()=>deckLibraryRows().decks.filter(deck=>deck.kind!=="showcase"&&accountShellDocument?.states?.some(row=>row.deckId===deck.id&&row.editable)).map(deck=>({id:deck.id,name:deck.name})),
+        librarySearching:()=>!!wt.q.trim()
       }});
       ui.start();
     }).catch(()=>{loading=null;boundActions=null;});

@@ -34,9 +34,13 @@ export function deckCount(n) {
 // Explains the current state without claiming more than the port reported.
 export function currentStateCopy(state) {
   if (!state || !VALUES.includes(state.visibility)) {
-    return state?.active
-      ? "This deck has an earlier public version. Choose who can view it."
-      : "No visibility is set for this deck yet. Choose who can view it.";
+    // Existing decks keep their old friend, pod and link sharing until an
+    // explicit choice. Only a reported legacySharing of "none" proves Private.
+    if (state?.legacySharing === "none" && state?.active !== true) return "Private. Only you can view this deck.";
+    const earlier = state?.legacySharing === "shared"
+      ? "It is still shared the old way with friends, a pod or a link until you choose."
+      : "Any earlier sharing with friends, a pod or a link stays as it was until you choose.";
+    return (state?.active ? "This deck has an earlier public version. " : "No visibility is set for this deck yet. ") + earlier;
   }
   if (state.visibility === "public") {
     return state.active
@@ -164,7 +168,7 @@ export function bulkSheetMarkup({items, icons = {}, closeIcon = ""}) {
 export function selectionBarMarkup() {
   return '<div class="ec-library-selection-bar" data-library-selection-bar role="toolbar" aria-label="Deck selection">' +
     '<span class="ec-library-selection-count" role="status" aria-live="polite" data-library-selection-count>0 selected</span>' +
-    '<button type="button" class="btn sm" data-library-select-all>Select all</button>' +
+    '<button type="button" class="btn sm" data-library-select-all>Select all decks</button>' +
     '<button type="button" class="btn sm" data-library-select-clear>Clear</button>' +
     '<button type="button" class="btn sm ec-action ec-action--primary" data-library-selection-visibility disabled>Visibility</button>' +
     '<button type="button" class="btn sm" data-library-select-done>Done</button></div>';
@@ -333,7 +337,13 @@ export function createDeckVisibilityUI({port, host}) {
       bar.querySelector("[data-library-selection-count]").textContent = n + " selected";
       bar.querySelector("[data-library-selection-visibility]").disabled = n === 0;
       const all = host.libraryDecks();
-      bar.querySelector("[data-library-select-all]").disabled = all.length > 0 && all.every(deck => selection.has(deck.id));
+      // Select all covers only the decks the current Library search shows.
+      const searching = host.librarySearching?.() === true;
+      const selectAll = bar.querySelector("[data-library-select-all]");
+      selectAll.textContent = searching ? "Select all results" : "Select all decks";
+      selectAll.disabled = all.length > 0 && all.every(deck => selection.has(deck.id));
+      bar.querySelector("[data-library-selection-count]").textContent = n + " selected" +
+        (searching ? " · " + all.length + (all.length === 1 ? " result" : " results") : "");
       bar.querySelector("[data-library-select-clear]").disabled = n === 0;
     }
     host.syncControls?.();
