@@ -51,7 +51,7 @@ const IDs=['featured-score','featured-draft','ordinary-score','ordinary-draft'];
    await page.evaluate(state=>localStorage.ec5=JSON.stringify(state),seed);
    await page.goto(host.base+'?library-geometry#/decks',{waitUntil:'domcontentloaded'});
    await page.getByRole('button',{name:'List view',exact:true}).click();
-   for(const [w,h] of [[320,568],[375,667],[390,844],[430,932],[667,320]]){
+   for(const [w,h] of [[320,568],[375,667],[390,844],[430,932],[440,932],[667,320]]){
     await page.setViewportSize({width:w,height:h});
     await inspect(page,w,h);
    }
@@ -60,7 +60,8 @@ const IDs=['featured-score','featured-draft','ordinary-score','ordinary-draft'];
    await page.getByRole('button',{name:'More for Regular draft',exact:true}).click();
    await page.locator('.deck-options-sheet button[data-a=pin]').click();
    await ordinary.locator('.pin-tag').waitFor();const larger=await ordinary.locator('.deck-tile-art').boundingBox();
-   assert(larger.width>=initial.width+12,'actual pin operation enlarges the art with the role');
+   near(larger.width,initial.width,'actual pin operation preserves the same art lane');
+   near(larger.height,initial.height,'actual pin preserves the art height');
    await page.getByRole('button',{name:'More for Regular draft',exact:true}).click();
    await page.locator('.deck-options-sheet button[data-a=pin]').click();
    await ordinary.locator('.pin-tag').waitFor({state:'detached'});
@@ -74,15 +75,15 @@ const IDs=['featured-score','featured-draft','ordinary-score','ordinary-draft'];
    await page.getByRole('button',{name:'List view',exact:true}).click();await inspect(page,1280,800);
   }finally{await desktop.close()}
   async function inspect(page,w,h){
-   await page.locator('#dt-featured-score [data-deck-score]').waitFor();
-   await page.locator('#dt-ordinary-score [data-deck-score]').waitFor();
+   await page.locator('#dt-featured-score [data-deck-score]').waitFor({state:'attached'});
+   await page.locator('#dt-ordinary-score [data-deck-score]').waitFor({state:'attached'});
    await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
    const rows=await page.locator('#dlist>.library-cover').evaluateAll(es=>es.map(el=>{
     const r=n=>n.getBoundingClientRect().toJSON(),q=s=>el.querySelector(s),visible=n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden'&&!n.hasAttribute('hidden');
     return {id:el.id,card:r(el),art:r(q('.deck-tile-art')),copy:r(q('.dt-txt')),meta:r(q('.dt-meta')),title:r(q('.dt-txt h2')),
       commander:r(q('.dt-commander')),credit:r(q('.dt-cr')),menu:r(q('.dt-more')),
       score:!!q('[data-deck-score]'),draft:!!q('.dt-meta .draft'),pinned:!!q('.pin-tag'),
-      chips:[...el.querySelectorAll('.dt-meta>.chip')].filter(visible).map(r),
+      chips:[...el.querySelectorAll('.dt-meta>.chip')].filter(visible).map(r),visibleCount:q('.dt-compact-count').textContent,hiddenStats:[...el.querySelectorAll('.dt-meta>.chip:not(.dt-compact-count)')].every(n=>!visible(n)),
       flags:[...el.querySelectorAll('.dt-flags>*')].filter(visible).map(r),
       src:q('.deck-tile-art img:not([hidden])')?.getAttribute('src'),
       fallback:!!q('.deck-tile-art img[data-commander-full-card]:not([hidden])'),
@@ -95,7 +96,8 @@ const IDs=['featured-score','featured-draft','ordinary-score','ordinary-draft'];
    assert.equal(fixture.length,4,label+' actual mixed Library fixture');
    for(const row of rows){
     const msg=label+' '+row.id;
-    if(fixture.includes(row))assert(row.score!==row.draft,msg+' actual scored or draft state');
+    if(fixture.includes(row)){assert(row.score!==row.draft,msg+' actual scored or draft state');assert.equal(row.visibleCount,row.draft?'1 / 100 · Draft':'100 / 100');}
+    assert(row.hiddenStats&&row.chips.length===1,msg+' only count visible');
     assert(row.menu.width>=43.9&&row.menu.height>=43.9,msg+' independent menu');
     near(my(row.art),my(row.card),msg+' art centered vertically');
     near(my(row.menu),my(row.card),msg+' menu centered vertically');
@@ -109,7 +111,7 @@ const IDs=['featured-score','featured-draft','ordinary-score','ordinary-draft'];
     for(const flag of row.flags)assert(!overlap(flag,row.copy)&&!overlap(flag,row.art)&&!overlap(flag,row.menu),msg+' status collision');
     assert(row.src,msg+' art present');
     assert(row.art.left>=row.card.left-1&&row.art.right<=row.card.right+1&&row.art.top>=row.card.top-1&&row.art.bottom<=row.card.bottom+1,msg+' artwork contained');
-    if(row.fallback){assert.equal(row.fit,'contain',msg+' portrait remains uncropped');assert(Math.abs(row.art.width/row.art.height-488/680)<=.015,msg+' portrait ratio')}
+    if(row.fallback){assert.equal(row.fit,'contain',msg+' portrait remains uncropped');near(row.art.width,row.art.height,msg+' fallback keeps the same square frame')}
     else near(row.art.width,row.art.height,msg+' square artwork');
    }
    for(const pinned of [true,false]){
@@ -121,8 +123,10 @@ const IDs=['featured-score','featured-draft','ordinary-score','ordinary-draft'];
     near(scored.meta.top-scored.card.top,draft.meta.top-draft.card.top,label+' stable metadata slot');
    }
    const pinned=rows.find(r=>r.pinned),normal=rows.find(r=>!r.pinned);
-   assert(pinned.card.height>=normal.card.height+12,label+' separately sized featured role');
-   assert(pinned.art.width>=normal.art.width+12,label+' featured artwork genuinely larger');
+   near(pinned.card.height,normal.card.height,label+' pins use identical height');
+   near(pinned.art.width,normal.art.width,label+' pins use identical artwork width');
+   near(pinned.title.top-pinned.card.top,normal.title.top-normal.card.top,label+' identical title slot');
+   near(pinned.credit.bottom-pinned.card.top,normal.credit.bottom-normal.card.top,label+' identical artist credit slot');
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),label+' page overflow');
    console.log(label+' actual pinned/ordinary scored/draft geometry PASS');
   }
