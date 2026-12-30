@@ -140,3 +140,35 @@ test('visibility retry keeps the same request and returns newer observed setting
   m.setContext({state:'member',subject:B,generation:2});
   await assert.rejects(m.client.confirmVisibility(next,{visibility:'private'}),{status:401});
 });
+
+
+test('friends-only detail requires a verified member and the selected canonical deck, never a public feed fallback',async()=>{
+  const data={deckId:D,title:'Friends deck',visibility:'friends',cards:[{...line,commander:true}]};
+  const guest=make({guest:true});await assert.rejects(guest.client.friendsDetail(D),{status:401});assert.equal(guest.calls.length,0);
+  const m=make({handler:()=>({data})});
+  await assert.rejects(m.client.friendsDetail('not-a-deck'),{status:400});assert.equal(m.calls.length,0);
+  assert.deepEqual(await m.client.friendsDetail(D),data);
+  assert.deepEqual(m.calls[0].body,{action:'communityDecks.friendsDetail',deckId:D});
+  assert.equal(m.calls[0].options.cache,'no-store');
+  assert.equal(m.calls[0].options.headers.Authorization,'Bearer '+'a'.repeat(43));
+  for(const malformed of [{...data,deckId:P},{...data,visibility:'public'},{...data,privateNotes:'not for friends'},
+    {...data,cards:[{...line,commander:true,privateNotes:'not for friends'}]},{...data,cards:[line]}]){
+    const n=make({handler:()=>({data:malformed})});
+    await assert.rejects(n.client.friendsDetail(D),{status:502});
+  }
+});
+
+test('friends-only read rejects revoked access and responses from a retired account',async()=>{
+  const data={deckId:D,title:'Friends deck',visibility:'friends',cards:[{...line,commander:true}]};
+  let allowed=true;
+  const m=make({handler:()=>allowed?{data}:Response.json({error:'not_found'},{status:404})});
+  await m.client.friendsDetail(D);allowed=false;
+  await assert.rejects(m.client.friendsDetail(D),{status:404,code:'not_found'});
+  assert.equal(m.calls.length,2);
+  let release,started;
+  const ready=new Promise(resolve=>{started=resolve;});
+  const n=make({handler:async()=>{started();await new Promise(resolve=>{release=resolve;});return {data};}});
+  const pending=n.client.friendsDetail(D);await ready;
+  n.setContext({state:'member',subject:B,generation:2});release();
+  await assert.rejects(pending,{status:401,code:'sign_in_required'});
+});

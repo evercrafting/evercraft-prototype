@@ -64,6 +64,15 @@ function result(action,x,member){
     case 'admission':need(exact(x,['status','generation','policyVersion'])&&x.status==='admitted'&&id(x.generation)&&text(x.policyVersion,128,1));return {...x};
     case 'feed':return page(x,d=>deck(d,member,false));
     case 'detail':return deck(x,member,true);
+    // Private friends projection is separate from public publication IDs,
+    // feed, and guest details. Do not retain extra fields from this endpoint.
+    case 'friendsDetail':
+      need(member&&exact(x,['deckId','title','visibility','cards'])&&id(x.deckId)&&
+        text(x.title,160,1)&&x.visibility==='friends'&&Array.isArray(x.cards)&&x.cards.length<=100);
+      return {deckId:x.deckId,title:x.title,visibility:'friends',cards:x.cards.map(c=>{
+        need(exact(c,['printingId','oracleId','quantity','finish','commander'])&&typeof c.commander==='boolean');
+        return {...card(c),commander:c.commander};
+      })};
     case 'comments':return page(x,c=>comment(c,member));
     case 'ownerState':need(member&&exact(x,['revision','version','active','publicationId'])&&revision(x.revision)&&integer(x.version)&&typeof x.active==='boolean'&&(x.publicationId===null||id(x.publicationId))&&((x.version===0)===(x.publicationId===null))&&(!x.active||x.version>0));return {...x};
     case 'publish':case 'withdraw':need(exact(x,['publicationId','version'])&&id(x.publicationId)&&integer(x.version)&&x.version>0);return {...x};
@@ -76,7 +85,7 @@ function result(action,x,member){
 const fields={
   admission:[[],[]],
   feed:[[],['query','commanderId','creatorId','colors','strategy','bracket','sort','cursor','budgetMaxCents','colorMode']],
-  detail:[['publicationId'],[]],comments:[['publicationId'],['parentId','sort','cursor']],
+  detail:[['publicationId'],[]],friendsDetail:[['deckId'],[]],comments:[['publicationId'],['parentId','sort','cursor']],
   ownerState:[['deckId'],[]],
   analyzeComplete:[['deckId','confirmedRevision'],[]],
   visibilityState:[['deckId'],[]],
@@ -147,6 +156,7 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
     if(!response.ok){const code=exact(payload,['error'])&&safeErrors.has(payload.error)?payload.error:'unavailable';throw error(response.status,code);}
     need(response.status===200&&exact(payload,['data']));const value=result(action,payload.data,member);
     if(action==='detail')need(value.id===p.publicationId);
+    if(action==='friendsDetail')need(value.deckId===p.deckId);
     if(action==='comments')need(value.items.every(c=>c.parentId===(p.parentId??null)));
     if(action==='editComment'||action==='deleteComment')need(value.commentId===p.commentId);
     if(action==='react')need(value.enabled===p.enabled);
@@ -205,6 +215,9 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
     admission:({signal}={})=>call('admission',{},signal),
     feed:(params={},options={})=>call('feed',params,options.signal),
     detail:(publicationId,{signal}={})=>call('detail',{publicationId},signal),
+    // Server verifies the accepted friendship and current visibility on
+    // every read. This is never a fallback from failed public detail.
+    friendsDetail:(deckId,{signal}={})=>call('friendsDetail',{deckId},signal),
     comments:(publicationId,params={},options={})=>call('comments',{...params,publicationId},options.signal),
     preparePublication,
     // An exact canonical readback only; the server still owns authorization,

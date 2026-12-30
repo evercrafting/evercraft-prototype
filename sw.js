@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.release-a7d18c906110-analyzed-publication-creation';
+var V='ec5.0.release-a7d18c906110-analyzed-publication-creation-friends-detail';
 var ART='ec5-tile-art-v1';
 // Match the classic script manifest and stylesheet in index.html.
 const SHELL=[
@@ -320,7 +320,7 @@ const SHELL_INTEGRITY = {
   "installed-social/pages-client.mjs?v=social-session-recovery1-datamode1-shared-session1": "sha256-igvRGsUAnE4nRgo79qsyc9xY+8xb4DX6HpSi7lK6s3w=",
   "installed-social/pages-client.mjs?v=social-session-recovery1-datamode1-shared-session1-reject2": "sha256-igvRGsUAnE4nRgo79qsyc9xY+8xb4DX6HpSi7lK6s3w=",
   "installed-social/pages-client.mjs?v=social-session-recovery1-datamode1-shared-session1-reject2-community-discovery1": "sha256-igvRGsUAnE4nRgo79qsyc9xY+8xb4DX6HpSi7lK6s3w=",
-  "installed-social/community-decks-client.mjs": "sha256-z0V52LRxvSHmRQ6nQu+f6o0Ln/5qDGm5p9lS1JDB9Zw=",
+  "installed-social/community-decks-client.mjs": "sha256-0JCRyG/lljOIj3GDM1t9SUGMMoxJMF9B2jUMnlkzy4o=",
   "account-sync/account-value-sync.mjs": "sha256-4TYsui/wv2dDE3xKt9s1SCA64wTJwNCvzgqEIkBYcOU=",
   "account-sync/profile-sync.mjs": "sha256-qVZvzRrAjjATsCi6Xe4f2M9qncm3iuAKXKmZcIvYE9k=",
   "account-sync/profile-media.mjs": "sha256-C2Q53DQQSYBoGrJgClYyz1cAqiHSerMcuItHnydHeCY=",
