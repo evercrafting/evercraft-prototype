@@ -846,8 +846,31 @@ function sharedPublicDeckPresentation(){
         image.style.objectFit="cover";image.style.objectPosition="center";
         const paint=()=>{
           const cs=getComputedStyle(image);
-          const box=framing.fullArtTransform(image.naturalWidth,image.naturalHeight,parseFloat(cs.width),parseFloat(cs.height));
+          let box=framing.fullArtTransform(image.naturalWidth,image.naturalHeight,parseFloat(cs.width),parseFloat(cs.height));
           if(!box)return;
+          // Raise full-art subjects above captions on mobile Discovery cards.
+          // Public deck and Featured Deck images do not use this journey binding.
+          let fade="";
+          if(image.dataset.journeyBannerArt&&window.matchMedia?.("(max-width:759px)").matches){
+            const frame=image.parentElement;
+            const caption=frame?.querySelector?.(":scope > .journey-art-caption");
+            if(caption&&getComputedStyle(caption).display!=="none"){
+              const height=parseFloat(cs.height);
+              const f=frame.getBoundingClientRect(),c=caption.getBoundingClientRect();
+              const captionTop=(c.top-f.top)/(f.height/height||1);
+              const desired=box.y+.535*box.dh-(captionTop-5);
+              const maximum=Math.max(0,box.y+.30*box.dh);
+              const shift=Math.min(maximum,Math.max(0,desired));
+              if(shift>0){
+                box={...box,ty:box.ty-shift,y:box.y-shift,clip:[...box.clip]};
+                box.clip[0]=Math.min(100,box.clip[0]+shift/box.k/height*100);
+                const end=100-box.clip[2];
+                const start=Math.max(box.clip[0],end-Math.min(28,shift)/box.k/height*100);
+                fade="linear-gradient(to bottom,#000 "+start.toFixed(3)+"%,transparent "+end.toFixed(3)+"%)";
+              }
+            }
+          }
+          if(fade||image.style.maskImage){image.style.maskImage=fade;image.style.webkitMaskImage=fade;}
           Object.assign(image.style,{transformOrigin:"0 0",
             objectPosition:box.ox+"px "+box.oy+"px",
             transform:"translate("+box.tx+"px,"+box.ty+"px) scale("+box.k+")",
