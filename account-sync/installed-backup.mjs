@@ -50,7 +50,7 @@ export function createRetainedCopyPublication({currentScope,readCopies,prepareOw
     plan={scope,version,handle,copies:structuredClone(copies)};
     return {handle,decks:copies.map(({id,name})=>({id,name,cards:100}))};
   }
-  async function confirm({handle,selected,confirmed}={}){
+  async function confirm({handle,selected,confirmed,onFailure}={}){
     if(busy||!plan||handle!==plan.handle||confirmed!==true||
        !Array.isArray(selected)||!selected.length||new Set(selected).size!==selected.length||
        !selected.every(id=>plan.copies.some(copy=>copy.id===id)))throw Error('Review the public deck selection first');
@@ -72,7 +72,15 @@ export function createRetainedCopyPublication({currentScope,readCopies,prepareOw
           result.published++;
         }catch(error){
           if(!current(scope,version)){result.stopped=true;break;}
-          if(error?.code==='profile_not_public'){result.profilePrivate=true;break;}
+          // Only allowlisted service outcomes cross into the owner-facing UI.
+          // Never report raw exceptions, identifiers of unselected decks, or
+          // an outcome after the account/review generation has changed.
+          const code=['profile_not_public','incomplete_deck','invalid_card','stale_publication',
+            'stale_or_unsupported','not_found','not_allowed','try_again_later','sign_in_required'].includes(error?.code)?error.code:'unavailable';
+          if(typeof onFailure==='function'){
+            try{onFailure({id,code});}catch{}
+          }
+          if(code==='profile_not_public'){result.profilePrivate=true;break;}
           result.failed++;
         }
       }
