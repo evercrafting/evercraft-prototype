@@ -64,19 +64,18 @@ async function inspect(page,slug,title,width,save){
      if(sharedTypography)assert.deepEqual(result.typography,sharedTypography,"primary headings share size, family and weight");
      else sharedTypography=result.typography;
      console.log(width,route,JSON.stringify(result));
-     if(route==='tools')assert(result.tools.length===2&&result.tools.every(([name,weight,copy])=>
-       parseFloat(name)>=16&&parseFloat(name)<=17&&Number(weight)===650&&parseFloat(copy)>=13&&parseFloat(copy)<=14),
-       "All Tools tiles share the legible name and supporting copy roles");
+     if(route==='tools'){assert.equal(result.tools.length,0,'Forge contains Analysis, not utility tiles');assert.equal(await page.locator('.forge-analysis-decks').count(),1);}
      if(route==='home')assert(result.homeCredits,"The approved Home legal and credits footer remains reachable");
-     if(route==='tools'&&width>=390){
-       assert(result.scroll<=1,'Ordinary Tools fits without a scroll range');
-       assert(result.tiles[4]<=result.screen[4]&&result.credits===null,"Forge tiles fit; the legal/credits footer now lives on Home");
-     }
-     if(route==='tools'&&width===320){
-       const reachable=await page.locator(".tools-tile").last().evaluate(el=>{el.scrollIntoView({block:"end"});const rect=el.getBoundingClientRect();return rect.bottom<=document.querySelector("#dock .cap").getBoundingClientRect().top+1});
-       assert(reachable,"Small windows can reach the last Forge tool above the dock");
+     if(route==='tools'){
+       const chooser=page.locator(".forge-analysis-decks");assert.equal(await chooser.count(),1);
+       const reachable=await chooser.locator("a").last().evaluate(el=>{el.scrollIntoView({block:"end"});const rect=el.getBoundingClientRect();return rect.bottom<=document.querySelector("#dock .cap").getBoundingClientRect().top+1});
+       assert(reachable,"Small windows can reach the last Forge deck above the dock");
+       assert.equal(result.credits,null,"The legal/credits footer stays on Home");
      }
    }
+   await page.goto(server.base+'#/utilities');await page.locator('.tools-grid').waitFor();
+   const utilityTiles=await page.locator('.tools-tile').evaluateAll(tiles=>tiles.map(tile=>{const h=getComputedStyle(tile.querySelector('h2')),p=getComputedStyle(tile.querySelector('p')),r=tile.getBoundingClientRect();return [parseFloat(h.fontSize),Number(h.fontWeight),parseFloat(p.fontSize),r.height,r.right<=innerWidth+1]}));
+   assert.equal(utilityTiles.length,2);assert(utilityTiles.every(([name,weight,copy,height,inside])=>name>=16&&name<=17&&weight===650&&copy>=13&&copy<=15&&height>=44&&inside));
    if(width===390){
      for(const tool of ['scan','ask']){
        await page.locator('.tools-tile-'+tool).click();

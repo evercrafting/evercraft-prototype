@@ -72,7 +72,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   assert(density.headingDelta<=1&&Math.abs(density.headingGap-layoutTargets.homeRecentHeadingGap)<=1,JSON.stringify(density));
   const cards=density.cards;
   assert.deepEqual(cards.map(card=>card.id),[3,2,1,0].map(i=>"recent-home-responsive-"+i));
-  assert.deepEqual(cards.map(card=>card.href),[3,2,1,0].map(i=>"#/deck/home-responsive-"+i));
+  assert.deepEqual(cards.map(card=>card.href),[3,2,1,0].map(i=>"#/list/home-responsive-"+i));
   assert(cards.every(card=>card.height>=44&&card.fullyVisible&&!card.overflow&&card.credit&&card.when&&Math.abs(card.artWidth-card.width)<=1&&
     Math.abs(card.artWidth/card.artHeight-626/457)<.025&&card.nameTop>=card.artBottom+6&&(!card.fullCardFit||card.fullCardFit==="contain")),JSON.stringify(cards));
   assert(cards.every(card=>card.timeBadge&&Math.abs(card.timeBadge.top-layoutTargets.homeRecentTimeTop)<=1&&Math.abs(card.timeBadge.right-layoutTargets.homeRecentTimeRight)<=1&&card.timeBadge.bottom>=0&&card.timeBadge.left>=0&&card.timeBadge.noDot&&card.timeBadge.pointer==="none"&&card.timeBadge.position==="absolute"&&card.timeBadge.text),
@@ -147,8 +147,8 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
     await page.emulateMedia({reducedMotion:"no-preference"});
     await recentTarget.locator(".recent-deck-art").tap();
   }else await recentTarget.locator(".recent-deck-art").click();
-  await page.waitForFunction(()=>location.hash==="#/deck/home-responsive-3");
-  await page.locator("main.deck-overview").waitFor();
+  await page.waitForFunction(()=>location.hash==="#/list/home-responsive-3");
+  await page.locator("#listmain").waitFor();
   await page.goBack();
   await screen.locator("#dt-home-responsive-3").waitFor();
   assert.equal(await screen.locator("#recent-home-responsive-3").count(),0);
@@ -168,7 +168,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
     const originalId=await libraryTile.getAttribute("id");
     await libraryLink.tap();
     await page.waitForURL(u=>u.hash===libraryHref);
-    await page.locator("main.deck-overview").waitFor();
+    await page.locator("#listmain").waitFor();
     await page.goBack();await page.locator("main.decks-screen").waitFor();
     await assertSharedTapRestored(page.locator("#"+originalId));
     await page.emulateMedia({reducedMotion:"reduce"});

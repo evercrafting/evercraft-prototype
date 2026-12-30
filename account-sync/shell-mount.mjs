@@ -72,12 +72,32 @@ export function createAccountShellMount({account,shell,view}){
     }
     return {library:{decks,pins,cardDB,prefs:{target:4,noInfinite:true,budget:null},profile:{},feed:{alerts:{},tests:{}},shares:{},social:{}},states,entries};
   }
-  async function refresh(){
+  // Keep the ordinary latest-wins refresh contract. A durable write's
+  // completion may explicitly follow a superseding refresh instead of
+  // mistaking normal foreground/queue notifications for a failed reload.
+  let latestRefresh=null;
+  async function refresh({settleLatest=false}={}){
     if(!check())return false;
     const verified=account.syncScope();
     if(!verified)return false;
     if(!installed){scope={...verified};installed=true;view.seal();}
     const ticket=++sequence;
+    const flight={ticket,result:refreshSnapshot(ticket)};
+    latestRefresh=flight;
+    if(!settleLatest)return flight.result;
+    let pending=flight;
+    for(;;){
+      const applied=await pending.result;
+      if(!check()||!current())return false;
+      if(applied)return true;
+      // Only follow an actual newer refresh in this same verified scope.
+      // A write, withdrawal, or another invalidation is NOT a successful
+      // refresh; don't turn a rejected snapshot into a valid edit handle.
+      if(!latestRefresh||latestRefresh.ticket<=pending.ticket||latestRefresh.ticket!==sequence)return false;
+      pending=latestRefresh;
+    }
+  }
+  async function refreshSnapshot(ticket){
     try{
       const snapshot=await shell.snapshot();
       if(!check()||ticket!==sequence||!same(scope,snapshot)||!shell.isCurrent(snapshot))return false;
@@ -253,3 +273,4 @@ export function createAccountShellMount({account,shell,view}){
   function close(){withdraw();closed=true;}
   return {refresh,check,current,exportCachedDecks,readCanonicalDeck,isCurrentDeckRevision,registerOwnershipControls,beginEdit,beginCreate,mutateDisplayedDeck,undoDisplayedDeck,save,undo,rename,pin,remove,listHistory,recover,prepareConflict,confirmConflict,cancelConflict,close,ownsDocument:()=>installed,retired:()=>retired};
 }
+

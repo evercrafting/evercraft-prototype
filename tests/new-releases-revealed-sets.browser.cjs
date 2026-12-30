@@ -49,7 +49,7 @@ const products = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/offic
     await page.locator(".magic-expansion-row").waitFor();
     const activate = async locator => desktop ? locator.click() : locator.tap();
     const tabs=page.locator(".magic-tabs [role=tab]");
-    assert.deepEqual(await tabs.allInnerTexts(),["Upcoming Sets","Recently Revealed","Commander Precons","Secret Lair"]);
+    assert.deepEqual(await tabs.allInnerTexts(),["Upcoming","Reveals","Precons","Secret Lair"]);
     const geometry=await tabs.evaluateAll(nodes=>nodes.map(node=>({w:node.getBoundingClientRect().width,h:node.getBoundingClientRect().height,clipped:node.scrollWidth>node.clientWidth+1})));
     assert(geometry.every(x=>x.h>=44&&!x.clipped&&Math.abs(x.w-geometry[0].w)<1));
     const hero=page.locator(".magic-expansion-feature");
@@ -61,7 +61,7 @@ const products = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/offic
     await activate(marvel);
     await hero.getByRole("heading",{name:"Marvel: Darkhold Destiny"}).waitFor();
     assert.ok(await page.locator(".magic-expansion-card").filter({hasText:"Nauctis"}).count());
-    await activate(page.getByRole("tab",{name:"Recently Revealed",exact:true}));
+    await activate(page.getByRole("tab",{name:"Reveals — Recently Revealed",exact:true}));
     await page.getByRole("heading",{name:/Recently Revealed/}).waitFor();
     assert.equal(await page.locator(".magic-preview-group,.magic-preview-set-tab,.magic-preview-set-banner,.magic-expansion-feature,.magic-expansion-schedule").count(),0);
     assert.equal(await page.locator(".magic-printings").count(),0);
@@ -141,9 +141,9 @@ const products = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/offic
       await target.and(motionPage.locator("[aria-selected=true]")).waitFor();
       await motionPage.waitForFunction(()=>{const rail=document.querySelector(".magic-tabs"),indicator=rail?.querySelector(".ec-seg-indicator"),selected=rail?.querySelector("[aria-selected=true]");return indicator&&selected&&Math.abs(indicator.getBoundingClientRect().left-selected.getBoundingClientRect().left)<3;});
     };
-    await tabMotion("Recently Revealed");
+    await tabMotion("Reveals — Recently Revealed");
     await tabMotion("Upcoming Sets");
-    await tabMotion("Recently Revealed");
+    await tabMotion("Reveals — Recently Revealed");
     await motion.close();
 
     console.log((wk ? "WebKit" : "Chromium"), width, "four peer tabs, hero selection, flat gallery, printings separation, dock clearance and tab motion PASS");

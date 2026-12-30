@@ -81,9 +81,9 @@ const install=()=>{
   await p.goto(host.base+'#/new/previews');await q('.magic-tabs .ec-seg-indicator[data-ready="1"]').waitFor({state:'attached'});await p.waitForTimeout(500);
   const tab=(name)=>p.locator('.magic-tabs').getByText(name,{exact:true});
   for(let n=0;n<repeat;n++){
-    await tap('releases.previews-to-precons',tab('Commander Precons'),{selector:'.magic-tabs :is(.on,[aria-selected="true"],[aria-pressed="true"])',text:'Commander Precons'},n);
+    await tap('releases.previews-to-precons',tab('Precons'),{selector:'.magic-tabs :is(.on,[aria-selected="true"],[aria-pressed="true"])',text:'Precons'},n);
     await tap('releases.precons-to-secret-lair',tab('Secret Lair'),{selector:'.magic-tabs :is(.on,[aria-selected="true"],[aria-pressed="true"])',text:'Secret Lair'},n);
-    await tap('releases.secret-lair-to-previews',tab('Upcoming Sets'),{selector:'.magic-tabs :is(.on,[aria-selected="true"],[aria-pressed="true"])',text:'Upcoming Sets'},n);
+    await tap('releases.secret-lair-to-previews',tab('Upcoming'),{selector:'.magic-tabs :is(.on,[aria-selected="true"],[aria-pressed="true"])',text:'Upcoming'},n);
   }
   await p.goto(host.base+'#/list/gisa');await q('#listmain').waitFor();await p.waitForTimeout(500);
   const original=await p.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.cards);

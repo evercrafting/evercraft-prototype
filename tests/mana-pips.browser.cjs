@@ -41,7 +41,7 @@ async function main() {
     assert(await homeMana.locator("use").count(), "Home must draw its first pips without assets");
     for (let visit = 0; visit < 2; visit++) {
       await page.evaluate(() => { location.hash = "#/deck/kaalia"; });
-      await verifyPips(page.locator(".deck-overview"), ["W", "B", "R"]);
+      await verifyPips(page.locator("#listmain"), ["W", "B", "R"]);
       await page.evaluate(() => { location.hash = "#/list/kaalia"; });
       const commander = page.locator("#sec-Commander button[data-card]").first();
       await commander.tap();

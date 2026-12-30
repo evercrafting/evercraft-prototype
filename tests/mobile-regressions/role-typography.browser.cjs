@@ -189,8 +189,10 @@ const directoryTypographyPreviews=Array.from({length:40},(_,i)=>{
 
    await open("#/new","#cards-title");
    await take({hero:"#cards-title",eyebrows:".magic-screen .primary-banner-caption [data-illustrated-subtitle]"});
-   await open("#/tools",".tools-tile");
-   await take({hero:".tools-hero h1",rowTitle:".tools-tile h2",rowCopy:".tools-tile p"});
+   await open("#/tools",".forge-analysis-decks");
+   await take({hero:".tools-hero h1",section:".forge-analysis-decks>h2"});
+   await open("#/utilities",".tools-tile");
+   await take({hero:".utilities-title",rowTitle:".tools-tile h2",rowCopy:".tools-tile p"});
 
    await open("#/settings",".settings-row");
    await take({section:".settings-group-label",rowTitle:".settings-row-copy>b",rowCopy:".settings-row-copy>small"});

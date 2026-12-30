@@ -43,7 +43,7 @@ const cards=Array.from({length:28},(_,i)=>{
   const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(18000);
   await page.goto(host.base+"#/cards",{waitUntil:"domcontentloaded"});
   const tabs=page.locator(".directory-tabs [role=tab]");
-  assert.deepEqual(await tabs.allInnerTexts(),["Recently Released","Upcoming Cards","New Printings","Sets"]);
+  assert.deepEqual(await tabs.allInnerTexts(),["Recent","Upcoming","Printings","Sets"]);
   for(const width of [320,390]){
    await page.setViewportSize({width,height:844});
    const boxes=await tabs.evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {w:r.width,h:r.height,clipped:n.scrollWidth>n.clientWidth+1}}));
@@ -100,9 +100,20 @@ const cards=Array.from({length:28},(_,i)=>{
   await detail.getByRole("button",{name:"Close card detail"}).tap();await detail.waitFor({state:"detached"});
   // Let the closing viewer restore its source before performing a new scroll.
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-  await page.locator(".directory-page").evaluate(e=>e.scrollTop=e.scrollHeight);
-  await page.waitForFunction(()=>{const pane=document.querySelector(".directory-page");return pane.scrollTop>0&&pane.scrollHeight-pane.scrollTop-pane.clientHeight<4});
+  // Observe the reached boundary in the same browser task as the scroll.
+  // The next page can append before a separate waitForFunction starts and
+  // extend scrollHeight beyond the correctly reached first-page boundary.
+  const scrollToEnd=()=>page.locator(".directory-page").evaluate(e=>{
+   e.scrollTop=e.scrollHeight;
+   return {top:e.scrollTop,height:e.scrollHeight,client:e.clientHeight};
+  });
+  const firstBoundary=await scrollToEnd();
+  assert(firstBoundary.top>0&&firstBoundary.height-firstBoundary.top-firstBoundary.client<4,"first-page bottom: "+JSON.stringify(firstBoundary));
   await page.waitForFunction(()=>document.querySelectorAll("[data-set-prints=fin] .directory-card").length===28);
+  // The appended content must also be reachable; never mistake a successful
+  // append for a scroll failure, or merely assert that cards exist in the DOM.
+  const finalBoundary=await scrollToEnd();
+  assert(finalBoundary.top>0&&finalBoundary.height-finalBoundary.top-finalBoundary.client<4,"expanded bottom: "+JSON.stringify(finalBoundary));
   assert.deepEqual(await tile.evaluateAll(nodes=>nodes.map(n=>n.dataset.directoryExact)),cards.map(c=>c.id));
   assert(queries.some(q=>q.page==="2"));
   assert(queries.filter(q=>q.q.startsWith("set:fin")).every(q=>q.unique==="prints"&&q.include_extras==="true"&&q.include_multilingual==="true"&&q.include_variations==="true"));

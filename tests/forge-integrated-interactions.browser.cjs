@@ -60,8 +60,8 @@ const cards=[sol,counter,negate,gandalf,adeline,procession,verdict,mondrak,bears
     return route.abort();
    });
    const p=await ctx.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));p.setDefaultTimeout(15000);
-   await p.goto(host.base+"#/tools");
-   assert.equal(await p.getByRole("navigation",{name:"Forge utilities"}).getByRole("link").count(),2);
+   await p.goto(host.base+"#/utilities");
+   assert.equal(await p.getByRole("navigation",{name:"Tools utilities"}).getByRole("link").count(),2);
    await p.getByRole("link",{name:"Rules & Interactions",exact:true}).click();
    await p.getByRole("heading",{name:"Rules & Interactions",exact:true}).waitFor();
    await p.getByRole("button",{name:"Scan Cards",exact:true}).waitFor();
@@ -333,11 +333,11 @@ const cards=[sol,counter,negate,gandalf,adeline,procession,verdict,mondrak,bears
    // A shell rerender/navigation must preserve the actual current one-box
    // draft (including an intentionally cleared previous question).
    await p.locator("#rqq").fill("My next unsent question");
-   await p.getByRole("link",{name:"Forge",exact:true}).first().click();
+   await p.getByRole("link",{name:"Tools",exact:true}).first().click();
    await p.getByRole("link",{name:"Rules & Interactions",exact:true}).click();
    assert.equal(await p.locator("#rqq").inputValue(),"My next unsent question");
    await p.locator("#rqq").fill("");
-   await p.getByRole("link",{name:"Forge",exact:true}).first().click();
+   await p.getByRole("link",{name:"Tools",exact:true}).first().click();
    await p.getByRole("link",{name:"Rules & Interactions",exact:true}).click();
    assert.equal(await p.locator("#rqq").inputValue(),"");
    assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.ec5).stack),original);

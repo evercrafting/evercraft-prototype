@@ -134,7 +134,7 @@ test('original Explore artwork remains intact for rollback and Inbox is an inert
   'raven-courier':'2e209087d3afef1373cd513c490387c73972bcb56c9adab8384e517c01591061'
  };
  assert(app.includes('const inboxExploreDestination={href:null,title:"Inbox",icon:'));
- assert(app.includes('href:mountedCollectionsSurface()?grimoireExploreDestination.href:null},inboxExploreDestination]'));
+ assert(app.includes('href:mountedCollectionsSurface()?grimoireExploreDestination.href:null},inboxExploreDestination,toolsExploreDestination]'));
  for(const [name,digest] of Object.entries(expected)){
   const path='img/explore/'+name+'-320.webp',bytes=readFileSync(join(__dirname,'../'+path));
   assert(!assets.includes(path),'superseded icon not precached');assert(!app.includes('src="'+path+'"'));
@@ -148,7 +148,7 @@ test('Explore applies scoped native iOS callout and drag suppression without cha
  assert.match(css,/\.explore-choice\{[^}]*-webkit-touch-callout:none;[^}]*-webkit-user-drag:none;/);
  assert.match(css,/\.explore-choice :is\(\.explore-destination-icon,\.explore-destination-art,b\)\{[^}]*pointer-events:none;-webkit-touch-callout:none;/);
  assert.match(app,/<a class="explore-choice" draggable="false"/);
- for(const name of ["champagne-new-releases-v1","champagne-commander-discovery-v1","champagne-grimoire-v1","champagne-inbox-v1"]){
+ for(const name of ["champagne-new-releases-v1","champagne-commander-discovery-v1","champagne-grimoire-v1","champagne-inbox-v1","silver-tools-v1"]){
   assert.match(app,new RegExp('img/explore/'+name+'\\.svg"[^>]*draggable="false"'));
  }
 });
@@ -156,8 +156,8 @@ test('Explore applies scoped native iOS callout and drag suppression without cha
 test('the exact EverCraft Silver White glyph set is cached and rendered as decorative artwork',()=>{
  const app=readFileSync(join(__dirname,'../app.js'),'utf8');
  const assets=Array.from(runInNewContext(source+'\nArray.from(SHELL)',{self:{addEventListener(){}}}));
- const paths=["img/explore/champagne-new-releases-v1.svg","img/explore/champagne-commander-discovery-v1.svg","img/explore/champagne-grimoire-v1.svg","img/explore/champagne-inbox-v1.svg"];
- const titles=['New Releases','Commander Discovery','Grimoire','Inbox'];
+ const paths=["img/explore/champagne-new-releases-v1.svg","img/explore/champagne-commander-discovery-v1.svg","img/explore/champagne-grimoire-v1.svg","img/explore/champagne-inbox-v1.svg","img/explore/silver-tools-v1.svg"];
+ const titles=['New Releases','Commander Discovery','Grimoire','Inbox','Tools'];
  for(let i=0;i<paths.length;i++){
   const path=paths[i],bytes=readFileSync(join(__dirname,'../'+path)),svg=bytes.toString('utf8');
   assert.equal(assets.filter(v=>v===path).length,1);
@@ -168,5 +168,5 @@ test('the exact EverCraft Silver White glyph set is cached and rendered as decor
   assert(bytes.length<1024,'compact local vector');
  }
  assert(app.includes('const exploreArtPaths='+JSON.stringify(paths)));
- assert.equal(new Set(paths.map(path=>readFileSync(join(__dirname,'../'+path),'utf8'))).size,4);
+ assert.equal(new Set(paths.map(path=>readFileSync(join(__dirname,'../'+path),'utf8'))).size,5);
 });

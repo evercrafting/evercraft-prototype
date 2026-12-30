@@ -34,6 +34,7 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   const openCombos=async()=>{await page.locator('[data-a=analysis-deck-combos]').tap();await page.locator('.analysis-deck-combo-sheet').waitFor()};
   const closeCombos=async()=>{await page.locator('.analysis-deck-combo-sheet').getByRole('button',{name:'Close',exact:true}).tap();await page.locator('.analysis-deck-combo-sheet').waitFor({state:'detached'})};
   const discover=page.locator('#capin').getByRole('link',{name:'Synergy',exact:true});
+  await discover.tap();
   await openCombos();
   const fallback=page.locator('.synergy-combo-results [data-combo-id]');
   await fallback.first().waitFor({timeout:30000});
@@ -42,7 +43,7 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   const snapshot=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa);
   const names=await page.locator(".synergy-combo-results [data-combo-card]").evaluateAll(els=>els.map(el=>el.dataset.comboCard));
   assert(names.every(id=>snapshot.cards[id]>0),'fallback shows only saved deck cards');
-  const total=Number((await page.locator('.synergy-result-count strong').innerText()).replace(/,/g,''));
+  const total=Number((await page.locator('.analysis-deck-combo-sheet .synergy-result-count strong').innerText()).replace(/,/g,''));
   assert(total>6,'reviewed combos are not capped to the first batch');
   assert.equal(await page.locator('[data-combo-missing="1"]').count(),0);
   const original=await fallback.first().elementHandle();
@@ -59,7 +60,6 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   await search.fill('');
   await fallback.first().waitFor();
   await closeCombos();
-  await discover.tap();
   const provisional=page.locator('.synergy-provisional-results [data-synergy-name]');
   await provisional.first().waitFor({timeout:60000});
   assert.match(await page.locator('.synergy-catalog-status').innerText(),/legality check pending/i);
@@ -82,12 +82,10 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   assert.deepEqual(await verifiedViewer.evaluate(view=>{const panel=view.querySelector('.card-detail-panel'),rim=view.querySelector('.slot:not(.side)[aria-hidden="false"] .slide');return {panel:getComputedStyle(panel,'::before').backgroundColor,rim:getComputedStyle(rim).boxShadow,shared:view.classList.contains('decklist-shared-viewer')}}),presentation,'recovery changes recommendations, never their detail presentation');
   assert.equal(await page.locator('.synergy-account-sheet').count(),0);
   await verifiedViewer.getByRole('button',{name:'Close and return',exact:true}).tap();await verifiedViewer.waitFor({state:'detached'});
-  await page.locator('#capin').getByRole('link',{name:'Analysis',exact:true}).tap();
   await openCombos();
   await fallback.first().waitFor();
-  assert.equal(Number((await page.locator('.synergy-result-count strong').innerText()).replace(/,/g,'')),total,'owned matches remain available after verification');
+  assert.equal(Number((await page.locator('.analysis-deck-combo-sheet .synergy-result-count strong').innerText()).replace(/,/g,'')),total,'owned matches remain available after verification');
   await closeCombos();
-  await discover.tap();
   await page.locator('.synergy-results [data-synergy-name]').first().waitFor();
   const after=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa);
   assert.deepEqual(after.runs,snapshot.runs);assert.deepEqual(after.cards,snapshot.cards);
