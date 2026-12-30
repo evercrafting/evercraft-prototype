@@ -59,7 +59,7 @@ const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8959/";
     offline=true;
     await page.reload();
     await page.getByText("QA source drop",{exact:true}).waitFor();
-    await page.getByRole("tab",{name:"Card Previews"}).tap();
+    await page.getByRole("tab",{name:"Upcoming Sets"}).tap();
     await page.locator('[data-release-id="expansion:qa"]').waitFor();
     await page.clock.setFixedTime(new Date("2026-12-28T18:00:00Z"));
     await page.reload();

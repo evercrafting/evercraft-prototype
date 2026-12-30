@@ -32,31 +32,22 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVE
   // row track; these must not accidentally double the visible separation.
   const spacing=await screen.evaluate(root=>{
    const r=e=>e.getBoundingClientRect(),q=s=>root.querySelector(s),gap=(a,b)=>r(q(b)).top-r(q(a)).bottom;
-   const grid=q(".magic-preview-results.directory-grid"),cards=[...grid.querySelectorAll(".directory-card")];
-   const groups=[...root.querySelectorAll(".magic-preview-group")];
+   
    const date=q(".magic-feature-date"),link=q(".magic-feature-product"),title=q(".magic-preview-heading>.magic-section-title");
    return {gutter:r(q(".magic-masthead")).left-r(root).left,headerSearch:gap(".primary-five-banner",".magic-masthead"),
     searchTabs:gap(".magic-masthead",".magic-tabs"),tabsHero:gap(".magic-tabs",".magic-expansion-feature"),
     heroSchedule:gap(".magic-expansion-feature",".magic-expansion-schedule"),
     scheduleTitleCard:gap(".magic-expansion-schedule>.magic-section-title",".magic-expansion-card"),
     cardHeading:gap(".magic-expansion-card",".magic-preview-heading"),
-    headingChip:gap(".magic-preview-heading",".magic-preview-set-tab"),
-    chipBanner:gap(".magic-preview-set-tab",".magic-preview-set-banner"),
-    bannerCard:gap(".magic-preview-set-banner",".magic-preview-results.directory-grid"),
     upcomingGap:parseFloat(getComputedStyle(q(".magic-expansion-row")).columnGap),
-    gridGap:r(cards[1]).left-r(cards[0]).right,
-    gridRowGap:cards.length>3?r(cards[3]).top-Math.max(...cards.slice(0,3).map(e=>r(e).bottom)):null,
-    groupVisualGap:groups.length>1?r(groups[1]).top-Math.max(...[...groups[0].querySelectorAll(".directory-card")].map(e=>r(e).bottom)):null,
     footerDateSafe:[...date.children].every(e=>r(e).bottom<=r(link).top+1||r(e).right<=r(link).left+1),
     headingSingleLine:r(title).height<=parseFloat(getComputedStyle(title).lineHeight)+1};
   });
   const close=(actual,expected,label)=>assert(Math.abs(actual-expected)<=1,label+": "+JSON.stringify(spacing));
   if(width<650)close(spacing.gutter,width<375?12:16,"page gutter");
-  for(const [key,value] of Object.entries({headerSearch:20,searchTabs:12,tabsHero:20,heroSchedule:32,scheduleTitleCard:16,cardHeading:32,headingChip:16,chipBanner:16,bannerCard:12,upcomingGap:12,gridGap:12}))close(spacing[key],value,key);
-  if(spacing.gridRowGap!==null)close(spacing.gridRowGap,20,"aligned grid row gap");
-  if(spacing.groupVisualGap!==null)assert(spacing.groupVisualGap>=31,"groups require at least 32px visual separation: "+JSON.stringify(spacing));
+  for(const [key,value] of Object.entries({headerSearch:20,searchTabs:12,tabsHero:20,heroSchedule:32,scheduleTitleCard:16,cardHeading:32,upcomingGap:12}))close(spacing[key],value,key);
   assert(spacing.footerDateSafe,"countdown text must not cross into neighboring footer controls");
-  assert(spacing.headingSingleLine,"Recently Revealed must not wrap at normal text sizes");
+  assert(spacing.headingSingleLine,"Revealed Cards must not wrap at normal text sizes");
   const heroText=await hero.evaluate(card=>{
    const h=card.querySelector('.magic-feature-copy h3').getBoundingClientRect(),credit=card.querySelector('.magic-expansion-hero figcaption'),art=card.querySelector('.magic-expansion-hero').getBoundingClientRect();
    const range=document.createRange();range.selectNodeContents(credit);const c=range.getBoundingClientRect();
@@ -80,8 +71,13 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVE
   await reminder.check();assert(await reminder.isChecked());const checked=await footerGeometry();
   assert(Math.abs(checked.footerInset-10)<=1&&!checked.overlap&&Math.abs(checked.faceLeft-unchecked.faceLeft)<=1&&Math.abs(checked.linkLeft-unchecked.linkLeft)<=1,JSON.stringify(checked));
   await reminder.uncheck();assert(!await reminder.isChecked());
+  await screen.getByRole("tab",{name:"Recently Revealed",exact:true}).click();
+  await screen.getByRole("heading",{name:/Recently Revealed/}).waitFor();
+  assert.equal(await screen.locator(".magic-preview-set-tabs,.magic-preview-set-banner").count(),0);
   const grid=screen.locator('.magic-preview-results.directory-grid').first();await grid.waitFor();
   const count=await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);assert.equal(count,3);
+  const gallerySpacing=await grid.evaluate(el=>{const cards=[...el.querySelectorAll(".directory-card")],r=e=>e.getBoundingClientRect();return{gap:r(cards[1]).left-r(cards[0]).right,rowGap:cards.length>3?r(cards[3]).top-Math.max(...cards.slice(0,3).map(e=>r(e).bottom)):null};});
+  close(gallerySpacing.gap,12,"grid gap");if(gallerySpacing.rowGap!==null)close(gallerySpacing.rowGap,20,"aligned grid row gap");
   visual.grid=await signature(screen,[".magic-preview-results.directory-grid",".magic-preview-results .directory-card-art"]);
   if(process.env.EVERCRAFT_RELEASE_RECORD)fs.writeFileSync(process.env.EVERCRAFT_RELEASE_RECORD,JSON.stringify(visual,null,2));
   if(process.env.EVERCRAFT_RELEASE_REFERENCE)assert.deepEqual(visual,JSON.parse(fs.readFileSync(process.env.EVERCRAFT_RELEASE_REFERENCE,"utf8")),"New Releases must reproduce approved pre-#687 geometry and styling");
@@ -92,7 +88,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVE
   assert.deepEqual(await productSpacing(),{gap:16,headingGap:16,overflow:false});
   if(width>=375&&width<600){const inset=await firstPrecon.evaluate(c=>c.getBoundingClientRect().right-c.querySelector('.magic-bell-face').getBoundingClientRect().right);assert(Math.abs(inset-unchecked.inset)<=1.5,JSON.stringify({preconInset:inset,expansionInset:unchecked.inset}));}await screen.getByRole('tab',{name:'Secret Lair',exact:true}).click();await screen.locator('[data-release-id="secret_lair:doomsdrop"]').waitFor();
   const lairSpacing=await productSpacing();assert.equal(lairSpacing.gap,16);assert(!lairSpacing.overflow);
-  await screen.getByRole('tab',{name:'Card Previews',exact:true}).click();await hero.waitFor();assert.equal(await hero.locator('h3').innerText(),title);assert.deepEqual(errors,[]);
+  await screen.getByRole('tab',{name:'Upcoming Sets',exact:true}).click();await hero.waitFor();assert.equal(await hero.locator('h3').innerText(),title);assert.deepEqual(errors,[]);
   console.log(wk?'webkit':'chromium',width,'PASS New Releases original artwork and credits, verified countdown, reminders, tabs and adaptive card grid');
  }finally{await browser.close();await host.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
