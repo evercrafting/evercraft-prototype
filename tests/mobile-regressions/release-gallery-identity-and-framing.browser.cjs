@@ -4,10 +4,7 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playw
 const {serveHomeScreen,useLocalLibrary}=require('../support/local-home-screen.cjs');
 const engine=process.env.EVERCRAFT_QA_ENGINE;
 assert(['chromium','webkit'].includes(engine));
-// Match the publisher and the browser's Chicago calendar, including evenings
-// when the UTC date has already advanced to the following day.
-const chicagoToday=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-const date=days=>new Date(Date.parse(chicagoToday+'T00:00:00Z')+days*86400000).toISOString().slice(0,10);
+const date=days=>new Date(Date.now()+days*86400000).toISOString().slice(0,10);
 const id=i=>'00000000-0000-4000-8000-'+String(i).padStart(12,'0');
 const oid='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const future=(i,set,title,day,lang='en',cn=String(i))=>[
