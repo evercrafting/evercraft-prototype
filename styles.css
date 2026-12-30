@@ -9763,13 +9763,14 @@ body .ec-notice[data-discovery-add] .ec-notice-actions :is(button,a){
 .analysis-compact .analysis-score-info{width:34px;padding:0;color:#c4c1ba}
 .analysis-compact .analysis-score-info::before{inset:8px 3px}
 .analysis-compact .analysis-score-info>span{display:grid;place-items:center;border:1px solid currentColor;border-radius:50%;width:13px;height:13px;font:600 var(--ec-type-subhead)/1 var(--font)}
-.analysis-compact .analysis-score-stage{padding:8px 0 13px;position:relative;overflow:visible}
-.analysis-compact .analysis-dial{width:clamp(118px,29vw,158px)}
+.analysis-compact .analysis-score-stage{padding:clamp(18px,4.8vw,24px) 0 clamp(20px,5.4vw,28px);position:relative;overflow:visible}
+.analysis-compact .analysis-dial{width:min(100%,clamp(156px,46vw,232px))}
 .analysis-compact .analysis-dial-number{gap:3px;text-align:center}
 .analysis-compact .analysis-dial-number b{font-size:var(--ec-type-score);font-weight:var(--ec-weight-650);letter-spacing:-.045em}
 .analysis-compact .analysis-dial-number small{font-size:var(--ec-type-caption);color:var(--analysis-muted)}
 .analysis-screen.analysis-compact .analysis-compact-pill{display:inline-flex;justify-content:center;align-items:center;gap:6px;min-height:44px;max-width:100%;position:relative;isolation:isolate;text-align:center;padding:0 10px;color:var(--analysis-muted);font-size:var(--ec-type-subhead);border:0;background:none;box-shadow:none;border-radius:999px;line-height:var(--ec-leading-x1-2);white-space:normal}
-.analysis-compact .analysis-compact-pill::before{content:"";position:absolute;inset:7px 0;border-radius:18px;border:1px solid #ffffff0b;background:#ffffff06;z-index:-1}
+/* No inset pseudo-surface behind the single bracket/strategy control. */
+.analysis-compact .analysis-compact-pill::before{content:none}
 .analysis-compact .analysis-compact-pill b{color:var(--analysis-ivory);font-weight:var(--ec-weight-600)}
 .analysis-compact .analysis-pill-bracket{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center;min-width:0}
 .analysis-compact .analysis-pill-divider{height:14px;width:1px;background:#ffffff15;flex:none}
@@ -9847,7 +9848,7 @@ body .ec-notice[data-discovery-add] .ec-notice-actions :is(button,a){
 .analysis-detail-sheet .analysis-detail-group .analysis-card-gallery button{text-align:left;font-size:var(--ec-type-subhead);display:grid;gap:4px}
 .analysis-detail-sheet .analysis-group{min-width:0}
 @media(max-width:345px){.analysis-screen.analysis-compact>.sec{margin-inline:12px}.analysis-screen.analysis-compact .analysis-compact-card{padding-inline:11px}.analysis-compact .analysis-compact-score-row{grid-template-columns:minmax(72px,.85fr) minmax(32px,1.3fr) minmax(54px,.61fr);gap:6px;font-size:var(--ec-type-body)}.analysis-compact .analysis-focus-pair strong{font-size:var(--ec-type-body)}.analysis-compact .analysis-focus-pair>div{padding-right:8px}.analysis-compact .analysis-focus-pair>div+div{padding-left:8px}.analysis-compact .analysis-compact-pill{padding-inline:6px;gap:4px;font-size:var(--ec-type-subhead)}}
-@media(min-width:600px){.analysis-screen.analysis-compact>.sec{width:min(calc(100% - 32px),520px);margin-inline:auto}.analysis-compact .analysis-score-stage{padding:15px 0 19px}.analysis-compact .analysis-dial{width:158px}.analysis-compact .analysis-compact-score-row{min-height:32px}.analysis-compact .analysis-curve-bars .analysis-curve-track{height:146px}}
+@media(min-width:600px){.analysis-screen.analysis-compact>.sec{width:min(calc(100% - 32px),520px);margin-inline:auto}.analysis-compact .analysis-score-stage{padding:24px 0 28px}.analysis-compact .analysis-dial{width:min(100%,232px)}.analysis-compact .analysis-compact-score-row{min-height:32px}.analysis-compact .analysis-curve-bars .analysis-curve-track{height:146px}}
 .analysis-screen.analysis-compact :is(#analysis-insights,#analysis-scores,#analysis-plan){margin-block:0 14px}
 .analysis-compact .analysis-compact-mana{grid-template-columns:repeat(2,minmax(0,1fr))}
 .analysis-compact .analysis-compact-mana:has(>:only-child){grid-template-columns:minmax(0,1fr)}
@@ -9906,7 +9907,6 @@ body .ec-notice,.ec-notice,
 .invite-page main,.join-page main{border-color:var(--ec-hairline)}
 /* Selected set tab keeps its own selected edge (selected-state exception). */
 .analysis-compact :is(.analysis-compact-rerun,.analysis-score-info)::before{border-color:var(--ec-hairline)}
-.analysis-compact .analysis-compact-pill::before{border-color:transparent}
 .directory-enlarge::before{border-color:var(--ec-hairline)}
 /* Card Directory grid art rim (approved Option 1 hairline rim) is an intentional card-image rim and is kept. */
 #staging-friends :is(.chat-sheet[open],.chat-sheet.chat-actions),
@@ -12193,3 +12193,11 @@ html body #app [role=tablist].seg.magic-tabs>a{
 @media(max-width:350px){.explore-options:has(>.explore-choice-origin:nth-child(5):last-child){column-gap:8px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child) .explore-choice b{overflow-wrap:normal}}
 @media(max-height:660px){.explore-field:has(.explore-options>.explore-choice-origin:nth-child(5):last-child){gap:14px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child){row-gap:6px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child) .explore-choice{min-height:0}}
 @media(max-height:410px) and (min-width:540px){.explore-field:has(.explore-options>.explore-choice-origin:nth-child(5):last-child){gap:9px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr));column-gap:12px;max-width:540px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child)>.explore-choice-origin{grid-column:span 1}}
+
+/* One real strategy/bracket pill; override shared utility paint, not keyboard focus. */
+#app .analysis-screen.analysis-compact .analysis-compact-pill{
+  background:var(--ec-tonal-control);border:0;box-shadow:none;border-radius:999px;
+  min-height:44px;padding-block:10px;line-height:var(--ec-leading-caption);
+}
+#app .analysis-screen.analysis-compact .analysis-compact-pill:active{background:var(--ec-tonal-control-active)}
+#app .analysis-screen.analysis-compact .analysis-compact-pill::before{content:none;display:none}

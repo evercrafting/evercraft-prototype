@@ -1,0 +1,69 @@
+// Real analyzed deck, responsive score hero and unchanged existing detail actions.
+const assert=require("node:assert/strict");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cjs");
+const {commanderBrowserFixture}=require("../support/commander-policy-browser.cjs");
+const engine=process.env.EVERCRAFT_QA_ENGINE;
+assert(["chromium","webkit"].includes(engine));
+(async()=>{
+ const host=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>name==="/index.html"?bytes.toString().replace(/<link\b(?=[^>]*\brel=["'](?:preconnect|dns-prefetch)["'])(?=[^>]*\bhref=["']https?:\/\/)[^>]*>/gi,""):bytes});
+ let browser;
+ try{
+  browser=await(engine==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+  const ctx=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width:390,height:844},reducedMotion:"reduce",serviceWorkers:"block"});
+  try{
+   await useLocalLibrary(ctx,"Analysis score hero QA");
+   const fixture=await commanderBrowserFixture();
+   await ctx.route("**/*",route=>{
+    const url=new URL(route.request().url()),payload=fixture.routes.get(url.href);
+    if(payload)return route.fulfill({body:payload,contentType:url.pathname.endsWith("/index.html")?"text/html":"application/json",headers:{"access-control-allow-origin":"*"}});
+    if(url.origin===new URL(host.base).origin)return route.continue();
+    return route.fulfill({status:404,contentType:"application/json",body:"{}",headers:{"access-control-allow-origin":"*"}});
+   });
+   const page=await ctx.newPage(),errors=[];page.on("pageerror",error=>errors.push(error.message));page.setDefaultTimeout(20000);
+   await page.goto(host.base+"#/analysis/gisa",{waitUntil:"domcontentloaded"});
+   await page.getByRole("button",{name:"Analyze deck",exact:true}).tap();
+   const main=page.locator("main.analysis-compact"),hero=main.locator(".analysis-summary");
+   await main.waitFor({timeout:60000});await page.evaluate(()=>document.fonts.ready);
+   const run=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.runs.filter(r=>r.manual).at(-1));
+   assert.equal(await main.locator("#anrating").getAttribute("data-score"),String(run.score));
+   assert.equal(await hero.locator("[data-a=scoreinfo]").count(),0,"no redundant hero action");
+   assert.equal(await hero.locator(".analysis-compact-meta").count(),run.count>0&&run.count!==100?1:0);
+   if(run.count>0&&run.count!==100)assert.match(await hero.locator(".analysis-compact-meta").innerText(),new RegExp(run.count+" cards analyzed"));
+   assert.equal(await hero.locator(".analysis-coverage").count(),run.incomplete?1:0);
+   const method=main.getByRole("button",{name:"How it’s scored",exact:true});
+   assert.equal(await method.count(),1);
+   assert.equal(await main.locator("[aria-label='More analysis'] [data-a=scoreinfo]").count(),1);
+   assert.equal(await main.locator("[data-analysis-playtest]").count(),1);
+   assert.equal(await main.locator("[data-a=analysis-history-open]").count(),1);
+   for(const [width,height] of [[320,844],[375,844],[390,844],[430,932],[440,932],[844,390],[1024,900]]){
+    await page.setViewportSize({width,height});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    const g=await hero.evaluate(el=>{
+     const r=s=>el.querySelector(s).getBoundingClientRect().toJSON();
+     const p=el.querySelector(".analysis-compact-pill"),c=getComputedStyle(p),before=getComputedStyle(p,"::before");
+     return {outer:el.getBoundingClientRect().toJSON(),head:r(".analysis-summary-head"),ring:r(".analysis-dial"),pill:r(".analysis-compact-pill"),
+      score:r(".analysis-dial-number b"),bg:c.backgroundColor,shadow:c.boxShadow,border:c.borderTopWidth,pseudo:before.content,
+      overflowing:p.scrollWidth>p.clientWidth+1};
+    });
+    const min=Math.min(232,Math.max(156,width*.46));
+    assert(g.ring.width>=min-1&&Math.abs(g.ring.width-g.ring.height)<=1,`larger circular ring at ${width}×${height}: ${JSON.stringify(g)}`);
+    assert(g.ring.top-g.head.bottom>=12&&g.pill.top-g.ring.bottom>=12,"score header, flame and bracket have breathing room");
+    assert(g.pill.left>=g.outer.left-1&&g.pill.right<=g.outer.right+1&&g.pill.height>=43.5&&!g.overflowing,"contained 44px strategy/bracket target");
+    assert.equal(g.pseudo,"none","one painted control, not an inset second face");
+    assert.equal(g.shadow,"none");assert.equal(g.border,"0px");assert.notEqual(g.bg,"rgba(0, 0, 0, 0)");
+   }
+   await page.setViewportSize({width:390,height:844});
+   await hero.getByRole("button",{name:"Assessed bracket details",exact:true}).tap();
+   const bracket=page.getByRole("dialog",{name:"Bracket details",exact:true});await bracket.waitFor();
+   await bracket.getByRole("button",{name:/^Close/}).tap();await bracket.waitFor({state:"detached"});
+   await method.tap();
+   const info=page.getByRole("dialog",{name:"How it’s scored",exact:true});await info.waitFor();
+   await info.getByRole("button",{name:/^Close/}).tap();await info.waitFor({state:"detached"});
+   assert.match(page.url(),/#\/analysis\/gisa$/);
+   assert.equal(await hero.locator("#anrating").getAttribute("data-score"),String(run.score));
+   assert.deepEqual(errors,[]);
+   console.log(engine+": score hero geometry at seven viewports, one bracket face, current score, history, Playtest and same-route methodology PASS");
+  }finally{await ctx.close()}
+ }finally{if(browser)await browser.close();await host.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
