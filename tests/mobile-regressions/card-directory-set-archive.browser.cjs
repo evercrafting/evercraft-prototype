@@ -52,11 +52,37 @@ const cards=Array.from({length:28},(_,i)=>{
   }
   await page.getByRole("tab",{name:"Sets",exact:true}).tap();
   const setList=page.locator(".directory-set-index");await setList.waitFor();
-  assert.equal(await setList.locator("li").count(),4);
+  const rows=setList.locator(".directory-set-entry");
+  assert.equal(await rows.count(),2,"related sets collapse by default");
+  assert.equal(await setList.locator(".directory-set-year").count(),2);
+  const family=setList.getByRole("button",{name:/Expand Final Fantasy/});
+  await family.tap();assert.equal(await rows.count(),4);
+  for(const width of [320,390,430]){
+   await page.setViewportSize({width,height:844});
+   const geometry=await rows.evaluateAll(nodes=>nodes.map(n=>{const box=n.getBoundingClientRect(),name=n.querySelector(".directory-set-name").getBoundingClientRect(),count=n.querySelector(".directory-set-count").getBoundingClientRect();return {h:box.height,x:box.x,w:box.width,name:name.x,count:count.right,overflow:n.scrollWidth>n.clientWidth+1}}));
+   for(const field of ["h","x","w","name","count"])assert(Math.max(...geometry.map(r=>r[field]))-Math.min(...geometry.map(r=>r[field]))<1,field+" must align");
+   assert(geometry.every(r=>!r.overflow&&r.h>=44));
+   const sortBox=await page.getByRole("button",{name:/Sort sets:/}).boundingBox();
+   assert(sortBox.width<=116&&sortBox.height>=44,"set sort is a compact touch target");
+  }
+  await setList.getByRole("button",{name:/Collapse Final Fantasy/}).tap();
+  assert.equal(await rows.count(),2);
+  await page.getByRole("button",{name:/Sort sets:/}).tap();
+  await page.getByRole("menuitemradio",{name:"Oldest",exact:true}).tap();
+  assert.equal(await rows.first().locator(".directory-set-button").getAttribute("data-code"),"lea");
+  await page.getByRole("button",{name:/Filter sets/}).tap();
+  await page.getByRole("button",{name:/Filter set year:/}).tap();
+  await page.getByRole("menuitemradio",{name:"2025",exact:true}).tap();
+  assert.equal(await rows.count(),3);
+  await page.getByRole("button",{name:/Filter set year:/}).tap();
+  await page.getByRole("menuitemradio",{name:"All years",exact:true}).tap();
+  await page.getByRole("button",{name:/Filter sets/}).tap();
+  await page.getByRole("button",{name:/Sort sets:/}).tap();
+  await page.getByRole("menuitemradio",{name:"Newest",exact:true}).tap();
   const search=page.getByRole("searchbox",{name:"Find a set"}).or(page.getByLabel("Find a set",{exact:true})).first();
   await search.fill("Final Fantasy");
-  await page.waitForFunction(()=>document.querySelectorAll(".directory-set-index>li").length===3);
-  assert.deepEqual(await setList.locator("li").evaluateAll(nodes=>nodes.map(n=>n.dataset.setDepth)),["0","1","1"]);
+  await page.waitForFunction(()=>document.querySelectorAll(".directory-set-index>.directory-set-entry").length===3);
+  assert.deepEqual(await setList.locator(".directory-set-entry").evaluateAll(nodes=>nodes.map(n=>n.dataset.setDepth)),["0","1","1"]);
   await setList.getByRole("button",{name:/^Final Fantasy \(FIN\)/}).tap();
   const gallery=page.locator("[data-set-prints=fin]");await gallery.waitFor();
   const tile=gallery.locator(".directory-card");
@@ -81,7 +107,7 @@ const cards=Array.from({length:28},(_,i)=>{
   assert(queries.some(q=>q.page==="2"));
   assert(queries.filter(q=>q.q.startsWith("set:fin")).every(q=>q.unique==="prints"&&q.include_extras==="true"&&q.include_multilingual==="true"&&q.include_variations==="true"));
   await page.getByRole("button",{name:"All sets",exact:true}).tap();
-  await setList.waitFor();assert.equal(await setList.locator("li").count(),3);
+  await setList.waitFor();assert.equal(await setList.locator(".directory-set-entry").count(),3);
   assert.equal(await search.inputValue(),"Final Fantasy");assert.equal(indexReads,1);
   assert.deepEqual(errors,[]);
   await ctx.close();console.log("PASS",wk?"webkit":"chromium","all sets, exact variants, multilingual art, prices, scroll, back and equal tab sizes");
