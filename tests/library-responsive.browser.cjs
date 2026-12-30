@@ -192,7 +192,7 @@ async function assertCompactCenter(tile){
    return {fill:s.backgroundColor,stroke:s.borderTopColor,w:r.width,h:r.height,x:r.x,icon:[icon.width,icon.height],overflow:el.scrollWidth>el.clientWidth+1};
   }));
   assert.equal(rows.length,3);
-  for(const row of rows){assert.equal(row.fill,tonal);assert.equal(row.stroke,clear);assert(row.h>=58&&!row.overflow);assert.deepEqual(row.icon,[18,18]);assert(Math.abs(row.x-rows[0].x)<=1&&Math.abs(row.w-rows[0].w)<=1);}
+  for(const row of rows){assert.equal(row.fill,tonal);assert.equal(row.stroke,clear);assert(row.h>=58&&!row.overflow);assert.deepEqual(row.icon,[20,20]);assert(Math.abs(row.x-rows[0].x)<=1&&Math.abs(row.w-rows[0].w)<=1);}
   if(process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN+"-new-deck.png",scale:"css"});
   await newSheet.getByRole("button",{name:"Close New Deck"}).click();
   await newSheet.waitFor({state:"hidden"});
