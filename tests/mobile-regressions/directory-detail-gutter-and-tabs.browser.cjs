@@ -6,6 +6,7 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cjs");
+const {directoryDetailFeed,installDirectoryDetailFixture}=require("../support/directory-detail-fixture.cjs");
 const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
 const widths=(process.env.EVERCRAFT_QA_WIDTH?process.env.EVERCRAFT_QA_WIDTH.split(",").map(Number):[320,360,375,390,430,440]);
 const deck={id:"test",name:"Test Deck",cmd:["gandalf-the-white"],cards:{plains:50,"sol-ring":1},pr:{},runs:[],status:"draft",newAt:{},visibility:"private",audiences:{discover:false,friends:false,pods:[]}};
@@ -45,19 +46,14 @@ const detailGeometry=()=>{
 };
 
 (async()=>{
-  const server=await serveHomeScreen(()=>process.cwd());
+  const server=await serveHomeScreen(()=>process.cwd(),{transform:directoryDetailFeed});
   const browser=await (engine==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
   const failures=[];
   try{
     for(const width of widths){
       const context=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:width<600?844:936},serviceWorkers:"block",reducedMotion:"reduce"});
       await useLocalLibrary(context,"Detail QA",{decks:{test:deck}});
-      await context.route(url=>url.origin!==new URL(server.base).origin,r=>{
-        const url=new URL(r.request().url());
-        if(url.hostname==="cards.scryfall.io")return r.fulfill({path:require("node:path").join(process.cwd(),"img/sol-ring-lg.webp"),contentType:"image/webp"});
-        if(url.hostname.endsWith("supabase.co"))return r.fulfill({status:200,contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:"{}"});
-        return r.continue();
-      });
+      await installDirectoryDetailFixture(context,server.base);
       const page=await context.newPage(), errors=[];
       page.on("pageerror",e=>errors.push(e.message));
       page.setDefaultTimeout(40000);
@@ -85,22 +81,17 @@ const detailGeometry=()=>{
       }
       const heights=tabs.items.map(t=>t.h);
       check(Math.max(...heights)-Math.min(...heights)<=0.5,"Directory tabs have unequal heights "+JSON.stringify(heights));
-      // Approved optical spacing: content-proportional segments, equal visible gaps between labels.
+      // Current four-tab Sets contract: equal-size segments with one centered text line at every supported width.
       const lines=await rail.evaluate(l=>[...l.querySelectorAll(":scope>button")].map(b=>{
         const rg=document.createRange();rg.selectNodeContents(b);
         const rects=[...rg.getClientRects()];const br=b.getBoundingClientRect();
         return {lines:new Set(rects.map(r=>Math.round(r.top))).size, center:Math.max(...rects.map(r=>Math.abs((r.left+r.right-br.left-br.right)/2))), w:br.width};
       }));
-      for(const t of lines)check(t.center<=1.5,"Directory tab label is not centered "+t.center.toFixed(1));
-      if(tabs.items.length===3&&lines.every(t=>t.lines===1)){
-        const [a,b,c]=tabs.items;
-        const gaps=[b.l-a.r,c.l-b.r];
-        check(Math.abs(gaps[0]-gaps[1])<=1.5,"Directory visible label gaps are unbalanced "+JSON.stringify(gaps.map(g=>+g.toFixed(1))));
-        const edges=[a.l-tabs.inner.l,tabs.inner.r-c.r];
-        check(Math.abs(edges[0]-edges[1])<=1.5,"Directory outer label edges are unbalanced "+JSON.stringify(edges.map(g=>+g.toFixed(1))));
-        const widthsPx=lines.map(t=>t.w);
-        check(Math.max(...widthsPx)-Math.min(...widthsPx)>1,"Directory optical rail collapsed to equal-width boxes "+JSON.stringify(widthsPx.map(w=>+w.toFixed(1))));
-      }
+      for(const t of lines){check(t.center<=1.5,"Directory tab label is not centered "+t.center.toFixed(1));check(t.lines===1,"Directory tab wraps at "+width);}
+      check(tabs.items.length===4,"all four Directory tabs must remain present");
+      check(tabs.items.map(t=>t.t).join("|")==="Recent|Upcoming|Printings|Sets","Directory tabs use the current labels");
+      const widthsPx=lines.map(t=>t.w);
+      check(Math.max(...widthsPx)-Math.min(...widthsPx)<=1,"Directory four-tab widths are inconsistent "+JSON.stringify(widthsPx.map(w=>+w.toFixed(1))));
 
       // Card detail from New Printings.
       await page.goto(server.base+"#/new/printings",{waitUntil:"domcontentloaded"});
@@ -165,5 +156,5 @@ const detailGeometry=()=>{
     }
   } finally { await browser.close(); await server.close(); }
   if(failures.length){console.error(failures.join("\n"));process.exit(1);}
-  console.log(engine+" Directory detail gutter, Add to Deck, blank tail, sibling states, optical tabs PASS at "+widths.join("/"));
+  console.log(engine+" Directory detail gutter, Add to Deck, blank tail, sibling states, four equal tabs PASS at "+widths.join("/"));
 })().catch(e=>{console.error(e);process.exit(1)});

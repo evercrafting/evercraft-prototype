@@ -70,7 +70,7 @@ const near=(a,b,label)=>assert(Math.abs(a-b)<1,label+": "+a+" vs "+b);
      await check("Explore return");
     }
     for(const dest of ["Cards","Forge","Decks","Home","Decks"]){await rail.getByRole("link",{name:dest,exact:true}).tap();await rail.getByRole("link",{name:dest,exact:true}).waitFor();await page.waitForFunction(n=>document.querySelector("#capin [aria-current=page]")?.textContent.trim()===n,dest);await check(dest);}
-    await page.locator('a[href="#/deck/dockqa"]').first().tap();
+    await page.locator('a[href="#/list/dockqa"]').first().tap();
     const contextRail=page.locator("#capnav:not(.tabs) > #capin");
     await contextRail.locator(".ec-dock-indicator[data-ready='1']").waitFor({state:"attached"});
     let originalThumb;
@@ -99,7 +99,7 @@ const near=(a,b,label)=>assert(Math.abs(a-b)<1,label+": "+a+" vs "+b);
       assert.equal(contextual.height,64);
       assert(contextual.left>=0&&contextual.right<=width&&!contextual.overflow,label+" safe insets");
       assert.equal(contextual.foreground,"none");assert.match(contextual.backdrop,/blur\([34]px\)/);assert.equal(contextual.events,"none");
-      assert.deepEqual(contextual.items.map(i=>i.text),["Overview","Decklist","Analysis","Synergy"]);
+      assert.deepEqual(contextual.items.map(i=>i.text),["Deck","Analysis","Synergy"]);
       for(const i of contextual.items){
         assert(i.width>=44&&i.height===52&&i.hit&&i.fits,label+" hit/label "+JSON.stringify(i));
         near(i.gx,i.center,i.text);assert.equal(i.gw,target.glyphPx);assert.equal(i.gh,target.glyphPx);assert.equal(i.radius,px(target.selectionRadiusPx));
@@ -113,8 +113,8 @@ const near=(a,b,label)=>assert(Math.abs(a-b)<1,label+": "+a+" vs "+b);
       if(originalThumb===undefined)originalThumb=contextual.thumb.src;
       else assert.equal(contextual.thumb.src,originalThumb,"deck artwork retained");
     };
-    await checkContext("Overview");
-    for(const label of ["Decklist","Analysis","Synergy","Overview"]){
+    await checkContext("Deck");
+    for(const label of ["Analysis","Synergy","Deck"]){
       await contextRail.getByRole("link",{name:label,exact:true}).tap();
       await page.waitForFunction(n=>document.querySelector("#capin [aria-current=page]")?.textContent.trim()===n,label);
       await checkContext(label);

@@ -13,8 +13,8 @@ const ctx=vm.createContext({E:null,ge:()=>printing,We,exactArtworkPrinting:id=>t
   bundledUpgradeArtwork:()=>({thumb:"tiny",large:We(id,"large")}),
   upgradeImage:c=>c.remote?.large,Te:c=>c.remote?.normal,
   upgradeArtworkPrinting:c=>c.sid,recommendationArt:new Map(),te:{},N:{cards:{}},
-  Ps:()=>false,bn:async()=>{}});
-vm.runInContext(part("function fullCardArtworkSource(","function displayedCardSource(")+part("function synergyArtSources(","function synergyThumbnailSources(")+part("async function loadSynergyArt(","const synergyWarmupKeys"),ctx);
+  Ps:()=>false,bn:async()=>{},window:{devicePixelRatio:3}});
+vm.runInContext(part("function fullCardArtworkSource(","function displayedCardAttrs(")+part("function synergyArtSources(","const synergyExactLookups")+part("async function loadSynergyArt(","const synergyWarmupKeys"),ctx);
 test("readable artwork upgrades known thumbnail renditions without changing printing or face",()=>{
   assert.equal(ctx.fullCardArtworkSource(We(id,"small","back")+"?123","large"),We(id,"large","back")+"?123");
   assert.equal(ctx.fullCardArtworkSource(We(id,"normal"),"large"),We(id,"large"));
@@ -35,6 +35,21 @@ test("Synergy grid never takes a cached thumbnail or a different printing",()=>{
   assert(ctx.synergyArtSources(card).every(ctx.isReadableCardArtwork));
   printing=null;
 });
+test("larger Synergy discovery list selects adequate exact artwork instead of the legacy compact thumbnail",()=>{
+  ctx.bundledUpgradeArtwork=()=>({thumb:"tiny",normal:We(id),large:We(id,"large")});
+  const at3x=ctx.synergyThumbnailSources(card,null,68);
+  assert.equal(at3x[0],We(id));
+  assert(at3x.every(ctx.isReadableCardArtwork),"a 68px list rail at 3x cannot settle to its 124px bundle thumbnail");
+  ctx.bundledUpgradeArtwork=()=>null;
+  const remote=ctx.synergyThumbnailSources(card,null,68);
+  assert.equal(remote[0],We(id));
+  assert(remote.every(url=>url.includes(id)&&!/\/small\//.test(url)));
+  ctx.window.devicePixelRatio=2;
+  const at2x=ctx.synergyThumbnailSources(card,null,68);
+  assert.equal(at2x[0],We(id,"small"),"adequate 146px exact source is retained at 2x");
+  ctx.window.devicePixelRatio=3;
+  ctx.bundledUpgradeArtwork=()=>({thumb:"tiny",large:We(id,"large")});
+});
 test("failed large art never settles to a tiny thumbnail; exact readable fallback can recover",async()=>{
   const attempted=[];
   ctx.bn=async url=>{attempted.push(url);if(url===We(id,"large"))throw Error("network")};
@@ -47,7 +62,7 @@ test("grid cached-art admission is only the preferred readable source and shared
   const block=part("function directoryCard(","function directoryRecommendation(");
   const lines=block.slice(block.indexOf("const synergySources="),block.indexOf("const image=synergy?"));
   for(const list of [false,true]){
-    const c=vm.createContext({options:{synergyDiscovery:true},list,exact:card,synergyThumbnailSources:()=>[We(id,"small")],synergyArtSources:()=>[We(id,"large"),We(id)],Ps:url=>url!==We(id,"large")});
+    const c=vm.createContext({options:{synergyDiscovery:true},list,exact:card,synergyDiscoveryListArtWidth:68,synergyThumbnailSources:(_card,_deck,width)=>{assert.equal(width,68);return [We(id,"small")]},synergyArtSources:()=>[We(id,"large"),We(id)],Ps:url=>url!==We(id,"large")});
     vm.runInContext(lines+"globalThis.cached=cachedSynergyArt",c);
     assert.equal(c.cached,list?We(id,"small"):null);
   }

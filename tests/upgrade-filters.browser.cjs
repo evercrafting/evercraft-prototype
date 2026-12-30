@@ -33,7 +33,7 @@ const assert = require('node:assert/strict');
     assert(run.engine.synergyCandidates.length>0);
     const prices=new Map([...run.engine.synergyFits,...run.engine.synergyCandidates].map(c=>[c.name,c.price]));
     assert.equal((await appState()).prefs.budget,20);
-    await page.getByRole('link',{name:'Overview',exact:true}).last().click();
+    await page.getByRole('link',{name:'Deck',exact:true}).last().click();
     await page.locator('.overview-details').waitFor();
     assert.equal(await page.locator('.overview-upgrades').count(),0);
     assert.equal(await page.getByRole('heading',{name:'Suggested swap',exact:true}).count(),0);

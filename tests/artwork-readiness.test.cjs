@@ -8,7 +8,7 @@ test('new release feed artwork is warmed when visible identities change, not jus
  let cards=['one'],releases={example:['art1']};
  const warm=[];
  const prepare=runInNewContext(app.slice(first,last)+'\n warmMagicThumbnails',{
-  G:{},M:{base:'new'},navigator:{connection:{}},Ma:()=>cards,oo:()=>{throw Error("speculative warming must not rank deck fit")},feedThumbnail:v=>v,
+  G:{},M:{base:'new',id:'revealed',q:{}},navigator:{connection:{}},magicReleaseTab:id=>id,Ma:()=>cards,oo:()=>{throw Error("speculative warming must not rank deck fit")},feedThumbnail:v=>v,
   releaseArtwork:releases,Zn:(urls,urgent)=>warm.push([Array.from(urls),urgent])
  });
  prepare();prepare();cards=['one','two'];prepare();releases.example=['art2'];prepare();
@@ -51,7 +51,7 @@ test('all bundled header and Explore icon assets use exact shell instead of old 
  }
  const names=['img/primary-3x2/mountain-kingdom-888.webp','img/primary-3x2/golden-athenaeum-1674.webp',
   'img/explore/champagne-new-releases-v1.svg','img/explore/champagne-commander-discovery-v1.svg',
-  'img/explore/champagne-grimoire-v1.svg','img/explore/champagne-inbox-v1.svg'];
+  'img/explore/champagne-grimoire-v1.svg','img/explore/champagne-inbox-v1.svg','img/explore/silver-tools-v1.svg'];
  for(const path of names){
   if(!stores.has(previous))stores.set(previous,new Map());
   stores.get(previous).set(scope+path,new Response('old shell artwork'));

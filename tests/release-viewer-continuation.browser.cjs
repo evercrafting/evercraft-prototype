@@ -20,7 +20,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    await ctx.route(url=>url.origin!==new URL(server.base).origin,r=>r.abort());
    const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.stack||e.message));page.setDefaultTimeout(12000);
    await page.clock.setFixedTime(new Date("2026-12-13T17:00:00Z"));
-   await page.goto(server.base+"#/new/previews");
+   await page.goto(server.base+"#/new/revealed");
    await page.locator(".magic-preview-heading").first().waitFor();
    assert.equal(await page.getByRole("link",{name:"See all revealed cards"}).count(),0);
    const screen=page.locator(".magic-screen");

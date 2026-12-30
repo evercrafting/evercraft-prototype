@@ -26,7 +26,7 @@ const fixture={id:"fixture",name:"Synthetic artwork QA",cmd:["gandalf-the-white"
    const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
    const title=hero.querySelector("h1"),img=hero.querySelector("img"),style=getComputedStyle(title);
    return {image:rect(img),title:rect(title),type:[style.fontFamily,style.fontSize,style.fontWeight],gradient:getComputedStyle(hero,"::after").backgroundImage,
-     fit:getComputedStyle(img).objectFit,filter:getComputedStyle(img).filter,tiles:[...document.querySelectorAll(".tools-tile")].map(e=>rect(e))};
+     fit:getComputedStyle(img).objectFit,filter:getComputedStyle(img).filter};
  });}
  async function check(expectedRoot,slug,waitForControl=!wk){
    const image=page.locator(".primary-five-banner img");
@@ -67,7 +67,9 @@ const fixture={id:"fixture",name:"Synthetic artwork QA",cmd:["gandalf-the-white"
  assert.equal(before.filter,"none");
  await switchTo(candidate);
  await check(candidate,"dwarven-citadel");
- assert.deepEqual(await appearance(page),before,"Title, gradient, tiles and dimensions stay unchanged");
+ assert.deepEqual(await appearance(page),before,"Title, gradient and dimensions stay unchanged");
+  assert.equal(await page.locator(".forge-analysis-decks").count(),1);
+  assert.equal(await page.locator(".tools-tile").count(),0);
  if(process.env.EVERCRAFT_QA_SHOT)await page.screenshot({path:process.env.EVERCRAFT_QA_SHOT});
  if(!wk&&profile!=="desktop"){
    await context.setOffline(true);

@@ -52,11 +52,9 @@ const types={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html
    const open=page.getByRole('link',{name:'Open Warm fixture'});
    await open.waitFor();
    await open.tap();
-   const go=page.getByRole('main').getByRole('link',{name:/^(Edit deck|Decklist)$/});
-   await go.waitFor();
-   await page.locator(".lay-art img").evaluate(img=>img.decode());
+   await page.locator("#listmain").waitFor();
+   await page.locator(".decklist-commander-art img[data-deck-decoration]").evaluate(img=>img.decode());
    assert(seen.has(hero),"the actually visible approved original is not deferred by Save-Data");
-   await go.tap();
    const art=page.locator('#listmain .decklist-commander-art img');
    await art.waitFor({state:'attached'});
    assert.equal(await art.getAttribute('src'),hero);

@@ -95,7 +95,7 @@ function realArt(url){
     assert.equal(await p.getByRole('tab',{name:'Upcoming Cards',exact:true}).getAttribute('aria-selected'),'true');
     await grid.evaluate(el=>el.click());
   }
-  for(const [route,title] of [["new","Card Previews"],["new/precons","Commander Precons"],["new/sl","Secret Lair"]]){
+  for(const [route,title] of [["new","Upcoming Sets"],["new/revealed","Recently Revealed"],["new/precons","Commander Precons"],["new/sl","Secret Lair"]]){
     await check("New Releases",route,true);
     await p.getByRole('tab',{name:new RegExp(title,"i")}).first().waitFor();
     if(process.env.EVERCRAFT_DISCOVERY_CANDIDATE&&route==="new"){

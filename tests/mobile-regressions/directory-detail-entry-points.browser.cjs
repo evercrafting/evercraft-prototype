@@ -6,6 +6,7 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cjs");
+const {directoryDetailFeed,installDirectoryDetailFixture}=require("../support/directory-detail-fixture.cjs");
 const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
 const widths=(process.env.EVERCRAFT_QA_WIDTH?process.env.EVERCRAFT_QA_WIDTH.split(",").map(Number):[320,360,375,390,430,440]);
 const deck={id:"test",name:"Test Deck",cmd:["gandalf-the-white"],cards:{plains:50,"sol-ring":1},pr:{},runs:[],status:"draft",newAt:{},visibility:"private",audiences:{discover:false,friends:false,pods:[]}};
@@ -45,19 +46,14 @@ const detailGeometry=()=>{
 };
 
 (async()=>{
-  const server=await serveHomeScreen(()=>process.cwd());
+  const server=await serveHomeScreen(()=>process.cwd(),{transform:directoryDetailFeed});
   const browser=await (engine==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
   const failures=[];
   try{
     for(const width of widths){
       const context=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:width<600?844:936},serviceWorkers:"block",reducedMotion:"reduce"});
       await useLocalLibrary(context,"Detail QA",{decks:{test:deck}});
-      await context.route(url=>url.origin!==new URL(server.base).origin,r=>{
-        const url=new URL(r.request().url());
-        if(url.hostname==="cards.scryfall.io")return r.fulfill({path:require("node:path").join(process.cwd(),"img/sol-ring-lg.webp"),contentType:"image/webp"});
-        if(url.hostname.endsWith("supabase.co"))return r.fulfill({status:200,contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:"{}"});
-        return r.continue();
-      });
+      await installDirectoryDetailFixture(context,server.base);
       const page=await context.newPage(), errors=[];
       page.on("pageerror",e=>errors.push(e.message));
       page.setDefaultTimeout(40000);
@@ -66,7 +62,7 @@ const detailGeometry=()=>{
       // Same shared card-detail sheet from the other browse entry points.
       const shared=[
         {name:"Directory", route:"#/cards", sel:".directory-card"},
-        {name:"New Releases", route:"#/new/previews", sel:".directory-card"},
+        {name:"New Releases", route:"#/new/revealed", sel:".directory-card"},
         {name:"Home commander", route:"#/home", sel:'[data-a="commander-discover-detail"]'},
         {name:"Commander Discovery", route:"#/cards/commanders?view=catalog", sel:'[data-a="commander-discover-detail"],.directory-card'},
       ];
@@ -96,11 +92,11 @@ const detailGeometry=()=>{
           check(g.slotH<=0.5,entry.name+" hidden back-face lane reserves "+g.slotH+"px");
           if(g.tailGap!==null)check(g.tailGap<=20,entry.name+" blank tail below printing info "+g.tailGap);
         }
-        await page.keyboard.press("Escape");
-        await page.locator(".directory-card-detail").waitFor({state:"detached"}).catch(()=>{});
+        await page.getByRole("button",{name:"Close card detail"}).tap();
+        await page.locator(".directory-card-detail").waitFor({state:"detached"});
       }
 
-      // Deck viewers opened from Deck Edit / Decklist, Overview, Playtest and Synergy.
+      // Deck viewers opened from Deck workspace, Commander row, Playtest and Synergy.
       const viewerGeometry=()=>{
         const v=document.querySelector(".viewer");
         if(!v)return null;
@@ -114,8 +110,8 @@ const detailGeometry=()=>{
         return {panel:panel&&R(panel),content:content&&R(content),add:add&&R(add),overlap,doc:document.documentElement.scrollWidth-innerWidth,cls:v.className};
       };
       const viewers=[
-        {name:"Decklist", route:"#/list/gisa", sel:"[data-card]", nth:3},
-        {name:"Overview commander", route:"#/deck/gisa", sel:"[data-card]", nth:0},
+        {name:"Decklist", route:"#/list/gisa", sel:"#decklist-results button.open[data-card=sol-ring]", nth:0},
+        {name:"Commander row in canonical Deck workspace", route:"#/list/gisa", sel:"#decklist-results button.open[data-card=ghoulcaller-gisa]", nth:0},
         {name:"Playtest", route:"#/play/gisa", sel:"[data-card]", nth:0},
       ];
       for(const entry of viewers){
