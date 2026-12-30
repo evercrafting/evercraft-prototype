@@ -166,9 +166,9 @@ async function touchScroll(page,selector){
     opened++;
     await page.getByRole("button",{name:"Close enlarged card"}).tap();
     await page.locator(".lb[role=dialog]").waitFor({state:"detached",timeout:10000});
-    const closeDetail=page.locator('.viewer [aria-label="Close card detail"], .viewer .vx').first();
-    if(await closeDetail.count())await closeDetail.tap().catch(()=>{});
-    await viewer.waitFor({state:"detached",timeout:10000}).catch(()=>page.goBack());
+    const closeDetail=viewer.getByRole("button",{name:"Close and return",exact:true});
+    await closeDetail.tap();
+    await viewer.waitFor({state:"detached",timeout:10000});
     await page.waitForTimeout(300);
    }
    const blobs=await page.evaluate(()=>({live:window.__cornerBlobs.live.size,peak:window.__cornerBlobs.peak,created:window.__cornerBlobs.created}));
