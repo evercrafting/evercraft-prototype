@@ -31690,6 +31690,59 @@ document.addEventListener("visibilitychange",()=>{
   const start=()=>{watch();syncAll();};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })();
+
+// #1125 deck visibility UI. Loads only for a signed-in account whose visibility
+// port exists (mounted.actions.prepareVisibility); otherwise nothing changes.
+(function installDeckVisibilityUI(){
+  let loading=null,ui=null,boundActions=null;
+  function port(){
+    const mounted=accountShellDocument,actions=mounted?.actions;
+    if(!actions||typeof actions.prepareVisibility!=="function")return null;
+    return {
+      prepareVisibility:id=>actions.prepareVisibility(id),
+      ...(typeof actions.prepareVisibilityBulk==="function"?{prepareVisibilityBulk:ids=>actions.prepareVisibilityBulk(ids)}:{})
+    };
+  }
+  function check(){
+    const actions=port();
+    if(!actions||boundActions===accountShellDocument?.actions)return;
+    boundActions=accountShellDocument.actions;
+    loading=loading||import("./deck-visibility/visibility-ui.mjs");
+    loading.then(({createDeckVisibilityUI})=>{
+      ui=createDeckVisibilityUI({port:{...actions,prepareVisibility:id=>accountShellDocument.actions.prepareVisibility(id),
+        ...(typeof accountShellDocument.actions.prepareVisibilityBulk==="function"?{prepareVisibilityBulk:ids=>accountShellDocument.actions.prepareVisibilityBulk(ids)}:{})},host:{
+        icons:{eye:m.eye,people:m.people,lock:m.lock,check:m.check},closeIcon:m.x,
+        openSheet:(html,opener)=>le(html,"deck-options-sheet ec-visibility-sheet",{returnFocus:opener,motion:"notifications-compact"}),
+        closeSheet:()=>K(),
+        deckName:id=>h.decks[id]?.name||"Deck",
+        libraryDecks:()=>deckLibraryRows().decks.filter(deck=>deck.kind!=="showcase").map(deck=>({id:deck.id,name:deck.name}))
+      }});
+      ui.start();
+    }).catch(()=>{loading=null;boundActions=null;});
+  }
+  const start=()=>{check();new MutationObserver(check).observe(document.documentElement,{childList:true,subtree:true});};
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
+  // Every existing deck menu gets the same Visibility entry, opening the shared sheet.
+  // Signed-in menus (accountDeckOptions, owned by Codex) get it added here unless they already have one.
+  function addMenuEntry(){
+    if(!ui?.canSingle||!port())return;
+    for(const menu of document.querySelectorAll(".sheet.deck-options-sheet:not(.account-library-operation) .dmore, .sheet.account-library-operation .dmore")){
+      if(menu.closest(".ec-visibility-sheet")||menu.querySelector('[data-a="vis"],[data-account-op="visibility"],[data-deck-visibility]'))continue;
+      const anchor=menu.querySelector('[data-a="sharedeck"],[data-account-op="history"],[data-account-op="export"]');
+      const id=anchor?.dataset.id||accountShellDocument?.operation?.id;
+      if(!anchor||!id||!h.decks[id]||h.decks[id].kind==="showcase")continue;
+      anchor.insertAdjacentHTML("afterend",'<button type="button" class="printbtn" data-deck-visibility="'+o(id)+'">'+m.eye+'<span><b>Visibility</b><small>Public, Friends only or Private</small></span>'+m.next+'</button>');
+    }
+  }
+  new MutationObserver(addMenuEntry).observe(document.documentElement,{childList:true,subtree:true});
+  // Signed-in deck options gain the same Visibility entry through the shared sheet.
+  document.addEventListener("click",event=>{
+    const button=event.target instanceof Element?event.target.closest("[data-deck-visibility]"):null;
+    if(!button||!ui)return;
+    event.preventDefault();event.stopImmediatePropagation();
+    void ui.openSingle(button.dataset.deckVisibility,button);
+  },true);
+})();
 })();
 
 
@@ -31842,4 +31895,5 @@ function motionSurfaceChanged(records,previous,current){
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(schedule);
   const start=()=>{watch(railNow());schedule();};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+
 })();
