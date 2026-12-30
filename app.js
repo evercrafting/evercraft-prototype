@@ -3667,7 +3667,7 @@ function openGlassChoice(field){
 function bindInstantPicker(select){
   if(!select||select.hasAttribute("data-ec-instant-picker"))return;
   const library=select.id==="dsort"&&select.closest(".deck-masthead .sortsel");
-  const directory=(select.id==="directory-result-sort"&&select.closest(".directory-search-heading .directory-inline-sort"))||(select.id==="directory-set-sort"&&select.closest(".directory-set-tools .directory-inline-sort"));
+  const directory=(select.id==="directory-result-sort"&&select.closest(".directory-search-heading .directory-inline-sort"))||(select.id==="directory-set-sort"&&select.closest(".directory-set-tools .directory-inline-sort"))||(select.id.startsWith("directory-set-index-")&&select.closest(".directory-set-panel .directory-inline-sort"));
   const synergy=select.id==="synergy-role-filter"&&select.closest(".synergy-role-choice");
   if(!library&&!directory&&!synergy&&!(select.id==="deck-search-mode"&&select.closest("#listmain .decklist-unified-search")))return;
   const face=library||directory||select,wrap=document.createElement("div"),button=document.createElement("button");
@@ -3676,7 +3676,7 @@ function bindInstantPicker(select){
   button.id=select.id+"-trigger";button.setAttribute("aria-haspopup","menu");
   button.setAttribute("aria-expanded","false");
   button.setAttribute("aria-controls","ec-instant-picker-menu");
-  const sync=()=>{button.setAttribute("aria-label",(library?"Sort decks":directory?(select.id==="directory-set-sort"?"Sort set cards":"Sort results"):synergy?"Filter synergies by effect":"Search mode")+": "+select.selectedOptions[0]?.textContent);};
+  const sync=()=>{button.setAttribute("aria-label",(library?"Sort decks":directory?(select.getAttribute("aria-label")||"Sort results"):synergy?"Filter synergies by effect":"Search mode")+": "+select.selectedOptions[0]?.textContent);};
   sync();button.disabled=select.disabled;instantPickerOwners.set(button,select);
   face.before(wrap);wrap.append(face,button);
   select.dataset.ecInstantPicker="";select.tabIndex=-1;select.setAttribute("aria-hidden","true");
@@ -3690,7 +3690,7 @@ function bindInstantPicker(select){
 }
 function instantPickerFace(target){
   const owner=instantPickerOwners.get(target?.closest?.(".ec-instant-picker-trigger"));
-  return owner&&(owner.closest(".deck-masthead .sortsel,.directory-search-heading .directory-inline-sort,.directory-set-tools .directory-inline-sort")||owner);
+  return owner&&(owner.closest(".deck-masthead .sortsel,.directory-search-heading .directory-inline-sort,.directory-set-tools .directory-inline-sort,.directory-set-panel .directory-inline-sort")||owner);
 }
 function placeInstantPicker(state){
   const {button,panel,rows,select}=state,rect=button.getBoundingClientRect(),viewport=window.visualViewport;
@@ -8306,9 +8306,17 @@ function fetchDirectorySetIndex(force=false){
   }).finally(()=>{directorySetRequest=null});
   return directorySetRequest;
 }
-function directorySetRows(rows,query=""){
+const directorySetIndexSorts=[["newest","Newest"],["oldest","Oldest"],["name","A–Z"],["count","Most cards"]];
+function directorySetIndexCompare(a,b,sort="newest"){
+  const name=a.name.localeCompare(b.name)||a.code.localeCompare(b.code);
+  if(sort==="name")return name;
+  if(sort==="count")return b.count-a.count||name;
+  if(!a.released||!b.released)return Number(!a.released)-Number(!b.released)||name;
+  return (sort==="oldest"?a.released.localeCompare(b.released):b.released.localeCompare(a.released))||name;
+}
+function directorySetRows(rows,query="",sort="newest"){
   const map=new Map(rows.map(row=>[row.code,row])),children=new Map();
-  const order=(a,b)=>b.released.localeCompare(a.released)||a.name.localeCompare(b.name)||a.code.localeCompare(b.code);
+  const order=(a,b)=>directorySetIndexCompare(a,b,sort);
   for(const row of rows){
     const parent=row.parent!==row.code&&map.has(row.parent)?row.parent:"";
     if(!children.has(parent))children.set(parent,[]);
@@ -8336,6 +8344,28 @@ function directorySetRows(rows,query=""){
   // No set vanishes if the provider has an orphaned parent or a cycle.
   for(const row of [...rows].sort(order))visit(row,0);
   return out;
+}
+// The set index and exact printing gallery deliberately have independent sort state.
+function directorySetIndexView(rows,{query="",sort="newest",year="",type="",expanded=[],today=""}={}){
+  const chronological=sort==="newest"||sort==="oldest";
+  const admitted=directorySetRows(rows,query,sort);
+  const group=row=>!chronological?"":!row.released?"Date pending":row.released>today?"Upcoming":row.released.slice(0,4);
+  const matches=row=>(!year||(year==="upcoming"?row.released>today:year==="pending"?!row.released:row.released.slice(0,4)===year))&&(!type||row.type===type);
+  if(year||type){
+    const visible=admitted.filter(({row})=>matches(row)).sort((a,b)=>directorySetIndexCompare(a.row,b.row,sort))
+      .map(({row})=>({row,depth:0,related:0,open:false,group:group(row)}));
+    return {total:visible.length,visible};
+  }
+  const visible=[],opened=new Set(expanded),searching=!!String(query).trim();
+  for(let i=0;i<admitted.length;){
+    const parent=admitted[i];let end=i+1;
+    while(end<admitted.length&&admitted[end].depth>0)end++;
+    const related=end-i-1,open=related>0&&(searching||opened.has(parent.row.code)),section=group(parent.row);
+    visible.push({...parent,related,open,group:section});
+    if(open)for(let j=i+1;j<end;j++)visible.push({...admitted[j],related:0,open:false,group:section});
+    i=end;
+  }
+  return {total:admitted.length,visible};
 }
 const directorySetSorts=[
   {id:"price-desc",label:"Price: High to Low",order:"usd",dir:"desc"},
@@ -8369,28 +8399,82 @@ function setIconMarkup(code,uri="",className=""){
   const src=directorySetIcon(code,uri);
   return src?'<span class="ec-set-symbol '+o(className)+'" style="--ec-set-symbol:url('+o(src)+')" aria-hidden="true"></span>':"";
 }
-function directorySetRowMarkup(row,depth){
+function directorySetRowMarkup({row,depth,related=0,open=false},searching=false){
   const date=directoryReleaseLabel(row.released),type=row.digital?"Digital":date||"Date pending";
-  return '<li class="directory-set-entry" data-set-depth="'+depth+'"><button type="button" class="directory-set-button" data-a="directory-set-open" data-code="'+o(row.code)+'" aria-label="'+o(row.name+" ("+row.code.toUpperCase()+"), "+row.count+" cards")+'">'+
-    '<span class="directory-set-emblem">'+setIconMarkup(row.code,row.icon)+'</span><span class="directory-set-name"><b>'+o(row.name)+'</b><small>'+o(row.code.toUpperCase()+" · "+type)+'</small></span><span class="directory-set-count">'+row.count.toLocaleString()+'</span>'+m.next+'</button></li>';
+  const toggle=related&&!searching?'<button type="button" class="directory-set-family" data-a="directory-set-family" data-code="'+o(row.code)+'" aria-expanded="'+open+'" aria-label="'+o((open?"Collapse ":"Expand ")+row.name+", "+related+" related sets")+'"><span>'+related+'</span>'+m.down+'</button>':"";
+  return '<li class="directory-set-entry" data-set-depth="'+depth+'"'+(toggle?' data-set-family=""':'')+'><button type="button" class="directory-set-button" data-a="directory-set-open" data-code="'+o(row.code)+'" aria-label="'+o(row.name+" ("+row.code.toUpperCase()+"), "+row.count+" cards")+'">'+
+    '<span class="directory-set-emblem">'+setIconMarkup(row.code,row.icon)+'</span><span class="directory-set-name"><b>'+o(row.name)+'</b><small>'+o(row.code.toUpperCase()+" · "+type)+'</small></span><span class="directory-set-count">'+row.count.toLocaleString()+'</span>'+(toggle?"":m.next)+'</button>'+toggle+'</li>';
+}
+function directorySetIndexMarkup(rows,searching=false){
+  let group=null;
+  return rows.map(item=>{
+    const section=item.group&&item.group!==group?'<li class="directory-set-year" role="presentation"><h3>'+o(item.group)+'</h3></li>':"";
+    group=item.group;return section+directorySetRowMarkup(item,searching);
+  }).join("");
 }
 function createDirectorySetArchive(input,results,screen){
   const state=Et.setArchiveState??={code:"",listQuery:"",cardQuery:"",scroll:0,listLimit:48,sort:"price-desc",cards:[],limit:24,page:0,more:false,total:null,signature:"",fetchedAt:0};
+  state.listSort??="newest";state.listYear??="";state.listType??="";state.listExpanded??=[];state.listFiltersOpen??=false;
   let timer,request,deadline,revision=0,listRefresh=null,refreshError=false,loading=false,disposed=false,lastIndexAttempt=0,cardRefresh=null,lastCardRefreshAttempt=0;
   const active=()=>!disposed&&results.isConnected&&M.base==="cards"&&M.id!=="commanders"&&h.prefs.cxView==="sets";
   const button=document.querySelector(".directory-filter-button");
-  const setInput=(value,placeholder)=>{input.placeholder=placeholder;input.setAttribute("aria-label",placeholder);input.value=value;Et.q=value;if(button)button.hidden=true};
+  function syncSetFilterButton(){
+    if(!button)return;
+    button.hidden=!!state.code;
+    button.dataset.a="directory-set-filter-toggle";
+    const count=Number(!!state.listYear)+Number(!!state.listType);
+    const markup=directoryIcon("filters")+(count?'<span class="directory-filter-count" aria-hidden="true">'+count+'</span>':"");
+    if(button.dataset.setFilterCount!==String(count)||!button.querySelector(".ec-icon"))button.innerHTML=markup;
+    button.dataset.setFilterCount=String(count);
+    button.setAttribute("aria-label","Filter sets"+(count?", "+count+" active":""));
+    button.removeAttribute("aria-haspopup");
+    button.setAttribute("aria-expanded",String(state.listFiltersOpen&&!state.code));
+    button.setAttribute("aria-controls","directory-set-index-filters");
+  }
+  function restoreSetFilterButton(){
+    if(!button)return;
+    button.hidden=false;button.dataset.a="cxfilter";delete button.dataset.setFilterCount;button.setAttribute("aria-haspopup","dialog");
+    button.removeAttribute("aria-expanded");button.removeAttribute("aria-controls");directorySyncFilterButton();
+  }
+  const toggleSetFilters=event=>{
+    if(!active()||state.code)return;
+    event.preventDefault();event.stopPropagation();state.listFiltersOpen=!state.listFiltersOpen;renderIndex();
+  };
+  button?.addEventListener("click",toggleSetFilters);
+  const setInput=(value,placeholder)=>{input.placeholder=placeholder;input.setAttribute("aria-label",placeholder);input.value=value;Et.q=value;syncSetFilterButton()};
   const currentSet=()=>cachedDirectorySetIndex()?.rows.find(row=>row.code===state.code);
   const heading=(title,extra="")=>'<div class="directory-heading-row"><h2 class="directory-heading">'+o(title)+'</h2>'+extra+'</div>';
   const toolbar=()=>directoryToolbar("sets",[],[],null);
+  function indexOptions(rows,today){
+    const years=[...new Set(rows.map(row=>row.released.slice(0,4)).filter(Boolean))].sort().reverse();
+    const types=[...new Set(rows.map(row=>row.type).filter(Boolean))].sort();
+    const title=value=>value.replace(/_/g," ").replace(/^./,ch=>ch.toUpperCase());
+    const select=(id,label,choices,value)=>'<label class="directory-inline-sort"><span class="vh">'+o(label)+'</span><select id="'+id+'" class="directory-sort-select" aria-label="'+o(label)+'">'+choices.map(([id,text])=>'<option value="'+o(id)+'"'+(id===value?' selected':'')+'>'+o(text)+'</option>').join("")+'</select></label>';
+    const sort=select("directory-set-index-sort","Sort sets",directorySetIndexSorts,state.listSort);
+    const filters='<div id="directory-set-index-filters" class="directory-set-index-filters"'+(state.listFiltersOpen?'':' hidden')+'>'+
+      select("directory-set-index-year","Filter set year",[["","All years"],...(rows.some(row=>row.released>today)?[["upcoming","Upcoming"]]:[]),...years.map(year=>[year,year]),...(rows.some(row=>!row.released)?[["pending","Date pending"]]:[])],state.listYear)+
+      select("directory-set-index-type","Filter set type",[["","All types"],...types.map(type=>[type,title(type)])],state.listType)+'</div>';
+    return {sort,filters};
+  }
+  function bindIndexOptions(){
+    for(const [id,field] of [["directory-set-index-sort","listSort"],["directory-set-index-year","listYear"],["directory-set-index-type","listType"]]){
+      const select=results.querySelector("#"+id);
+      if(!select)continue;
+      select.onchange=()=>{state[field]=select.value;state.listLimit=48;renderIndex();results.querySelector("#"+id+"-trigger")?.focus({preventScroll:true})};
+      bindInstantPicker(select);
+    }
+  }
   function renderIndex(append=false){
     if(!active()||state.code)return;
-    const cached=cachedDirectorySetIndex(),rows=cached?directorySetRows(cached.rows,state.listQuery):[];
+    syncSetFilterButton();
+    const cached=cachedDirectorySetIndex(),today=new Date(todayReleaseDay()).toISOString().slice(0,10);
+    const {total,visible:rows}=directorySetIndexView(cached?.rows||[],{query:state.listQuery,sort:state.listSort,year:state.listYear,type:state.listType,expanded:state.listExpanded,today});
+    const {sort,filters}=indexOptions(cached?.rows||[],today);
     Et.exactCards?.clear();Et.releaseViewer=[];Et.viewerResults=[];
-    const content=cached?heading("All sets",'<span class="directory-set-total">'+rows.length.toLocaleString()+' sets</span>')+
+    const content=cached?'<div class="directory-heading-row directory-set-index-heading"><div><h2 class="directory-heading">All sets</h2><span class="directory-set-total">'+total.toLocaleString()+' sets</span></div>'+sort+'</div>'+filters+
       (refreshError?'<p class="directory-set-status" role="status">Showing the last verified set list. Checking again when connected.</p>':"")+
-      (rows.length?'<ul class="directory-set-index">'+rows.slice(0,state.listLimit).map(({row,depth})=>directorySetRowMarkup(row,depth)).join("")+'</ul>':
-      directoryEmpty("No sets found","Search by set name or code."))+
+      (rows.length?'<ul class="directory-set-index">'+directorySetIndexMarkup(rows.slice(0,state.listLimit),!!state.listQuery.trim())+'</ul>':
+      directoryEmpty("No sets found","Try another set name, code or filter."))+
       (rows.length>state.listLimit?progressiveBrowseMarkup("directory-set-more","Load more sets"):""):
       refreshError?directoryEmpty("Sets couldn’t load","Try again when your connection is ready.",'<button class="btn sm" data-a="directory-set-retry">Retry</button>'):
       catalogStatus("Loading all Magic sets…",true);
@@ -8405,7 +8489,10 @@ function createDirectorySetArchive(input,results,screen){
         results.directoryMarkup=markup;return;
       }
     }
-    directoryReplaceResults(results,markup);
+    const focused=document.activeElement;
+    const focusId=focused?.id?.startsWith("directory-set-index-")?focused.id:"";
+    directoryReplaceResults(results,markup);bindIndexOptions();
+    if(focusId)results.querySelector("#"+focusId)?.focus({preventScroll:true});
   }
   function refreshIndex(force=false){
     if(!active()||listRefresh||!force&&refreshError&&Date.now()-lastIndexAttempt<30000)return;
@@ -8477,7 +8564,7 @@ function createDirectorySetArchive(input,results,screen){
   }
   function update(delay=0){
     if(!active())return;
-    if(button)button.hidden=true;
+    syncSetFilterButton();
     if(state.code){
       const query=input.value.trim();
       const signature=[state.code,query,state.sort,directoryCurrency()].join("|");
@@ -8521,7 +8608,7 @@ function createDirectorySetArchive(input,results,screen){
   function suspend(){
     if(loading)state.signature="";
     cancel();
-    if(button)button.hidden=false;
+    restoreSetFilterButton();
     input.placeholder="Find your next card";input.removeAttribute("aria-label");
   }
   // WebKit may retain an old intersection state when the card sheet closes.
@@ -8544,10 +8631,16 @@ function createDirectorySetArchive(input,results,screen){
     const target=event.target.closest("[data-a^='directory-set-']");
     if(!target||!active())return;
     if(target.dataset.a==="directory-set-open")open(target.dataset.code);
+    else if(target.dataset.a==="directory-set-family"&&!state.code){
+      const code=target.dataset.code,expanded=new Set(state.listExpanded);
+      if(expanded.has(code))expanded.delete(code);else expanded.add(code);
+      state.listExpanded=[...expanded];renderIndex();
+      [...results.querySelectorAll(".directory-set-family")].find(button=>button.dataset.code===code)?.focus({preventScroll:true});
+    }
     else if(target.dataset.a==="directory-set-back")back();
     else if(target.dataset.a==="directory-set-retry"){if(state.code){state.signature="";update()}else refreshIndex(true)}
   });
-  return {activate,update,advance,suspend,dispose(){if(loading)state.signature="";disposed=true;cancel();clearTimeout(setScrollTimer);screen.removeEventListener("scroll",checkSetTail);clearInterval(tick);document.removeEventListener("visibilitychange",foreground);window.removeEventListener("online",foreground);window.removeEventListener("focus",foreground)}};
+  return {activate,update,advance,suspend,dispose(){if(loading)state.signature="";disposed=true;cancel();button?.removeEventListener("click",toggleSetFilters);if(button?.dataset.a==="directory-set-filter-toggle")restoreSetFilterButton();clearTimeout(setScrollTimer);screen.removeEventListener("scroll",checkSetTail);clearInterval(tick);document.removeEventListener("visibilitychange",foreground);window.removeEventListener("online",foreground);window.removeEventListener("focus",foreground)}};
 }
 function bindDirectorySearch(input, results){
   let timer,sequence=0,rendered=null,request,limit=24,page=1,loadingMore=false;
