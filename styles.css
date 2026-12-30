@@ -12144,3 +12144,15 @@ body.has-dock.chrome #app>main.screen.deck-overview,
   block-size:40.8px;min-block-size:40.8px;max-block-size:40.8px;
  }
 }
+
+/* Exact artwork can contain opaque backing outside the physical card.
+   Keep an independent raster clip on the enlarged image during compositor
+   promotion, decode replacement, swipe and native image-menu return.
+   The existing Deck Edit/Directory flight layers already own their
+   rounded overflow and calibrated rim; do not introduce a second
+   clip-path on those layers. The native OS owns its preview. */
+.lb-img{
+  border-radius:var(--ec-card-scan-radius-x) / var(--ec-card-scan-radius-y);
+  clip-path:inset(0 round var(--ec-card-scan-radius-x) / var(--ec-card-scan-radius-y));
+  -webkit-tap-highlight-color:transparent;
+}
