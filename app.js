@@ -14346,8 +14346,8 @@ function analysisInsights(run){
     (advice?'<p class="analysis-compact-advice"><b>'+o(focus.label)+':</b> '+o(advice)+'</p>':"")+'</div></section>':"";
   return insight+'<section class="sec" id="analysis-scores">'+analysisSectionTitle("Score breakdown",'<span>Points earned</span>',true)+
     '<div class="analysis-compact-card analysis-breakdown"><div class="analysis-component-grid">'+parts.map(part=>
-    '<div class="analysis-compact-score-row'+(showFocus&&part===lowest?' analysis-attention':'')+'"><span>'+o(analysisScoreReview[part.id]?.label||part.title)+'</span>'+
-    '<meter aria-label="'+o(analysisScoreReview[part.id]?.label||part.title)+'" min="0" max="'+part.max+'" value="'+part.points+'"></meter><strong class="n">'+points(part)+'</strong></div>').join("")+'</div>'+
+    '<button type="button" class="analysis-compact-score-row'+(showFocus&&part===lowest?' analysis-attention':'')+'" data-a="composition-open" data-metric="component-'+o(part.id)+'" aria-haspopup="dialog"><span>'+o(analysisScoreReview[part.id]?.label||part.title)+'</span>'+
+    '<meter aria-hidden="true" min="0" max="'+part.max+'" value="'+part.points+'"></meter><strong class="n">'+(showFocus&&part===lowest?'<span class="analysis-fix-first">Fix first</span>':"")+points(part)+'</strong></button>').join("")+'</div>'+
     (Number.isFinite(proof.tensionPenalty)&&proof.tensionPenalty>0?'<button type="button" class="analysis-compact-row analysis-tensions" data-a="analysis-tension" aria-haspopup="dialog"><span>Deck tension</span><strong class="n">−'+compactAnalysisPoints({points:proof.tensionPenalty})+'</strong>'+m.next+'</button>':"")+
     (Number.isFinite(run.score)&&parts.length===order.length?'<div class="analysis-compact-row deck-workspace-score-total"><span>Final score</span><strong class="n">'+o(run.score.toFixed(1))+'</strong></div>':"")+'</div></section>';
 }
@@ -14523,7 +14523,7 @@ function analysisHistoryChange(run,previous,latest=false){
 const analysisSnapshotMetrics=[
   ["Ramp","ramp"],["Card draw","draw"],["Targeted interaction","removal"],["Board wipes","wipe"],
   ["Disruption & Stax","stax"],["Protection","protection"],["Token makers","token"],
-  ["Recovery and resilience",null,["recursion","rebuild"]],
+  ["Recovery & resilience",null,["recursion","rebuild"]],
   ["Other strategy support",null,["doubler","payoff","tutor"]],
   ["Ways to finish",null,["finisher","anthem","drain","altwin"]]
 ];
@@ -14540,14 +14540,49 @@ const compositionExplanations=[
   "Supplemental examples of ways to close out a game."
 ];
 let compositionWorkspace, compositionViewerReturn;
+function syncAnalysisPillWrap(pill){
+  const strategy=pill.querySelector(":scope > span:first-child");
+  const bracket=pill.querySelector(":scope > .analysis-pill-bracket");
+  const wrapped=!!(strategy&&bracket&&pill.querySelector(":scope > .analysis-pill-divider")&&bracket.offsetTop>strategy.offsetTop+2);
+  pill.classList.toggle("analysis-pill-wrapped",wrapped);
+}
+const analysisPillWrapObserver=typeof ResizeObserver==="function"?new ResizeObserver(entries=>{
+  for(const entry of entries)syncAnalysisPillWrap(entry.target);
+}):null;
+function watchAnalysisPills(root=document){
+  for(const pill of root.querySelectorAll?.(".analysis-compact-pill")||[]){
+    syncAnalysisPillWrap(pill);
+    analysisPillWrapObserver?.observe(pill);
+  }
+}
+if(typeof MutationObserver==="function"){
+  const analysisPillMountObserver=new MutationObserver(()=>watchAnalysisPills());
+  analysisPillMountObserver.observe(document.documentElement,{childList:true,subtree:true});
+}
+
 function compositionButton(metric,id,style=""){
   return '<button type="button" class="'+style+'" data-a="composition-open" data-metric="'+id+'">'+
     '<b class="n">'+metric.count+'</b><span>'+o(metric.label)+'</span>'+m.next+'</button>';
 }
+function analysisComponentMetric(state,id){
+  const part=state.run?.engine?.scoreEvidence?.parts?.find(row=>row.id===id);
+  if(!part||!Object.hasOwn(analysisScoreReview,id))return null;
+  const view=analysisEvidenceView(state.run,state.deck);
+  const rows=analysisComponentRows(view,id);
+  const detail=typeof part.detail==="string"?part.detail.trim():"";
+  return {label:analysisScoreReview[id].label||part.title,
+    count:rows.length?String(rows.reduce((total,row)=>total+row.q,0)):"—",
+    explanation:detail||"This run did not save an explanation for this component.",
+    groups:[{rows}],
+    coverage:"",
+    note:"",
+    empty:"This run has no saved card evidence for this component."};
+}
 I["composition-open"]=function(data,trigger){
   const state=compositionWorkspace;
   if(M.base!=="analysis"||!state||state.deck!==E||state.run!==ue(E))return;
-  const metric=Object.hasOwn(state.metrics,data.metric)?state.metrics[data.metric]:null;
+  const component=String(data.metric||"").startsWith("component-")?analysisComponentMetric(state,data.metric.slice(10)):null;
+  const metric=component||(Object.hasOwn(state.metrics,data.metric)?state.metrics[data.metric]:null);
   if(!metric&&data.metric!=="more")return;
   trigger?.focus({preventScroll:true});
   // Warm only the visible opening rows through the same exact-print resolver
@@ -14677,7 +14712,7 @@ function analysisSnapshotEvidence(run,deck){
       '<div class="analysis-curve-bars" role="img" aria-label="Mana curve: '+curve.map((n,i)=>(i===0?"0–1":i===6?"7+":i+1)+": "+n).join(", ")+'">'+curve.map((n,i)=>
       '<div class="analysis-curve-column'+(i===peak?' analysis-attention':'')+'"><div class="analysis-curve-track"><div class="analysis-curve-fill" style="--curve-height:'+n/max*100+'%"><b class="n">'+n+'</b></div></div><span>'+(i===0?"0–1":i===6?"7+":i+1)+'</span></div>').join("")+'</div></div>';
   }
-  const cards=metrics.slice(0,6).map((metric,index)=>metric.count!=="—"?'<button class="analysis-compact-role" type="button" data-a="composition-open" data-metric="'+index+'" aria-haspopup="dialog"><b class="n">'+o(metric.count)+'</b><span>'+o(metric.label)+'</span></button>':"").join("");
+  const cards=metrics.map((metric,index)=>'<button class="analysis-compact-role" type="button" data-a="composition-open" data-metric="'+index+'" aria-haspopup="dialog"><b class="n">'+o(metric.count)+'</b><span>'+o(metric.label)+'</span></button>').join("");
   return curveMarkup+(cards?'<div class="analysis-compact-role-grid">'+cards+'</div>':"");
 }
 function analysisGameChangerSummary(deck,run){
@@ -14697,8 +14732,7 @@ function analysisSnapshot(report,run,deck){
   const body=analysisSnapshotEvidence(run,deck);
   const numbers=(known?'<button type="button" class="analysis-land-stat" data-a="composition-open" data-metric="lands" aria-haspopup="dialog"><b class="n" id="anlands">'+lands.eff+'</b><span>Effective lands '+m.next+'</span></button>':"")+
     (odds?'<div class="analysis-opening"><b class="n">'+odds+'</b><span>0–1 land opening hand</span></div>':"");
-  const allRoles=compositionWorkspace.metrics.some(metric=>metric.count!=="—")?'<button class="analysis-all-roles" type="button" data-a="composition-open" data-metric="more" aria-haspopup="dialog">All roles '+m.next+'</button>':"";
-  return '<section class="sec analysis-snapshot" id="analysis-plan">'+analysisSectionTitle("Mana &amp; composition",allRoles,true)+
+  return '<section class="sec analysis-snapshot" id="analysis-plan">'+analysisSectionTitle("Mana &amp; composition","",true)+
     '<div class="analysis-compact-card analysis-snapshot-panel">'+(numbers?'<div class="analysis-compact-mana">'+numbers+'</div>':"")+
     (caveats.length?'<p class="analysis-mana-caveat">'+o(caveats.join(" · "))+'</p>':"")+body+analysisGameChangerSummary(deck,run)+'</div></section>';
 }
@@ -14845,10 +14879,8 @@ function yd(){
   const strategy=(a.engine?commanderPlanPresentation(a,run).name:a.planLabel)||"";
   const pill='<button type="button" class="analysis-bracket analysis-compact-pill" data-a="analysisbracket" aria-haspopup="dialog" aria-label="Assessed bracket details">'+
     (strategy?'<span>Strategy <b>'+o(strategy)+'</b></span><span class="analysis-pill-divider"></span>':"")+'<span class="analysis-pill-bracket"><i aria-hidden="true"></i>'+bracketText+m.next+'</span></button>';
-  // Normal 100-card lists need no repeated count. Keep unusual counts and
-  // preserve the run date for legacy results without an accessible history row.
-  const metadata=[Number.isInteger(run.count)&&run.count>0&&run.count!==100?run.count+" cards analyzed":"",
-    !a.engine&&run.at&&Number.isFinite(Date.parse(run.at))?Oe(run.at):""].filter(Boolean).join(" · ");
+  const metadata=[Number.isInteger(run.count)&&run.count>0?run.count+" cards":"",
+    run.at&&Number.isFinite(new Date(run.at).getTime())?Oe(run.at):""].filter(Boolean).join(" · ");
   const hero='<section class="sec dial analysis-summary analysis-compact-card'+(entering?' analysis-entering':'')+'" aria-labelledby="analysis-score-title">'+
     '<div class="analysis-summary-head">'+analysisScoreTitle()+'<div class="analysis-head-actions"><button class="analysis-compact-rerun" type="button" data-a="analyze" id="analysis-rerun"'+(ot.running?' disabled':"")+'>'+m.refresh+'<span>'+(running?"Analyzing…":"Reanalyze")+'</span></button>'+
     '</div></div>'+

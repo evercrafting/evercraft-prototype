@@ -12201,3 +12201,9 @@ html body #app [role=tablist].seg.magic-tabs>a{
 }
 #app .analysis-screen.analysis-compact .analysis-compact-pill:active{background:var(--ec-tonal-control-active)}
 #app .analysis-screen.analysis-compact .analysis-compact-pill::before{content:none;display:none}
+
+/* Dec 28 Analysis: tappable breakdown rows, Fix first tag, wrapped pill divider. */
+.analysis-compact button.analysis-compact-score-row{width:100%;padding:6px 0;min-height:44px;border:0;background:none;box-shadow:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.analysis-compact .analysis-compact-score-row>strong{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.analysis-compact .analysis-fix-first{display:inline-flex;align-items:center;height:22px;padding:0 6px;border-radius:6px;background:#ffffff17;color:var(--analysis-ivory);font-size:var(--ec-type-caption);font-weight:var(--ec-weight-500);line-height:1;white-space:nowrap}
+.analysis-compact .analysis-compact-pill.analysis-pill-wrapped>.analysis-pill-divider{display:none}

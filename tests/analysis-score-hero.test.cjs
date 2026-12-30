@@ -25,7 +25,8 @@ test("complete analysis keeps score and rerun, moves methodology once into More 
  const html=fixture().render(),head=hero(html);
  assert.match(head,/EverCraft Score/);assert.match(head,/Reanalyze/);
  assert.match(head,/data-score="73.1"/);assert.match(head,/data-a="analysisbracket"/);
- assert.doesNotMatch(head,/data-a="scoreinfo"|analysis-compact-meta|100 cards|Dec 28/);
+ assert.doesNotMatch(head,/data-a="scoreinfo"/);
+ assert.match(head,/analysis-compact-meta/);assert.match(head,/100 cards · Dec 28, 2026/);
  assert.equal((html.match(/data-a="scoreinfo"/g)||[]).length,1);
  assert.match(html,/aria-label="More analysis"[\s\S]*data-analysis-playtest[\s\S]*data-a="analysis-history-open"[\s\S]*data-a="scoreinfo" aria-label="How it’s scored"/);
  assert.match(html,/What to fix first/);assert.match(html,/Score breakdown/);
@@ -33,14 +34,14 @@ test("complete analysis keeps score and rerun, moves methodology once into More 
 test("unusual count and incomplete card coverage remain visible",()=>{
  for(const count of [99,101,102,103]){
   const html=fixture({count,incomplete:true}).render();
-  assert.match(html,new RegExp(count+" cards analyzed"));assert.match(html,/Card data incomplete/);
+  assert.match(html,new RegExp(count+" cards · Dec 28, 2026"));assert.match(html,/Card data incomplete/);
  }
  const full=fixture({incomplete:true}).render();
- assert.doesNotMatch(hero(full),/100 cards analyzed/);assert.match(hero(full),/Card data incomplete/);
+ assert.match(hero(full),/100 cards · Dec 28, 2026/);assert.match(hero(full),/Card data incomplete/);
 });
 test("legacy results without engine history keep their date without inventing score evidence",()=>{
  const html=fixture({engine:false}).render();
- assert.match(html,/Dec 28, 2026/);assert.doesNotMatch(html,/100 cards|data-a="scoreinfo"|data-a="analysis-history-open"/);
+ assert.match(html,/100 cards · Dec 28, 2026/);assert.doesNotMatch(html,/data-a="scoreinfo"|data-a="analysis-history-open"/);
  assert.match(html,/data-analysis-playtest/);assert.match(html,/data-score="73.1"/);
 });
 test("stale or edited decks still go to readiness, not saved score",()=>{
