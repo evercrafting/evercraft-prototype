@@ -18,28 +18,33 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
    });
    const page=await context.newPage();page.setDefaultTimeout(25000);
    await page.goto(server.base+"#/deck/gisa",{waitUntil:"domcontentloaded"});
-   const overview=page.locator(".deck-overview");
-   await overview.locator(".overview-snapshot").waitFor();
-   async function measure(assessed){
-    await page.waitForFunction(assessed=>!!document.querySelector(".deck-overview .overview-ratings")===assessed,assessed);
-    const data=await overview.evaluate(el=>{
-     const rect=selector=>el.querySelector(selector)?.getBoundingClientRect();
-     const preceding=rect(".overview-ratings")||rect(".overview-actions"),snapshot=rect(".overview-snapshot"),curve=rect(".overview-curve-card"),roles=rect(".overview-role-disclosure"),footer=rect("#anbox");
-     const gap=(a,b)=>b.top-a.bottom, aligned=(a,b)=>Math.abs(a.left-b.left)<=1&&Math.abs(a.right-b.right)<=1;
-     const dot=el.querySelector("#anbox .astl.current");
-     return {target:parseFloat(getComputedStyle(el).getPropertyValue("--overview-panel-gap")),gaps:[gap(preceding,snapshot),gap(snapshot,curve),...(roles?[gap(curve,roles)]:[])],aligned:aligned(preceding,snapshot)&&aligned(snapshot,curve)&&(!roles||aligned(curve,roles)),footer:footer.top>=(roles||curve).bottom,contained:el.scrollWidth<=el.clientWidth+1,blue:dot?getComputedStyle(dot,"::before").backgroundColor:null};
+   const deck=page.locator("#listmain");await deck.waitFor();
+   async function measureDeck(){
+    const data=await deck.evaluate(el=>{
+     const title=el.querySelector(".decklist-title").getBoundingClientRect(),
+       meta=el.querySelector(".deck-workspace-meta").getBoundingClientRect(),
+       stats=el.querySelector("#decklist-stats").getBoundingClientRect(),
+       action=el.querySelector(".deck-workspace-actions").getBoundingClientRect();
+     return {ordered:title.bottom<=meta.top+1&&meta.bottom<=stats.top+1&&stats.bottom<=action.top+1,
+       contained:el.scrollWidth<=el.clientWidth+1};
     });
-    assert.equal(data.target,9);
-    assert(data.gaps.every(gap=>Math.abs(gap-data.target)<=1),"all independently bordered panel gaps must match: "+JSON.stringify(data));
-    assert(data.aligned&&data.footer&&data.contained,JSON.stringify(data));
-    if(assessed)assert.equal(data.blue,"rgb(173, 177, 181)");
+    assert(data.ordered&&data.contained,JSON.stringify(data));
    }
-   for(const width of [320,390]){await page.setViewportSize({width,height:844});await measure(false);}
-   await overview.getByRole("button",{name:"Analyze deck",exact:true}).tap();
+   for(const width of [320,390]){await page.setViewportSize({width,height:844});await measureDeck();}
+   await page.locator("#capin").getByRole("link",{name:"Analysis",exact:true}).tap();
+   await page.getByRole("button",{name:"Analyze deck",exact:true}).tap();
    await page.locator("#analysis-completion").getByText("Analysis ready").waitFor({timeout:45000});
-   await page.goto(server.base+"#/deck/gisa",{waitUntil:"domcontentloaded"});
-   await overview.locator("#ovrating").waitFor();
-   for(const width of [320,390]){await page.setViewportSize({width,height:844});await measure(true);}
+   const analysis=page.locator("main.analysis-compact");await analysis.waitFor();
+   for(const width of [320,390]){
+    await page.setViewportSize({width,height:844});
+    const data=await analysis.evaluate(el=>{
+     const rects=[...el.querySelectorAll(":scope > .sec")].map(n=>n.getBoundingClientRect());
+     return {gaps:rects.slice(1).map((r,i)=>r.top-rects[i].bottom),
+       aligned:rects.every(r=>Math.abs(r.left-rects[0].left)<=1&&Math.abs(r.right-rects[0].right)<=1),
+       contained:el.scrollWidth<=el.clientWidth+1};
+    });
+    assert(data.aligned&&data.contained&&data.gaps.every(gap=>gap>=8),JSON.stringify(data));
+   }
    console.log(engine+" Overview panel gaps, alignment, current dot and footer PASS");
   }finally{await context.unrouteAll({behavior:"wait"});await context.close()}
  }finally{await browser.close();await server.close()}

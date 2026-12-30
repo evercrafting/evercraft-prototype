@@ -111,7 +111,8 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
   // Actual exact card inspector, navigation and original library after the
   // canonical mode has been verified. Reads from the retired writer must stay zero.
   await page.getByRole('link',{name:'Open Private device-only fixture',exact:true}).click();
-  await page.getByRole('button',{name:'Open Gandalf the White',exact:true}).click();
+  await page.waitForURL('**/#/list/gandalf');
+   await page.locator('#listmain #sec-Commander').getByRole('button',{name:'Gandalf the White, open card detail',exact:true}).click();
   const viewer=page.getByRole('dialog',{name:'Card viewer'});
   await viewer.getByRole('heading',{name:'Gandalf the White',exact:true}).waitFor();
   await viewer.getByRole('button',{name:/Change printing LTR.*#19/}).waitFor();

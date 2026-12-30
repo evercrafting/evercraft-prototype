@@ -30,15 +30,15 @@ const deck=(id,cmd,extra={})=>({id,name:id,kind:"built",status:"draft",cmd,cards
       const page=await ctx.newPage();page.setDefaultTimeout(30000);
       const errors=[];page.on("pageerror",e=>errors.push(e.message));
       const state=()=>page.evaluate(()=>{
-        const hero=document.querySelector(".deck-overview .lay-art img");
+        const hero=document.querySelector(".decklist-commander-art img[data-deck-decoration]");
         const bar=document.querySelector("header.bar");
         const controls=[...bar.querySelectorAll(".bar-row a, .bar-row button")].filter(n=>n.getClientRects().length)
           .map(n=>{const r=n.getBoundingClientRect();return {label:n.getAttribute("aria-label"),left:r.left,right:r.right,w:r.width,h:r.height};});
         return {
           hero:hero?(hero.currentSrc||hero.src):"",
           frame:hero?.dataset.commanderFrame||"",
-          credit:document.querySelector("#herocredit [data-commander-rights]")?.textContent||"",
-          cards:[...document.querySelectorAll(".deck-overview .lay-card")].map(c=>[c.dataset.card,c.querySelector("img")?.getAttribute("src")||""]),
+          credit:document.querySelector("#decklist-cover-rights [data-commander-rights]")?.textContent||"",
+          cards:[...document.querySelectorAll("#listmain #sec-Commander [data-card]")].map(c=>[c.dataset.card,c.querySelector("img")?.getAttribute("src")||""]),
           coverButtons:document.querySelectorAll('[data-a="cover"],[data-a="covreset"],.cover-art-sheet,[aria-label="Commander artwork"],[aria-label="Choose deck artwork"]').length,
           controls,viewport:innerWidth,
           legacyCover:JSON.parse(localStorage.ec5).decks.legacy?.cover||null,
@@ -59,19 +59,19 @@ const deck=(id,cmd,extra={})=>({id,name:id,kind:"built",status:"draft",cmd,cards
 
       // 1. Opening a deck with a legacy custom banner shows the commander printing art.
       await page.goto(base+"#/deck/legacy");
-      await page.locator(".deck-overview .lay-card img").first().waitFor();
-      await page.waitForFunction(()=>document.querySelector("#herocredit [data-commander-rights]"));
+      await page.locator("#listmain #sec-Commander [data-card] img").first().waitFor();
+      await page.waitForFunction(()=>document.querySelector("#decklist-cover-rights [data-commander-rights]"));
       let s=await state();
       headerOk(s,"legacy");heroIs(s,karla,"legacy");
       assert.deepEqual(s.legacyCover,legacyCover,"legacy cover data is left untouched in storage");
       if(width===390&&process.env.EVERCRAFT_AUTOSYNC_SHOTS)await page.screenshot({path:process.env.EVERCRAFT_AUTOSYNC_SHOTS+"/"+engine+"-390-legacy.png"});
 
       await page.goto(base+"#/deck/plain");
-      await page.waitForFunction(()=>document.querySelector("#herocredit [data-commander-rights]"));
+      await page.waitForFunction(()=>document.querySelector("#decklist-cover-rights [data-commander-rights]"));
       s=await state();headerOk(s,"plain");heroIs(s,karla,"plain");
 
       // 2. Changing the commander printing updates the commander card and hero immediately (before Save).
-      await page.locator(".deck-overview .lay-card").first().tap();
+      await page.locator("#listmain #sec-Commander [data-card]").first().tap();
       await page.locator(".viewer").waitFor();
       const choose=async pid=>{
         await page.locator(".viewer").getByText("Change printing",{exact:true}).first().tap();
@@ -81,7 +81,7 @@ const deck=(id,cmd,extra={})=>({id,name:id,kind:"built",status:"draft",cmd,cards
         await page.locator(".sheet").waitFor({state:"detached"});
       };
       await choose(mercado.pid);
-      await page.waitForFunction(crop=>document.querySelector(".deck-overview .lay-art img")?.getAttribute("src")?.includes(crop),mercado.crop);
+      await page.waitForFunction(crop=>document.querySelector(".decklist-commander-art img[data-deck-decoration]")?.getAttribute("src")?.includes(crop),mercado.crop);
       s=await state();heroIs(s,mercado,"after printing change");
       assert(s.cards[0][1].includes(mercado.pid),"commander card shows the new printing: "+s.cards[0][1]);
       await page.keyboard.press("Escape");
@@ -93,10 +93,10 @@ const deck=(id,cmd,extra={})=>({id,name:id,kind:"built",status:"draft",cmd,cards
       if(width===390&&process.env.EVERCRAFT_AUTOSYNC_SHOTS)await page.screenshot({path:process.env.EVERCRAFT_AUTOSYNC_SHOTS+"/"+engine+"-390-changed.png"});
 
       // Selecting the original printing restores the previous printing on the card and the hero.
-      await page.locator(".deck-overview .lay-card").first().tap();
+      await page.locator("#listmain #sec-Commander [data-card]").first().tap();
       await page.locator(".viewer").waitFor();
       await choose(c14.pid);
-      await page.waitForFunction(crop=>document.querySelector(".deck-overview .lay-art img")?.getAttribute("src")?.includes(crop),karla.crop);
+      await page.waitForFunction(crop=>document.querySelector(".decklist-commander-art img[data-deck-decoration]")?.getAttribute("src")?.includes(crop),karla.crop);
       await page.keyboard.press("Escape");
       await page.locator(".viewer").waitFor({state:"detached"});
       s=await state();heroIs(s,karla,"after restoring original printing");
@@ -111,8 +111,8 @@ const deck=(id,cmd,extra={})=>({id,name:id,kind:"built",status:"draft",cmd,cards
       await option.waitFor();await option.tap();
       await page.getByRole("button",{name:/Use this printing/}).tap();
       await page.waitForFunction(crop=>document.querySelector(".decklist-commander-art img")?.getAttribute("src")?.includes(crop),mercado.crop);
-      await page.locator('#capnav a[href="#/deck/plain"]').tap();
-      await page.waitForFunction(()=>document.querySelector("#herocredit [data-commander-rights]"));
+      await page.locator('#capnav a[href="#/list/plain"]').tap();
+      await page.waitForFunction(()=>document.querySelector("#decklist-cover-rights [data-commander-rights]"));
       s=await state();heroIs(s,mercado,"overview after decklist printing change");
 
       // 3. Library tile ignores the legacy custom banner.
@@ -125,7 +125,7 @@ const deck=(id,cmd,extra={})=>({id,name:id,kind:"built",status:"draft",cmd,cards
 
       // 4. Partner commanders still render both cards with the first commander's art.
       await page.goto(base+"#/deck/partners");
-      await page.waitForFunction(()=>document.querySelector("#herocredit [data-commander-rights]"));
+      await page.waitForFunction(()=>document.querySelector("#decklist-cover-rights [data-commander-rights]"));
       s=await state();headerOk(s,"partners");heroIs(s,karla,"partners");
       assert.deepEqual(s.cards.map(c=>c[0]),["ghoulcaller-gisa","gandalf-the-white"],"partner commander cards");
       assert(s.cards.every(c=>c[1]),"partner commander cards have artwork");

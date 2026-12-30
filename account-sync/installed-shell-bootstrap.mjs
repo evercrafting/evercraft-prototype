@@ -56,7 +56,7 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
     cancelConflict:handle=>mount.cancelConflict(handle),
     save:(...args)=>mount.save(...args),
     undo:(...args)=>mount.undo(...args),
-    refresh:()=>mount.refresh(),
+    refresh:options=>mount.refresh(options),
     saveProfileMedia:(before,next)=>media.save(before,next),
     readDeviceState:()=>device.read(),
     saveDeviceState:value=>device.save(value),
@@ -289,4 +289,5 @@ export function connectRetainedDeviceBackup({account,client,window,isCurrent,ope
     closed=true;profileClose?.();backup.close();binding?.close();
   }};
 }
+
 
