@@ -63,6 +63,22 @@ const directoryTypographyPreviews=Array.from({length:40},(_,i)=>{
      {...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height}}),serviceWorkers:"block",reducedMotion:"reduce"});
    if(profile.installed)await context.addInitScript(()=>Object.defineProperty(navigator,"standalone",{configurable:true,value:true}));
    await useLocalLibrary(context,"Typography QA",fixture);
+   // This is a rendering/typography journey, not a live Scryfall integration
+   // check. Its rapid route changes can overlap background pricing/token
+   // lookups. Fulfill their read-only POST + preflight deterministically;
+   // do not depend on an external CORS policy or filter any browser error.
+   const origin=new URL(host.base).origin;
+   await context.route(url=>url.hostname==="api.scryfall.com"&&url.pathname==="/cards/collection",async route=>{
+     const request=route.request();
+     const headers={"access-control-allow-origin":origin,"access-control-allow-methods":"POST,OPTIONS",
+       "access-control-allow-headers":request.headers()["access-control-request-headers"]||"accept, content-type, cache-control, pragma",
+       "vary":"Origin, Access-Control-Request-Headers","cache-control":"no-store"};
+     if(request.method()==="OPTIONS")return route.fulfill({status:204,headers});
+     assert.equal(request.method(),"POST","Collection request method");
+     const body=request.postDataJSON();
+     assert(Array.isArray(body?.identifiers)&&body.identifiers.length<=75,"Collection request must use bounded identifiers");
+     return route.fulfill({status:200,headers,contentType:"application/json",body:JSON.stringify({object:"list",data:[],has_more:false,not_found:body.identifiers})});
+   });
    const page=await context.newPage();
    page.setDefaultTimeout(15000);
    const label=engine+" "+profile.name+": ";
@@ -173,8 +189,10 @@ const directoryTypographyPreviews=Array.from({length:40},(_,i)=>{
 
    await open("#/new","#cards-title");
    await take({hero:"#cards-title",eyebrows:".magic-screen .primary-banner-caption [data-illustrated-subtitle]"});
-   await open("#/tools",".tools-tile");
-   await take({hero:".tools-hero h1",rowTitle:".tools-tile h2",rowCopy:".tools-tile p"});
+   await open("#/tools",".forge-analysis-decks");
+   await take({hero:".tools-hero h1",section:".forge-analysis-decks>h2"});
+   await open("#/utilities",".tools-tile");
+   await take({hero:".utilities-title",rowTitle:".tools-tile h2",rowCopy:".tools-tile p"});
 
    await open("#/settings",".settings-row");
    await take({section:".settings-group-label",rowTitle:".settings-row-copy>b",rowCopy:".settings-row-copy>small"});

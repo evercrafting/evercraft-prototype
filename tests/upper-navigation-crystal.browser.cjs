@@ -91,8 +91,12 @@ function whiteCore(png,box){
      assert.equal(first.transform,'none');assert.equal(first.opacity,'1');
      assert.equal(first.count,route==='tools'?0:1);
      if(route==='tools'){
+       const chooser=page.locator('.forge-analysis-decks');await chooser.waitFor();
+       const reachable=await chooser.locator('a').last().evaluate(e=>{e.scrollIntoView({block:'end'});return e.getBoundingClientRect().bottom<=document.querySelector('#dock .cap').getBoundingClientRect().top+1});
+       assert(reachable,'Forge deck choices remain reachable above the dock');
+       await page.goto(server.base+'#/utilities');await page.locator('.tools-grid').waitFor();
        const delta=await page.locator('#app>main').evaluate(e=>e.scrollHeight-e.clientHeight);
-       assert(width===320?delta>=0:delta<=1,'Tools standard width fits naturally');
+       assert(width===320?delta>=0:delta<=1,'Relocated utilities retain compact layout');
        continue;
      }
      assert.equal(first.glass,'none');

@@ -80,7 +80,7 @@ const make=(i)=>({name:"Fixture Token "+String(i).padStart(3,"0"),id:"88888888-8
     }
     if(route==="cards"){
      await page.locator(".directory-tabs").waitFor();
-     assert.deepEqual(await page.locator(".directory-tabs [role=tab]").allInnerTexts(),["Recently Released","Upcoming Cards","New Printings","Sets"]);
+     assert.deepEqual(await page.locator(".directory-tabs [role=tab]").allInnerTexts(),["Recent","Upcoming","Printings","Sets"]);
      assert.equal(await page.locator('.discovery-route-nav, .directory-discovery-modes, a[href="#/cards/commanders"], .discovery-path, [data-a="cxallcatalog"]').count(),0);
      assert.equal(await page.getByText("Commander Discovery",{exact:true}).count(),0);
      assert.equal(await page.getByText("Explore by strategy",{exact:true}).count(),0);

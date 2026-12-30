@@ -6912,7 +6912,9 @@ img[data-deck-art-failed]{visibility:hidden}
 /* Editor-only unified search. The artwork retains its source/framing, but the
    editor uses a shorter masthead so removing controls actually exposes cards. */
 @media(min-width:0) and (max-width:720px){
-  body.chrome #listmain .list-chrome{--masthead-depth:clamp(224px,66vw,280px)}
+  /* Keep the Deck title/search anchored to the header, not to the variable
+     bottom credit or late artwork fallback. Excess masthead height stays below. */
+  body.chrome #listmain .list-chrome{--masthead-depth:clamp(224px,66vw,280px);justify-content:flex-start}
 }
 #listmain .decklist-head-stack{position:relative;top:auto;z-index:auto;display:block}
 #listmain .decklist-jumpbar{position:relative;top:auto;z-index:auto;padding-block:3px}
@@ -6922,9 +6924,16 @@ img[data-deck-art-failed]{visibility:hidden}
 #listmain .decklist-options{place-self:center;line-height:var(--ec-leading-x1);transform:none}
 #listmain .decklist-options svg{display:block;flex:none;margin:0}
 #listmain .decklist-return:not([hidden]){display:none}
-#listmain .decklist-summary{margin-bottom:8px}
+#listmain .decklist-summary{margin-bottom:8px;padding-inline-end:0}
+/* Artwork can switch from a landscape crop to an exact full-card preview
+   after the first paint. Reserve the small fallback rail only beside the
+   title and identity from initial render; never narrow the statistics or
+   move the search when the image's hidden state changes. */
+#listmain .list-chrome:has(.decklist-commander-art[data-commander-cover-deck]) :is(.decklist-title,.deck-workspace-meta){padding-inline-end:60px}
+#listmain #deck-workspace-price{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #listmain .decklist-quick-add{margin:0}
-#listmain .decklist-quick-add>.trow{margin:0;gap:6px;align-items:center}
+#listmain .decklist-quick-add>.trow{display:grid;grid-template-columns:minmax(0,1fr) 44px;margin:0;gap:6px;align-items:center}
+#listmain .decklist-quick-add>.trow>.deck-scan-trigger{margin:0;align-self:center}
 #listmain .decklist-unified-search{height:44px;min-height:44px}
 #listmain .decklist-unified-search input{min-width:0;flex:1;font-size:var(--ec-type-body)}
 #listmain .decklist-unified-search select{flex:none;max-width:80px;min-height:42px;min-width:66px;margin:0 -2px 0 0;padding:0 2px 0 6px;border:0;border-inline-start:1px solid transparent;border-radius:8px;background:rgba(255,255,255,.045);color:var(--text);font:var(--ec-weight-600) var(--ec-type-subhead)/var(--ec-leading-x1) var(--font)}
@@ -12230,3 +12239,53 @@ html body #app [role=tablist].directory-tabs.directory-category-rail:has(>#direc
 .directory-list .fr-t .ec-card-print-meta{display:inline-flex;vertical-align:middle;max-width:100%}
 .directory-card-edition .ec-card-print-meta{display:flex}
 .home-fit-card .ec-card-print-meta{display:flex;gap:4px}
+
+/* Four peer New Releases tabs share available width, but the longest word
+   sets a minimum track size at narrow widths. Never split a label mid-word
+   or shrink its readable font/touch target to force perfectly equal tracks. */
+html body #app [role=tablist].seg.magic-tabs{
+ display:grid;grid-template-columns:repeat(4,minmax(min-content,1fr));grid-auto-flow:column;
+ gap:2px;align-items:stretch;min-inline-size:0;max-inline-size:100%;overflow-x:auto;
+}
+html body #app [role=tablist].seg.magic-tabs>a{
+ display:flex;align-items:center;justify-content:center;align-self:stretch;justify-self:stretch;min-inline-size:min-content;
+ inline-size:auto;min-block-size:44px;block-size:auto;box-sizing:border-box;padding:4px 2px;
+ white-space:normal;text-align:center;line-height:var(--ec-leading-x1-2);text-wrap:balance;overflow-wrap:normal;word-break:normal;
+ font-size:var(--ec-type-caption);
+}
+
+/* Consolidated Deck workspace: preserve the editor's existing palette and
+   use its native typography, control treatment and spacing. */
+#listmain .deck-workspace-meta{display:grid;gap:2px;margin:0 0 8px;min-width:0}
+#listmain .deck-workspace-identity,#listmain .deck-workspace-strategy{
+  margin:0;line-height:var(--ec-leading-x1-35);font-size:var(--ec-type-caption);color:var(--soft);
+  overflow-wrap:anywhere;
+}
+#listmain .deck-workspace-identity .mana{vertical-align:middle}
+#listmain .deck-workspace-strategy{color:var(--muted)}
+#listmain .decklist-stats dd.deck-workspace-legality{
+  font-size:var(--ec-type-caption);font-weight:var(--ec-weight-550);margin-top:2px;
+}
+#listmain .decklist-art-information{margin-top:6px;overflow-anchor:none}
+#listmain .decklist-art-information:has(#decklist-cover-rights:empty){display:none}
+#listmain .deck-workspace-actions{display:flex;align-items:center;margin-top:8px}
+#listmain .deck-workspace-actions .btn{min-height:44px;display:inline-flex;align-items:center;gap:6px}
+.analysis-compact .deck-workspace-game-changers,.analysis-compact .deck-workspace-score-total{border-top:1px solid var(--line)}
+.analysis-compact .deck-workspace-game-changers small{display:block;font-size:var(--ec-type-caption)}
+.synergy-screen .deck-workspace-combos{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;margin:8px 0 12px}
+.deck-workspace-reviewed-combos .infinite-combo-chip{display:inline-flex;width:auto;max-width:100%;min-height:44px;align-items:center;gap:6px;padding:8px 12px}
+
+/* Forge uses the existing cinematic masthead and the same deck Analysis route. */
+.forge-analysis-decks{max-width:760px;margin:0 auto;padding:0 var(--tools-gutter) 16px;box-sizing:border-box}
+.forge-analysis-decks>h2{margin:0;font-size:var(--ec-type-title2);line-height:var(--ec-leading-x1-2);font-weight:var(--ec-weight-650)}
+.forge-analysis-prompt{margin:4px 0 10px;color:var(--muted);font-size:var(--ec-type-subhead);line-height:var(--ec-leading-subhead)}
+.forge-analysis-decks nav{display:grid;gap:8px;min-width:0}
+.forge-analysis-decks .row-deck.recent-deck{margin:0;width:100%;min-width:0}
+.forge-analysis-decks .recent-deck-name{min-width:0}
+.forge-analysis-decks .recent-deck-name>b{white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
+.utilities-hub .utilities-title{max-width:760px;margin:0 auto;padding:12px var(--tools-gutter);font-size:var(--ec-type-title1);line-height:var(--ec-leading-x1);box-sizing:border-box;white-space:normal;text-wrap:balance}
+.utilities-hub .tools-grid{padding-top:4px}
+/* The fifth real Explore destination keeps the same square, text, and press geometry. */
+@media(max-width:350px){.explore-options:has(>.explore-choice-origin:nth-child(5):last-child){column-gap:8px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child) .explore-choice b{overflow-wrap:normal}}
+@media(max-height:660px){.explore-field:has(.explore-options>.explore-choice-origin:nth-child(5):last-child){gap:14px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child){row-gap:6px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child) .explore-choice{min-height:0}}
+@media(max-height:410px) and (min-width:540px){.explore-field:has(.explore-options>.explore-choice-origin:nth-child(5):last-child){gap:9px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr));column-gap:12px;max-width:540px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child)>.explore-choice-origin{grid-column:span 1}}

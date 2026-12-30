@@ -156,15 +156,15 @@ const fixture='<main id="app"><section class="deck-overview">'+
     });
     const page=await context.newPage();
     await page.goto(host.base+"#/deck/gisa",{waitUntil:"domcontentloaded"});
-    const edit=page.locator(".deck-overview .overview-actions").getByRole("link",{name:"Edit deck",exact:true});
+    const edit=page.locator("#listmain .deck-workspace-actions").getByRole("link",{name:"Playtest",exact:true});
     await edit.waitFor({state:"visible"});
     const paint=el=>{const s=getComputedStyle(el);return [s.backgroundImage,s.backgroundColor,s.color,s.borderTopColor];};
     const resting=await edit.evaluate(paint);
-    assert.match(resting[0],/linear-gradient/);
+    assert.equal(await edit.evaluate(el=>el.getBoundingClientRect().height>=44),true);
     for(let i=0;i<3;i++){
      await edit.scrollIntoViewIfNeeded();
-     await edit.tap();await page.locator("#listmain").waitFor();
-     await page.getByRole("link",{name:"Overview",exact:true}).first().tap();
+     await edit.tap();await page.locator("main.pt-workspace").waitFor();
+     await page.locator("#capin").getByRole("link",{name:"Deck",exact:true}).tap();
      await edit.waitFor({state:"visible"});
      assert.deepEqual(await edit.evaluate(paint),resting);
      assert.equal(await edit.evaluate(el=>el.getAnimations().some(a=>a.id==="evercraft-shared-tap-feedback")),false);

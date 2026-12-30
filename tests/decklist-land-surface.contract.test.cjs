@@ -15,6 +15,7 @@ function runActualRenderers(appSource) {
   const qty = {plains: 37, modal: 2, transform: 1};
   const sandbox = vm.createContext({
     b: {qty}, E: {},
+    de: () => ({ok:false}), deckDraftCommanderIds: () => [],
     Ve: quantities => Object.entries(quantities).map(([slug,q]) => ({c: cards[slug],q})),
     ke: () => Object.values(qty).reduce((total, quantity) => total + quantity, 0),
     o: value => String(value),

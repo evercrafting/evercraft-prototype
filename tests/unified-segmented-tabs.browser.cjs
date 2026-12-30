@@ -18,8 +18,8 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
 const sizes=(process.env.EVERCRAFT_QA_SIZES||"390x844,320x568,1440x900").split(",").map(s=>s.split("x").map(Number));
 
 const RAILS=[
-  {name:"Explore",route:"#/new/previews",sel:".magic-tabs",tabs:["Card Previews","Commander Precons","Secret Lair"],panel:"#cres"},
-  {name:"Card Directory",route:"#/cards",sel:".directory-tabs",tabs:["Recently Released","Upcoming Cards","New Printings","Sets"],panel:"#directory-panel"},
+  {name:"Explore",route:"#/new/previews",sel:".magic-tabs",tabs:["Upcoming","Reveals","Precons","Secret Lair"],panel:"#cres"},
+  {name:"Card Directory",route:"#/cards",sel:".directory-tabs",tabs:["Recent","Upcoming","Printings","Sets"],panel:"#directory-panel"},
   {name:"Commander Discovery",route:"#/cards/commanders?view=catalog",sel:".commander-tabs",tabs:["All","Build-around","Focused","New"],panel:".commander-results",browseAll:true},
 ];
 
@@ -74,14 +74,14 @@ function checkStyle(state,label,width){
     assert.ok(Math.abs(a.x-state.rail.x-state.rail.inlinePad)<=1&&Math.abs(state.rail.x+state.rail.w-c.x-c.w-state.rail.inlinePad)<=1,label+" unequal outer insets");
     for(const it of state.items)assert.ok(it.centerError<=1.5,label+" label not centered: "+it.t+" "+it.centerError);
   }
-  if(label.startsWith("Card Directory")&&state.items.length===4){
+  if((label.startsWith("Card Directory")||label.startsWith("Explore"))&&state.items.length===4){
     const widths=state.items.map(it=>it.w),heights=state.items.map(it=>it.h);
     assert.ok(Math.max(...widths)-Math.min(...widths)<=1,label+" four equal tab widths");
     assert.ok(Math.max(...heights)-Math.min(...heights)<=1,label+" equal tab heights");
     for(const it of state.items)assert.ok(it.centerError<=1.5,label+" centered: "+it.t);
   }
   for(const it of state.items){
-    if((state.items.length===3||label.startsWith("Card Directory"))&&width<480)assert.ok(it.lines>=1&&it.lines<=2,label+" compact label lines: "+it.t);
+    if((state.items.length===3||label.startsWith("Card Directory")||label.startsWith("Explore"))&&width<480)assert.ok(it.lines>=1&&it.lines<=2,label+" compact label lines: "+it.t);
     else assert.equal(it.lines,1,label+" label wraps: "+it.t);
     assert.equal(it.clip,false,label+" label clipped: "+it.t);
     assert.equal(it.shadow,"none",label+" tab has a shadow/underline/outline ring: "+it.t+" "+it.shadow);
