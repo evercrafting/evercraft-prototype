@@ -4,7 +4,10 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playw
 const {serveHomeScreen,useLocalLibrary}=require('../support/local-home-screen.cjs');
 const engine=process.env.EVERCRAFT_QA_ENGINE;
 assert(['chromium','webkit'].includes(engine));
-const date=days=>new Date(Date.now()+days*86400000).toISOString().slice(0,10);
+// Match the publisher and the browser's Chicago calendar, including evenings
+// when the UTC date has already advanced to the following day.
+const chicagoToday=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const date=days=>new Date(Date.parse(chicagoToday+'T00:00:00Z')+days*86400000).toISOString().slice(0,10);
 const oid='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const id=i=>'00000000-0000-4000-8000-'+String(i).padStart(12,'0');
 const base=(i,day)=>['Coverage Fixture '+(i===3?'Reprint':'Artifact'),oid,'qa',String(i),day,['nonfoil'],[],'https://scryfall.com/card/qa/'+i,id(i),id(i),'en'];
