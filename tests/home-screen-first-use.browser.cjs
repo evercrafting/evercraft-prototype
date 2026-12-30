@@ -75,7 +75,7 @@ async function main() {
       assert.equal(await starter.count(), 0, "the first-deck action disappears after saving a deck");
       await page.evaluate(() => { location.hash = "#/decks"; });
       await page.getByRole("heading", { name: /^(?:Your )?Library$/i }).waitFor();
-      await page.evaluate(() => { location.hash = "#/tools"; });
+      await page.evaluate(() => { location.hash = "#/utilities"; });
       await page.getByRole("link", { name: /Card Price Scanner/ }).tap();
       await page.getByRole("button", { name: "Open camera" }).tap();
       await page.getByText("Camera access was blocked.", { exact: true }).waitFor();

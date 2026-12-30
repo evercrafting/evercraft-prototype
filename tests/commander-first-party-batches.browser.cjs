@@ -97,14 +97,14 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
   await verifyArt(held.locator("img[data-deck-decoration]"),hero);
   assert.match(await held.locator("[data-commander-rights]").getAttribute("data-full-attribution"),/Yoshitaka Amano.*respective rights holders/);
   await goto("deck/"+firstDeck);
-  await verifyArt(p.locator(".lay-art img"),sample[0]);
-  await verifyCredit(p.locator(".lay-head"),sample[0]);
+  await verifyArt(p.locator(".decklist-commander-art img[data-deck-decoration]"),sample[0]);
+  await verifyCredit(p.locator("#decklist-cover-rights"),sample[0]);
   assert.equal(await p.locator('header.bar [data-a="cover"]').count(),0,"no manual background picture button");
-  assert.equal(await p.locator("#herocredit [data-commander-rights]").getAttribute("data-full-attribution"),
+  assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").getAttribute("data-full-attribution"),
     "Art by "+sample[0].artist+" · © Wizards of the Coast LLC · Rights");
   await goto("list/"+firstDeck);
   await verifyArt(p.locator(".decklist-commander-art img[data-commander-rights-image]"),sample[0]);
-  assert.equal(await p.locator("#decklist-cover-rights").isVisible(),false);
+  assert.equal(await p.locator("#decklist-cover-rights").isVisible(),true);
   await p.getByRole("button",{name:"Decklist options",exact:true}).tap();
   await p.getByText("Artwork & credits",{exact:true}).tap();
   // The expanded panel has one visible, complete artist credit, not a second short caption.

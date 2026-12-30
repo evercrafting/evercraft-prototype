@@ -50,7 +50,7 @@ const baseline=process.env.EVERCRAFT_QA_BASELINE==="1";
     const list=p.locator("#listmain");
     const deckOffset=await list.evaluate(el=>{el.scrollTop=170;return el.scrollTop});
     assert(deckOffset>0);
-    await move("deck/gisa",".deck-overview");
+    await move("deck/gisa","#listmain");
     await move("list/gisa","#listmain");
     assert.equal(await list.evaluate(el=>el.scrollTop),deckOffset);
     assert.deepEqual(errors,[]);

@@ -88,7 +88,9 @@ const round=x=>Math.round(x*10)/10;
    assert.equal(await page.locator('#jump [data-jump="Land"]').getAttribute("aria-current"),"true");
    await page.locator('a[href="#/decks"]').first().tap();
    await page.locator('a[href="#/tools"]').first().tap();
-   const scannerIndex=page.waitForRequest(url=>new URL(url.url()).pathname==="/names5.json");
+   await page.getByRole("button",{name:"Explore",exact:true}).tap();
+    await page.getByRole("dialog",{name:"Explore"}).getByRole("link",{name:"Tools",exact:true}).tap();
+    const scannerIndex=page.waitForRequest(url=>new URL(url.url()).pathname==="/names5.json");
    await page.getByRole("link",{name:"Card Price Scanner"}).tap();
    await scannerIndex;
   }

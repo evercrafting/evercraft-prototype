@@ -35,7 +35,7 @@ const fixture={id:"private-fixture",name:"Private fixture must not enter metadat
     assert(!JSON.stringify(actual).includes("Private fixture"));
    }
    await page.goto(server.base+"#/deck/private-fixture");
-   await page.locator("main.deck-overview").waitFor();
+   await page.locator("#listmain").waitFor();
    const meta=await page.locator("head").evaluate(el=>[...el.querySelectorAll("meta")].filter(n=>/^(og:|twitter:)/.test(n.getAttribute("property")||n.name)).map(n=>n.content));
    assert(meta.includes("https://joinevercraft.com/"));
    assert(meta.includes("https://joinevercraft.com/invite/social-v2.jpg"));

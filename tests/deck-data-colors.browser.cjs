@@ -8,8 +8,7 @@ const contrast=(a,b)=>{
  const l=rgb=>rgb.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);
  const v=[l(a),l(b)].sort((x,y)=>x-y);return (v[1]+.05)/(v[0]+.05);
 };
-const ivory="rgb(243, 239, 231)", silver="rgb(163, 171, 179)", blue="rgb(128, 179, 228)";
-const green=[76,201,154], graphite=[36,41,46];
+const orange=[244,91,36], graphite=[48,48,51];
 function countPixels(buffer,rgb){
  let count=0;const png=PNG.sync.read(buffer);
  for(let i=0;i<png.data.length;i+=4)if(rgb.every((v,n)=>Math.abs(png.data[i+n]-v)<=2))count++;
@@ -39,56 +38,56 @@ function countPixels(buffer,rgb){
     });
     const p=await ctx.newPage();
     await p.goto(host.base+"#/deck/gisa",{waitUntil:"domcontentloaded"});
-    const overview=p.locator(".overview-curve-content li");
-    await overview.first().waitFor();
-    const capture=(rows,bar,name,value)=>rows.evaluateAll((els,{bar,name,value})=>els.map((el)=>{
-      const b=el.querySelector(bar),n=el.querySelector(name),v=el.querySelector(value);
-      const rect=b.getBoundingClientRect(), br=el.getBoundingClientRect();
-      return {w:rect.width,h:rect.height,rowH:br.height,wRow:br.width,label:n.textContent,value:v.textContent,colors:[getComputedStyle(b).backgroundColor,getComputedStyle(n).color,getComputedStyle(v).color],aria:b.getAttribute("aria-hidden")};
-    }),{bar,name,value});
-    const curves=[await capture(overview,".overview-curve-bar",":scope>span:last-child","b")];
-    if(process.env.SHOTS)await p.locator(".overview-curve-content").screenshot({path:process.env.SHOTS+"/"+engine.name()+"-"+width+"-"+mode+"-overview.png"});
-    const keep=await p.locator(".mana use").evaluateAll(els=>els.map(el=>el.getAttribute("href")));
-    await p.goto(host.base+"#/analysis/gisa",{waitUntil:"domcontentloaded"});
+    const deck=p.locator("#listmain");await deck.waitFor();
+    assert.equal(await deck.locator(".overview-curve-content,.analysis-curve-bars").count(),0);
+    const keep=await deck.locator(".deck-workspace-identity .mana use").evaluateAll(els=>els.map(el=>el.getAttribute("href")));
+    assert(keep.length>0,"commander identity pips remain on Deck");
+    await p.locator("#capin").getByRole("link",{name:"Analysis",exact:true}).tap();
     await p.getByRole("button",{name:"Analyze deck",exact:true}).click();
-    const meter=p.locator("#analysis-scores meter");
-    await meter.first().waitFor();
+    await p.locator("#analysis-completion").getByText("Analysis ready").waitFor({timeout:60000});
+    const meter=p.locator("#analysis-scores meter"),analysis=p.locator(".analysis-compact-curve");
     assert.equal(await meter.count(),6);
     const stats=await meter.evaluateAll(els=>els.map(el=>{
       const r=el.getBoundingClientRect();
-      return [el.value,el.max,el.min,el.getAttribute("aria-label"),r.width,r.height,el.previousElementSibling.textContent,el.previousElementSibling.previousElementSibling.textContent];
+      return [el.value,el.max,el.min,el.getAttribute("aria-label"),r.width,r.height,el.previousElementSibling.textContent,el.nextElementSibling.textContent];
     }));
-    assert(stats.every(([n,max,min,label])=>Number.isFinite(n)&&min===0&&max>0&&!!label));
-    const analysis=p.locator(".analysis-curve");
-    await analysis.locator(":scope>summary").click();
-    const bars=analysis.locator(".analysis-curve-bars>div");
-    curves.push(await capture(bars,"i","span","b"));
-    assert.equal(await analysis.locator(".analysis-curve-bars").getAttribute("aria-hidden"),"true");
-    assert(await analysis.locator("details > summary").filter({hasText:/Mana value \d/}).count()>0);
-    const shape={curves:curves.map(rows=>rows.map(({colors,...v})=>v)),stats,keep,background:await analysis.evaluate(el=>getComputedStyle(el).backgroundColor)};
+    const saved=await p.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.runs.filter(run=>run.manual).at(-1));
+    assert.deepEqual(stats.map(row=>row.slice(0,2)),["plan","flow","interaction","mana","timing","resilience"].map(id=>{const part=saved.engine.scoreEvidence.parts.find(row=>row.id===id);return [part.points,part.max]}));
+    assert(stats.every(([n,max,min,label,w,h])=>Number.isFinite(n)&&min===0&&max>0&&!!label&&w>0&&h>0));
+    const bars=analysis.locator(".analysis-curve-column"),chart=analysis.locator(".analysis-curve-bars");
+    const curves=await bars.evaluateAll(els=>els.map(el=>{
+      const fill=el.querySelector(".analysis-curve-fill"),label=el.querySelector(":scope>span"),value=fill.querySelector("b"),track=el.querySelector(".analysis-curve-track");
+      const rect=fill.getBoundingClientRect(),br=el.getBoundingClientRect();
+      return {w:rect.width,h:rect.height,rowH:br.height,wRow:br.width,label:label.textContent,value:value.textContent,
+        height:track.getBoundingClientRect().height,image:getComputedStyle(fill).backgroundImage,labelColor:getComputedStyle(label).color,valueColor:getComputedStyle(value).color};
+    }));
+    assert.deepEqual(curves.map(row=>row.label),["0–1","2","3","4","5","6","7+"]);
+    assert.equal(await chart.getAttribute("role"),"img");
+    assert.equal(await chart.getAttribute("aria-label"),"Mana curve: "+curves.map(row=>row.label+": "+row.value).join(", "));
+    assert.equal(await p.locator(".analysis-curve-bars").count(),1,"single mana visualization");
+    assert(curves.every(row=>row.w>0&&row.height>0&&/^[0-9]+$/.test(row.value)));
+    const shape={curves:curves.map(({image,labelColor,valueColor,...v})=>v),stats,keep,background:await analysis.evaluate(el=>getComputedStyle(el).backgroundColor)};
     if(process.env.SHOTS){await p.locator("#analysis-scores").screenshot({path:process.env.SHOTS+"/"+engine.name()+"-"+width+"-"+mode+"-meters.png"});await analysis.screenshot({path:process.env.SHOTS+"/"+engine.name()+"-"+width+"-"+mode+"-curve.png"});}
-    assert(curves.every(rows=>rows.length===8&&rows.every(r=>r.w>0&&r.label&&r.value&&r.aria==="true")));
     if(mode==="previous")previous=shape;
     else {
-     assert.deepEqual(shape,previous,"CSS changes preserve original data, pips, background and geometry");
-     assert(curves.every(rows=>rows.every(r=>r.colors[0]===blue&&r.colors[1]===silver&&r.colors[2]===ivory)));
-     assert(await p.locator("#analysis-scores .analysis-component>summary>:is(span,strong)").evaluateAll(els=>els.every(el=>getComputedStyle(el).color==="rgb(243, 239, 231)")));
-     let totalGreen=0,totalGraphite=0;
+     assert.deepEqual(shape,previous,"CSS preserves exact data, pips, background and geometry");
+     assert(curves.every(row=>row.image.includes("rgb(244, 91, 36)")),"all mana bars retain the current orange gradient");
+     assert(curves.every(row=>row.labelColor===curves[0].labelColor&&row.valueColor===curves[0].valueColor));
+     let totalOrange=0,totalGraphite=0;
      for(let i=0;i<6;i++){
       const shot=await meter.nth(i).screenshot({animations:"disabled"});
-      const filled=countPixels(shot,green),track=countPixels(shot,graphite);
-      if(stats[i][0]/stats[i][1]>.05)assert(filled>0,"green bar "+i+" "+engine.name());
+      const filled=countPixels(shot,orange),track=countPixels(shot,graphite);
+      if(stats[i][0]/stats[i][1]>.05)assert(filled>0,"orange bar "+i+" "+engine.name());
       if(stats[i][0]/stats[i][1]<.95)assert(track>0,"graphite unfilled track "+i+" "+engine.name());
-      totalGreen+=filled;totalGraphite+=track;
+      totalOrange+=filled;totalGraphite+=track;
      }
-     assert(totalGreen>0&&totalGraphite>0);
-     assert(contrast(green,graphite)>=3);
-     assert(contrast([128,179,228],graphite)>=3);
+     assert(totalOrange>0&&totalGraphite>0);
+     assert(contrast(orange,graphite)>=3);
      assert(contrast([243,239,231],graphite)>=4.5&&contrast([163,171,179],graphite)>=4.5);
     }
     await ctx.close();
    }
-   console.log(engine.name(),width,"six meters, both mana curves, geometry, values and accessible text PASS");
+   console.log(engine.name(),width,"six meters, single compact mana curve, geometry, values and accessible text PASS");
   }}finally{await browser.close()}
  }}finally{await host.close();await new Promise(resolve=>deny.close(resolve))}
 })().catch(e=>{console.error(e);process.exitCode=1});

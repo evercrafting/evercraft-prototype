@@ -19,39 +19,27 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
         const page=await context.newPage();
         await page.goto(server.base+"#/decks");
         await page.locator('[data-dmore="gisa"]').waitFor();
-        await page.locator('a[href="#/deck/gisa"]').first().tap();
-        const overview=page.locator("main.deck-overview");
-        const card=overview.locator(".lay-card").first();
+        await page.locator('a[href="#/list/gisa"]').first().tap();
+        const deck=page.locator("#listmain");
+        await deck.waitFor();
+        assert.equal(await page.locator("main.deck-overview").count(),0);
+        const card=deck.locator('[data-card="ghoulcaller-gisa"]').first();
         await card.waitFor();
-        assert.equal(await page.locator("header.bar [data-a=drawer]").count(),0);
-        assert.equal(await card.locator(".ec-card-print-sparkle").count(),0);
-        const stats=overview.locator(".overview-key-stats");
-        assert.deepEqual(await stats.locator("dt").allTextContents(),["Effective lands","Avg. mana value"]);
-        assert.equal(await stats.locator("dd svg").count(),0);
-        assert.equal(await overview.locator("#ov-total").count(),1,"card count remains in the hero legality badge");
-        const layout=await overview.evaluate(el=>{
-          const stats=el.querySelector(".overview-key-stats");
-          const [lands,mana]=stats.children;
-          const rect=node=>node.getBoundingClientRect();
-          const a=rect(lands),b=rect(mana);
-          const centered=node=>Math.abs((rect(node).left+rect(node).right)-(rect(node.parentElement).left+rect(node.parentElement).right))<=2;
-          const footer=el.querySelector("#anbox");
-          return {equal:Math.abs(a.width-b.width)<=1 && Math.abs(a.top-b.top)<=1 && a.right<=b.left+1,
-            centered:[...stats.querySelectorAll("dd,dt")].every(centered),
-            aligned:Math.abs(rect(lands.querySelector("dd")).top-rect(mana.querySelector("dd")).top)<=1,
-            footer:footer===footer.parentElement.lastElementChild && rect(footer).top>=rect(el.querySelector(".overview-analytics")).bottom,
-            readable:[...stats.querySelectorAll("dd")].every(node=>parseFloat(getComputedStyle(node).fontSize)>=24)};
+        const stats=deck.locator("#decklist-stats");
+        assert.deepEqual(await stats.locator("dt").allTextContents(),["Cards","Effective lands","Est. deck value"]);
+        assert.equal(await deck.locator("#subtotal").count(),1);
+        assert.equal(await deck.locator("#decklist-cover-rights").count(),1);
+        assert.equal(await deck.locator(".deck-workspace-legality").count(),1);
+        const geometry=await stats.evaluate(el=>{
+          const boxes=[...el.children].map(node=>node.getBoundingClientRect());
+          const headings=[...el.querySelectorAll("dt")].map(node=>node.getBoundingClientRect());
+          return {fits:el.scrollWidth<=el.clientWidth+1,aligned:headings.every(r=>Math.abs(r.top-headings[0].top)<=1),
+            columns:boxes.every((r,i)=>i===0||r.left>=boxes[i-1].right-1)};
         });
-        assert(Object.values(layout).every(Boolean),JSON.stringify(layout));
-        await overview.locator("#anbox").scrollIntoViewIfNeeded();
-        assert(await overview.locator("#anbox").evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight),"analysis footer remains reachable");
-
+        assert(Object.values(geometry).every(Boolean),JSON.stringify(geometry));
         const numbers=await stats.locator("dd").allTextContents();
-        assert(numbers.every(x=>/\d/.test(x)),numbers.join(", "));
-        assert.equal(await overview.locator("#herocredit").count(),1);
-        assert.equal(await overview.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
-        await card.tap();
-        await page.locator(".viewer").waitFor();
+        assert.equal(await deck.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+        await card.tap();await page.locator(".viewer").waitFor();
         await page.keyboard.press("Escape");
         await page.locator(".viewer").waitFor({state:"detached"});
         assert.deepEqual(await stats.locator("dd").allTextContents(),numbers);

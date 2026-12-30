@@ -43,15 +43,18 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
  await close(await open(main.getByRole('button',{name:/Effective lands/}),'Effective lands'));
  await close(await open(main.getByRole('button',{name:/Card draw/}),'Card draw'));
  await close(await open(main.getByRole('button',{name:'All roles'}),'All roles'));
- await close(await open(main.getByRole('button',{name:/No known combos detected|Known setups to review/}),'Deck combos & engines'));
+ assert.equal(await main.locator('[data-a=analysis-deck-combos]').count(),0,'combos are only presented on Synergy');
  await close(await open(main.getByRole('button',{name:/Analysis history/}),'Analysis history'));
  await main.getByRole('button',{name:'Give analysis feedback'}).scrollIntoViewIfNeeded();
  const feedback=await main.getByRole('button',{name:'Give analysis feedback'}).boundingBox(),dock=await page.locator('#capin').boundingBox();assert(feedback.y+feedback.height<=dock.y+1,'feedback is clear of the dock');
  if(process.env.EVERCRAFT_ANALYSIS_SCREENSHOT)await page.screenshot({path:process.env.EVERCRAFT_ANALYSIS_SCREENSHOT+'-bottom.png'});
  const after=await saved();assert.deepEqual(after.runs,before.runs);assert.deepEqual(after.cards,before.cards);
- await page.locator('#capin').getByRole('link',{name:'Overview',exact:true}).tap();await page.locator('.deck-overview').waitFor();
+ await page.locator('#capin').getByRole('link',{name:'Deck',exact:true}).tap();await page.locator('#listmain').waitFor();
  await page.locator('#capin').getByRole('link',{name:'Analysis',exact:true}).tap();await main.waitFor();assert.equal(await main.locator('#anrating').getAttribute('data-score'),String(run.score));
  await page.locator('#capin').getByRole('link',{name:'Synergy',exact:true}).tap();await page.locator('main.synergy-screen').waitFor();
+ await page.locator('[data-a=analysis-deck-combos]').tap();
+ const combo=page.getByRole('dialog',{name:'Deck combos & engines'});await combo.waitFor();
+ assert.match(page.url(),/#\/synergy\/gisa$/);await close(combo);
  assert.deepEqual(errors,[]);
  await ctx.close();
  }finally{await browser.close();await host.close()}

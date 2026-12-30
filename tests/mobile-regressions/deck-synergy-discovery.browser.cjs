@@ -112,7 +112,6 @@ const {readFileSync}=require('node:fs'),{gunzipSync}=require('node:zlib');
    assert.match(await vp.locator('.synergy-result-count').innerText(),/Matching cards/);
    assert((await tiles.count())>0);
    await role.selectOption('');
-   await vp.locator('#capin').getByRole('link',{name:'Analysis',exact:true}).tap();
    const comboTrigger=vp.locator('[data-a=analysis-deck-combos]');
    await comboTrigger.tap();
    assert.equal(await comboTrigger.evaluate(el=>getComputedStyle(el).outlineStyle),'none','touch must not leave white focus outline');
