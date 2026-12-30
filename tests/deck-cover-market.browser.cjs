@@ -28,6 +28,13 @@ async function main(){
       await context.route("**/*",async route=>{
         const url=new URL(route.request().url());
         if(url.origin===new URL(server.base).origin){
+          if(url.pathname==="/"||url.pathname==="/index.html"){
+            const r=await route.fetch(),crypto=require("node:crypto");
+            const app=require("node:fs").readFileSync(require("node:path").join(process.cwd(),"app.js"),"utf8");
+            const injected=app.replace("Gn(),markLocalShell()","window.coverTest={decks:()=>h.decks};Gn(),markLocalShell()");
+            const hash=crypto.createHash("sha256").update(injected).digest("hex");
+            return route.fulfill({response:r,body:(await r.text()).replace(/(app\.js\?v=5\.0\.release-)[a-f0-9]{64}/g,"$1"+hash)});
+          }
           if(url.pathname!=="/app.js")return route.continue();
           const r=await route.fetch(),source=await r.text(),mark="Gn(),markLocalShell()";
           assert.equal(source.split(mark).length,2);
@@ -85,7 +92,7 @@ async function main(){
       await go("#/decks");
       await expectText(amount(),"$1,485.70");
       await expectText(amount("otherprint"),"$1,383.70");
-      await page.locator("#dt-unfinished .chip.draft").getByText(/99/).waitFor();
+      await page.locator("#dt-unfinished .chip.draft").getByText(/99/).filter({visible:true}).waitFor();
       assert.equal(await amount("unfinished").count(),0);
       await go("#/list/partial");
       await expectText(value.locator("dd").first(),"$1,373.70");

@@ -2360,7 +2360,7 @@ body .ec-notice.success-toast { padding:9px 13px; border-radius:999px }
 body .ec-notice.ec-notice-compact-success {
   inline-size:max-content; max-inline-size:min(430px,calc(100% - var(--notice-start) - var(--notice-end)));
   gap:8px; padding:8px 12px; color:var(--ec-state-success);
-  --ec-glass-opacity:var(--ec-glass-dense); --ec-glass-edge:transparent;
+  --ec-glass-opacity:var(--ec-glass-readable); --ec-glass-edge:transparent;
   border:0; outline:0; border-radius:1.35em; box-shadow:0 5px 18px #0004;
 }
 body .ec-notice[data-notice-tone=warning] :is(.ec-notice-icon,.ec-notice-title){color:var(--warn)}
@@ -2504,6 +2504,7 @@ body .ec-notice[inert] { pointer-events:none }
   --ec-glass-rgb:16,18,20;
   --ec-glass-tint:.70;
   --ec-glass-dense:.78;
+  --ec-glass-readable:.94; /* text must remain readable even when backdrop blur is unavailable */
   --ec-glass-scrim:.60;
   --ec-glass-diffusion:12px;
   --ec-glass-saturation:1.14;
@@ -2628,7 +2629,7 @@ body>[data-shell-overlay]:has(~[data-shell-overlay]:not(dialog),~dialog[open]):n
 .sheet .card-detail-panel{--shell-surface-filter:none}
 .drawer{box-shadow:12px 0 32px var(--ec-glass-depth)}
 :is(#dock .cap-in,#dock .ub-in){--ec-glass-opacity:var(--ec-glass-dense);--ec-glass-blur:4px}
-body .ec-notice{--ec-glass-opacity:.73;--ec-glass-blur:7px}
+body .ec-notice{--ec-glass-opacity:var(--ec-glass-readable);--ec-glass-blur:7px}
 body .ec-notice.ec-notice-important{--ec-glass-edge:#e9c68450}
 .scan-price-result{--ec-glass-opacity:var(--ec-glass-tint)}
 @media(prefers-reduced-transparency:reduce){.scan-price-result{background:var(--bg2)}}
@@ -3322,7 +3323,7 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
   position:fixed; inset:auto 0 0; margin:0 auto; width:min(calc(100% - 12px),520px); max-width:none; padding:0;
   border:1px solid var(--card-panel-border, var(--line)); border-bottom:0;
   border-radius:24px 24px 0 0; color:var(--text);isolation:isolate;
-  --ec-glass-opacity:var(--ec-glass-dense);
+  --ec-glass-opacity:var(--ec-glass-readable);
   --shell-surface-budget:blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation));
   overflow:hidden; max-height:90dvh; font:inherit;
 }
@@ -3435,6 +3436,7 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 #listmain .decklist-selection-bar>span{flex:1}
 #listmain .dsec{padding-top:4px}
 #listmain .dsec.tok{margin-top:4px}
+#listmain #sec-Tokens[hidden],#listmain #jump [data-jump="Tokens"][hidden]{display:none}
 #listmain .dsec-h{min-height:44px;padding-inline:5px;gap:7px;border:0;border-radius:0;border-top:1px solid rgba(255,255,255,.1);background:transparent}
 #listmain .decklist-head-stack + .decklist-browse #decklist-results > .dsec:first-child .dsec-h{border-top-color:transparent}
 #listmain button.dsec-h:active{background:rgba(255,255,255,.05)}
@@ -8460,7 +8462,7 @@ body:not(:has(#listmain)) .notification-sheet .notify-actions>button[aria-presse
 }
 @supports ((backdrop-filter:blur(16px)) or (-webkit-backdrop-filter:blur(16px))){
   #listmain .ec-stable-search-panel:not([hidden])::before{
-    background:var(--ec-popup-sheen),rgba(var(--ec-popup-rgb),var(--ec-popup-dense));
+    background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-readable));
     -webkit-backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05);
     backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05);
   }
