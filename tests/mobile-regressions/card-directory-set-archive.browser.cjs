@@ -43,7 +43,7 @@ const cards=Array.from({length:28},(_,i)=>{
   const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(18000);
   await page.goto(host.base+"#/cards",{waitUntil:"domcontentloaded"});
   const tabs=page.locator(".directory-tabs [role=tab]");
-  assert.deepEqual(await tabs.allInnerTexts(),["Recently Released","Upcoming Cards","New Printings","Sets"]);
+  assert.deepEqual(await tabs.allInnerTexts(),["Recent","Upcoming","Printings","Sets"]);
   for(const width of [320,390]){
    await page.setViewportSize({width,height:844});
    const boxes=await tabs.evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {w:r.width,h:r.height,clipped:n.scrollWidth>n.clientWidth+1}}));

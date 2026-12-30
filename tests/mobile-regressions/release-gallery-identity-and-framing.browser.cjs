@@ -58,7 +58,7 @@ const regular={id:id(1),oracle_id:oid,name:'Gallery fixture Hero',set:'tqa',set_
     await page.locator('[data-magic-preview-exact="'+id(3)+'"]').waitFor();
     const tiles=()=>gallery.locator('[data-magic-preview-exact]').evaluateAll(nodes=>nodes.map(node=>node.dataset.magicPreviewExact));
     const tabs=page.getByRole('tablist',{name:'New Releases'}).getByRole('tab');
-    assert.deepEqual(await tabs.allTextContents(),['Upcoming Sets','Recently Revealed','Commander Precons','Secret Lair']);
+    assert.deepEqual(await tabs.allTextContents(),['Upcoming','Reveals','Precons','Secret Lair']);
     await page.evaluate(()=>document.fonts.ready);
     const assertTabGeometry=async()=>{
       const sizes=await tabs.evaluateAll(nodes=>nodes.map(tab=>{

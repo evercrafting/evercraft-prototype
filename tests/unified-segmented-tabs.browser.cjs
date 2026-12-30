@@ -18,8 +18,8 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
 const sizes=(process.env.EVERCRAFT_QA_SIZES||"390x844,320x568,1440x900").split(",").map(s=>s.split("x").map(Number));
 
 const RAILS=[
-  {name:"Explore",route:"#/new/previews",sel:".magic-tabs",tabs:["Upcoming Sets","Recently Revealed","Commander Precons","Secret Lair"],panel:"#cres"},
-  {name:"Card Directory",route:"#/cards",sel:".directory-tabs",tabs:["Recently Released","Upcoming Cards","New Printings","Sets"],panel:"#directory-panel"},
+  {name:"Explore",route:"#/new/previews",sel:".magic-tabs",tabs:["Upcoming","Reveals","Precons","Secret Lair"],panel:"#cres"},
+  {name:"Card Directory",route:"#/cards",sel:".directory-tabs",tabs:["Recent","Upcoming","Printings","Sets"],panel:"#directory-panel"},
   {name:"Commander Discovery",route:"#/cards/commanders?view=catalog",sel:".commander-tabs",tabs:["All","Build-around","Focused","New"],panel:".commander-results",browseAll:true},
 ];
 
