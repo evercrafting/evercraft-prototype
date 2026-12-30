@@ -66,21 +66,15 @@ const noExternalHints = (name, bytes) => name === "/index.html"
      const shown=await cards.nth(i).locator("img").evaluate(im=>({source:im.currentSrc||im.src,width:im.naturalWidth}));
      assert.match(shown.source,/\.(?:webp|jpg|png)(?:\?|$)/i);assert(shown.width>0,"actual artwork painted");
     }
-    const credit=deck.locator("#decklist-cover-rights [data-commander-rights]");await credit.waitFor();
+    const credit=deck.locator("#decklist-cover-rights [data-commander-rights]");await credit.waitFor({state:"attached"});
     assert.equal(await credit.count(),1);
-    const geo=await credit.evaluate(c=>{
-     const owner=c.closest(".list-chrome>.tools"),a=owner.getBoundingClientRect(),b=c.getBoundingClientRect(),s=getComputedStyle(c),
-       stats=owner.querySelector("#decklist-stats").getBoundingClientRect(),
-       search=owner.querySelector(".decklist-quick-add>.trow").getBoundingClientRect();
-     return {contained:b.left>=a.left-1&&b.right<=a.right+1,clear:b.top>=Math.max(stats.bottom,search.bottom)-1,bg:s.backgroundColor,filter:s.backdropFilter,size:parseFloat(s.fontSize),text:c.textContent,scroll:c.scrollWidth>c.clientWidth+1};
-    });
-    assert(geo.contained&&geo.clear&&!geo.scroll,JSON.stringify(geo));
-    assert.equal(geo.bg,"rgba(0, 0, 0, 0)");assert.equal(geo.filter,"none");assert(geo.size>=10);assert.match(geo.text,/^Art by .+/);
-    const full=await credit.getAttribute("data-full-attribution");
-    assert(full.startsWith(geo.text+" · ")&&full.length>geo.text.length);
-    if(originalArtist)assert.equal(full,originalArtist,"retain the exact previous attribution, including rights");
+    assert.equal(await credit.isVisible(),false,"original compact Deck Edit keeps attribution metadata without a visible extra row");
+    const short=await credit.textContent(),full=await credit.getAttribute("data-full-attribution");
+    assert.match(short,/^Art by .+/);
+    assert(full.startsWith(short+" · ")&&full.length>short.length);
+    if(originalArtist)assert.equal(full,originalArtist,"retain exact previous attribution, including rights");
     assert.equal(await page.getByRole("link",{name:"Edit deck",exact:true}).count(),0);
-    assert.equal(await deck.getByRole("link",{name:"Playtest",exact:true}).count(),1);
+    assert.equal(await deck.getByRole("link",{name:"Playtest",exact:true}).count(),0);
     await page.goto((live||candidate.base)+"#/list/"+id);
     await cards.first().waitFor();
     assert.deepEqual(await bounds(),aliasGeometry,"legacy and canonical entry are the same editor layout");
@@ -94,7 +88,7 @@ const noExternalHints = (name, bytes) => name === "/index.html"
     await page.keyboard.press("Escape");
     await page.locator(".viewer").waitFor({state:"detached"});
    }
-   console.log(e+" "+width+": editor geometry and exact visible attribution, canonical and alias routes, tappable single/paired commanders PASS");
+   console.log(e+" "+width+": editor geometry and exact retained attribution metadata, canonical and alias routes, tappable single/paired commanders PASS");
    await context.close();
   }
  }finally{await browser.close();await candidate.close();await older?.close()}
