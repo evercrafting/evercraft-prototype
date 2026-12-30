@@ -28801,15 +28801,31 @@ function appendEverCraftFooter(root,route){
 }
 let mountedAnalysis=null,analysisPress=null;
 const analysisPressSelector='button#ovan[data-a="analyze"],button#analysis-rerun[data-a="analyze"]';
+const discoveryPressSelector='button[data-a="commander-discover-detail"]';
 function analysisScroll(){
   const main=Bt.querySelector(":scope > main.analysis-screen");
   return (main?.scrollTop||0)+","+window.scrollY;
+}
+function discoveryPressScrollers(node){
+  const nodes=[];
+  for(let el=node;el;el=el.parentElement)nodes.push(el);
+  return nodes;
+}
+function discoveryPressScroll(node,scrollers){
+  const chain=scrollers||discoveryPressScrollers(node);
+  return [window.scrollY,...chain.map(el=>el.scrollTop||0)].join(",");
 }
 function clearAnalysisPress(){
   if(analysisPress?.timer)clearTimeout(analysisPress.timer);
   analysisPress=null;
 }
 function analysisPressButton(press){
+  if(press.kind==="discovery"){
+    if(location.hash!==press.route)return null;
+    const button=[...document.querySelectorAll(discoveryPressSelector)].find(item=>item.dataset.key===press.key);
+    if(!button||button.disabled||button.getAttribute("aria-disabled")==="true"||button.closest("[inert]"))return null;
+    return button;
+  }
   if(M.base!=="analysis"||location.hash!==press.route||E!==press.deck||ot.running||
      accountShellDocument!==press.account)return null;
   if(press.account&&(!accountEditorActive(press.account,press.editor)||press.editor.phase!=="editing"))return null;
@@ -28820,31 +28836,45 @@ function analysisPressButton(press){
 }
 window.addEventListener("pointerdown",event=>{
   clearAnalysisPress();
-  if(event.button!==0||event.isPrimary===false||M.base!=="analysis")return;
-  const button=event.target?.closest?.(analysisPressSelector);
-  if(!button||button.disabled||!Bt.contains(button))return;
-  analysisPress={pointer:event.pointerId,id:button.id,text:button.textContent,route:location.hash,deck:E,
+  if(event.button!==0||event.isPrimary===false)return;
+  const analysis=M.base==="analysis"?event.target?.closest?.(analysisPressSelector):null;
+  const discovery=analysis?null:event.target?.closest?.(discoveryPressSelector);
+  const button=analysis||discovery;
+  if(!button||button.disabled)return;
+  if(analysis&&!Bt.contains(button))return;
+  analysisPress={pointer:event.pointerId,kind:discovery?"discovery":"analysis",node:button,
+    id:button.id,key:discovery?button.dataset.key:"",text:button.textContent,route:location.hash,deck:E,
     account:accountShellDocument,editor:accountShellDocument?.editor,interrupted:false,released:false,timer:null,
-    startX:event.clientX,startY:event.clientY,scroll:analysisScroll()};
+    startX:event.clientX,startY:event.clientY,scroll:discovery?discoveryPressScroll(button):analysisScroll(),
+    scrollers:discovery?discoveryPressScrollers(button):null};
 },true);
 window.addEventListener("pointerup",event=>{
   const press=analysisPress;
   if(!press||event.pointerId!==press.pointer||press.released)return;
+  // A browse redraw replaces the pressed Commander Discovery control. The
+  // detached node never receives the native click, even when the replacement
+  // is the same commander.
+  if(!press.interrupted&&press.node&&!press.node.isConnected)press.interrupted=true;
   if(!press.interrupted){clearAnalysisPress();return;}
-  if(press.scroll!==analysisScroll()||(event.pointerType!=="mouse"&&
+  const scroll=press.kind==="discovery"?discoveryPressScroll(null,press.scrollers):analysisScroll();
+  if(press.scroll!==scroll||(event.pointerType!=="mouse"&&
      Math.hypot(event.clientX-press.startX,event.clientY-press.startY)>10)){clearAnalysisPress();return;}
   const button=analysisPressButton(press);
   const hit=document.elementFromPoint(event.clientX,event.clientY);
-  if(!button||!hit||hit.closest(analysisPressSelector)!==button){clearAnalysisPress();return;}
+  const selector=press.kind==="discovery"?discoveryPressSelector:analysisPressSelector;
+  if(!button||!hit||hit.closest(selector)!==button){clearAnalysisPress();return;}
   press.released=true;press.x=event.clientX;press.y=event.clientY;
   // Native compatibility clicks follow pointer release. Recover only if the
   // browser emitted no click, and use the current button's normal handlers.
   press.timer=setTimeout(()=>{
     if(analysisPress!==press)return;
     analysisPress=null;
-    if(press.scroll!==analysisScroll())return;
-    const current=analysisPressButton(press),target=document.elementFromPoint(press.x,press.y);
-    if(current&&target&&target.closest(analysisPressSelector)===current)current.click();
+    const current=analysisPressButton(press);
+    const scroll=press.kind==="discovery"?discoveryPressScroll(null,press.scrollers):analysisScroll();
+    if(press.scroll!==scroll)return;
+    const target=document.elementFromPoint(press.x,press.y);
+    const selector=press.kind==="discovery"?discoveryPressSelector:analysisPressSelector;
+    if(current&&target&&target.closest(selector)===current)current.click();
   },0);
 },true);
 window.addEventListener("click",event=>{
