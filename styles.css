@@ -9657,8 +9657,8 @@ body.chrome #app>.bar:not(.over):not(.scrolled):has(+main.directory-archive[data
 body .ec-notice[data-discovery-add]{
   position:fixed;inset:auto var(--notice-end) max(14px,calc(env(safe-area-inset-bottom,0px) + 14px)) var(--notice-start);
   z-index:1050;inline-size:min(430px,calc(100vw - 24px));max-inline-size:calc(100% - 24px);
-  min-block-size:64px;max-block-size:none;display:grid;grid-template-columns:48px minmax(0,1fr) auto;
-  align-items:center;gap:8px;padding:8px 10px;box-sizing:border-box;border-radius:18px;
+  min-block-size:64px;max-block-size:none;display:grid;grid-template-columns:48px minmax(0,1fr);
+  align-items:center;column-gap:10px;row-gap:2px;padding:8px 10px;box-sizing:border-box;border-radius:18px;
   overflow:visible;animation:none!important;transform:none
 }
 body .ec-notice[data-discovery-add-pending]{opacity:0}
@@ -9667,15 +9667,35 @@ body .ec-notice[data-discovery-add]>.discovery-add-toast-thumb{
   grid-column:1;grid-row:1;width:48px;height:48px;aspect-ratio:1;
   flex:none;border-radius:8px;overflow:hidden;transform-origin:center
 }
-body .ec-notice[data-discovery-add]>.ec-notice-copy{grid-column:2;grid-row:1;min-width:0}
-.discovery-add-toast-meta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:baseline;color:var(--muted);font-size:var(--ec-type-caption)}
-.discovery-add-toast-name{overflow-wrap:anywhere}
-.discovery-add-toast-count{white-space:nowrap}
-body .ec-notice[data-discovery-add]>.ec-notice-actions{
-  grid-column:3;grid-row:1;display:flex;flex-direction:column;align-items:end;gap:0;max-inline-size:96px
+/* Use fixed text rails instead of forcing a deck name, count and stacked
+   action labels into one horizontal row. Keep the exact title and full
+   accessible name, and keep the toast/flight anchor independent of data. */
+body .ec-notice[data-discovery-add]>.ec-notice-copy{
+  grid-column:2;grid-row:1;min-width:0;display:grid;
+  grid-template-columns:minmax(0,1fr) max-content;column-gap:8px;row-gap:2px;
+  align-items:baseline;
 }
-body .ec-notice[data-discovery-add] .ec-notice-actions :is(button,a){min-height:44px;min-width:44px;height:auto;padding:2px 3px;font-size:var(--ec-type-subhead)}
-@media(max-width:355px){body .ec-notice[data-discovery-add]{gap:6px;grid-template-columns:42px minmax(0,1fr) auto}body .ec-notice[data-discovery-add]>.discovery-add-toast-thumb{width:42px;height:42px}.discovery-add-toast-meta{grid-template-columns:minmax(0,1fr)}}
+body .ec-notice[data-discovery-add] .ec-notice-title{grid-column:1;grid-row:1;min-width:0}
+body .ec-notice[data-discovery-add] .discovery-add-toast-meta{display:contents;color:var(--muted)}
+body .ec-notice[data-discovery-add] .discovery-add-toast-name{
+  grid-column:1/-1;grid-row:2;min-width:0;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;
+}
+body .ec-notice[data-discovery-add] .discovery-add-toast-count{
+  grid-column:2;grid-row:1;white-space:nowrap;text-align:end;font-variant-numeric:tabular-nums;
+}
+body .ec-notice[data-discovery-add]>.ec-notice-actions{
+  grid-column:2;grid-row:2;display:flex;flex-direction:row;align-items:center;
+  justify-content:flex-end;flex-wrap:wrap;gap:8px;max-inline-size:none;min-width:0;
+}
+body .ec-notice[data-discovery-add] .ec-notice-actions :is(button,a){
+  min-height:44px;min-width:44px;height:auto;max-width:none;padding:2px 6px;
+  font-size:var(--ec-type-subhead);white-space:nowrap;overflow-wrap:normal;text-align:center;
+}
+@media(max-width:355px){
+  body .ec-notice[data-discovery-add]{column-gap:8px;grid-template-columns:42px minmax(0,1fr)}
+  body .ec-notice[data-discovery-add]>.discovery-add-toast-thumb{width:42px;height:42px}
+}
 
 .discovery-selector-decks>button:focus-visible,.ec-quick-add:focus-visible,
 :root:not([data-ec-input-pointer]) .ec-quick-add:focus{
