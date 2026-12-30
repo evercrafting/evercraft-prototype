@@ -17,7 +17,7 @@ import {openAccountOutbox,hasPendingGuestCopies,listSyncedGuestCopies} from './o
 // every route's durable writer has passed protected candidate acceptance.
 // Test callers exercise the exact same composition; no query or storage
 // switch, account ID input, or production credentials are introduced.
-export async function connectInstalledAccountSync({enabled=false,collectionsEnabled=false,account,client,window,document,indexedDB}){
+export async function connectInstalledAccountSync({enabled=false,collectionsEnabled=false,analyzedPublicationEnabled=false,account,client,window,document,indexedDB}){
   if(enabled!==true)return null;
   document??=window.document;indexedDB??=window.indexedDB;
   const ports=window.EvercraftAccountSyncPorts;
@@ -72,7 +72,7 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
   try{
     // Seal a verified document before awaiting IndexedDB open. An account
     // change during DB initialization must retire rather than show old data.
-    const opened=openInstalledShellLibrary({enabled:true,account,client,window,document,indexedDB,
+    const opened=openInstalledShellLibrary({enabled:true,analyzedPublicationEnabled,account,client,window,document,indexedDB,
       ...catalog,notify:status=>{if(status.state!=='checking')refresh();},notifyPreference:status=>preferencePanel?.notify(status),notifyProfile:status=>{profilePanel?.notify(status);if(status.state==='checked')void refreshProfile();}});
     const delayedShell={
       snapshot:async()=>(await opened).shell.snapshot(),

@@ -30204,7 +30204,7 @@ async function saveMountedAccountAnalysis(deck,run){
   // The canonical codec independently checks size and rejects private fields.
   const saved=JSON.parse(JSON.stringify(run));
   if(!selectMountedAccountAnalysis(deck,[saved]))throw Error("Analysis result cannot be verified for this deck.");
-  if(!await saveMountedAccountMetadata(deck.id,base=>({...base,runs:[saved]}))) {
+  if(!await saveMountedAccountMetadata(deck.id,base=>({...base,runs:[saved]}),{analysisCompleted:true})) {
     const error=new Error("Couldn’t save the analysis on this device.");
     error.name="AnalysisSaveError";error.failureCode="save-failed";throw error;
   }
@@ -30212,7 +30212,7 @@ async function saveMountedAccountAnalysis(deck,run){
 }
 // Ordinary metadata actions use the same account-only CAS transaction as
 // card edits. Never persist renderer-only defaults or write the guest cache.
-async function saveMountedAccountMetadata(id,update){
+async function saveMountedAccountMetadata(id,update,{analysisCompleted=false}={}){
   const mounted=accountShellDocument,editor=mounted?.editor;
   if(!editor||editor.id!==id||editor.phase!=="editing"||!accountEditorActive(mounted,editor)||E?.id!==id||Dt())return false;
   let deck;
@@ -30220,7 +30220,7 @@ async function saveMountedAccountMetadata(id,update){
   catch{mountedAccountMessage("Couldn’t prepare this change.");return false;}
   editor.phase="saving";mountedAccountMessage("Saving to this device…");restrictMountedAccountControls();
   try{
-    const receipt=await mounted.actions.save(editor.handle,deck,{pinned:editor.pinned,allowUndo:true});
+    const receipt=await mounted.actions.save(editor.handle,deck,{pinned:editor.pinned,allowUndo:true,analysisCompleted:analysisCompleted===true});
     if(!accountEditorActive(mounted,editor))return false;
     mounted.undo=receipt.undo?{id,token:receipt.undo}:null;
     return await completeMountedAccountSave(mounted,editor,receipt);

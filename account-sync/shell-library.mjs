@@ -127,7 +127,7 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
       return after?after(data,result,receipt):receipt;
     }finally{data.busy=false;}
   }
-  function save(handle,deck,{pinned,allowUndo=false}={}){
+  function save(handle,deck,{pinned,allowUndo=false,analysisCompleted=false}={}){
     let saved;
     return commit(handle,async data=>{
       if(deck?.id!==data.deckId)throw Error('Account deck identity changed');
@@ -138,7 +138,7 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
         priorContent:data.content,resolveCard:resolver,pinned});
       fence(data.scope);
       saved=content;
-      return lifecycle.save(data.deckId,data.revision,content,{expectedContent:data.content});
+      return lifecycle.save(data.deckId,data.revision,content,{expectedContent:data.content,analysisCompleted:analysisCompleted===true});
     },(data,result,receipt)=>{
       // An opaque memory-only token restores exact prior canonical content
       // (including removed printing, tags and hidden boards).
@@ -205,7 +205,7 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
 // Actual installed account/broker/IndexedDB composition. Caller must pass
 // explicit protected integration enablement. No live shell is enabled here;
 // the default does not open an account database or register event listeners.
-export async function openInstalledShellLibrary({enabled=false,profileEnabled=true,account,client,window,document,
+export async function openInstalledShellLibrary({enabled=false,profileEnabled=true,analyzedPublicationEnabled=false,account,client,window,document,
   indexedDB,resolveRow,resolveCard,prepareDeck,notify=()=>{},notifyPreference=()=>{},notifyProfile=()=>{},newId=()=>crypto.randomUUID()}){
   if(enabled!==true)return null;
   const storage=await openAccountOutbox(indexedDB);
@@ -215,7 +215,7 @@ export async function openInstalledShellLibrary({enabled=false,profileEnabled=tr
     // not the existing deck library or any guest/local settings.
     try{preferenceStorage=await openAccountPreferenceStore(indexedDB);}catch{}
     if(profileEnabled)try{profileStorage=await openAccountProfileStore(indexedDB);}catch{}
-    lifecycle=createAccountSyncLifecycle({enabled:true,account,client,storage,preferenceStorage,profileStorage,notify,notifyPreference,notifyProfile,newId});
+    lifecycle=createAccountSyncLifecycle({enabled:true,analyzedPublicationEnabled,account,client,storage,preferenceStorage,profileStorage,notify,notifyPreference,notifyProfile,newId});
     const shell=createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck,newId});
     const unbind=bindAccountSyncLifecycle({window,document,lifecycle});
     return {shell,lifecycle,close(){unbind();preferenceStorage?.close();profileStorage?.close();storage.close();}};

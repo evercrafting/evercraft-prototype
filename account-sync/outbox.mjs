@@ -40,6 +40,29 @@ function initial(subject,deckId,baseRevision) {
 function validKey(subject,deckId) {
   if (!uuid(subject) || !uuid(deckId)) throw Error('Invalid account deck key');
 }
+// This is only a delivery marker, never a legality proof or public consent.
+// Only an explicit successful Analyze save on an existing deck can create
+// one. The restricted server writer independently runs the analysis.
+function newCompletedAnalysis(payload,expected) {
+  if(payload.kind!=='save'||!expected)return false;
+  const run=payload.snapshot.details?.native?.runs?.at(-1);
+  const previous=expected.details?.native?.runs??[];
+  const count=payload.snapshot.cards.filter(c=>c.board==='main').reduce((n,c)=>n+c.qty,0);
+  return count===100&&run?.manual===true&&run.from==='engine'&&run.incomplete===false&&
+    run.count===100&&Number.isFinite(run.at)&&Number.isFinite(run.score)&&run.score===run.engine?.score&&
+    !previous.some(old=>canonicalContentEqual(old,run));
+}
+const validDelivery=d=>object(d)&&uuid(d.mutationId)&&typeof d.revision==='string'&&rev(d.revision);
+const sameDelivery=(a,b)=>validDelivery(a)&&validDelivery(b)&&a.mutationId===b.mutationId&&a.revision===b.revision;
+// Ambiguous or temporarily unverified policy/catalog results are not
+// acknowledged. Reconnect/foreground uses the existing sync scheduler.
+function finalAnalysisResult(result) {
+  if(!object(result))return false;
+  if(['published','already-published'].includes(result.status))return Object.keys(result).length===1;
+  if(result.status==='not-completed')return ['canonical-revision-required','deck-incomplete'].includes(result.reason);
+  if(result.status==='not-published')return ['public-intent-absent','profile-not-public','publication-moderated'].includes(result.reason);
+  return false;
+}
 // Real persistent IDB backend. Normal edits use one record; explicit conflict
 // recovery can atomically replace the source and create at most two new copies.
 // A transaction abort never acknowledges a partial change.
@@ -177,16 +200,17 @@ export async function listSyncedGuestCopies({storage,scope,isCurrent}){
   }
   check();return eligible;
 }
-export function createAccountOutbox({storage,currentSession,send,readConflictDeck,newId=()=>crypto.randomUUID()}) {
+export function createAccountOutbox({storage,currentSession,send,readConflictDeck,analyzedPublicationEnabled=false,newId=()=>crypto.randomUUID()}) {
   function capture(){return checkedSession(currentSession());}
   function same(s){return sessionEqual(s,currentSession());}
   function fence(s){if(!same(s))throw Error('Account changed');}
-  async function enqueue(deckId,baseRevision,intent,{expectedContent}={}) {
+  async function enqueue(deckId,baseRevision,intent,{expectedContent,analysisCompleted=false}={}) {
     const s=capture(); validKey(s.subject,deckId);
     if(!rev(baseRevision))throw Error('Invalid base revision');
     const payload=checkedIntent(intent,deckId);
     if(payload.kind==='restore' && (baseRevision!==null || payload.sourceDeckId===deckId)) throw Error('Invalid recovery target or deletion revision');
     const expected=expectedContent===undefined||expectedContent===null?expectedContent:validateCanonicalContent(expectedContent,deckId);
+    const analyzed=analyzedPublicationEnabled===true&&analysisCompleted===true&&newCompletedAnalysis(payload,expected);
     const record=await storage.change(s.subject,deckId,old=>{
       fence(s);
       const row=old??initial(s.subject,deckId,baseRevision);
@@ -207,13 +231,20 @@ export function createAccountOutbox({storage,currentSession,send,readConflictDec
         throw Error('Deleted account deck must be recovered as a new private copy');
       if (row.remoteKnown && row.revision === null && !row.pending)
         throw Error('Read the complete account deck before editing');
+      // A later local save invalidates any undelivered completion for an
+      // older revision. No marker is included in the canonical mutation.
+      delete row.analysisDelivery;delete row.pendingAnalysis;delete row.nextAnalysis;
       if (row.pending) {
         if (row.pending.intent.kind === 'restore' || payload.kind === 'restore' || row.pending.intent.kind === 'delete' || row.next?.kind === 'delete')
           throw Error('Wait for deletion receipt before restoring');
         // Once persisted, an in-flight mutation is immutable: retries must use
         // the same ID and exact payload. A newer edit waits for its receipt.
         row.next=payload;
-      } else row.pending=mutation(newId(),row.revision,payload);
+        if(analyzed)row.nextAnalysis=true;
+      } else {
+        row.pending=mutation(newId(),row.revision,payload);
+        if(analyzed)row.pendingAnalysis=row.pending.id;
+      }
       return row;
     });
     fence(s);
@@ -280,6 +311,7 @@ export function createAccountOutbox({storage,currentSession,send,readConflictDec
         summary:{id:deckId,name:content.name,updated_at:remote.snapshot.deck.updated_at}};
     }
     Object.assign(source,{pending:null,next:null,conflict:null,lastApplied:null,readTicket:null,remoteKnown:true,readUnavailable:false});
+    delete source.analysisDelivery;delete source.pendingAnalysis;delete source.nextAnalysis;
     // Preserve history content but use fresh version IDs: the server's
     // canonical version primary key is globally unique, including across decks.
     const used=new Set([deckId,original.pending.id]);
@@ -349,13 +381,21 @@ export function createAccountOutbox({storage,currentSession,send,readConflictDec
         // Preserve both pending and newer draft; never auto-resurrect a
         // deleted deck or replace a newer remote revision.
         current.conflict={revision:receipt.revision};
+        delete current.analysisDelivery;delete current.pendingAnalysis;delete current.nextAnalysis;
       } else {
         // Keep the last accepted intent alongside the receipt until a fresh
         // canonical snapshot arrives. Otherwise a successful save followed
         // by loss of connectivity would expose the previous cached content.
         current.lastApplied={revision:receipt.revision,intent:clone(pending.intent)};
         current.revision=receipt.revision;
+        if(analyzedPublicationEnabled===true&&current.pendingAnalysis===pending.id&&!current.next&&pending.intent.kind==='save')
+          current.analysisDelivery={mutationId:pending.id,revision:receipt.revision};
+        else delete current.analysisDelivery;
+        delete current.pendingAnalysis;
         current.pending=current.next?mutation(newId(),receipt.revision,current.next):null;
+        if(analyzedPublicationEnabled===true&&current.pending&&current.nextAnalysis===true&&current.pending.intent.kind==='save')
+          current.pendingAnalysis=current.pending.id;
+        delete current.nextAnalysis;
         current.next=null;
       }
       return current;
@@ -380,6 +420,32 @@ export function createAccountOutbox({storage,currentSession,send,readConflictDec
     }
     return {state:'checked',results};
   }
-  return {enqueue,enqueueGuestCopy,prepareConflict,confirmConflict,cancelConflict,flush,flushAll};
+  // Run only after ordinary canonical reconciliation. A valid save receipt
+  // alone is insufficient: require the existing complete verified readback.
+  // Keep retry state in the same scoped outbox; never send raw native history.
+  async function flushAnalyzedPublications(deliver) {
+    if(analyzedPublicationEnabled!==true||typeof deliver!=='function')return;
+    const s=capture(),ids=await storage.deckIds(s.subject);fence(s);
+    if(!Array.isArray(ids)||ids.some(id=>!uuid(id)))throw Error('Invalid account deck list');
+    for(const deckId of new Set(ids)){
+      fence(s);
+      const row=await storage.read(s.subject,deckId);fence(s);
+      const marker=row?.analysisDelivery;
+      if(!validDelivery(marker)||row.subject!==s.subject||row.deckId!==deckId)continue;
+      const clear=()=>storage.change(s.subject,deckId,current=>{
+        fence(s);if(sameDelivery(current?.analysisDelivery,marker))delete current.analysisDelivery;return current;
+      });
+      if(row.pending||row.next||row.conflict||row.remoteTombstone||row.revision!==marker.revision){
+        await clear();continue;
+      }
+      if(row.lastApplied||row.readUnavailable||row.cachedSnapshot?.revision!==marker.revision)continue;
+      let answer;
+      try{answer=await deliver({session:s,deckId,revision:marker.revision,isCurrent:()=>same(s)});}
+      catch{if(!same(s))return;continue;}
+      if(!same(s))return;
+      if(finalAnalysisResult(answer))await clear();
+    }
+  }
+  return {enqueue,enqueueGuestCopy,prepareConflict,confirmConflict,cancelConflict,flush,flushAll,flushAnalyzedPublications};
 }
 

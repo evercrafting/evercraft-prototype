@@ -93,3 +93,17 @@ test('discussion, reaction and report commands stay scoped to selected public ID
  assert.deepEqual(await m.client.report({publicationId:P,reason:'spam',requestId:R}),{reportId:R});
  assert.ok(m.calls.every(c=>c.body.publicationId===P));
 });
+
+test('analyzed completion is member-only, exact revision only, and rejects malformed receipts',async()=>{
+  const guest=make({guest:true});
+  await assert.rejects(guest.client.analyzeComplete(D,REV),{status:401});assert.equal(guest.calls.length,0);
+  const m=make({handler:()=>({data:{status:'published'}})});
+  await assert.rejects(m.client.analyzeComplete(D,'old'),{status:400});assert.equal(m.calls.length,0);
+  assert.deepEqual(await m.client.analyzeComplete(D,REV),{status:'published'});
+  assert.deepEqual(m.calls[0].body,{action:'communityDecks.analyzeComplete',deckId:D,confirmedRevision:REV});
+  for(const data of [{status:'published',receiptId:P},{status:'not-published',reason:'raw private data'},{status:'success'}]){
+    const n=make({handler:()=>({data})});await assert.rejects(n.client.analyzeComplete(D,REV),{status:502});
+  }
+  const n=make({handler:()=>({data:{status:'not-published',reason:'public-intent-absent'}})});
+  assert.deepEqual(await n.client.analyzeComplete(D,REV),{status:'not-published',reason:'public-intent-absent'});
+});

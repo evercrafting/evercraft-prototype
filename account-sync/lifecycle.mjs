@@ -17,8 +17,8 @@ const maxConcurrent=4;
 // order. Compare every field of every row, ignoring only array row order.
 const orderedCopy=c=>({...c,cards:[...c.cards].sort((a,b)=>a.board.localeCompare(b.board)||a.name.localeCompare(b.name)),versions:[...c.versions].sort((a,b)=>a.id.localeCompare(b.id))});
 
-export function createAccountSyncLifecycle({enabled=false,account,client,storage,preferenceStorage=null,profileStorage=null,notify=()=>{},notifyPreference=()=>{},notifyProfile=()=>{},newId=()=>crypto.randomUUID()}){
-  let disposed=false,active=null;
+export function createAccountSyncLifecycle({enabled=false,analyzedPublicationEnabled=false,account,client,storage,preferenceStorage=null,profileStorage=null,notify=()=>{},notifyPreference=()=>{},notifyProfile=()=>{},newId=()=>crypto.randomUUID()}){
+  let disposed=false,active=null,analysisDrain=null;
   // This is deliberately the existing verified account object's scope, not
   // a copied profile, email, sessionStorage entry or user-selected owner.
   const currentScope=()=>enabled===true&&!disposed?account.syncScope():null;
@@ -26,7 +26,7 @@ export function createAccountSyncLifecycle({enabled=false,account,client,storage
   const reader=createVerifiedDeckReader({enabled,action:(name,params)=>client.action(name,params),currentScope});
   const library=createAccountLibrary({enabled,storage,reader,currentScope,newId});
   const sender=enabled===true?client.accountDeckSender({enabled:true,currentScope}):async()=>{throw unavailable();};
-  const queue=createAccountOutbox({storage,currentSession:currentScope,newId,readConflictDeck:reader.readDeck,send:sender});
+  const queue=createAccountOutbox({storage,currentSession:currentScope,newId,readConflictDeck:reader.readDeck,send:sender,analyzedPublicationEnabled});
   const preferences=enabled===true&&preferenceStorage&&typeof sender.preferences==='function'?createAccountPreferenceSync({
     enabled:true,currentScope,storage:preferenceStorage,readPreferences:reader.readPreferences,send:sender.preferences,newId,notify:notifyPreference
   }):null;
@@ -42,6 +42,33 @@ export function createAccountSyncLifecycle({enabled=false,account,client,storage
   function fence(s){if(!same(s,currentScope()))throw unavailable();}
   function report(s,state){
     if(same(s,currentScope()))notify({...s,state});
+  }
+  // Schedule from the existing exact readback pass, not a polling loop or
+  // another account/session stack. Publication failure cannot block a save,
+  // account reconciliation, or make a local receipt look like a cloud one.
+  function deliverCompletedAnalyses(s){
+    if(analyzedPublicationEnabled!==true||typeof client.communityDeckClient!=='function'||!same(s,currentScope()))return;
+    if(analysisDrain&&same(analysisDrain.scope,s)){analysisDrain.again=true;return;}
+    const job={scope:s,again:false};analysisDrain=job;
+    const context=()=>{const now=currentScope();return same(s,now)?{state:'member',subject:now.subject,generation:now.generation}:null;};
+    void (async()=>{
+      try{
+        do{
+          job.again=false;
+          await queue.flushAnalyzedPublications(async({session,deckId,revision,isCurrent})=>{
+            if(!same(session,s)||!isCurrent()||!context())throw unavailable();
+            const controller=new AbortController();
+            const timer=setTimeout(()=>controller.abort(),12000);
+            try{
+              const community=await client.communityDeckClient({enabled:true,currentContext:context});
+              if(!isCurrent()||!context()||controller.signal.aborted||typeof community?.analyzeComplete!=='function')throw unavailable();
+              return await community.analyzeComplete(deckId,revision,{signal:controller.signal});
+            }finally{clearTimeout(timer);}
+          });
+        }while(job.again&&same(s,currentScope())&&analysisDrain===job);
+      }catch{/* the existing durable marker remains for the next real wake */}
+      finally{if(analysisDrain===job)analysisDrain=null;}
+    })();
   }
   // A complete reconciliation is additive except explicit owner tombstones.
   // Write receipt failures leave durable intent untouched. A missing deck
@@ -92,7 +119,7 @@ export function createAccountSyncLifecycle({enabled=false,account,client,storage
       const state=states.has('conflict')?'conflict':
         ['queued','delete-pending','recovering','refresh-needed','synced-awaiting-read'].some(x=>states.has(x))?'pending':
         partial||states.has('cached-unavailable')||states.has('summary-only')?'partial':'checked';
-      report(s,state);return {state};
+      report(s,state);deliverCompletedAnalyses(s);return {state};
     }catch{
       if(!same(s,currentScope()))return {state:'account-changed'};
       report(s,'unavailable');return {state:'unavailable'};
@@ -184,7 +211,7 @@ export function createAccountSyncLifecycle({enabled=false,account,client,storage
     save:(id,revision,snapshot,options)=>enqueue(id,revision,{kind:'save',snapshot},options),
     remove:(id,revision,options)=>enqueue(id,revision,{kind:'delete'},options),
     recover:(id,sourceDeckId,restoreRevision,options)=>enqueue(id,null,{kind:'restore',sourceDeckId,restoreRevision},options),
-    dispose(){disposed=true;active=null;features.close();}
+    dispose(){disposed=true;active=null;analysisDrain=null;features.close();}
   };
 }
 

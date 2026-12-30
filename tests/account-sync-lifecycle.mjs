@@ -15,7 +15,7 @@ const content=name=>contentFromAccountSnapshot(snapshot(name),D);
 const key='evercraft:installed-pilot:v1:session';
 const token=c=>c.repeat(43),sessions={a:{subject:A,access:token('a'),device:token('d'),keyId:'a'},b:{subject:B,access:token('b'),device:token('e'),keyId:'b'},a2:{subject:A,access:token('c'),device:token('f'),keyId:'c'}};
 const clone=structuredClone;
-function fixture(){
+function fixture({analyzedPublicationEnabled=false,communityHandler}={}){
   const rows=new Map(),remote=new Map([[A,snapshot('A cloud')],[B,snapshot('B cloud')]]),receipts=new Map(),calls=[],events=[];
   const storage={async change(s,d,mutate){const k=s+d,value=mutate(clone(rows.get(k)??null));rows.set(k,clone(value));return clone(value);},
     async read(s,d){return clone(rows.get(s+d)??null);},async deckIds(s){return [...rows.values()].filter(r=>r.subject===s).map(r=>r.deckId);}};
@@ -29,6 +29,10 @@ function fixture(){
     if(offline)throw Error('offline');
     if(!grant)return new Response(null,{status:401});
     const subject=grant.subject;
+    if(path==='/account/community/decks'){
+      assert(communityHandler);assert.equal(init.headers['X-EverCraft-Device'],grant.device);
+      return communityHandler({b,subject,remote});
+    }
     if(path==='/account/social/action'){
       if(b.action==='profile.read')return Response.json({data:[{id:subject,relationship:'self',display_name:'Player',handle:'tester',email:'shared@example.test'}]});
       assert.equal(b.device,grant.device);assert.equal(init.credentials,'omit');assert.equal(init.redirect,'error');
@@ -47,7 +51,12 @@ function fixture(){
       const snap=remote.get(subject);
       const applied=b.baseRevision===snap?.revision;
       receipt={subject,deckId:D,mutationId:b.mutationId,status:applied?'applied':'conflict',revision:applied?rev(2):snap.revision};
-      if(applied)remote.set(subject,snapshot(b.intent.snapshot.name,receipt.revision));
+      if(applied){
+        const saved=b.intent.snapshot,cloud=snapshot(saved.name,receipt.revision);
+        cloud.deck={...cloud.deck,notes:saved.notes,prefs:saved.prefs,organization:saved.organization,account_sync_details:saved.details};
+        cloud.cards=saved.cards;cloud.versions=saved.versions;
+        remote.set(subject,cloud);
+      }
       receipts.set(subject+b.mutationId,receipt);
     }
     if(hold)await hold();
@@ -56,7 +65,7 @@ function fixture(){
   };
   const client=pagesClient({browser,appURL:'https://app.example/',brokerURL:'https://broker.example',transport,keys:{remove:async()=>{}}});
   const account=createAppAccount({client,storage:localStorage,notify:x=>events.push(x)});
-  const lifecycle=createAccountSyncLifecycle({enabled:true,account,client,storage,newId:()=>id(nextId++),notify:x=>events.push(x)});
+  const lifecycle=createAccountSyncLifecycle({enabled:true,analyzedPublicationEnabled,account,client,storage,newId:()=>id(nextId++),notify:x=>events.push(x)});
   function install(s,device=true){const {subject,...session}=sessions[s];if(!device)delete session.device;
     localStorage.setItem(key,JSON.stringify({...session,expires:Date.now()+600000}));}
   return {storage,remote,receipts,calls,events,client,account,lifecycle,install,localStorage,
@@ -280,3 +289,41 @@ test('an unexpected virtual default cannot erase a previously confirmed account 
   assert.deepEqual((await a.readCached()).preferences,first);
 });
 }
+
+test('actual account lifecycle delivers exact analyzed cloud revision, with offline retry independent of ordinary save',async()=>{
+  let attempts=0;
+  const f=fixture({analyzedPublicationEnabled:true,communityHandler:({b,subject,remote})=>{
+    assert.equal(subject,A);
+    assert.deepEqual(b,{action:'communityDecks.analyzeComplete',deckId:D,confirmedRevision:rev(2)});
+    assert.equal(remote.get(A).revision,b.confirmedRevision);
+    assert.equal(remote.get(A).deck.account_sync_details.native.runs.at(-1).count,100);
+    attempts++;
+    if(attempts===1)return Response.json({error:'unavailable'},{status:503});
+    return Response.json({data:{status:'published'}});
+  }});
+  const full=snapshot('Complete');
+  const row=(name,qty,commander)=>({deck_id:D,board:'main',name,qty,commander,printing_id:null,finish:null,set_code:null,collector_number:null,tags:[],role_add:[],role_remove:[],marks:[]});
+  full.cards=[row('King',1,true),row('Plains',99,false)];f.remote.set(A,full);
+  f.install('a');await f.account.getStatus({force:true});
+  assert.equal((await f.lifecycle.wake()).state,'checked');
+  const expected=(await f.lifecycle.getCached(D)).content;
+  const current={...expected,details:{version:1,native:{runs:[{manual:true,from:'engine',incomplete:false,count:100,at:123,score:70,engine:{score:70}}]}}};
+  f.offline(true);
+  assert.equal((await f.lifecycle.save(D,rev(1),current,{expectedContent:expected,analysisCompleted:true})).state,'queued');
+  await f.lifecycle.wake();assert.equal(attempts,0);
+  f.offline(false);
+  assert.equal((await f.lifecycle.wake()).state,'checked');
+  const eventually=async check=>{for(let i=0;i<100;i++){if(await check())return;await new Promise(r=>setImmediate(r));}assert.fail('delivery did not settle');};
+  await eventually(()=>attempts===1);
+  assert.equal((await f.lifecycle.getCached(D)).state,'cached');
+  assert.equal((await f.storage.read(A,D)).analysisDelivery.revision,rev(2));
+  // Ordinary synchronization already succeeded. Reconnect retries only
+  // the exact publication action, never rewrites that canonical deck.
+  assert.equal((await f.lifecycle.wake()).state,'checked');
+  await eventually(async()=>!(await f.storage.read(A,D)).analysisDelivery);
+  assert.equal(attempts,2);
+  assert.equal(f.calls.filter(c=>c.path==='/account/decks/mutate').length,1);
+  const actions=f.calls.filter(c=>c.path==='/account/community/decks');
+  assert.deepEqual(actions[0].b,actions[1].b);
+  f.lifecycle.dispose();
+});

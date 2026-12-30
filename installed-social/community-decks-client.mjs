@@ -1,5 +1,5 @@
 // Commander Discovery transport: no independent login, credentials, storage,
-// fake feed or automatic publication. Only mount against an admitted service.
+// fake feed or independent publication authority. Only mount against an admitted service.
 const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const HASH=/^[a-f0-9]{64}$/;
 const TOKEN=/^[A-Za-z0-9_-]{43}$/;
@@ -12,6 +12,7 @@ const text=(x,n,min=0)=>typeof x==='string'&&x.length<=n&&x.trim().length>=min&&
 const time=x=>typeof x==='string'&&Number.isFinite(Date.parse(x));
 const exact=(v,required,optional=[])=>object(v)&&required.every(k=>Object.hasOwn(v,k))&&Object.keys(v).every(k=>required.includes(k)||optional.includes(k));
 const GUEST=new Set(['admission','feed','detail','comments']);
+const analysisReasons=new Set(['canonical-revision-required','deck-incomplete','analysis-not-current','deck-unverified','session-unverified','publication-state-unverified','publication-moderated','public-intent-absent','profile-not-public','construction-not-current','publication-not-confirmed']);
 const safeErrors=new Set(['invalid_request','not_found','not_allowed','profile_not_public','confirmation_required','invalid_text','invalid_parent','incomplete_deck','stale_or_unsupported','stale_publication','invalid_card','sign_in_required','try_again_later','unavailable']);
 const error=(status,code='unavailable')=>Object.assign(Error('Community deck request unavailable'),{status,code});
 const need=ok=>{if(!ok)throw error(502);};
@@ -42,6 +43,12 @@ function comment(x,member){
 function page(x,map){need(object(x)&&Array.isArray(x.items)&&x.items.length<=50&&(x.next===null||id(x.next)));return {items:x.items.map(map),next:x.next};}
 function result(action,x,member){
   switch(action){
+    case 'analyzeComplete': {
+      need(member&&object(x));
+      if(['published','already-published'].includes(x.status)){need(exact(x,['status']));return {status:x.status};}
+      need(exact(x,['status','reason'])&&['not-published','not-completed','retry-required'].includes(x.status)&&analysisReasons.has(x.reason));
+      return {status:x.status,reason:x.reason};
+    }
     case 'admission':need(exact(x,['status','generation','policyVersion'])&&x.status==='admitted'&&id(x.generation)&&text(x.policyVersion,128,1));return {...x};
     case 'feed':return page(x,d=>deck(d,member,false));
     case 'detail':return deck(x,member,true);
@@ -59,6 +66,7 @@ const fields={
   feed:[[],['query','commanderId','creatorId','colors','strategy','bracket','sort','cursor','budgetMaxCents','colorMode']],
   detail:[['publicationId'],[]],comments:[['publicationId'],['parentId','sort','cursor']],
   ownerState:[['deckId'],[]],
+  analyzeComplete:[['deckId','confirmedRevision'],[]],
   publish:[['deckId','confirmedRevision','expectedVersion','requestId','visibility'],['description']],
   withdraw:[['publicationId','expectedVersion','requestId'],[]],
   comment:[['publicationId','requestId','text'],['parentId']],
@@ -79,6 +87,7 @@ function validate(action,p){
   if(Object.hasOwn(p,'sort')&&!(action==='feed'?['newest','top','weekly','saved']:['newest','top']).includes(p.sort))return false;
   if(Object.hasOwn(p,'text')&&!text(p.text,2000,1)||Object.hasOwn(p,'description')&&!text(p.description,4000)||Object.hasOwn(p,'details')&&!text(p.details,1000))return false;
   if(action==='publish'&&(!revision(p.confirmedRevision)||!integer(p.expectedVersion)||p.visibility!=='public'))return false;
+  if(action==='analyzeComplete'&&!revision(p.confirmedRevision))return false;
   if(action==='withdraw'&&(!integer(p.expectedVersion)||p.expectedVersion===0))return false;
   if(action==='react'&&(!['like','save','comment-like'].includes(p.kind)||typeof p.enabled!=='boolean'||(p.kind==='comment-like')!==Object.hasOwn(p,'commentId')))return false;
   if(action==='report'&&!['spam','harassment','inappropriate','other'].includes(p.reason))return false;
@@ -159,6 +168,9 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
     detail:(publicationId,{signal}={})=>call('detail',{publicationId},signal),
     comments:(publicationId,params={},options={})=>call('comments',{...params,publicationId},options.signal),
     preparePublication,
+    // An exact canonical readback only; the server still owns authorization,
+    // current legality, analysis completion, visibility and publication CAS.
+    analyzeComplete:(deckId,confirmedRevision,{signal}={})=>call('analyzeComplete',{deckId,confirmedRevision},signal),
     confirmPublication:(handle,options)=>confirm(handle,'publish',options),
     confirmWithdrawal:(handle,options)=>confirm(handle,'withdraw',options),
     comment:(params,{signal}={})=>call('comment',params,signal),
