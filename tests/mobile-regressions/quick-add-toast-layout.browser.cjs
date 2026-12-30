@@ -76,7 +76,7 @@ assert(["chromium","webkit"].includes(engine));
   assert(close.x>title.x+title.width-1&&close.y>=head.y&&close.y+close.height<=head.y+head.height,"close belongs in header, not another row");
   assert(title.y>=head.y&&title.y+title.height<=head.y+head.height,"centered header");
   assert.equal(await chooser.locator("footer button").count(),0);
-  const destination=chooser.getByRole("button",{name:/Gandalf: MDFC Land Test/});
+  const destination=chooser.getByRole("button",{name:"Gandalf: MDFC Land Test — a much longer deck name",exact:true});
   await destination.waitFor();await press(destination);
   await chooser.waitFor({state:"detached",timeout:15000});
   const toast=page.locator("body>.ec-notice[data-discovery-add]");
