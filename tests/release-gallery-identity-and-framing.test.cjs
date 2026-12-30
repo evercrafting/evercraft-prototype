@@ -27,6 +27,8 @@ test('exact release viewing distinguishes languages sharing a set and collector 
  assert.notEqual(key({sid:'a',set:'tqc',cn:7}),key({sid:'b',set:'tqc',cn:7}));
  assert.match(app,/t\.directoryCard&&n\.sid\?q\.p\?\.id\|\|n\.sid/);
  assert.doesNotMatch(app,/magicFeedMore\("previews\?all=1"/);
- assert.match(css,/\.seg\.magic-tabs\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.seg\.magic-tabs\{[^}]*grid-template-columns:repeat\(4,minmax\(min-content,1fr\)\)/);
  assert.match(css,/\.seg\.magic-tabs>a\{[^}]*min-block-size:44px/);
+ assert.match(css,/\.seg\.magic-tabs>a\{[^}]*overflow-wrap:normal;word-break:normal/);
+ assert.match(css,/\.seg\.magic-tabs>a\{[^}]*font-size:var\(--ec-type-caption\)/);
 });
