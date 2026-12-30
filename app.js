@@ -12780,15 +12780,7 @@ function toggleAllDecklistSections(close){
 }
 I["decklist-expand-all"]=()=>toggleAllDecklistSections(false);
 I["decklist-collapse-all"]=()=>toggleAllDecklistSections(true);
-function deckWorkspaceIdentity(deck){
-  const commanders=deckDraftCommanderIds().map(slug=>F[slug]||ee(slug)).filter(Boolean);
-  const identity=Ft(commanders),run=ue(deck);
-  const report=Ht(deck)==="current"&&!hasReadinessDraft(deck)&&run?ia():null;
-  const plan=report?.engine?commanderPlanPresentation(report,run).name:null;
-  return '<p class="deck-workspace-identity">Commander · '+o(Qc(identity))+' '+ed(identity)+'</p>'+
-    (plan?'<p class="deck-workspace-strategy">'+o(plan)+'</p>':"");
-}
-function ud(){var n=pa(),r=ke(),s=de(b.qty),art=decklistCommanderArt();return'<main class="screen" id="listmain" data-decklist-layout="'+decklistLayout()+'"><div class="decklist-head-stack" id="decklist-head-stack"><div class="list-chrome" id="listchrome">'+decorativeDeckImage(E,art,"decklist",{priority:true})+' '+ae({back:"#/decks",backLabel:"Decks",title:"Deck"})+'<div class="tools"><div class="decklist-summary">'+decklistRenameTitle(E)+'<div id="deck-workspace-identity" class="deck-workspace-meta">'+deckWorkspaceIdentity(E)+'</div><dl id="decklist-stats" class="decklist-stats">'+Pi()+'</dl><div class="deck-workspace-actions"><a class="btn" href="#/play/'+o(E.id)+'">'+m.dice+'Playtest</a></div></div>'+decklistQuickAdd()+'<div class="decklist-art-information"><div id="decklist-cover-rights" data-commander-cover-caption>'+commanderCoverCaption(art,E)+'</div></div></div></div>'+decklistCategoryControls(n)+'</div>'+(r!==100||!s.ok?'<div class="vstrip" id="vstrip">'+ji()+"</div>":"")+'<div class="decklist-browse"><div id="decklist-results" style="display:contents">'+decklistSearchResults(n)+'</div>'+Ho()+'</div>'+(r<20?'<div class="emptydeck"><p>'+(r===1?"Just the commander so far.":r+" cards so far.")+" Use <b>Quick add</b> to search for cards and add them to this draft.</p></div>":"")+'</main>'}function decklistIssueText(issue){
+function ud(){var n=pa(),r=ke(),s=de(b.qty),art=decklistCommanderArt();return'<main class="screen" id="listmain" data-decklist-layout="'+decklistLayout()+'"><div class="decklist-head-stack" id="decklist-head-stack"><div class="list-chrome" id="listchrome">'+decorativeDeckImage(E,art,"decklist",{priority:true})+' '+ae({back:"#/decks",backLabel:"Decks",title:"Decklist"})+'<div class="tools"><div class="decklist-summary">'+decklistRenameTitle(E)+'<dl id="decklist-stats" class="decklist-stats">'+Pi()+'</dl><div class="decklist-art-information" hidden><div id="decklist-cover-rights" data-commander-cover-caption>'+commanderCoverCaption(art,E)+'</div></div></div>'+decklistQuickAdd()+'</div></div>'+decklistCategoryControls(n)+'</div>'+(r!==100||!s.ok?'<div class="vstrip" id="vstrip">'+ji()+"</div>":"")+'<div class="decklist-browse"><div id="decklist-results" style="display:contents">'+decklistSearchResults(n)+'</div>'+Ho()+'</div>'+(r<20?'<div class="emptydeck"><p>'+(r===1?"Just the commander so far.":r+" cards so far.")+" Use <b>Quick add</b> to search for cards and add them to this draft.</p></div>":"")+'</main>'}function decklistIssueText(issue){
   if(issue.code!=="count")return issue.msg;
   const difference=Math.abs(issue.count-100);
   return (issue.count>100?"Remove ":"Add ")+El(difference)+" to analyze this deck.";
@@ -12810,9 +12802,8 @@ var decklistUSD=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"})
 function Pi(){
   var count=ke();
   var lands=kn(Ve(b.qty));
-  const legal=de(b.qty,{...E,cmd:deckDraftCommanderIds()}).ok;
   const summary=deckMarketSummary(E);
-  return '<div><dt>Cards</dt><dd><span id="subtotal" class="'+(count!==100?"neg":"")+'">'+count+'</span><small> / 100</small></dd><dd class="deck-workspace-legality '+(legal?'pos':'neg')+'">'+(legal?'Legal':'Needs attention')+'</dd></div>'+
+  return '<div><dt>Cards</dt><dd><span id="subtotal" class="'+(count!==100?"neg":"")+'">'+count+'</span><small> / 100</small></dd></div>'+
     '<div><dt>Effective lands</dt><dd class="decklist-land-total"><span class="decklist-effective-count">'+lands.eff+'</span>'+
       (lands.mdfc?'<small class="decklist-mdfc-inline" aria-label="'+o(landCompositionText(lands))+'">'+lands.mdfc+' '+(lands.mdfc===1?"MDFC":"MDFCs")+'</small>':"")+'</dd></div>'+
     '<div><dt>Est. deck value</dt><dd id="deck-workspace-price" title="'+o(deckMarketAccessibleLabel(summary))+'" aria-label="'+o(deckMarketAccessibleLabel(summary))+'">'+o(deckMarketAmount(summary))+'</dd></div>';
@@ -12891,8 +12882,6 @@ function updateDecklistMembership(slug,scroll=re()){
   }
   const stats=document.getElementById("decklist-stats");
   if(stats)stats.innerHTML=Pi();
-  const identity=document.getElementById("deck-workspace-identity");
-  if(identity)identity.innerHTML=deckWorkspaceIdentity(E);
   const strip=document.getElementById("vstrip"),valid=ke()===100&&de(b.qty).ok;
   if(valid)strip?.remove();
   else if(strip)strip.innerHTML=ji(!!strip.querySelector(".decklist-issue-more[open]"));
@@ -17912,8 +17901,6 @@ function wa(e,t){var n=document.getElementById("pkprev");if(n){var a,r=e.n,s;if(
   }
   var stats=document.getElementById("decklist-stats");
   if(stats)stats.innerHTML=Pi();
-  const identity=document.getElementById("deck-workspace-identity");
-  if(identity)identity.innerHTML=deckWorkspaceIdentity(E);
   if(deckDraftCommanderIds()[0]===card.s)refreshDecklistCommanderArt();
   Tn();
 }

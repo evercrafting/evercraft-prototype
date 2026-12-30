@@ -20,23 +20,26 @@ test("legacy owner routes enter the same Deck workspace; strict account route bo
  assert.match(s,/deck:ud,list:ud,analysis:yd/);
  assert.match(section("function ju(","function releaseScreenEffects("),/t=deckWorkspaceRouteBase\(e\[0\]\|\|"home"\)/);
 });
-test("Deck uses editor with native deck return, visible copyright credit, playtest and no redundant editor self-link",()=>{
+test("Deck Edit restores compact native header without Overview extras",()=>{
  const editor=section("function ud(","function decklistIssueText(");
- assert.match(editor,/back:"#\/decks",backLabel:"Decks",title:"Deck"/);
+ assert.match(editor,/back:"#\/decks",backLabel:"Decks",title:"Decklist"/);
  assert.match(editor,/decklistRenameTitle\(E\)/);
- assert.match(editor,/deckWorkspaceIdentity\(E\)/);
+ assert.match(editor,/decklist-art-information" hidden/);
  assert.match(editor,/data-commander-cover-caption/);
- assert.doesNotMatch(editor,/decklist-art-information" hidden/);
- assert.match(editor,/#\/play\//);
- assert.doesNotMatch(editor,/>Edit deck</);
+ assert.doesNotMatch(editor,/deck-workspace-(?:identity|strategy|actions)|#\/play\/|>Edit deck</);
  assert.match(editor,/decklistQuickAdd\(\)/);
  assert.match(editor,/decklistCategoryControls\(n\)/);
+ assert.doesNotMatch(s,/function deckWorkspaceIdentity\(/);
 });
-test("current strategy is not presented for an unsaved or stale deck",()=>{
- const ctx=scope({deckDraftCommanderIds:()=>["cmd"],F:{cmd:{}},Ft:()=>[1],Qc:()=>"Mono-black",ed:()=>"",o:String,ue:()=>({}),Ht:()=>ctx.status,hasReadinessDraft:()=>ctx.draft,ia:()=>({engine:{}}),commanderPlanPresentation:()=>({name:"Saved strategy"}),status:"current",draft:false},section("function deckWorkspaceIdentity(","function ud("));
- assert.match(ctx.deckWorkspaceIdentity({}),/Saved strategy/);
- ctx.draft=true;assert.doesNotMatch(ctx.deckWorkspaceIdentity({}),/Saved strategy/);
- ctx.draft=false;ctx.status="stale";assert.doesNotMatch(ctx.deckWorkspaceIdentity({}),/Saved strategy/);
+test("Deck Edit keeps the original three live stats and no duplicate legality or strategy",()=>{
+ const ctx=scope({ke:()=>100,kn:()=>({eff:35,mdfc:3}),Ve:()=>({}),b:{qty:{}},E:{},deckMarketSummary:()=>({}),deckMarketAccessibleLabel:()=>"$1,772.35",deckMarketAmount:()=>"$1,772.35",landCompositionText:()=> "35 effective lands including 3 MDFCs",o:String},section("function Pi(","function syncDecklistLandHeading("));
+ const markup=ctx.Pi();
+ assert.deepEqual([...markup.matchAll(/<dt>(.*?)<\/dt>/g)].map(m=>m[1]),["Cards","Effective lands","Est. deck value"]);
+ assert.match(markup,/>100<\/span><small> \/ 100/);
+ assert.match(markup,/>35<\/span>/);
+ assert.match(markup,/3 MDFCs/);
+ assert.match(markup,/\$1,772\.35/);
+ assert.doesNotMatch(markup,/deck-workspace-legality|Needs attention|Commander ·|Playtest/);
 });
 test("Analysis supports verified zero and unavailable distinctly; no guessed Game Changer count",()=>{
  const ctx=scope({deckGameChangerFact:()=>ctx.fact,o:String},section("function analysisGameChangerSummary(","function analysisSnapshot("));

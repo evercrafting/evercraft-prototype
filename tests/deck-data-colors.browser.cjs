@@ -40,8 +40,14 @@ function countPixels(buffer,rgb){
     await p.goto(host.base+"#/deck/gisa",{waitUntil:"domcontentloaded"});
     const deck=p.locator("#listmain");await deck.waitFor();
     assert.equal(await deck.locator(".overview-curve-content,.analysis-curve-bars").count(),0);
-    const keep=await deck.locator(".deck-workspace-identity .mana use").evaluateAll(els=>els.map(el=>el.getAttribute("href")));
-    assert(keep.length>0,"commander identity pips remain on Deck");
+    assert.equal(await deck.locator(".deck-workspace-identity,.deck-workspace-strategy").count(),0);
+    await deck.locator("[data-ec-context-back]").tap();
+    const library=p.locator("#dt-gisa .dt-commander-pips .mana use");
+    await library.first().waitFor({state:"attached"});
+    const keep=await library.evaluateAll(els=>els.map(el=>el.getAttribute("href")));
+    assert(keep.length>0,"commander identity pips remain in the Library");
+    await p.locator("#dt-gisa a.dt-hit").tap();
+    await deck.waitFor();
     await p.locator("#capin").getByRole("link",{name:"Analysis",exact:true}).tap();
     await p.getByRole("button",{name:"Analyze deck",exact:true}).click();
     await p.locator("#analysis-completion").getByText("Analysis ready").waitFor({timeout:60000});
