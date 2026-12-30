@@ -152,3 +152,21 @@ test("automatic deck banners use the same crop without changing ordinary or expl
    assert.equal(img.style.clipPath,"");
  }
 });
+
+test("Featured Deck commander name stays within the panel and uses a single-line ellipsis",()=>{
+ const css=readFileSync("styles.css","utf8");
+ const rule=selector=>{
+   const matches=[];
+   for(const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)){
+     if(m[1].trim().split(",").includes(selector))matches.push(m[2].replace(/\s/g,""));
+   }
+   return matches.join(";");
+ };
+ const shared=rule(".directory-archive.commander-public-page .community-deck-name");
+ const featured=rule(".directory-archive.commander-public-page .is-featured .community-deck-commander-row>.community-deck-name");
+ assert.match(shared,/(?:^|;)overflow:hidden(?:;|$)/);
+ assert.match(shared,/(?:^|;)text-overflow:ellipsis(?:;|$)/);
+ assert.match(shared,/(?:^|;)white-space:nowrap(?:;|$)/);
+ assert.match(shared,/(?:^|;)font-size:var\(--ec-type-subhead\)(?:;|$)/);
+ assert.match(featured,/(?:^|;)(?:max-width|width):100%(?:;|$)/,"the featured grid item must not grow wider than its text panel");
+});
