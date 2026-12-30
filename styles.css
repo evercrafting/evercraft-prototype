@@ -11930,6 +11930,7 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 @media(max-height:480px){
   .directory-card-filter-sheet .directory-card-mana-dial .commander-mana-wheel{width:min(100%,210px)}
   .directory-card-filter-sheet .directory-filter-actions{position:static;box-shadow:none}
+}
 
 /* Library LIST: the compact Vincent card is the reference (116 CSS px).
    A role owns height, not the current data: scores, draft, price hydration,
