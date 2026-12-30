@@ -7291,15 +7291,12 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 }
 #listmain .decklist-options circle{fill:var(--ec-tonal-control)}
 /* Deck Edit's in-flow category bars share the established dark glass tint.
-   A painted sheen is sufficient on the matte canvas; no per-row blur layers. */
-#listmain .dsec-h{
+   A painted sheen is sufficient on the matte canvas; no per-row blur layers.
+   Keep identical material while pressed; touch browsers may retain :active. */
+#listmain .dsec-h,#listmain button.dsec-h:active{
   border-top-color:transparent;border-radius:10px;padding-inline:8px;
   background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-dense));
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.065);
-}
-#listmain button.dsec-h:active{
-  background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),.96);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.10);
 }
 #listmain button.dsec-h:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-2px}
 /* Dedicated accordion clip: preserve natural grid rows, exact artwork and side rims.

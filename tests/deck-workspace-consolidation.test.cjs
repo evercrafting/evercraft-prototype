@@ -82,3 +82,36 @@ test("potential combo viewer resolves only exact saved roster and current owned 
  assert.match(section('I["synergy-account-card"]=',"let synergyViewerSequence"),/owner\.deck!==E\|\|owner\.run!==run\|\|owner\.account!==accountShellDocument/);
  assert.match(section('I["synergy-account-card"]=',"let synergyViewerSequence"),/accountShellDocument&&!accountShellDocument\.guard\(\)/);
 });
+
+test("Analysis-to-Playtest is a real child visit and preserves the Forge/deck visit for Back",()=>{
+ for(const parentHash of ["#/tools","#/list/test-deck"]){
+  const parent={key:1,hash:parentHash,tab:parentHash==="#/tools"?"tools":"decks",parent:null,top:0};
+  const analysis={key:2,hash:"#/analysis/test-deck",tab:parent.tab,parent:1,top:0};
+  const routes=new Map([[1,parent],[2,analysis]]);
+  let next=3,hash="#/play/test-deck",pin={id:2,previous:1};
+  const ctx=scope({
+   routeVisit:analysis,routeVisits:routes,routeArrival:null,routePosition:2,tabVisits:new Map(),
+   M:{base:"analysis",id:"test-deck"},et:{list:1,analysis:1,play:1,synergy:1},
+   visitHash:()=>hash,visitState:()=>pin,routeTab:()=>null,re:()=>137,
+   rememberRouteView:(_r,entry,top)=>entry.top=top,
+   workspaceKey:(_r,h)=>h,workspaceViews:new Map(),fo:{},
+   newRouteVisit:(h,tab,p,top)=>{const entry={key:next++,hash:h,tab,parent:p?.key??null,top};routes.set(entry.key,entry);return entry},
+   setRouteVisit:(entry,previous)=>{ctx.routeVisit=entry;ctx.previous=previous}
+  },section("function beginRouteVisit(","function updateRouteInPlace("));
+  ctx.beginRouteVisit({base:"play",id:"test-deck",q:{}},true);
+  assert.equal(ctx.routeVisit.parent,analysis.key);assert.equal(ctx.previous,analysis.key);
+  assert.equal(routes.get(ctx.routeVisit.parent),analysis);assert.equal(analysis.parent,parent.key);
+  // Browser Back restores the actual original Analysis visit and scroll position.
+  ctx.M={base:"play",id:"test-deck"};hash=analysis.hash;pin={id:analysis.key,previous:parent.key,position:2};
+  const arrival=ctx.beginRouteVisit({base:"analysis",id:"test-deck",q:{}},true);
+  assert.equal(ctx.routeVisit,analysis);assert.equal(ctx.routeVisit.parent,parent.key);assert.equal(arrival.top,137);
+  // The real Deck/Synergy tab switch is still a sibling workspace view.
+  ctx.M={base:"analysis",id:"test-deck"};hash="#/synergy/test-deck";
+  ctx.beginRouteVisit({base:"synergy",id:"test-deck",q:{}},true);
+  assert.equal(ctx.routeVisit.parent,parent.key);
+ }
+});
+test("Decklist glass material is identical at rest and while a touchscreen retains active",()=>{
+ const css=fs.readFileSync(path.join(__dirname,"../styles.css"),"utf8");
+ assert.match(css,/#listmain \.dsec-h,#listmain button\.dsec-h:active\{[^}]*background:var\(--ec-glass-sheen\),rgba\(var\(--ec-glass-rgb\),var\(--ec-glass-dense\)\);[^}]*box-shadow:inset 0 0 0 1px rgba\(255,255,255,\.065\);/s);
+});

@@ -27989,7 +27989,10 @@ function beginRouteVisit(route,hashEvent){
   // keeps their current viewport rather than replaying a different tab's
   // saved offset. Real page/detail returns still use their own visit state.
   const releaseCategory=incoming?.kind==="release-category"&&M.base==="new"&&route.base==="new"&&Object.hasOwn(fo,route.id)&&!route.q.release&&!route.q.set&&!route.q.all;
-  const isView=incoming?.kind==="view"||releaseCategory||priorWorkspace;
+  // Playtest opens from Analysis as a detail, not as another deck dock tab.
+  // Keep the Analysis visit (and its Forge parent, if any) for contextual Back.
+  const analysisPlaytestDetail=M.base==="analysis"&&route.base==="play"&&M.id===route.id;
+  const isView=!analysisPlaytestDetail&&(incoming?.kind==="view"||releaseCategory||priorWorkspace);
   const exploreSaved=incoming?.kind==="explore-tab"?incoming.restore:null;
   const saved=exploreSaved?exploreSaved.top:releaseCategory?top:(isView||primaryReturn?workspaceViews.get(workspaceKey(route,hash)):0);
   const parent=isView?routeVisits.get(old.parent):old;
