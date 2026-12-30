@@ -43,7 +43,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     assert(box.every(n=>Math.abs(n)<=1),JSON.stringify(box));
     assert.equal(await rail.locator(".ec-seg-indicator").count(),1);
    }
-   await settled("Card Previews");
+   await settled("Upcoming Sets");
    const unrelated=await page.evaluate(async()=>{
     const box=document.createElement("div");box.hidden=true;const before=window.__segGeometryReads;
     document.body.append(box);box.classList.add("qa-unrelated");box.append(document.createElement("span"));box.remove();
@@ -59,15 +59,15 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    await settled("Commander Precons");
    await rail.getByText("Secret Lair",{exact:true}).evaluate(el=>el.click());
    await page.waitForTimeout(75);
-   await rail.getByText("Card Previews",{exact:true}).evaluate(el=>el.click());
+   await rail.getByText("Upcoming Sets",{exact:true}).evaluate(el=>el.click());
    await page.waitForTimeout(75);
    await rail.getByText("Secret Lair",{exact:true}).evaluate(el=>el.click());
    await settled("Secret Lair");
    await rail.getByText("Commander Precons",{exact:true}).evaluate(el=>el.click());
    await page.emulateMedia({reducedMotion:"reduce"});
    await settled("Commander Precons");
-   await rail.getByText("Card Previews",{exact:true}).evaluate(el=>el.click());
-   await settled("Card Previews");
+   await rail.getByText("Upcoming Sets",{exact:true}).evaluate(el=>el.click());
+   await settled("Upcoming Sets");
    await page.evaluate(()=>location.hash="#/home");
    await rail.waitFor({state:"detached"});await page.waitForTimeout(450);
    const final=await count();await page.waitForTimeout(300);

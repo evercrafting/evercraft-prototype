@@ -65,7 +65,8 @@ const { serveHomeScreen, useLocalLibrary, activateWaitingWorker } = require("./s
       const rail=page.locator('.magic-tabs');
       await rail.waitFor();
       assert.equal(await page.locator('meta[name="evercraft-shell-version"]').getAttribute("content"),version(target));
-      await rail.getByRole("tab",{name:"Card Previews",exact:true}).focus();
+      const firstTab=rail.getByRole("tab",{name:/^(Upcoming Sets|Card Previews)$/});
+      assert.equal(await firstTab.count(),1);await firstTab.focus();
       await page.keyboard.press("End");
       const selected=rail.getByRole("tab",{name:"Secret Lair",exact:true});
       await selected.waitFor();

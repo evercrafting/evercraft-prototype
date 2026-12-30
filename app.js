@@ -21348,7 +21348,7 @@ function warmMagicThumbnails(){
   // Do not run every analyzed deck/card fit just to warm images. The real
   // fit view remains authoritative; its rendered tiles use the existing
   // visible-card artwork observer. Only warm upcoming leads here.
-  const cards=Ma(true).slice(0,12).map(feedThumbnail).filter(Boolean);
+  const cards=(M.base==="new"&&magicReleaseTab(M.id,M.q)==="previews"?magicCardsForExpansion(exactUpcomingCards(),magicSelectedExpansion(M.q)):Ma(true)).slice(0,12).map(feedThumbnail).filter(Boolean);
   const releases=Object.values(releaseArtwork).map(art=>art[0]).filter(Boolean);
   const key=JSON.stringify([cards,releases]);
   if(key===magicThumbnailsWarmKey)return;
@@ -21375,7 +21375,11 @@ function releaseViewerEntries(list){
   if(group==="directory")return (Et.releaseViewer||[]).map(row=>row.targets?
     releaseViewerEntry(directoryPrintingCard(row),directoryPrintingArtwork(row),row.sid,row.identity||String(row.set).toLowerCase()+"/"+row.cn):
     feedCard(row)).filter(row=>row.printing.large);
-  if(group==="previews")return magicPreviewPresentationGroups(exactUpcomingCards()).flatMap(group=>group.rows).map(feedCard).filter(row=>row.printing.large);
+  if(group==="previews"){
+    const cards=exactUpcomingCards();
+    const visible=list?.dataset.magicPreviewScope==="expansion"?magicCardsForExpansion(cards,magicSelectedExpansion(M.q)):cards;
+    return visible.map(feedCard).filter(row=>row.printing.large);
+  }
   if(group==="releases")return oo().map(feedCard).filter(row=>row.printing.large);
   if(group==="printings")return Qr({forDecks:!!h.prefs.printingsFits}).map(printing);
   if(group==="lair")return Kd().map(({k,drop})=>feedCard(po(k,drop))).filter(row=>row.printing.large);
@@ -21431,7 +21435,7 @@ function exactUpcomingCards(){
   }
   return [...exact.values()].sort((a,b)=>String(b.pv?.previewed_at||"").localeCompare(String(a.pv?.previewed_at||"")));
 }
-function Ma(exact=false){if(exact)return exactUpcomingCards();return xa().filter(function(e){return e.status==="preview"}).sort(function(e,t){return(t.pv&&t.pv.previewed_at||"")<(e.pv&&e.pv.previewed_at||"")?-1:1})}function oo(){const decks=discoveryDecks();return xa().filter(function(e){return e.status==="released"}).map(function(e){return[e,De(e,decks)]}).filter(function(e){return e[1].length}).sort(function(e,t){var n=e[1][0],a=t[1][0];return(a.strength==="strong")-(n.strength==="strong")||a.score-n.score}).map(function(e){return e[0]})}var La={released:"Recently Released",upcoming:"Upcoming Cards",printings:"New Printings"};function lo(){
+function Ma(exact=false){if(exact)return exactUpcomingCards();return xa().filter(function(e){return e.status==="preview"}).sort(function(e,t){return String(t.pv?.previewed_at||"").localeCompare(String(e.pv?.previewed_at||""))})}function oo(){const decks=discoveryDecks();return xa().filter(function(e){return e.status==="released"}).map(function(e){return[e,De(e,decks)]}).filter(function(e){return e[1].length}).sort(function(e,t){var n=e[1][0],a=t[1][0];return(a.strength==="strong")-(n.strength==="strong")||a.score-n.score}).map(function(e){return e[0]})}var La={released:"Recently Released",upcoming:"Upcoming Cards",printings:"New Printings"};function lo(){
   return xa().filter(card=>card.status==="released").sort((a,b)=>releaseDay(b.released)-releaseDay(a.released)||a.n.localeCompare(b.n));
 }
 function directoryEmpty(title,detail,actions=""){
@@ -22246,6 +22250,7 @@ function refreshMagicFeed(){
 }
 function magicScrollKey(route,query){
   const id=route||"";
+  if((!id||id==="previews")&&query?.all==="1"&&!query.release)return "newrevealed";
   if(!id||id==="previews")return "newpreviews";
   if(id==="precons"&&query?.set&&!query.release)return "new"+id+"?set="+encodeURIComponent(query.set)+"&day="+encodeURIComponent(query.day||"");
   return "new"+id;
@@ -22259,14 +22264,12 @@ function magicFeed(tab,detail){
   feedEagerRemaining=4;
   if(tab==="precons")return nu()||'<p class="empty">No recent Commander precons are listed yet.</p>';
   if(tab==="sl")return au()||'<p class="empty">No recent Secret Lair drops are listed yet.</p>';
-  const expansionId=M.q.release;
-  const linkedExpansion=expansionId?.startsWith("expansion:")?magicExpansionRecords().find(candidate=>candidate.id===expansionId):null;
   magicPreviewExactCards.clear();
-  const selected=linkedExpansion||magicUpcomingExpansions()[0];
+  const selected=magicSelectedExpansion(M.q);
   const all=exactUpcomingCards();
-  var feed=detail?eu(detail):tab==="revealed"?magicPreviewGallery(all,"Recently Revealed"):
+  var feed=detail?eu(detail):tab==="revealed"?magicPreviewGallery(all,"Recently Revealed","all"):
     magicFeaturedRelease(selected,{setLevel:true})+magicExpansionSchedule(selected)+
-    magicPreviewGallery(magicCardsForExpansion(all,selected),"Revealed Cards");
+    magicPreviewGallery(magicCardsForExpansion(all,selected),"Revealed Cards","expansion");
   if(sharedReleaseStale&&sharedReleaseFeed?.checkedAt)feed='<p class="directory-browse-note" role="status">Showing verified cards while release data catches up.</p>'+feed;
   var item=M.q.release&&G.previews.find(entry=>entry.id===M.q.release);
   const linkedCard=M.q.release&&exactUpcomingCards().find(card=>card.feedId===M.q.release);
@@ -23128,15 +23131,14 @@ function magicNextFeaturedRelease(allowText=false){
 }
 // Release previews are more than exact card scans. The first scroll's
 // marketing art must be decoded before the new screen is committed, too.
-// Keep only the hero, three nearby rail entries, two set tabs and first
-// group banner. No entire-catalog preload, no recurring scroll work.
+// Keep only the hero and three nearby rail entries. No entire-catalog
+// preload, no recurring scroll work.
 function releaseViewportKey(role,id){return "release-viewport:"+role+":"+id}
 function releaseViewportMarker(role,id){return ' data-release-surface-key="'+o(releaseViewportKey(role,id))+'"'}
 function stageReleaseViewportArtwork(route,priority="low"){
   if(!G||G.error||route.base!=="new"||magicReleaseTab(route.id,route.q)!=="previews"||route.id&&route.id!=="previews")return [];
   const upcoming=magicUpcomingExpansions();
-  const selected=route.q?.release?.startsWith("expansion:")?magicExpansionRecords().find(row=>row.id===route.q.release):null;
-  const hero=selected||upcoming[0];
+  const hero=magicSelectedExpansion(route.q);
   const descriptors=[];
   const add=(role,id,art)=>{if(art?.path)descriptors.push([releaseViewportKey(role,id),art.path])};
   if(hero)add("hero",hero.id,expansionArtworkFor(hero));
@@ -23535,6 +23537,10 @@ function magicPreviewScrollToSet(id){
   const stickyBottom=stickTop+(tabs?.offsetHeight||0);
   magicPreviewAnimateScroll(screen,screen.scrollTop+section.getBoundingClientRect().top-stickyBottom);
 }
+function magicSelectedExpansion(query){
+  const id=query?.release;
+  return (id?.startsWith("expansion:")?magicExpansionRecords().find(row=>row.id===id):null)||magicUpcomingExpansions()[0];
+}
 function magicCardsForExpansion(cards,selected){
   if(!selected)return [];
   const code=String(selected.set?.parent_set_code||selected.set?.code||"").toLowerCase();
@@ -23542,15 +23548,15 @@ function magicCardsForExpansion(cards,selected){
   const members=new Set(group?.rows||[]);
   return cards.filter(card=>members.has(card));
 }
-function magicPreviewGallery(cards,title){
+function magicPreviewGallery(cards,title,scope){
   const list=h.prefs.magicPreviewLayout==="list";
   const toggle=magicReleaseLayoutSwitch(list,"Preview");
   const page=magicFeedRows(cards,true,18);
   const heading='<div class="magic-preview-heading"><h2 class="vh2 magic-section-title">'+o(title)+' <span class="n">'+cards.length+'</span></h2><div class="magic-feed-controls">'+toggle+'</div></div>';
   if(!cards.length)return heading+'<p class="empty">No card reveals yet.</p>';
-  const decks=directoryFitDecks(discoveryDecks());
-  return heading+'<ul class="directory-results magic-preview-results '+(list?"directory-list":"directory-grid directory-caption-grid")+'" data-release-group="previews">'+
-    page.rows.map((card,index)=>directoryCard(card,list,card.reprint?[]:De(card,decks),index,null,false,{magicPreview:true,alignCaptions:!list})).join("")+'</ul>'+magicFeedPager(page);
+  const decks=directoryFitDecks(discoveryDecks()),mixedReleaseDates=new Set(cards.map(item=>item.released)).size>1;
+  return heading+'<ul class="directory-results magic-preview-results '+(list?"directory-list":"directory-grid directory-caption-grid")+'" data-release-group="previews" data-magic-preview-scope="'+o(scope)+'">'+
+    page.rows.map((card,index)=>directoryCard(card,list,card.reprint?[]:De(card,decks),index,null,false,{magicPreview:true,alignCaptions:!list,mixedReleaseDates})).join("")+'</ul>'+magicFeedPager(page);
 }
 I["magic-preview-set"]=function({v}){
   if(M.base!=="new"||typeof v!=="string"||!v)return;

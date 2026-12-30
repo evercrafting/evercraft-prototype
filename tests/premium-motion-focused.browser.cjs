@@ -91,7 +91,7 @@ const install=()=>{
     for(let n=0;n<5;n++){
      await tap('previews-to-precons',tab('Commander Precons'),{selector:'.magic-tabs :is(.on,[aria-selected="true"],[aria-pressed="true"])',text:'Commander Precons'},n);
      await tap('precons-to-secret-lair',tab('Secret Lair'),{selector:'.magic-tabs :is(.on,[aria-selected="true"],[aria-pressed="true"])',text:'Secret Lair'},n);
-     await tap('secret-lair-to-previews',tab('Card Previews'),{selector:'.magic-tabs :is(.on,[aria-selected="true"],[aria-pressed="true"])',text:'Card Previews'},n);
+     await tap('secret-lair-to-previews',tab('Upcoming Sets'),{selector:'.magic-tabs :is(.on,[aria-selected="true"],[aria-pressed="true"])',text:'Upcoming Sets'},n);
     }
    }
    assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.cards),cards);assert.deepEqual(errors,[]);await ctx.close();

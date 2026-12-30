@@ -83,7 +83,7 @@ const install=()=>{
   for(let n=0;n<repeat;n++){
     await tap('releases.previews-to-precons',tab('Commander Precons'),{selector:'.magic-tabs :is(.on,[aria-selected="true"],[aria-pressed="true"])',text:'Commander Precons'},n);
     await tap('releases.precons-to-secret-lair',tab('Secret Lair'),{selector:'.magic-tabs :is(.on,[aria-selected="true"],[aria-pressed="true"])',text:'Secret Lair'},n);
-    await tap('releases.secret-lair-to-previews',tab('Card Previews'),{selector:'.magic-tabs :is(.on,[aria-selected="true"],[aria-pressed="true"])',text:'Card Previews'},n);
+    await tap('releases.secret-lair-to-previews',tab('Upcoming Sets'),{selector:'.magic-tabs :is(.on,[aria-selected="true"],[aria-pressed="true"])',text:'Upcoming Sets'},n);
   }
   await p.goto(host.base+'#/list/gisa');await q('#listmain').waitFor();await p.waitForTimeout(500);
   const original=await p.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.cards);

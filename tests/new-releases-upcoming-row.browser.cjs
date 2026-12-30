@@ -112,7 +112,7 @@ const shotDir = process.env.EVERCRAFT_UPCOMING_ROW_SHOTS;
     await page.locator("[data-release-id='precon:nac:blood-in-the-water']").waitFor();
     await page.getByRole("tab", { name: "Secret Lair", exact: true }).tap();
     await page.locator("[data-release-id='secret_lair:doomsdrop']").waitFor();
-    await page.getByRole("tab", { name: "Card Previews", exact: true }).tap();
+    await page.getByRole("tab", { name: "Upcoming Sets", exact: true }).tap();
     await page.locator(".magic-expansion-cinematic").waitFor();
     assert.deepEqual(errors, []);
     console.log((wk ? "WebKit iPhone" : "Chromium Android") + ": cinematic upcoming row, tap-through, and Nauctis-to-Marvel promotion PASS");

@@ -26,3 +26,18 @@ test('flat gallery does not render per-set rails or banners',()=>{
  assert.match(html,/data-release-group="previews"/);
  assert.doesNotMatch(html.slice(0,html.indexOf('I["magic-preview-set"]')),/magicPreviewSetTabs|magicPreviewSetBanner|data-magic-feed-group/);
 });
+test('exact preview feed ranks actual reveal dates and retains stable source order for unknowns',()=>{
+ const fixture=(id,revealed)=>['Card '+id,'oracle-'+id,'tqa',id,'2027-04-01',[],[],'https://example.com',id,id,'en','Tide',revealed,false,'normal','Artifact',[],'{1}'];
+ const scope={G:{previews:[],previewPrints:[fixture('first',''),fixture('older','2026-12-20'),fixture('second',''),fixture('newest','2026-12-22'),fixture('same','2026-12-22')]},todayReleaseDay:()=>Date.parse('2026-12-29'),releaseDay:Date.parse,nt:v=>v,mn:(id,size)=>id+'/'+size};
+ let snippet=chunk('exactUpcomingCards','Ma')+';exactUpcomingCards()';
+ assert.deepEqual(Array.from(vm.runInNewContext(snippet,scope),v=>v.sid),['newest','same','older','first','second']);
+});
+test('viewer continuation uses the same scoped source and order as each gallery',()=>{
+ const cards=[{sid:'other'},{sid:'companion'},{sid:'base'}];
+ const scope={exactUpcomingCards:()=>cards,M:{q:{release:'expansion:tqa'}},magicSelectedExpansion:q=>q.release,
+  magicCardsForExpansion:(rows,selected)=>selected==='expansion:tqa'?rows.slice(1):[],
+  releaseViewerEntry:(card,large,id,key)=>({card,printing:{large},id,key}),releaseViewerArt:()=>'/image',releaseViewerKey:card=>card.sid};
+ const entries=vm.runInNewContext(chunk('releaseViewerEntries','Ta')+';releaseViewerEntries',scope);
+ assert.deepEqual(Array.from(entries({dataset:{releaseGroup:'previews',magicPreviewScope:'expansion'}}),v=>v.id),['companion','base']);
+ assert.deepEqual(Array.from(entries({dataset:{releaseGroup:'previews',magicPreviewScope:'all'}}),v=>v.id),['other','companion','base']);
+});

@@ -9,7 +9,7 @@ const id=i=>'00000000-0000-4000-8000-'+String(i).padStart(12,'0');
 const oid='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const future=(i,set,title,day,lang='en',cn=String(i))=>[
   'Gallery fixture '+(i<=3?'Hero':'Card '+i),i<=3?oid:id(100+i),set,cn,date(day),['nonfoil'],i===2?['promo']:[],
-  'https://scryfall.com/card/'+set+'/'+cn,id(i),id(i),lang,title,date(0),true,'normal','Artifact',[],'{1}'];
+  'https://scryfall.com/card/'+set+'/'+cn,id(i),id(i),lang,title,date(-7+i),true,'normal','Artifact',[],'{1}'];
 const cards=[
   future(1,'tqa','Tide: Gallery Test',40),
   future(2,'tqc','Tide: Gallery Test Commander',40,'en','7'),
@@ -19,7 +19,10 @@ const cards=[
   future(6,'star','Star: Gallery Test',50)
 ];
 const shared={schema:1,asOf:date(0),printingCoverageDays:45,previews:[],prints:[],previewPrints:cards};
-const bundle={generated:new Date().toISOString(),previews:[],prints:[],precons:[],sl:[],fitsG:[],printsG:[],sets:{}};
+const expansion=(code,title,days)=>({id:'expansion:'+code,title,released:date(days),set:{code,name:title},source:'https://magic.wizards.com/en/products/'+code});
+const bundle={generated:new Date().toISOString(),previews:[],prints:[],precons:[],sl:[],fitsG:[],printsG:[],
+ expansions:[expansion('tqa','Tide: Gallery Test',40),expansion('star','Star: Gallery Test',50)],
+ sets:{tqa:{name:'Tide: Gallery Test'},tqc:{name:'Tide: Gallery Test Commander',parent_set_code:'tqa'}}};
 const artURL=(i,size='normal')=>'https://cards.scryfall.io/'+size+'/front/0/0/'+id(i)+'.jpg';
 const regular={id:id(1),oracle_id:oid,name:'Gallery fixture Hero',set:'tqa',set_name:'Tide: Gallery Test',
  collector_number:'1',lang:'en',games:['paper'],digital:false,finishes:['nonfoil'],layout:'normal',
@@ -51,24 +54,32 @@ const regular={id:id(1),oracle_id:oid,name:'Gallery fixture Hero',set:'tqa',set_
     const page=await ctx.newPage(),errors=[];page.setDefaultTimeout(20000);
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto(host.base+'#/new/previews',{waitUntil:'domcontentloaded'});
-    const gallery=page.locator('.magic-preview-group');
+    const gallery=page.locator('[data-release-group="previews"]');
     await page.locator('[data-magic-preview-exact="'+id(3)+'"]').waitFor();
+    const tiles=()=>gallery.locator('[data-magic-preview-exact]').evaluateAll(nodes=>nodes.map(node=>node.dataset.magicPreviewExact));
+    const tabs=page.getByRole('tablist',{name:'New Releases'}).getByRole('tab');
+    assert.deepEqual(await tabs.allTextContents(),['Upcoming Sets','Recently Revealed','Commander Precons','Secret Lair']);
+    const sizes=await tabs.evaluateAll(nodes=>nodes.map(tab=>({w:tab.offsetWidth,h:tab.offsetHeight,left:tab.getBoundingClientRect().left,right:tab.getBoundingClientRect().right})));
+    assert.ok(sizes.every(s=>Math.abs(s.w-sizes[0].w)<=1&&s.h===sizes[0].h&&s.h>=44&&s.left>=0&&s.right<=width+1));
+    assert.match(await page.locator('.magic-expansion-feature h3').innerText(),/Tide: Gallery Test/);
+    assert.deepEqual(await tiles(),[3,2,1].map(id),'Upcoming Sets contains only the parent and companion printings');
+    await page.locator('.magic-expansion-row a[href*="expansion%3Astar"]').tap();
+    await page.locator('[data-magic-preview-exact="'+id(6)+'"]').waitFor();
+    assert.match(await page.locator('.magic-expansion-feature h3').innerText(),/Star: Gallery Test/);
+    assert.deepEqual(await tiles(),[id(6)]);
+    await page.locator('.magic-expansion-row a[href*="expansion%3Atqa"]').tap();
+    await page.locator('[data-magic-preview-exact="'+id(3)+'"]').waitFor();
+    assert.deepEqual(await tiles(),[3,2,1].map(id));
+    await page.getByRole('tab',{name:'Recently Revealed'}).tap();
+    await page.locator('[data-magic-preview-scope="all"] [data-magic-preview-exact="'+id(4)+'"]').waitFor();
+    assert.equal(await gallery.count(),1,'flat reveal feed is a single gallery');
+    assert.equal(await page.locator('.magic-preview-group,.magic-preview-set-tab,.magic-preview-set-banner,.magic-expansion-feature,.magic-expansion-schedule').count(),0,'no marketing headers or secondary navigation in Recently Revealed');
+    assert.deepEqual(await tiles(),[6,5,4,3,2,1].map(id),'newest actual reveal dates first, regardless of release date');
     assert.equal(await page.getByRole('link',{name:'See all revealed cards'}).count(),0);
-    assert.equal(await gallery.count(),3,'one release family including Commander cards, one grouped promo series, one independent set');
-    const tide=gallery.filter({has:page.locator('.magic-preview-set-banner[data-set="tqa"]')});
-    assert.equal(await tide.locator('[data-magic-preview-exact]').count(),3);
-    assert.equal(await page.locator('.magic-preview-set-tab[data-set="tqc"]').count(),0);
-    assert.equal(await gallery.locator('.magic-preview-set-banner[data-set="pwqa"]').count(),1);
-    assert.match(await gallery.locator('.magic-preview-set-banner[data-set="pwqa"]').innerText(),/Multiple dates/);
-    const sizes=await page.locator('.magic-preview-set-tab').evaluateAll(tabs=>tabs.map(tab=>({w:tab.offsetWidth,h:tab.offsetHeight,fit:tab.querySelector('img')?getComputedStyle(tab.querySelector('img')).objectFit:null})));
-    assert.equal(sizes.length,4);
-    assert.ok(sizes.every(s=>s.w===sizes[0].w&&s.h===sizes[0].h&&s.h>=44));
-    assert.ok(sizes.every(s=>!s.fit||s.fit==='contain'));
-    assert.ok(await gallery.locator('.magic-preview-set-banner img').evaluateAll(imgs=>imgs.length>0&&imgs.every(img=>getComputedStyle(img).objectFit==='contain')));
-    const keys=await tide.locator('img[data-release-key]').evaluateAll(imgs=>imgs.map(img=>img.dataset.releaseKey));
-    assert.equal(new Set(keys).size,3,'same collector number in another language is not the same physical print');
+    const keys=await gallery.locator('img[data-release-key]').evaluateAll(imgs=>imgs.map(img=>img.dataset.releaseKey));
+    assert.equal(new Set(keys).size,6,'same collector number in another language is not the same physical print');
     for(const i of [2,3]){
-      const tile=tide.locator('[data-magic-preview-exact="'+id(i)+'"]');
+      const tile=gallery.locator('[data-magic-preview-exact="'+id(i)+'"]');
       await tile.tap();
       const detail=page.locator('body>.cdsheet');
       await detail.waitFor();
@@ -86,7 +97,7 @@ const regular={id:id(1),oracle_id:oid,name:'Gallery fixture Hero',set:'tqa',set_
       await detail.waitFor({state:'detached'});
     }
     assert.deepEqual(errors,[]);
-    console.log(engine,width,'exact alternate/language, one product group, equal rail sizing, full-art framing PASS');
+    console.log(engine,width,'exact alternate/language, selected family, flat reveal order, four equal tabs, full-art framing PASS');
    }finally{await ctx.close()}
   }
  }finally{await browser?.close();await host.close()}
