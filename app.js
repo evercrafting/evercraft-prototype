@@ -20239,8 +20239,13 @@ function feedThumbnail(card){
   return visibleCardArt(card);
 }
 function updateHomeCardFeed(){
+  const mounted=accountShellDocument,home=Bt.querySelector("main.home-page");
+  // A transition can keep a retired Home connected with the same IDs.
+  // Only the current route and verified account projection may render fits.
+  if(M.base!=="home"||!home?.isConnected||mounted&&
+    (mounted.state!=="ready"||mounted.primary!=="home"||!mounted.guard()))return;
   for(const [id,render] of [["home-new-cards",Xd],["home-coming-soon",homeComingSoon]]){
-    const region=document.getElementById(id);
+    const region=home.querySelector("#"+id);
     if(!region)continue;
     const markup=render();
     if(region.renderedMarkup===markup)continue;
@@ -28634,6 +28639,13 @@ function mountClassicScreenMarkup(markup){
     if(newLibrary&&keepHeader)next.replaceWith(old);
     replaceClassicArtworkContent(content,scope);
   }else routeArtworkScope=scope;
+  // The static Home document includes the deck rows, greeting and discovery
+  // region, but not its separately reconciled recommendation/coming shelves.
+  // Remember the exact generated source on this mounted node only.
+  if(route==="home"){
+    const home=Bt.querySelector("main.home-page");
+    if(home)home.renderedHomeSource=markup;
+  }
   if(leadSelector&&!navigator.connection?.saveData){
     const mounted=Bt.querySelector(leadSelector),entry=surfaceArt.get("lead:"+route);
     if(mounted&&entry?.source!==mounted.getAttribute("src"))stageLeadCover(route);
@@ -30431,6 +30443,22 @@ function restoreMountedRouteVisit(visit,keep){
   if(visit)restoreRouteOffset(visit.top);
   return visit?.top??(keep?re():0);
 }
+function retainMountedHomePublication(mounted,primary,background){
+  // Canonical account notifications are not navigation. Reuse only an
+  // identical static Home projection in the very same admitted document.
+  // Always recompute the shelves from the newly published current model,
+  // release feed, policy and saved analysis; never retain stale suggestions.
+  if(!background||primary?.base!=="home"||mounted!==accountShellDocument||
+    mounted.state!=="ready"||mounted.primary!=="home"||M.base!=="home"||
+    mounted.primaryHash!==location.hash||!mounted.guard())return false;
+  const home=Bt.querySelector("main.home-page");
+  if(!home?.isConnected||typeof home.renderedHomeSource!=="string"||
+    home.renderedHomeSource!==gs.home())return false;
+  updateHomeCardFeed();
+  refreshHomeReleases();
+  restrictMountedAccountControls();
+  return true;
+}
 function renderMountedAccountLibrary(keep=false,background=false){
   const mounted=accountShellDocument;
   if(!mounted)return;
@@ -30496,6 +30524,7 @@ function renderMountedAccountLibrary(keep=false,background=false){
   // Restore safe ordinary browsing destinations while maintaining the
   // same verified projection and the capture fence around non-ported actions.
   const primary=mountedAccountPrimaryRoute();
+  if(retainMountedHomePublication(mounted,primary,background))return;
   if(mounted.state==="ready"&&primary&&primary.base!=="decks"){
     const editingProfile=primary.base==="profileedit";
     if(background&&["cards","new","ask","scan"].includes(primary.base)&&mounted.primaryHash===location.hash&&Bt.querySelector("main")){restrictMountedAccountControls();return;}
