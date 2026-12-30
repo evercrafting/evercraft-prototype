@@ -23,7 +23,7 @@ const ordinalSource = app.slice(app.indexOf("function commanderRunNumber("), app
 
 const escape = v => String(v).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 
-function tile(run, { status = "current", complete = true, options = { library: true }, verifiedOrdinal = null, history = null, savedProfile = false, currentPolicy = true, matchingInputs = true } = {}) {
+function tile(run, { status = "current", complete = true, count = 100, options = { library: true }, verifiedOrdinal = null, history = null, savedProfile = false, currentPolicy = true, matchingInputs = true } = {}) {
   if(savedProfile&&run){
     run={...run,commanderPlayProfileKey:"profile",inputsKey:matchingInputs?JSON.stringify(["exact-list",{noInfinite:true},"profile"]):"changed",engine:{...run.engine,scoreEvidence:{version:"fixture-score"}}};
   }
@@ -42,7 +42,7 @@ function tile(run, { status = "current", complete = true, options = { library: t
     Nl: () => ({noInfinite:true}),
     commanderHistoricalBracket: () => history,
     commanderDisplayReport: () => verifiedOrdinal === null ? null : {minimumNotRuledOut:"verified",brackets:[{id:"verified",ordinal:verifiedOrdinal}]},
-    deckCoverState: () => ({ count: 100, complete }),
+    deckCoverState: () => ({ count, complete }),
     Ae: () => ["Ghoulcaller Gisa"],
     Ft: () => [],
     ee: () => null,
@@ -134,4 +134,16 @@ test("the exact same saved and current bracket/score use identical visible text 
  const current=meta(tile(manual({bracket:4}),{verifiedOrdinal:4}));
  assert.equal(previous.replace(/<[^>]+>/g,""),current.replace(/<[^>]+>/g,""));
  assert.equal(previous.replace(/data-deck-bracket="last" aria-label="Bracket 4 · Last verified" title="Bracket 4 · Last verified"/,'data-deck-bracket="current" aria-label="Bracket 4" title="Bracket 4"'),current);
+});
+
+test("Vincent compact uses actual count and existing draft state, never replaces Gallery metadata",()=>{
+ for(const [count,complete] of [[0,false],[1,false],[4,false],[99,false],[100,true],[100,false],[101,false]]){
+   const m=meta(tile(manual({bracket:4}),{count,complete,verifiedOrdinal:4}));
+   const expected='<span class="chip dt-compact-count'+(complete?'':' draft')+'"><b class="n">'+count+'</b> / 100'+(complete?'':' · Draft')+'</span>';
+   assert(m.includes(expected),'actual count and truthful draft semantics '+count+' '+complete);
+   assert.equal((m.match(/dt-compact-count/g)||[]).length,1);
+   if(complete){assert.match(m,/Bracket/);assert.match(m,/EverCraft Score/);assert.match(m,/\$724\.20/);}
+ }
+ const home=meta(tile(manual({bracket:4}),{options:{lead:true,resume:true},verifiedOrdinal:4}));
+ assert.doesNotMatch(home,/dt-compact-count/);assert.match(home,/EverCraft Score/);
 });
