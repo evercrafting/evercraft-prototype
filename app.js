@@ -29574,7 +29574,7 @@ function accountDeckOptions(mounted,op,id){
     '<button type="button" class="printbtn" data-account-op="pin">'+m.pin+'<span><b>'+(pinned?'Unpin':'Pin to top')+'</b></span></button>'+
     '<button type="button" class="printbtn" data-account-op="export"><span><b>Export decklist</b></span>'+m.next+'</button>'+
     '<button type="button" class="printbtn" data-account-op="history"><span><b>Recovery history</b></span>'+m.next+'</button>'+
-    (deck.kind!=="showcase"&&typeof mounted.actions.prepareVisibility==="function"?'<button type="button" class="printbtn" data-account-op="visibility">'+m.eye+'<span><b>Visibility</b></span>'+m.next+'</button>':
+    (deck.kind!=="showcase"&&typeof mounted.actions.prepareVisibility==="function"?'<button type="button" class="printbtn" data-account-op="visibility">'+m.eye+'<span><b>Visibility</b></span>'+m.next+'</button><button type="button" class="printbtn" data-account-op="bulk-visibility">'+m.people+'<span><b>Bulk visibility</b><small>Select multiple decks</small></span>'+m.next+'</button>':
       deck.kind!=="showcase"&&exactArtworkPrinting(id)&&typeof window.EvercraftCommunityDeckVisibility==="function"?'<button type="button" class="printbtn" data-account-op="community"><span><b>Public discovery</b></span>'+m.next+'</button>':"")+
     '<div class="menu-div" role="separator"></div><button type="button" class="printbtn danger" data-account-op="delete">'+m.trash+'<span><b>Delete deck</b></span></button></div>');
 }
@@ -29634,6 +29634,103 @@ async function commitAccountVisibility(mounted,op,choice){
       restrictMountedAccountControls();
     }
   }
+}
+function renderAccountBulkSelection(mounted,op){
+  const bulk=op.bulkVisibility;
+  if(!accountOperationActive(mounted,op)||!bulk||op.kind!=="bulk-visibility")return;
+  const all=bulk.selected.size===bulk.rows.length&&bulk.rows.length>0;
+  accountOperationSheet(mounted,op,"Select decks",bulk.rows.length?
+    '<p class="mut">Only saved cloud decks are listed.</p><button type="button" class="btn" data-account-op="bulk-toggle-all" aria-pressed="'+all+'">'+(all?"Clear selection":"Select all decks")+'</button>'+
+    '<div class="dmore">'+bulk.rows.map((row,index)=>{
+      const checked=bulk.selected.has(row.id);
+      return '<button type="button" class="printbtn" data-account-op="bulk-toggle" data-index="'+index+'" aria-pressed="'+checked+'"><span><b>'+o(row.name)+'</b></span>'+(checked?m.check:"")+'</button>';
+    }).join("")+'</div><button type="button" class="btn ec-action ec-action--primary" data-account-op="bulk-review"'+(bulk.selected.size?"":" disabled")+'>Continue · '+bulk.selected.size+' selected</button>':
+    '<p class="mut">No saved cloud decks are available for visibility changes.</p>');
+}
+function startAccountBulkVisibility(mounted,op){
+  if(!accountOperationActive(mounted,op)||op.loading||op.committing||typeof mounted.actions.prepareVisibility!=="function")return;
+  // Every known cloud deck, not merely the currently filtered or visible
+  // Library grid. Do not claim an unsynced new deck or a deleted copy.
+  const rows=[],seen=new Set();
+  for(const row of mounted.states){
+    if(row.state==="deleted"||row.state==="recovering"||row.state==="delete-pending"||
+      !row.summary?.updated_at||typeof row.summary.name!=="string"||seen.has(row.deckId))continue;
+    seen.add(row.deckId);rows.push({id:row.deckId,name:row.summary.name});
+  }
+  op.kind="bulk-visibility";op.bulkVisibility={rows,selected:new Set(rows.some(row=>row.id===op.id)?[op.id]:[])};
+  renderAccountBulkSelection(mounted,op);
+}
+function toggleAccountBulkSelection(mounted,op,index){
+  const bulk=op.bulkVisibility;
+  if(!accountOperationActive(mounted,op)||op.kind!=="bulk-visibility"||op.loading||op.committing||!bulk||bulk.handles)return;
+  if(index===null){
+    bulk.selected=bulk.selected.size===bulk.rows.length?new Set():new Set(bulk.rows.map(row=>row.id));
+  }else{
+    const row=bulk.rows[index];if(!row)return;
+    if(bulk.selected.has(row.id))bulk.selected.delete(row.id);else bulk.selected.add(row.id);
+  }
+  renderAccountBulkSelection(mounted,op);
+}
+async function reviewAccountBulkVisibility(mounted,op){
+  const bulk=op.bulkVisibility;
+  if(!accountOperationActive(mounted,op)||op.kind!=="bulk-visibility"||op.loading||op.committing||!bulk?.selected.size||bulk.handles)return;
+  op.loading=true;
+  const chosen=bulk.rows.filter(row=>bulk.selected.has(row.id));
+  bulk.handles=new Map();bulk.results=new Map();
+  accountOperationSheet(mounted,op,"Visibility",'<p class="mut">Checking '+chosen.length+' selected decks…</p>');
+  try{
+    for(const row of chosen){
+      if(!accountOperationActive(mounted,op)||!op.sheet?.isConnected)return;
+      try{const selection=await mounted.actions.prepareVisibility(row.id);
+        if(!accountOperationActive(mounted,op)||!op.sheet?.isConnected)return;
+        bulk.handles.set(row.id,selection);
+      }catch{if(!accountOperationActive(mounted,op))return;bulk.results.set(row.id,"unavailable");}
+    }
+    if(!accountOperationActive(mounted,op)||!op.sheet?.isConnected)return;
+    op.loading=false;const checked=bulk.handles.size;
+    accountOperationSheet(mounted,op,"Visibility",'<p class="mut">'+checked+' of '+chosen.length+' selected decks verified.'+
+      (checked!==chosen.length?" Unavailable decks will not be changed.":"")+'</p>'+
+      (checked?'<div class="dmore">'+accountVisibilityChoices.map(([value,label,description,icon])=>
+        '<button type="button" class="printbtn" data-account-op="bulk-choice" data-visibility="'+value+'">'+m[icon]+'<span><b>'+label+'</b><small>'+description+'</small></span></button>').join("")+'</div>':'')+
+      '<button type="button" class="btn" data-account-op="close">Cancel</button>');
+  }finally{if(accountOperationActive(mounted,op))op.loading=false;}
+}
+async function commitAccountBulkVisibility(mounted,op,choice){
+  const bulk=op.bulkVisibility;
+  if(!accountOperationActive(mounted,op)||op.kind!=="bulk-visibility"||op.loading||op.committing||!bulk?.handles?.size||
+    !accountVisibilityChoices.some(row=>row[0]===choice)||bulk.choice&&bulk.choice!==choice)return;
+  bulk.choice=choice;op.committing=true;restrictMountedAccountControls();
+  const attempts=[...bulk.handles];let attempted=0;
+  for(const [id,selection] of attempts){
+    if(!accountOperationActive(mounted,op))return;
+    accountOperationStatus(op,"Updating "+(++attempted)+" of "+attempts.length+" verified decks…");
+    try{
+      const r=await selection.commit(choice);
+      if(!accountOperationActive(mounted,op))return;
+      // Delayed replay may report a later visibility decision. Never count
+      // the original write as a successful update in that case.
+      bulk.results.set(id,r.currentVisibility!==choice||r.currentVersion!==r.version?"changed":
+        choice==="public"?["published","already-published"].includes(r.publication.status)?"published":"public-pending":"updated");
+      bulk.handles.delete(id);
+    }catch(error){
+      if(!accountOperationActive(mounted,op))return;
+      if(error?.status===409||error?.status===400){bulk.results.set(id,"changed");bulk.handles.delete(id);}
+      else bulk.results.set(id,"unconfirmed"); // retry same per-deck request
+    }
+  }
+  if(!accountOperationActive(mounted,op))return;
+  op.committing=false;
+  if(!op.sheet?.isConnected){mounted.operation=null;void mounted.actions.refresh();return;}
+  const successes=["updated","published","public-pending"];
+  const updated=[...bulk.results.values()].filter(v=>successes.includes(v)).length;
+  const publicReady=[...bulk.results.values()].filter(v=>v==="published").length;
+  const label=accountVisibilityChoices.find(row=>row[0]===choice)[1];
+  const failures=bulk.rows.filter(row=>bulk.selected.has(row.id)&&!successes.includes(bulk.results.get(row.id)));
+  accountOperationSheet(mounted,op,"Visibility",'<p class="mut" role="status">'+updated+' of '+bulk.selected.size+' decks confirmed '+label+'.'+
+    (choice==="public"&&updated?" "+publicReady+" available in Discovery; "+(updated-publicReady)+" publication not yet confirmed.":"")+'</p>'+
+    (failures.length?'<div class="dmore">'+failures.map(row=>'<p class="mut">'+o(row.name)+' · '+(bulk.results.get(row.id)==="changed"?"Changed elsewhere; reopen to review":bulk.results.get(row.id)==="unavailable"?"Unavailable; reopen to retry":"Not confirmed; retry same choice")+'</p>').join("")+'</div>':"")+
+    (bulk.handles.size?'<button type="button" class="btn ec-action ec-action--primary" data-account-op="bulk-retry">Retry unconfirmed</button>':"")+
+    '<button type="button" class="btn" data-account-op="close">Done</button>');
 }
 async function prepareAccountCommunity(mounted,op){
   if(!accountOperationActive(mounted,op)||op.loading||op.committing||!exactArtworkPrinting(op.id))return;
@@ -29917,6 +30014,12 @@ function handleAccountOperation(mounted,button){
   if(["rename","pin","delete"].includes(action)){void prepareAccountOperation(mounted,op,action);return;}
   if(action==="visibility"){void prepareAccountVisibility(mounted,op);return;}
   if(action==="visibility-choice"){void commitAccountVisibility(mounted,op,button.dataset.visibility);return;}
+  if(action==="bulk-visibility"){startAccountBulkVisibility(mounted,op);return;}
+  if(action==="bulk-toggle-all"){toggleAccountBulkSelection(mounted,op,null);return;}
+  if(action==="bulk-toggle"){toggleAccountBulkSelection(mounted,op,Number(button.dataset.index));return;}
+  if(action==="bulk-review"){void reviewAccountBulkVisibility(mounted,op);return;}
+  if(action==="bulk-choice"){void commitAccountBulkVisibility(mounted,op,button.dataset.visibility);return;}
+  if(action==="bulk-retry"){void commitAccountBulkVisibility(mounted,op,op.bulkVisibility?.choice);return;}
   if(action==="community"){void prepareAccountCommunity(mounted,op);return;}
   if(action==="community-publish"||action==="community-withdraw"){confirmAccountCommunity(mounted,op,action==="community-publish"?"publish":"withdraw");return;}
   if(action==="community-confirm"){void commitAccountCommunity(mounted,op);return;}

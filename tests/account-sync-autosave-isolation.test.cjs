@@ -192,3 +192,47 @@ test("account visibility glass sheet shows exactly three choices and does not fa
  result={version:2,visibility:"public",currentVersion:3,currentVisibility:"friends",publication:{status:"not-published",reason:"public-intent-absent"}};
  await ctx.commitAccountVisibility(mounted,op,"public");assert.match(renders.at(-1).body,/Current setting: Friends only/);assert(!renders.at(-1).body.includes("available in Discovery"));
 });
+
+test("bulk account visibility selects saved cloud decks, reports partial outcomes and retries only unconfirmed writes",async()=>{
+ const code=app.slice(app.indexOf("const accountVisibilityChoices="),app.indexOf("async function prepareAccountCommunity("));
+ const op={id:"d0"},renders=[],statuses=[],calls=[],prepared=[];
+ const rows=Array.from({length:7},(_,i)=>({deckId:"d"+i,state:"clean",summary:{name:i===6?"<unsafe>":"Deck "+i,updated_at:"known"}}));
+ const mounted={operation:op,states:[...rows,{deckId:"local",state:"pending",summary:{name:"Local"}},{deckId:"deleted",state:"deleted",summary:{name:"Deleted",updated_at:"known"}},rows[0]],actions:{}};
+ let lost=true;
+ mounted.actions.prepareVisibility=async id=>{prepared.push(id);if(id==="d1")throw Error("unavailable");return {commit:async choice=>{
+  calls.push([id,choice]);if(id==="d2"&&lost)throw Error("lost response");
+  if(id==="d3")throw Object.assign(Error("conflict"),{status:409});
+  return {version:1,currentVersion:id==="d4"?2:1,currentVisibility:id==="d4"?"private":choice,publication:{status:id==="d0"?"published":"not-published"}};
+ }};};
+ const ctx=vm.createContext({accountOperationActive:(m,o)=>m.operation===o,
+  accountOperationSheet:(m,o,title,body)=>{renders.push(body);o.sheet={isConnected:true};},
+  accountOperationStatus:(o,text)=>statuses.push(text),restrictMountedAccountControls:()=>{},m:{eye:"eye",people:"people",lock:"lock",check:"check"},o:x=>x.replace(/</g,"&lt;").replace(/>/g,"&gt;")});
+ vm.runInContext(code,ctx);
+ ctx.startAccountBulkVisibility(mounted,op);
+ assert.match(renders.at(-1),/1 selected/);assert.match(renders.at(-1),/&lt;unsafe&gt;/);
+ assert(!renders.at(-1).includes(">Local<"));assert(!renders.at(-1).includes(">Deleted<"));
+ ctx.toggleAccountBulkSelection(mounted,op,null);assert.match(renders.at(-1),/7 selected/);
+ await ctx.reviewAccountBulkVisibility(mounted,op);
+ assert.deepEqual(prepared,rows.map(r=>r.deckId));assert.match(renders.at(-1),/6 of 7 selected decks verified/);
+ assert.equal((renders.at(-1).match(/data-account-op="bulk-choice"/g)||[]).length,3);
+ await ctx.commitAccountBulkVisibility(mounted,op,"public");
+ assert.equal(calls.length,6);assert.match(statuses.at(-1),/6 of 6 verified/);
+ assert.match(renders.at(-1),/3 of 7 decks confirmed Public/);assert.match(renders.at(-1),/1 available in Discovery; 2 publication not yet confirmed/);
+ assert.match(renders.at(-1),/Unavailable/);assert.match(renders.at(-1),/Changed elsewhere/);assert.match(renders.at(-1),/Retry unconfirmed/);
+ lost=false;await ctx.commitAccountBulkVisibility(mounted,op,"private");assert.equal(calls.length,6);
+ await ctx.commitAccountBulkVisibility(mounted,op,"public");assert.deepEqual(calls.at(-1),["d2","public"]);
+ assert.equal(calls.length,7);assert.match(renders.at(-1),/4 of 7 decks confirmed Public/);
+ assert(!renders.at(-1).includes("Retry unconfirmed"));
+});
+
+test("bulk visibility stops dispatching immediately after account scope retires",async()=>{
+ const code=app.slice(app.indexOf("const accountVisibilityChoices="),app.indexOf("async function prepareAccountCommunity("));
+ const op={id:"a"},calls=[];
+ const mounted={operation:op,states:["a","b"].map(deckId=>({deckId,state:"clean",summary:{name:deckId,updated_at:"known"}})),actions:{}};
+ mounted.actions.prepareVisibility=async id=>({commit:async()=>{calls.push(id);mounted.operation=null;return {version:1,currentVersion:1,currentVisibility:"private",publication:{status:"not-published"}};}});
+ const ctx=vm.createContext({accountOperationActive:(m,o)=>m.operation===o,accountOperationSheet:(m,o)=>{o.sheet={isConnected:true};},accountOperationStatus:()=>{},restrictMountedAccountControls:()=>{},m:{},o:x=>x});
+ vm.runInContext(code,ctx);
+ ctx.startAccountBulkVisibility(mounted,op);ctx.toggleAccountBulkSelection(mounted,op,null);
+ await ctx.reviewAccountBulkVisibility(mounted,op);await ctx.commitAccountBulkVisibility(mounted,op,"private");
+ assert.deepEqual(calls,["a"]);
+});
