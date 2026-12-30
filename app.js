@@ -21413,8 +21413,19 @@ function es(card,options){
     '</span>'+(preview?'<span class="tag iris preview-at-end">Preview</span>':m.next)+'</button>'+'</li>';
 }
 function exactUpcomingCards(){
-  if(!Array.isArray(G?.previewPrints))return Ma();
-  const today=todayReleaseDay(), exact=new Map(), byOracle=new Map();
+  const today=todayReleaseDay(), now=Date.now();
+  // Use authoritative reveal dates first, otherwise verified observation
+  // time. Missing evidence stays in stable feed order; release dates are
+  // never evidence of when a card was revealed.
+  const order=cards=>cards.map(card=>{
+    const day=releaseDay(card.pv?.previewed_at);
+    const observed=card.pv?.observed_at;
+    const time=typeof observed==="string"&&Number.isFinite(releaseDay(observed))?Date.parse(observed):NaN;
+    const published=Number.isFinite(day)&&day<=today?day:Number.isFinite(time)&&time<=now?time:-Infinity;
+    return {card,published};
+  }).sort((a,b)=>a.published===b.published?0:b.published-a.published).map(row=>row.card);
+  if(!Array.isArray(G?.previewPrints))return order(xa().filter(card=>card.status==="preview"));
+  const exact=new Map(), byOracle=new Map();
   for(const row of G.previews||[]){
     if(row.rel_state!=="confirmed"||releaseDay(row.released)<=today)continue;
     const card=releasePreviewCard(row);
@@ -21433,7 +21444,7 @@ function exactUpcomingCards(){
       feedId:same?.feedId||"preview-print:"+sid};
     exact.set(sid,card);
   }
-  return [...exact.values()].sort((a,b)=>String(b.pv?.previewed_at||"").localeCompare(String(a.pv?.previewed_at||"")));
+  return order([...exact.values()]);
 }
 function Ma(exact=false){if(exact)return exactUpcomingCards();return xa().filter(function(e){return e.status==="preview"}).sort(function(e,t){return String(t.pv?.previewed_at||"").localeCompare(String(e.pv?.previewed_at||""))})}function oo(){const decks=discoveryDecks();return xa().filter(function(e){return e.status==="released"}).map(function(e){return[e,De(e,decks)]}).filter(function(e){return e[1].length}).sort(function(e,t){var n=e[1][0],a=t[1][0];return(a.strength==="strong")-(n.strength==="strong")||a.score-n.score}).map(function(e){return e[0]})}var La={released:"Recently Released",upcoming:"Upcoming Cards",printings:"New Printings"};function lo(){
   return xa().filter(card=>card.status==="released").sort((a,b)=>releaseDay(b.released)-releaseDay(a.released)||a.n.localeCompare(b.n));
