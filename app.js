@@ -8334,21 +8334,94 @@ function directorySetSearchURL(code,query,sort,page,currency="USD"){
   const choice=directorySetSorts.find(item=>item.id===sort)||directorySetSorts[0];
   const name=String(query||"").replace(/["\\\r\n]/g," ").trim().slice(0,100);
   const params=new URLSearchParams({q:"set:"+code+(name?' name:"'+name+'"':""),unique:"prints",
-    include_extras:"true",include_variations:"true",include_multilingual:"true",
+    include_extras:"true",include_variations:"true",
     order:choice.order==="usd"&&currency==="EUR"?"eur":choice.order,dir:choice.dir,page:String(page)});
   return "https://api.scryfall.com/cards/search?"+params;
+}
+function directoryArtworkScanUsable(images,exact,face){
+  if(!images||typeof images!=="object")return false;
+  for(const size of ["normal","large"]){
+    const value=images[size];
+    if(typeof value!=="string")continue;
+    try{
+      const uri=new URL(value);
+      if(uri.protocol==="https:"&&uri.hostname==="cards.scryfall.io"&&
+         uri.pathname==="/"+size+"/"+face+"/"+exact[0]+"/"+exact[1]+"/"+exact+".jpg")return true;
+    }catch{}
+  }
+  return false;
+}
+function directoryArtworkIdentity(raw){
+  // Verified canonical Oracle + ordered face illustration identity.
+  // Unknown or incomplete evidence returns null (unresolved) and is never dropped.
+  const exact=raw?.id, oracle=raw?.oracle_id;
+  if(!exactArtworkPrinting(exact)||!exactArtworkPrinting(oracle))return null;
+  if(raw.image_status!=="highres_scan"&&raw.image_status!=="lowres")return null;
+  const faces=raw.card_faces;
+  let ids;
+  if(faces!==undefined&&faces!==null){
+    if(!Array.isArray(faces)||!faces.length||faces.some(face=>!face||typeof face!=="object"))return null;
+    ids=faces.map(face=>face.illustration_id);
+    if(!ids.every(exactArtworkPrinting))return null;
+  }else{
+    if(!exactArtworkPrinting(raw.illustration_id))return null;
+    ids=[raw.illustration_id];
+  }
+  if(raw.image_uris){
+    if(!directoryArtworkScanUsable(raw.image_uris,exact,"front"))return null;
+  }else if(!faces||faces.length!==2||
+    !directoryArtworkScanUsable(faces[0]?.image_uris,exact,"front")||
+    !directoryArtworkScanUsable(faces[1]?.image_uris,exact,"back")){
+    return null;
+  }
+  return oracle+"|"+ids.join(",");
+}
+function englishFirstBrowseRank(a,b){
+  const qa=a.artQuality==="highres_scan"?0:1, qb=b.artQuality==="highres_scan"?0:1;
+  if(qa!==qb)return qa-qb;
+  const ra=typeof a.released==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(a.released)?a.released:"9999-12-31";
+  const rb=typeof b.released==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(b.released)?b.released:"9999-12-31";
+  if(ra!==rb)return ra.localeCompare(rb);
+  const la=String(a.lang||"").trim().toLowerCase(), lb=String(b.lang||"").trim().toLowerCase();
+  if(la!==lb)return la.localeCompare(lb);
+  return String(a.sid||a.identity||"").localeCompare(String(b.sid||b.identity||""));
+}
+function englishFirstBrowsePrintings(rows){
+  const unique=new Map();
+  for(const card of rows){
+    const key=card?.sid||card?.identity;
+    if(key&&!unique.has(key))unique.set(key,card);
+  }
+  const deduped=[...unique.values()];
+  const englishKeys=new Set(), foreignWinner=new Map();
+  for(const card of deduped){
+    const lang=typeof card.lang==="string"?card.lang.trim().toLowerCase():"";
+    const artKey=typeof card.artKey==="string"&&card.artKey?card.artKey:null;
+    if(!artKey||!/^[a-z]{2,8}$/.test(lang))continue;
+    if(lang==="en"){englishKeys.add(artKey);continue;}
+    const prior=foreignWinner.get(artKey);
+    if(!prior||englishFirstBrowseRank(card,prior)<0)foreignWinner.set(artKey,card);
+  }
+  return deduped.filter(card=>{
+    const lang=typeof card.lang==="string"?card.lang.trim().toLowerCase():"";
+    const artKey=typeof card.artKey==="string"&&card.artKey?card.artKey:null;
+    if(!artKey||!/^[a-z]{2,8}$/.test(lang)||lang==="en")return true;
+    if(englishKeys.has(artKey))return false;
+    return foreignWinner.get(artKey)===card;
+  });
 }
 function directorySetCardRows(body,code){
   if(!body||body.object!=="list"&&body.status!==404||!Array.isArray(body.data))throw Error("Incomplete set results");
   return body.data.map(raw=>{
     if(directorySetCode(raw.set)!==code||!exactArtworkPrinting(raw.id)||typeof raw.name!=="string")throw Error("Set printing identity mismatch");
-    const card=Wt(raw);return {...card,digital:raw.digital===true,directorySetExact:true};
+    const card=Wt(raw);
+    return {...card,lang:card.lang||raw.lang||"",digital:raw.digital===true,directorySetExact:true,
+      artKey:directoryArtworkIdentity(raw),artQuality:raw.image_status||"",
+      released:typeof raw.released_at==="string"?raw.released_at:""};
   });
 }
 function directorySetMergePrintings(prior,next){
-  const unique=new Map();
-  for(const card of [...prior,...next])if(!unique.has(card.sid))unique.set(card.sid,card);
-  return [...unique.values()];
+  return englishFirstBrowsePrintings([...prior,...next]);
 }
 function setIconMarkup(code,uri="",className=""){
   const src=directorySetIcon(code,uri);
@@ -8360,7 +8433,7 @@ function directorySetRowMarkup(row,depth){
     '<span class="directory-set-emblem">'+setIconMarkup(row.code,row.icon)+'</span><span class="directory-set-name"><b>'+o(row.name)+'</b><small>'+o(row.code.toUpperCase()+" · "+type)+'</small></span><span class="directory-set-count">'+row.count.toLocaleString()+'</span>'+m.next+'</button></li>';
 }
 function createDirectorySetArchive(input,results,screen){
-  const state=Et.setArchiveState??={code:"",listQuery:"",cardQuery:"",scroll:0,listLimit:48,sort:"price-desc",cards:[],limit:24,page:0,more:false,total:null,signature:"",fetchedAt:0};
+  const state=Et.setArchiveState??={code:"",listQuery:"",cardQuery:"",scroll:0,listLimit:48,sort:"price-desc",cards:[],seenIds:[],limit:24,page:0,more:false,total:null,signature:"",fetchedAt:0};
   let timer,request,deadline,revision=0,listRefresh=null,refreshError=false,loading=false,disposed=false,lastIndexAttempt=0,cardRefresh=null,lastCardRefreshAttempt=0;
   const active=()=>!disposed&&results.isConnected&&M.base==="cards"&&M.id!=="commanders"&&h.prefs.cxView==="sets";
   const button=document.querySelector(".directory-filter-button");
@@ -8423,16 +8496,24 @@ function createDirectorySetArchive(input,results,screen){
     const code=state.code,query=state.cardQuery,sort=state.sort,token=++revision,controller=new AbortController();
     cardRefresh?.abort();cardRefresh=null;request=controller;loading=true;
     const page=append?state.page+1:1;
-    if(!append){state.cards=[];state.limit=24;state.page=0;state.more=false;state.total=null;renderCards()}
+    if(!append){state.cards=[];state.seenIds=[];state.limit=24;state.page=0;state.more=false;state.total=null;renderCards()}
     const tail=results.querySelector("[data-browse-tail]");
     if(append&&tail){tail.dataset.browseLoading="true";tail.querySelector(".browse-loading-note")?.removeAttribute("hidden")}
     const alarm=setTimeout(()=>controller.abort(),15000);deadline=alarm;
     Ee(directorySetSearchURL(code,query,sort,page,directoryCurrency()),{signal:controller.signal,retryTransient:true}).then(body=>{
       if(!active()||token!==revision||state.code!==code)return;
       const rows=directorySetCardRows(body,code);
-      state.cards=directorySetMergePrintings(append?state.cards:[],rows);state.page=page;state.more=body.has_more===true;state.total=Number.isSafeInteger(body.total_cards)?body.total_cards:state.cards.length;
+      const priorCards=append?state.cards:[];
+      const seen=new Set(append?(state.seenIds||[]):[]);
+      for(const row of rows)seen.add(row.sid);
+      state.seenIds=[...seen];
+      state.cards=directorySetMergePrintings(priorCards,rows);state.page=page;state.more=body.has_more===true;
+      const excluded=Math.max(0,seen.size-state.cards.length);
+      state.total=!state.more?state.cards.length:Number.isSafeInteger(body.total_cards)?Math.max(state.cards.length,body.total_cards-excluded):state.cards.length;
+      const keptIds=new Set(state.cards.map(card=>card.sid));
+      const canAppend=append&&priorCards.every(card=>keptIds.has(card.sid));
       state.fetchedAt=Date.now();
-      loading=false;renderCards(append);
+      loading=false;renderCards(canAppend);
     }).catch(()=>{
       if(!active()||token!==revision)return;
       loading=false;
@@ -8449,14 +8530,18 @@ function createDirectorySetArchive(input,results,screen){
     cardRefresh=controller;lastCardRefreshAttempt=Date.now();
     const alarm=setTimeout(()=>controller.abort(),45000);
     try{
-      let rows=[],page=0,more=true,total=null;
+      let rows=[],page=0,more=true,total=null;const seen=new Set();
       while(page<target&&more){
         const body=await Ee(directorySetSearchURL(code,query,sort,++page,directoryCurrency()),{signal:controller.signal,retryTransient:true});
-        rows=directorySetMergePrintings(rows,directorySetCardRows(body,code));
-        more=body.has_more===true;total=Number.isSafeInteger(body.total_cards)?body.total_cards:rows.length;
+        const pageRows=directorySetCardRows(body,code);
+        for(const row of pageRows)seen.add(row.sid);
+        rows=directorySetMergePrintings(rows,pageRows);
+        more=body.has_more===true;
+        const excluded=Math.max(0,seen.size-rows.length);
+        total=!more?rows.length:Number.isSafeInteger(body.total_cards)?Math.max(rows.length,body.total_cards-excluded):rows.length;
       }
       if(!active()||revision!==token||cardRefresh!==controller||state.code!==code)return;
-      state.cards=rows;state.page=page;state.more=more;state.total=total;state.fetchedAt=Date.now();
+      state.cards=rows;state.seenIds=[...seen];state.page=page;state.more=more;state.total=total;state.fetchedAt=Date.now();
       renderCards();
     }catch{}finally{clearTimeout(alarm);if(cardRefresh===controller)cardRefresh=null}
   }
@@ -20023,8 +20108,12 @@ function Qr({forDecks=false}={}){
     if(forDecks&&!targets.size)continue;
     // Catalog metadata is optional, never eligibility or a substitute art/price.
     const card=matches?.values().next().value?.card||{s:sid||identity,n:name,oid,set,cn,sid,lang,fin:finishes||[],usd:null};
-    rows.set(identity,{card,set,cn,released,finishes:finishes||[],promo:promo||[],uri,sl:linked?.drop,sid,illustration,lang,identity,targets});
+    const hasUuid=v=>typeof exactArtworkPrinting==="function"?exactArtworkPrinting(v):typeof v==="string"&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(v);
+    const artKey=hasUuid(oid)&&hasUuid(illustration)&&!String(name||"").includes(" // ")?oid+"|"+illustration:null;
+    rows.set(identity,{card,set,cn,released,finishes:finishes||[],promo:promo||[],uri,sl:linked?.drop,sid,illustration,lang,identity,targets,artKey,artQuality:"highres_scan"});
   }
+  const admitted=typeof englishFirstBrowsePrintings==="function"?englishFirstBrowsePrintings([...rows.values()]):[...rows.values()];
+  rows.clear();for(const item of admitted)rows.set(item.identity,item);
   return [...rows.values()].sort((a,b)=>releaseDay(b.released)-releaseDay(a.released)||
     a.card.n.localeCompare(b.card.n)||newPrintingOrder(a,b)||a.identity.localeCompare(b.identity));
 }
@@ -21501,10 +21590,13 @@ function exactUpcomingCards(){
       preview:true,status:"preview",statusLabel:"Preview",legal:"pending_release",released,relState:"confirmed",
       pv:{...base?.pv,previewed_at:revealed||same?.pv?.previewed_at||""},
       remote:{small:mn(sid,"small"),normal:mn(sid,"normal"),large:mn(sid,"large"),art:mn(sid,"art_crop")},
-      feedId:same?.feedId||"preview-print:"+sid};
+      feedId:same?.feedId||"preview-print:"+sid,
+      artKey:(typeof exactArtworkPrinting==="function"?exactArtworkPrinting(oid)&&exactArtworkPrinting(illustration):/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(String(oid||""))&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(String(illustration||"")))&&!["transform","modal_dfc","reversible_card","split","flip","adventure","meld","double_faced_token","art_series"].includes(layout)?oid+"|"+illustration:null,
+      artQuality:"highres_scan"};
     exact.set(sid,card);
   }
-  return order([...exact.values()]);
+  const admitted=typeof englishFirstBrowsePrintings==="function"?englishFirstBrowsePrintings([...exact.values()]):[...exact.values()];
+  return order(admitted);
 }
 function Ma(exact=false){if(exact)return exactUpcomingCards();return xa().filter(function(e){return e.status==="preview"}).sort(function(e,t){return String(t.pv?.previewed_at||"").localeCompare(String(e.pv?.previewed_at||""))})}function oo(){const decks=discoveryDecks();return xa().filter(function(e){return e.status==="released"}).map(function(e){return[e,De(e,decks)]}).filter(function(e){return e[1].length}).sort(function(e,t){var n=e[1][0],a=t[1][0];return(a.strength==="strong")-(n.strength==="strong")||a.score-n.score}).map(function(e){return e[0]})}var La={released:"Recently Released",upcoming:"Upcoming Cards",printings:"New Printings"};function lo(){
   return xa().filter(card=>card.status==="released").sort((a,b)=>releaseDay(b.released)-releaseDay(a.released)||a.n.localeCompare(b.n));
