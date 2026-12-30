@@ -6893,9 +6893,7 @@ img[data-deck-art-failed]{visibility:hidden}
 /* Editor-only unified search. The artwork retains its source/framing, but the
    editor uses a shorter masthead so removing controls actually exposes cards. */
 @media(min-width:0) and (max-width:720px){
-  /* Keep the Deck title/search anchored to the header, not to the variable
-     bottom credit or late artwork fallback. Excess masthead height stays below. */
-  body.chrome #listmain .list-chrome{--masthead-depth:clamp(224px,66vw,280px);justify-content:flex-start}
+  body.chrome #listmain .list-chrome{--masthead-depth:clamp(224px,66vw,280px)}
 }
 #listmain .decklist-head-stack{position:relative;top:auto;z-index:auto;display:block}
 #listmain .decklist-jumpbar{position:relative;top:auto;z-index:auto;padding-block:3px}
@@ -6906,15 +6904,9 @@ img[data-deck-art-failed]{visibility:hidden}
 #listmain .decklist-options svg{display:block;flex:none;margin:0}
 #listmain .decklist-return:not([hidden]){display:none}
 #listmain .decklist-summary{margin-bottom:8px;padding-inline-end:0}
-/* Artwork can switch from a landscape crop to an exact full-card preview
-   after the first paint. Reserve the small fallback rail only beside the
-   title and identity from initial render; never narrow the statistics or
-   move the search when the image's hidden state changes. */
-#listmain .list-chrome:has(.decklist-commander-art[data-commander-cover-deck]) :is(.decklist-title,.deck-workspace-meta){padding-inline-end:60px}
 #listmain #deck-workspace-price{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #listmain .decklist-quick-add{margin:0}
-#listmain .decklist-quick-add>.trow{display:grid;grid-template-columns:minmax(0,1fr) 44px;margin:0;gap:6px;align-items:center}
-#listmain .decklist-quick-add>.trow>.deck-scan-trigger{margin:0;align-self:center}
+#listmain .decklist-quick-add>.trow{margin:0;gap:6px;align-items:center}
 #listmain .decklist-unified-search{height:44px;min-height:44px}
 #listmain .decklist-unified-search input{min-width:0;flex:1;font-size:var(--ec-type-body)}
 #listmain .decklist-unified-search select{flex:none;max-width:80px;min-height:42px;min-width:66px;margin:0 -2px 0 0;padding:0 2px 0 6px;border:0;border-inline-start:1px solid transparent;border-radius:8px;background:rgba(255,255,255,.045);color:var(--text);font:var(--ec-weight-600) var(--ec-type-subhead)/var(--ec-leading-x1) var(--font)}
@@ -7293,8 +7285,15 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   background:var(--ec-tonal-control);
 }
 #listmain .decklist-options circle{fill:var(--ec-tonal-control)}
-#listmain .dsec-h{border-top-color:transparent}
-#listmain button.dsec-h:active{background:rgba(255,255,255,.05)}
+/* Deck Edit's in-flow category bars share the established dark glass tint.
+   A painted sheen is sufficient on the matte canvas; no per-row blur layers.
+   Keep identical material while pressed; touch browsers may retain :active. */
+#listmain .dsec-h,#listmain button.dsec-h:active{
+  border-top-color:transparent;border-radius:10px;padding-inline:8px;
+  background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-dense));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.065);
+}
+#listmain button.dsec-h:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-2px}
 /* Dedicated accordion clip: preserve natural grid rows, exact artwork and side rims.
    Horizontal bleed is present at rest too, so toggling clipping cannot shift a tile. */
 #listmain .decklist-section-mask{display:flow-root;margin-inline:-3px;padding-inline:3px}
@@ -9649,8 +9648,8 @@ body.chrome #app>.bar:not(.over):not(.scrolled):has(+main.directory-archive[data
 body .ec-notice[data-discovery-add]{
   position:fixed;inset:auto var(--notice-end) max(14px,calc(env(safe-area-inset-bottom,0px) + 14px)) var(--notice-start);
   z-index:1050;inline-size:min(430px,calc(100vw - 24px));max-inline-size:calc(100% - 24px);
-  min-block-size:64px;max-block-size:none;display:grid;grid-template-columns:48px minmax(0,1fr) auto;
-  align-items:center;gap:8px;padding:8px 10px;box-sizing:border-box;border-radius:18px;
+  min-block-size:64px;max-block-size:none;display:grid;grid-template-columns:48px minmax(0,1fr);
+  align-items:center;column-gap:10px;row-gap:2px;padding:8px 10px;box-sizing:border-box;border-radius:18px;
   overflow:visible;animation:none!important;transform:none
 }
 body .ec-notice[data-discovery-add-pending]{opacity:0}
@@ -9659,15 +9658,35 @@ body .ec-notice[data-discovery-add]>.discovery-add-toast-thumb{
   grid-column:1;grid-row:1;width:48px;height:48px;aspect-ratio:1;
   flex:none;border-radius:8px;overflow:hidden;transform-origin:center
 }
-body .ec-notice[data-discovery-add]>.ec-notice-copy{grid-column:2;grid-row:1;min-width:0}
-.discovery-add-toast-meta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:baseline;color:var(--muted);font-size:var(--ec-type-caption)}
-.discovery-add-toast-name{overflow-wrap:anywhere}
-.discovery-add-toast-count{white-space:nowrap}
-body .ec-notice[data-discovery-add]>.ec-notice-actions{
-  grid-column:3;grid-row:1;display:flex;flex-direction:column;align-items:end;gap:0;max-inline-size:96px
+/* Use fixed text rails instead of forcing a deck name, count and stacked
+   action labels into one horizontal row. Keep the exact title and full
+   accessible name, and keep the toast/flight anchor independent of data. */
+body .ec-notice[data-discovery-add]>.ec-notice-copy{
+  grid-column:2;grid-row:1;min-width:0;display:grid;
+  grid-template-columns:minmax(0,1fr) max-content;column-gap:8px;row-gap:2px;
+  align-items:baseline;
 }
-body .ec-notice[data-discovery-add] .ec-notice-actions :is(button,a){min-height:44px;min-width:44px;height:auto;padding:2px 3px;font-size:var(--ec-type-subhead)}
-@media(max-width:355px){body .ec-notice[data-discovery-add]{gap:6px;grid-template-columns:42px minmax(0,1fr) auto}body .ec-notice[data-discovery-add]>.discovery-add-toast-thumb{width:42px;height:42px}.discovery-add-toast-meta{grid-template-columns:minmax(0,1fr)}}
+body .ec-notice[data-discovery-add] .ec-notice-title{grid-column:1;grid-row:1;min-width:0}
+body .ec-notice[data-discovery-add] .discovery-add-toast-meta{display:contents;color:var(--muted)}
+body .ec-notice[data-discovery-add] .discovery-add-toast-name{
+  grid-column:1/-1;grid-row:2;min-width:0;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;
+}
+body .ec-notice[data-discovery-add] .discovery-add-toast-count{
+  grid-column:2;grid-row:1;white-space:nowrap;text-align:end;font-variant-numeric:tabular-nums;
+}
+body .ec-notice[data-discovery-add]>.ec-notice-actions{
+  grid-column:2;grid-row:2;display:flex;flex-direction:row;align-items:center;
+  justify-content:flex-end;flex-wrap:wrap;gap:8px;max-inline-size:none;min-width:0;
+}
+body .ec-notice[data-discovery-add] .ec-notice-actions :is(button,a){
+  min-height:44px;min-width:44px;height:auto;max-width:none;padding:2px 6px;
+  font-size:var(--ec-type-subhead);white-space:nowrap;overflow-wrap:normal;text-align:center;
+}
+@media(max-width:355px){
+  body .ec-notice[data-discovery-add]{column-gap:8px;grid-template-columns:42px minmax(0,1fr)}
+  body .ec-notice[data-discovery-add]>.discovery-add-toast-thumb{width:42px;height:42px}
+}
 
 .discovery-selector-decks>button:focus-visible,.ec-quick-add:focus-visible,
 :root:not([data-ec-input-pointer]) .ec-quick-add:focus{
@@ -12057,21 +12076,38 @@ html body #app [role=tablist].directory-tabs.directory-category-rail:has(>#direc
   }
 }
 .directory-set-panel{min-width:0}
-.directory-set-index{display:grid;gap:6px;margin:0;padding:0;list-style:none}
-.directory-set-entry{min-width:0}
-.directory-set-entry[data-set-depth="1"]{padding-inline-start:16px}
-.directory-set-entry[data-set-depth="2"]{padding-inline-start:26px}
-.directory-set-button{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:58px;border:0;border-radius:12px;background:var(--ec-tonal-control,#252525);text-align:left;touch-action:manipulation}
-.directory-set-button:active{background:var(--ec-tonal-control-active,#38393b)}
+.directory-set-index{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.directory-set-entry{position:relative;min-width:0;height:76px;box-sizing:border-box;border-bottom:1px solid var(--ec-glass-edge);display:flex}
+.directory-set-button{width:100%;height:100%;min-width:0;display:flex;align-items:center;gap:10px;padding:6px 0 6px 2px;border:0;border-radius:0;background:transparent;text-align:left;touch-action:manipulation}
+.directory-set-button:active,.directory-set-family:active{background:var(--ec-tonal-control-active,#38393b)}
 .directory-set-emblem{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--bg2)}
+.directory-set-index .directory-set-emblem{width:34px;height:34px;background:none;border-radius:0}
 .ec-set-symbol,.ec-set-symbol-space{display:inline-block;width:14px;height:14px;flex:none;vertical-align:middle}
 .ec-set-symbol{background-image:var(--ec-set-symbol);background-repeat:no-repeat;background-size:contain;background-position:center;filter:invert(.83)}
 .directory-set-emblem .ec-set-symbol{width:24px;height:24px}
+.directory-set-index .directory-set-emblem .ec-set-symbol{width:30px;height:30px}
 .directory-set-name{flex:1;min-width:0;display:grid;gap:3px;line-height:var(--ec-leading-x1-25)}
-.directory-set-name b{font-size:var(--ec-type-body);font-weight:var(--ec-weight-650);overflow-wrap:anywhere}
+.directory-set-name b{font-size:var(--ec-type-body);font-weight:var(--ec-weight-650);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.18;max-height:2.36em}
 .directory-set-name small,.directory-set-detail-title small,.directory-set-total,.directory-set-status{color:var(--muted);font-size:var(--ec-type-caption)}
-.directory-set-count{color:var(--muted);font-variant-numeric:tabular-nums;flex:none;font-size:var(--ec-type-subhead)}
-.directory-set-button>.ec-icon{width:14px;height:14px;flex:none;color:var(--muted)}
+.directory-set-name small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.directory-set-count{color:var(--muted);font-variant-numeric:tabular-nums;flex:none;font-size:var(--ec-type-subhead);text-align:end}
+.directory-set-button>.ec-icon{width:14px;height:14px;flex:none;color:var(--muted);margin-inline:15px}
+.directory-set-entry[data-set-family]>.directory-set-button{width:calc(100% - 44px);padding-inline-end:10px}
+.directory-set-family{flex:0 0 44px;align-self:stretch;min-width:44px;min-height:44px;padding:0;border:0;background:none;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:2px;font-size:var(--ec-type-caption);font-variant-numeric:tabular-nums;touch-action:manipulation}
+.directory-set-family>.ec-icon{width:13px;height:13px;flex:none}
+.directory-set-family[aria-expanded="true"]>.ec-icon{transform:rotate(180deg)}
+.directory-set-year{display:flex;align-items:center;gap:10px;margin:18px 0 2px;min-width:0;color:var(--soft)}
+.directory-set-year h3{font-size:var(--ec-type-subhead);font-weight:var(--ec-weight-650);margin:0;line-height:1.2}
+.directory-set-year::after{content:"";height:1px;flex:1;background:var(--ec-glass-edge)}
+.directory-set-index-heading{margin-block-end:5px!important}
+.directory-set-index-heading .directory-set-total{display:block;margin-block-start:3px}
+.directory-set-index-heading .ec-instant-picker-directory,.directory-set-index-heading .directory-inline-sort{justify-self:end;flex:none;width:auto}
+.directory-set-index-heading .directory-sort-select{font-size:var(--ec-type-caption);min-width:0;width:auto;max-width:none;padding-inline:9px 23px}
+.directory-set-index-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 10px}
+.directory-set-index-filters[hidden]{display:none}
+.directory-set-index-filters .directory-inline-sort,.directory-set-index-filters .ec-instant-picker-directory{width:100%;min-width:0;margin:0}
+.directory-set-index-filters .directory-sort-select{width:100%;min-width:0;font-size:var(--ec-type-caption)}
+@media(max-width:350px){.directory-set-button{gap:6px}.directory-set-entry[data-set-family]>.directory-set-button{padding-inline-end:6px}.directory-set-index .directory-set-emblem{width:30px}.directory-set-index .directory-set-emblem .ec-set-symbol{width:26px;height:26px}}
 .directory-set-back{display:inline-flex;align-items:center;gap:5px;min-height:44px;margin-block-end:6px}
 .directory-set-detail-title{display:flex;gap:10px;align-items:center;margin-block:4px 12px}
 .directory-set-detail-title>div{min-width:0}
@@ -12104,22 +12140,6 @@ html body #app [role=tablist].seg.magic-tabs>a{
  font-size:var(--ec-type-caption);
 }
 
-/* Consolidated Deck workspace: preserve the editor's existing palette and
-   use its native typography, control treatment and spacing. */
-#listmain .deck-workspace-meta{display:grid;gap:2px;margin:0 0 8px;min-width:0}
-#listmain .deck-workspace-identity,#listmain .deck-workspace-strategy{
-  margin:0;line-height:var(--ec-leading-x1-35);font-size:var(--ec-type-caption);color:var(--soft);
-  overflow-wrap:anywhere;
-}
-#listmain .deck-workspace-identity .mana{vertical-align:middle}
-#listmain .deck-workspace-strategy{color:var(--muted)}
-#listmain .decklist-stats dd.deck-workspace-legality{
-  font-size:var(--ec-type-caption);font-weight:var(--ec-weight-550);margin-top:2px;
-}
-#listmain .decklist-art-information{margin-top:6px;overflow-anchor:none}
-#listmain .decklist-art-information:has(#decklist-cover-rights:empty){display:none}
-#listmain .deck-workspace-actions{display:flex;align-items:center;margin-top:8px}
-#listmain .deck-workspace-actions .btn{min-height:44px;display:inline-flex;align-items:center;gap:6px}
 .analysis-compact .deck-workspace-game-changers,.analysis-compact .deck-workspace-score-total{border-top:1px solid var(--line)}
 .analysis-compact .deck-workspace-game-changers small{display:block;font-size:var(--ec-type-caption)}
 .synergy-screen .deck-workspace-combos{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;margin:8px 0 12px}

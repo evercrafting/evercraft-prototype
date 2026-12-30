@@ -156,21 +156,37 @@ const fixture='<main id="app"><section class="deck-overview">'+
     });
     const page=await context.newPage();
     await page.goto(host.base+"#/deck/gisa",{waitUntil:"domcontentloaded"});
-    const edit=page.locator("#listmain .deck-workspace-actions").getByRole("link",{name:"Playtest",exact:true});
+    const edit=page.locator("#sec-Commander button.dsec-h");
     await edit.waitFor({state:"visible"});
-    const paint=el=>{const s=getComputedStyle(el);return [s.backgroundImage,s.backgroundColor,s.color,s.borderTopColor];};
-    const resting=await edit.evaluate(paint);
+    // Startup can replace the Deck section after the locator resolves it.
+    // Resolve and measure the current section in one browser task: a detached
+    // element has an empty computed background. Keep the material assertions.
+    const readPaint=async()=>{
+     await edit.waitFor({state:"visible"});
+     return await edit.evaluateAll(nodes=>{
+      if(nodes.length!==1||!nodes[0].isConnected)throw Error("Expected one connected Commander section; found "+JSON.stringify(nodes.map(n=>({connected:n.isConnected}))));
+      const s=getComputedStyle(nodes[0]);
+      return [s.backgroundImage,s.backgroundColor,s.color,s.borderTopColor];
+     });
+    };
+    const resting=await readPaint();
+    assert.match(resting[0],/linear-gradient/,"actual Decklist section uses the EverCraft glass sheen");
+    const bounds=await edit.boundingBox();
+    assert(await edit.evaluate(el=>parseFloat(getComputedStyle(el).borderRadius)>=8),"rounded glass bar");
     assert.equal(await edit.evaluate(el=>el.getBoundingClientRect().height>=44),true);
     for(let i=0;i<3;i++){
      await edit.scrollIntoViewIfNeeded();
-     await edit.tap();await page.locator("main.pt-workspace").waitFor();
-     await page.locator("#capin").getByRole("link",{name:"Deck",exact:true}).tap();
+     await edit.tap();await page.locator("#sec-Commander.closed").waitFor();
+     assert.equal(await edit.getAttribute("aria-expanded"),"false");
+     await edit.tap();await page.locator("#sec-Commander:not(.closed)").waitFor();
+     assert.equal(await edit.getAttribute("aria-expanded"),"true");
      await edit.waitFor({state:"visible"});
-     assert.deepEqual(await edit.evaluate(paint),resting);
+     assert.deepEqual(await readPaint(),resting);
+     const next=await edit.boundingBox();assert.equal(next.width,bounds.width);assert.equal(next.height,bounds.height);
      assert.equal(await edit.evaluate(el=>el.getAnimations().some(a=>a.id==="evercraft-shared-tap-feedback")),false);
     }
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.cards),cards);
-    console.log(engine+" real Deck Overview to Decklist and return: material, single tap and saved-deck preservation PASS");
+    console.log(engine+" real Decklist glass section: material, single-tap collapse/expand and saved-deck preservation PASS");
    }finally{await context.close();}
   }finally{await host.close();}
  }finally{await browser.close();}

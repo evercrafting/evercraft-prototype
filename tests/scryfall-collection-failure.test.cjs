@@ -76,3 +76,14 @@ test('quick-add hydration keeps original cards on collection fetch rejection',as
  assert.equal(await f.env.hydrateQuickAddCards(cards,new AbortController().signal),cards);
  assert.equal(f.calls.length,1);
 });
+test('a delayed direct Scryfall caller still receives the original rejection without a leaked event',async()=>{
+ const failure=new TypeError('Fetch API cannot load '+collection+' due to access control checks.');
+ const f=fixture(()=>Promise.reject(failure));
+ const pending=f.env.Ee(collection);
+ // A slow caller attaches its handler on a later task. The requester must
+ // observe the original failure, without an earlier global unhandled event.
+ await new Promise(resolve=>setImmediate(resolve));
+ await assert.rejects(pending,error=>error===failure);
+ assert.equal(f.calls.length,1);
+ assert.deepEqual(f.quotes,[]);
+});

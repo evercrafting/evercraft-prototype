@@ -50,7 +50,12 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     assert.equal(await p.evaluate(()=>JSON.parse(localStorage.ec5).profile.bio),"Saved fixture text");
     await p.goto(host.base+"#/settings/experience");
     const discard=p.locator(".profile-discard-sheet");
-    if(await discard.isVisible()){await ready(discard);await discard.getByRole("button",{name:"Discard changes",exact:true}).tap();await discard.waitFor({state:"detached"});}
+    // The hash changes before its handler opens the discard confirmation.
+    // The preceding assertion established that this profile has unsaved edits.
+    await ready(discard);
+    await discard.getByRole("button",{name:"Discard changes",exact:true}).tap();
+    await discard.waitFor({state:"detached"});
+    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.ec5).profile.bio),"Saved fixture text");
     await p.waitForURL("**/#/settings/experience");
     const clear=p.locator("[data-a=settings-clear-art]");await clear.tap();
     const confirmation=p.locator(".settings-cache-sheet");await ready(confirmation);

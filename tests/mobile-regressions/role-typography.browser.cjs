@@ -79,6 +79,16 @@ const directoryTypographyPreviews=Array.from({length:40},(_,i)=>{
      assert(Array.isArray(body?.identifiers)&&body.identifiers.length<=75,"Collection request must use bounded identifiers");
      return route.fulfill({status:200,headers,contentType:"application/json",body:JSON.stringify({object:"list",data:[],has_more:false,not_found:body.identifiers})});
    });
+   // Token artwork lookups are also background requests in this rendering test.
+   // Keep them deterministic while retaining the unchanged page-error assertion.
+   await context.route(url=>url.hostname==="api.scryfall.com"&&url.pathname==="/cards/search"&&
+     (url.searchParams.get("q")||"").startsWith("t:token"),async route=>{
+     const headers={"access-control-allow-origin":origin,"access-control-allow-methods":"GET,OPTIONS",
+       "access-control-allow-headers":route.request().headers()["access-control-request-headers"]||"accept","cache-control":"no-store"};
+     if(route.request().method()==="OPTIONS")return route.fulfill({status:204,headers});
+     assert.equal(route.request().method(),"GET","Token search request method");
+     return route.fulfill({status:200,headers,contentType:"application/json",body:JSON.stringify({object:"list",data:[],has_more:false,total_cards:0})});
+   });
    const page=await context.newPage();
    page.setDefaultTimeout(15000);
    const label=engine+" "+profile.name+": ";
