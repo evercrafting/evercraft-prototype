@@ -12,7 +12,7 @@ function build(){
   Wt:r=>({sid:r.id,oid:r.oracle_id,n:r.name}),
   Ee:async()=>{fetches++;if(fail)throw Error("offline");return {object:"list",data:input,has_more:false}}
  };
- vm.createContext(ctx);vm.runInContext(source+'\nObject.assign(globalThis,{normalizeDirectorySetIndex,directorySetRows,fetchDirectorySetIndex,cachedDirectorySetIndex,directorySetSearchURL,directorySetMergePrintings,directorySetCardRows});',ctx);
+ vm.createContext(ctx);vm.runInContext(source+'\nObject.assign(globalThis,{normalizeDirectorySetIndex,directorySetRows,directorySetIndexView,fetchDirectorySetIndex,cachedDirectorySetIndex,directorySetSearchURL,directorySetMergePrintings,directorySetCardRows});',ctx);
  return {...ctx,fetches:()=>fetches,advance:ms=>now+=ms,fail:()=>fail=true};
 }
 const plain=x=>JSON.parse(JSON.stringify(x));
@@ -50,4 +50,35 @@ test("distinct printing UUIDs of the same Oracle card remain, overlapping page r
  assert.deepEqual(plain(x.directorySetMergePrintings(cards,[cards[0]])).map(c=>c.sid),[id(1),id(2)]);
  assert.throws(()=>x.directorySetCardRows({object:"list",data:[{...r[0],set:"fic"}]},"fin"),/identity mismatch/);
  assert.deepEqual(plain(x.directorySetCardRows({status:404,data:[]},"fin")),[]);
+});
+
+test("set index collapses related families without losing identity and restores matching children on search",()=>{
+ const x=build(),rows=x.normalizeDirectorySetIndex(input),today="2026-12-30";
+ const initial=plain(x.directorySetIndexView(rows,{today}));
+ assert.equal(initial.total,7);
+ assert.equal(initial.visible.find(r=>r.row.code==="fin").related,2);
+ assert.equal(initial.visible.some(r=>r.row.code==="fic"),false);
+ const open=plain(x.directorySetIndexView(rows,{today,expanded:["fin","cyca","cycb"]}));
+ assert.equal(open.visible.length,7);
+ assert.equal(new Set(open.visible.map(r=>r.row.code)).size,7);
+ const search=plain(x.directorySetIndexView(rows,{today,query:"Final Fantasy"}));
+ assert.deepEqual(search.visible.map(r=>r.row.code),["fin","fic","fca"]);
+ assert.equal(search.total,3);
+});
+test("set index date sections, oldest, A–Z and count sorting, type/year filters use exact set records",()=>{
+ const x=build(),today="2026-12-30",rows=x.normalizeDirectorySetIndex([
+  {...row("new","Zeta","","2027-04-09"),card_count:14},
+  {...row("newc","Commander","new","2027-04-09"),set_type:"commander"},
+  {...row("mid","Beta","","2025-03-01"),card_count:100},
+  {...row("old","Alpha","","1993-08-05"),card_count:20},
+  {...row("pend","Pending","",""),card_count:2}]);
+ const view=(opts={})=>plain(x.directorySetIndexView(rows,{today,...opts}));
+ assert.deepEqual(view().visible.map(r=>[r.row.code,r.group]),[["new","Upcoming"],["mid","2025"],["old","1993"],["pend","Date pending"]]);
+ assert.deepEqual(view({sort:"oldest"}).visible.map(r=>r.row.code),["old","mid","new","pend"]);
+ assert.deepEqual(view({sort:"name"}).visible.map(r=>r.row.code),["old","mid","pend","new"]);
+ assert.deepEqual(view({sort:"count"}).visible.map(r=>r.row.code),["mid","old","new","pend"]);
+ assert.deepEqual(view({type:"commander"}).visible.map(r=>r.row.code),["newc"]);
+ assert.deepEqual(view({year:"upcoming"}).visible.map(r=>r.row.code),["newc","new"]);
+ assert.equal(view({year:"1993",type:"commander"}).total,0);
+ assert.deepEqual(view({year:"pending"}).visible.map(r=>r.row.code),["pend"]);
 });
