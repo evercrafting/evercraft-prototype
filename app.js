@@ -30256,7 +30256,7 @@ async function completeMountedAccountSave(mounted,editor,receipt){
   let refreshed=false;
   try{
     renderMountedAccountEditor(mounted,editor,false);
-    refreshed=await mounted.actions.refresh();
+    refreshed=await mounted.actions.refresh({settleLatest:true});
   }catch{}
   if(accountShellDocument!==mounted||!mounted.guard())return false;
   if(!refreshed&&mounted.editor===editor){

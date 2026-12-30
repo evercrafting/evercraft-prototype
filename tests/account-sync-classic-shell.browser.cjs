@@ -958,7 +958,21 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.deepEqual(saved.content.organization,{folder:'fixture'});
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     await page.locator('#ubundo').click();
-    await page.waitForFunction(()=>document.querySelector('#subtotal')?.textContent==='3'&&document.getElementById('ub')?.hidden);
+    try{
+      await page.waitForFunction(()=>document.querySelector('#subtotal')?.textContent==='3'&&document.getElementById('ub')?.hidden);
+    }catch(error){
+      // Synthetic fixture only: report whether the write or visible editor
+      // failed to settle, without dumping deck contents or credentials.
+      const diagnostic=await page.evaluate(async D=>{
+        const row=await fixture.lifecycle.getCached(D),bar=document.getElementById('ub');
+        return {route:location.hash.split('/')[1],subtotal:document.querySelector('#subtotal')?.textContent,
+          barHidden:bar?.hidden,undoDisabled:document.getElementById('ubundo')?.disabled,
+          status:document.querySelector('[data-account-library-message]')?.textContent,
+          cachedState:row.state,mainCount:row.content?.cards.filter(x=>x.board==='main').length};
+      },D);
+      console.error('Account Undo settle diagnostic:',JSON.stringify(diagnostic));
+      throw error;
+    }
     const undone=await page.evaluate(D=>fixture.lifecycle.getCached(D),D);
     assert.deepEqual(undone.content,before.content);
     // Actual native inline rename and protection use the same account-only
