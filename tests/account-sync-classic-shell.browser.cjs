@@ -877,7 +877,9 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     // not invalidate the later clean-cloud ownership coverage fixture.
     await page.locator('#capin').getByRole('link',{name:'Deck',exact:true}).click();
     await page.locator('#listmain').waitFor();
-    await page.getByRole('link',{name:'Playtest',exact:true}).first().click();
+    assert.equal(await page.getByRole('link',{name:'Playtest',exact:true}).count(),0);
+    await page.locator('#capin').getByRole('link',{name:'Analysis',exact:true}).click();
+    await page.locator('main.analysis-screen').getByRole('link',{name:'Playtest',exact:true}).click();
     await page.locator('main.pt-workspace').waitFor();
     await page.locator('[data-a="ptdraw7"]').click();
     await page.locator('[data-a="ptkeep"]').waitFor();

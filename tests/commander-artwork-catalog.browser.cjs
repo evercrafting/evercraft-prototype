@@ -109,7 +109,7 @@ const routeJson=(route,data)=>route.fulfill({json:data,headers:{"Access-Control-
   assert.equal(await art.getAttribute("src"),asset.url);
   await art.evaluate(img=>img.decode());
   if(process.env.EC_CURRENT_GISA_ART)assert.equal(await art.evaluate(img=>img.naturalWidth),626);
-  assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").innerText(),"Art by Karla Ortiz");
+  assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").textContent(),"Art by Karla Ortiz");
   assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").getAttribute("data-full-attribution"),"Art by Karla Ortiz · © Wizards of the Coast LLC");
   assert(await p.evaluate(()=>window.qaOriginalNode===document.querySelector("#sec-Commander button.open img")));
   const after=await originalCard.boundingBox();
@@ -135,7 +135,7 @@ const routeJson=(route,data)=>route.fulfill({json:data,headers:{"Access-Control-
   assert.equal(await art.getAttribute("src"),asset.url);
   await p.waitForTimeout(600);
   assert(remoteCount>=2,"bad newer publisher reply was exercised");
-  assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").innerText(),"Art by Karla Ortiz");
+  assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").textContent(),"Art by Karla Ortiz");
   assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").getAttribute("aria-label"),"Art by Karla Ortiz");
   assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").getAttribute("data-full-attribution"),"Art by Karla Ortiz · © Wizards of the Coast LLC");
   assert.equal(await p.getByText("untrusted",{exact:false}).count(),0);

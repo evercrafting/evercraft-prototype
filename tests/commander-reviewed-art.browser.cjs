@@ -190,7 +190,7 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
    assert.match(await tile.locator("[data-commander-rights]").textContent(),new RegExp(artist));
   }
   await goto("deck/missing-exact"); await p.locator(".decklist-commander-art").waitFor({state:"attached"});
-  await p.locator("#decklist-cover-rights [data-deck-cover-fallback]").waitFor();
+  await p.locator("#decklist-cover-rights [data-deck-cover-fallback]").waitFor({state:"attached"});
   assert(await p.locator(".decklist-commander-art").evaluate(el=>getComputedStyle(el).backgroundImage!=="none"));
   await goto("decks");
   assert.equal(await p.locator(".deck-cover-full-card,.deck-cover-unavailable").count(),0);
@@ -244,7 +244,7 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   await temporary(p.locator("#decklist-cover-rights"),crossover,"Kieran Yanner");
   assert.equal(await p.locator(".decklist-commander-art img[data-commander-full-card]").count(),0);
   assert.equal(await p.locator("#listmain #sec-Commander [data-card] img").getAttribute("src"),uri("normal",crossover));
-  await p.locator("#decklist-cover-rights [data-commander-rights]").waitFor();
+  await p.locator("#decklist-cover-rights [data-commander-rights]").waitFor({state:"attached"});
   assert.equal(await p.locator('header.bar [data-a="cover"], .cover-art-sheet').count(),0,
     "no manual background picture button or Commander artwork sheet");
   const savedCover=()=>p.evaluate(()=>JSON.parse(localStorage.ec5).decks.custom.cover);
