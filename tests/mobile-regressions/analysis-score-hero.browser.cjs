@@ -43,7 +43,7 @@ assert(["chromium","webkit"].includes(engine));
      const r=s=>el.querySelector(s).getBoundingClientRect().toJSON();
      const p=el.querySelector(".analysis-compact-pill"),c=getComputedStyle(p),before=getComputedStyle(p,"::before");
      return {outer:el.getBoundingClientRect().toJSON(),head:r(".analysis-summary-head"),ring:r(".analysis-dial"),pill:r(".analysis-compact-pill"),
-      score:r(".analysis-dial-number b"),bg:c.backgroundColor,shadow:c.boxShadow,border:c.borderTopWidth,pseudo:before.content,
+      score:r(".analysis-dial-number b"),bg:c.backgroundColor,shadow:c.boxShadow,border:c.borderTopWidth,radius:c.borderRadius,pseudo:before.content,
       overflowing:p.scrollWidth>p.clientWidth+1};
     });
     const min=Math.min(232,Math.max(156,width*.46));
@@ -51,6 +51,9 @@ assert(["chromium","webkit"].includes(engine));
     assert(g.ring.top-g.head.bottom>=12&&g.pill.top-g.ring.bottom>=12,"score header, flame and bracket have breathing room");
     assert(g.pill.left>=g.outer.left-1&&g.pill.right<=g.outer.right+1&&g.pill.height>=43.5&&!g.overflowing,"contained 44px strategy/bracket target");
     assert.equal(g.pseudo,"none","one painted control, not an inset second face");
+    assert.equal(g.radius,"999px","strategy/bracket control is a fully rounded pill");
+    assert.equal(await hero.locator(".analysis-compact-pill .analysis-pill-bracket > svg").count(),1,"chevron stays with the bracket when the control wraps");
+    assert.equal(await hero.locator(".analysis-compact-pill svg").count(),1,"one chevron on the strategy/bracket control");
     assert.equal(g.shadow,"none");assert.equal(g.border,"0px");assert.notEqual(g.bg,"rgba(0, 0, 0, 0)");
    }
    await page.setViewportSize({width:390,height:844});

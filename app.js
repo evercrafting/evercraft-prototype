@@ -14844,7 +14844,7 @@ function yd(){
   const bracketText=Number.isInteger(bracket)?'<b>Bracket <span id="anbracket">'+bracket+'</span></b> <span>'+(official?"minimum":"unverified")+'</span>':'<b id="anbracket">Bracket unverified</b>';
   const strategy=(a.engine?commanderPlanPresentation(a,run).name:a.planLabel)||"";
   const pill='<button type="button" class="analysis-bracket analysis-compact-pill" data-a="analysisbracket" aria-haspopup="dialog" aria-label="Assessed bracket details">'+
-    (strategy?'<span>Strategy <b>'+o(strategy)+'</b></span><span class="analysis-pill-divider"></span>':"")+'<span class="analysis-pill-bracket"><i aria-hidden="true"></i>'+bracketText+'</span>'+m.next+'</button>';
+    (strategy?'<span>Strategy <b>'+o(strategy)+'</b></span><span class="analysis-pill-divider"></span>':"")+'<span class="analysis-pill-bracket"><i aria-hidden="true"></i>'+bracketText+m.next+'</span></button>';
   // Normal 100-card lists need no repeated count. Keep unusual counts and
   // preserve the run date for legacy results without an accessible history row.
   const metadata=[Number.isInteger(run.count)&&run.count>0&&run.count!==100?run.count+" cards analyzed":"",

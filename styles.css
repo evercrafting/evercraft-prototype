@@ -12195,7 +12195,7 @@ html body #app [role=tablist].seg.magic-tabs>a{
 @media(max-height:410px) and (min-width:540px){.explore-field:has(.explore-options>.explore-choice-origin:nth-child(5):last-child){gap:9px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr));column-gap:12px;max-width:540px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child)>.explore-choice-origin{grid-column:span 1}}
 
 /* One real strategy/bracket pill; override shared utility paint, not keyboard focus. */
-#app .analysis-screen.analysis-compact .analysis-compact-pill{
+#app .analysis-screen.analysis-compact .analysis-summary button.analysis-bracket.analysis-compact-pill{
   background:var(--ec-tonal-control);border:0;box-shadow:none;border-radius:999px;
   min-height:44px;padding-block:10px;line-height:var(--ec-leading-caption);
 }
