@@ -6307,6 +6307,8 @@ function deckTileAssessmentMarkup(deck,run=ue(deck),status=deckTileAssessmentSta
     '<span class="chip" data-deck-score><b class="n">'+run.score.toFixed(1)+'</b> EverCraft Score</span>';
 }
 function refreshDeckTileAssessments(){
+  const mounted=accountShellDocument;
+  if(mounted&&(mounted.state!=="ready"||mounted.primary!==M.base||!mounted.guard()))return;
   if(M.base==="decks"&&wt.sort==="bracket")renderDeckLibraryResults({preserveWindow:true,reorder:true});
   for(const tile of Bt.querySelectorAll(".dtile[id^=dt-]")){
     const deck=h.decks[tile.id.slice(3)],meta=tile.querySelector(".dt-meta");
@@ -6331,16 +6333,19 @@ function refreshDeckTileAssessments(){
   if(M.base==="home"){
     const home=Bt.querySelector("main.home-page");
     const refresh=()=>{
-      if(!home?.isConnected||M.base!=="home"||document.hidden)return;
+      if(!home?.isConnected||M.base!=="home"||document.hidden||
+        accountShellDocument!==mounted||mounted&&(mounted.state!=="ready"||mounted.primary!=="home"||!mounted.guard()))return;
       updateHomeCardFeed();
       const old=home.querySelector(".home-discover"),template=document.createElement("template");
       template.innerHTML=homeDiscoverCommanders();
       const next=template.content.firstElementChild;
-      if(old?.outerHTML===next?.outerHTML)return;
-      const focused=old?.contains(document.activeElement)?document.activeElement.dataset.key:null;
-      if(old){if(next)old.replaceWith(next);else old.remove()}
-      else if(next)home.querySelector("#home-new-cards")?.after(next);
-      if(next){Qa(next);if(focused)[...next.querySelectorAll("[data-key]")].find(el=>el.dataset.key===focused)?.focus({preventScroll:true})}
+      if(old?.outerHTML!==next?.outerHTML){
+        const focused=old?.contains(document.activeElement)?document.activeElement.dataset.key:null;
+        if(old){if(next)old.replaceWith(next);else old.remove()}
+        else if(next)home.querySelector("#home-new-cards")?.after(next);
+        if(next){Qa(next);if(focused)[...next.querySelectorAll("[data-key]")].find(el=>el.dataset.key===focused)?.focus({preventScroll:true})}
+      }
+      if(mounted)restrictMountedAccountControls();
     };
     if(window.requestIdleCallback)requestIdleCallback(refresh,{timeout:600});else setTimeout(refresh,120);
   }
@@ -30218,7 +30223,12 @@ const reconcileCommanderPolicy=()=>refreshCommanderRuntime().then(()=>{
   if(M.base==="synergy"&&E){commanderRenderedPolicyKey=key;void prepareDeckSynergy(E,{refreshCatalog:["stale","unavailable","error"].includes(currentDeckSynergyState()?.status)});return}
   if(key===commanderRenderedPolicyKey)return;
   commanderRenderedPolicyKey=key;
-  if(!accountShellDocument&&["home","decks"].includes(M.base))refreshDeckTileAssessments();
+  // Verified account Home already owns the same mounted deck projection.
+  // Reconcile only its affected metadata and recommendation regions, just
+  // as for guest Home; never restart the entire screen on policy readiness.
+  if(!accountShellDocument&&["home","decks"].includes(M.base)||
+    M.base==="home"&&accountShellDocument?.state==="ready"&&accountShellDocument.primary==="home"&&
+    accountShellDocument.guard()&&Bt.querySelector("main.home-page"))refreshDeckTileAssessments();
   // The current Commander route owns a stable dial and public comparison.
   // Refresh its existing catalog reader after a policy receipt, rather than
   // discarding the mounted public shelf and restarting the entire screen.
