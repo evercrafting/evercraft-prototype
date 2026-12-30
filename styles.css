@@ -12149,7 +12149,7 @@ html body #app [role=tablist].seg.magic-tabs>a{
 .ec-visibility-sheet .ec-visibility-choices{grid-template-columns:minmax(0,1fr)}
 .sheet.deck-options-sheet.ec-visibility-sheet .ec-visibility-choice{grid-template-columns:20px minmax(0,1fr) 24px}
 .sheet.deck-options-sheet.ec-visibility-sheet .ec-visibility-choice>.ec-visibility-mark{grid-column:3;grid-row:1;align-self:center}
-.sheet.deck-options-sheet.ec-visibility-sheet .ec-visibility-choice>.ec-visibility-mark svg{width:18px;height:18px}
+.sheet.deck-options-sheet.ec-visibility-sheet .ec-visibility-choice>.ec-visibility-mark svg{width:18px;height:18px;color:var(--ec-visibility-accent);stroke:var(--ec-visibility-accent)}
 .ec-visibility-sheet,.decks-screen.ec-library-selecting{--ec-visibility-accent:#eeb06d}
 .ec-visibility-sheet .ec-visibility-choice .ec-visibility-mark{display:grid;place-items:center;width:24px;height:24px;flex:none;color:var(--ec-visibility-accent);opacity:0}
 .ec-visibility-sheet .ec-visibility-choice[aria-checked="true"] .ec-visibility-mark{opacity:1}
