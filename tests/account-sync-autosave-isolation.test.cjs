@@ -168,3 +168,27 @@ test("device-only UI state retains canonical data isolation and rejects stale or
  assert.deepEqual(store.read(),{prefs:{},feed:{alerts:{}},priceChecks:[]});
  assert.equal(rows.size,2);scope=null;assert.throws(()=>store.read(),/unavailable/);
 });
+
+test("account visibility glass sheet shows exactly three choices and does not fake publication or overwrite newer state",async()=>{
+ const code=app.slice(app.indexOf("const accountVisibilityChoices="),app.indexOf("async function prepareAccountCommunity("));
+ const op={id:"deck",sheet:{isConnected:true}},mounted={operation:op,actions:{}},renders=[],statuses=[],calls=[];
+ let result={version:1,visibility:"private",currentVersion:1,currentVisibility:"private",publication:{status:"not-published",reason:"public-intent-absent"}},fail=false;
+ mounted.actions.prepareVisibility=async()=>({visibility:"unknown",active:true,commit:async choice=>{calls.push(choice);if(fail)throw Error("lost");return result;}});
+ const ctx=vm.createContext({accountOperationActive:(m,o)=>m===mounted&&o===op&&m.operation===o,
+  accountOperationSheet:(m,o,title,body)=>{renders.push({title,body});o.sheet={isConnected:true};},
+  accountOperationStatus:(o,text)=>statuses.push(text),restrictMountedAccountControls:()=>{},m:{eye:"eye",people:"people",lock:"lock",check:"check"},o:x=>x});
+ vm.runInContext(code,ctx);
+ await ctx.prepareAccountVisibility(mounted,op);
+ const html=renders.at(-1).body;
+ assert.equal((html.match(/data-account-op="visibility-choice"/g)||[]).length,3);
+ for(const label of ["Public","Friends only","Private"])assert(html.includes("<b>"+label+"</b>"));
+ assert(html.includes("earlier public version"));assert(!/Pod A|Pod B|Alex Rivera|Publish deck|Public description/.test(html));
+ fail=true;await ctx.commitAccountVisibility(mounted,op,"private");
+ assert.match(statuses.at(-1),/could not be confirmed/);
+ await ctx.commitAccountVisibility(mounted,op,"public");assert.deepEqual(calls,["private"]);
+ fail=false;await ctx.commitAccountVisibility(mounted,op,"private");assert.deepEqual(calls,["private","private"]);
+ assert.match(renders.at(-1).body,/Visibility set to Private/);
+ await ctx.prepareAccountVisibility(mounted,op);
+ result={version:2,visibility:"public",currentVersion:3,currentVisibility:"friends",publication:{status:"not-published",reason:"public-intent-absent"}};
+ await ctx.commitAccountVisibility(mounted,op,"public");assert.match(renders.at(-1).body,/Current setting: Friends only/);assert(!renders.at(-1).body.includes("available in Discovery"));
+});

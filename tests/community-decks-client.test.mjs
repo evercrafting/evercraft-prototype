@@ -107,3 +107,36 @@ test('analyzed completion is member-only, exact revision only, and rejects malfo
   const n=make({handler:()=>({data:{status:'not-published',reason:'public-intent-absent'}})});
   assert.deepEqual(await n.client.analyzeComplete(D,REV),{status:'not-published',reason:'public-intent-absent'});
 });
+
+test('visibility uses explicit owner-selected CAS and only the three real choices',async()=>{
+  const initial={revision:REV,visibility:'unknown',version:0,active:false};
+  const saved={version:1,visibility:'friends',currentVersion:1,currentVisibility:'friends',publication:{status:'not-published',reason:'public-intent-absent'}};
+  const m=make({handler:body=>({data:body.action.endsWith('visibilityState')?initial:saved})});
+  const selected=await m.client.prepareVisibility(D);
+  assert.deepEqual(selected,{deckId:D,...initial});
+  await assert.rejects(m.client.confirmVisibility({...selected},{visibility:'friends'}),{status:400});
+  await assert.rejects(m.client.confirmVisibility(selected,{visibility:'pod'}),{status:400});
+  assert.equal(m.calls.length,1);
+  assert.deepEqual(await m.client.confirmVisibility(selected,{visibility:'friends'}),saved);
+  assert.deepEqual(m.calls[1].body,{action:'communityDecks.setVisibility',deckId:D,expectedVersion:0,visibility:'friends',requestId:R});
+  await assert.rejects(m.client.confirmVisibility(selected,{visibility:'private'}),{status:400});
+  const guest=make({guest:true});await assert.rejects(guest.client.prepareVisibility(D),{status:401});assert.equal(guest.calls.length,0);
+});
+test('visibility retry keeps the same request and returns newer observed setting without misreporting original',async()=>{
+  let writes=0;
+  const initial={revision:REV,visibility:'public',version:3,active:true};
+  const receipt={version:4,visibility:'private',currentVersion:5,currentVisibility:'friends',publication:{status:'not-published',reason:'public-intent-absent'}};
+  const m=make({handler:body=>{
+    if(body.action.endsWith('visibilityState'))return {data:initial};
+    if(++writes===1)throw Error('ambiguous');
+    return {data:receipt};
+  }});
+  const selected=await m.client.prepareVisibility(D);
+  await assert.rejects(m.client.confirmVisibility(selected,{visibility:'private'}));
+  await assert.rejects(m.client.confirmVisibility(selected,{visibility:'public'}),{status:409});
+  assert.deepEqual(await m.client.confirmVisibility(selected,{visibility:'private'}),receipt);
+  assert.deepEqual(m.calls[1].body,m.calls[2].body);
+  const next=await m.client.prepareVisibility(D);
+  m.setContext({state:'member',subject:B,generation:2});
+  await assert.rejects(m.client.confirmVisibility(next,{visibility:'private'}),{status:401});
+});

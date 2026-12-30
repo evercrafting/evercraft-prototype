@@ -39,6 +39,21 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
   }
   const check=()=>{if(!closed){mount?.check();collections?.check();}};
   const refresh=()=>{if(!closed&&mount?.check())void mount.refresh().then(()=>{if(!closed&&mount.check())return collections?.refresh();});};
+  async function prepareVisibility(deckId){
+    const scope=currentScope();
+    const context=()=>{
+      const now=currentScope();
+      return scope&&now&&scope.subject===now.subject&&scope.generation===now.generation?
+        {state:'member',subject:now.subject,generation:now.generation}:null;
+    };
+    if(analyzedPublicationEnabled!==true||!context()||typeof client.communityDeckClient!=='function')throw Error('Visibility unavailable');
+    const community=await client.communityDeckClient({enabled:true,currentContext:context});
+    if(!context())throw Error('Account changed');
+    const selected=await community.prepareVisibility(deckId);
+    if(!context())throw Error('Account changed');
+    return Object.freeze({visibility:selected.visibility,active:selected.active,
+      commit:visibility=>community.confirmVisibility(selected,{visibility})});
+  }
   const catalog=createNativeCatalog(ports);
   const surface=ports.createView(()=>mount?.check()===true,{
     exportCachedDecks:()=>mount.exportCachedDecks(),
@@ -56,6 +71,7 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
     cancelConflict:handle=>mount.cancelConflict(handle),
     save:(...args)=>mount.save(...args),
     undo:(...args)=>mount.undo(...args),
+    ...(analyzedPublicationEnabled===true?{prepareVisibility}:{}),
     refresh:options=>mount.refresh(options),
     saveProfileMedia:(before,next)=>media.save(before,next),
     readDeviceState:()=>device.read(),

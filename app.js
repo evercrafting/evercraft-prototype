@@ -29574,8 +29574,66 @@ function accountDeckOptions(mounted,op,id){
     '<button type="button" class="printbtn" data-account-op="pin">'+m.pin+'<span><b>'+(pinned?'Unpin':'Pin to top')+'</b></span></button>'+
     '<button type="button" class="printbtn" data-account-op="export"><span><b>Export decklist</b></span>'+m.next+'</button>'+
     '<button type="button" class="printbtn" data-account-op="history"><span><b>Recovery history</b></span>'+m.next+'</button>'+
-    (deck.kind!=="showcase"&&exactArtworkPrinting(id)&&typeof window.EvercraftCommunityDeckVisibility==="function"?'<button type="button" class="printbtn" data-account-op="community"><span><b>Public discovery</b></span>'+m.next+'</button>':"")+
+    (deck.kind!=="showcase"&&typeof mounted.actions.prepareVisibility==="function"?'<button type="button" class="printbtn" data-account-op="visibility">'+m.eye+'<span><b>Visibility</b></span>'+m.next+'</button>':
+      deck.kind!=="showcase"&&exactArtworkPrinting(id)&&typeof window.EvercraftCommunityDeckVisibility==="function"?'<button type="button" class="printbtn" data-account-op="community"><span><b>Public discovery</b></span>'+m.next+'</button>':"")+
     '<div class="menu-div" role="separator"></div><button type="button" class="printbtn danger" data-account-op="delete">'+m.trash+'<span><b>Delete deck</b></span></button></div>');
+}
+const accountVisibilityChoices=[
+  ["public","Public","Discoverable after a verified 100-card analysis.","eye"],
+  ["friends","Friends only","Only accepted friends can view this deck.","people"],
+  ["private","Private","Only you can view this deck.","lock"]
+];
+async function prepareAccountVisibility(mounted,op){
+  if(!accountOperationActive(mounted,op)||op.loading||op.committing||typeof mounted.actions.prepareVisibility!=="function")return;
+  op.kind="visibility";op.loading=true;op.visibilitySelection=null;op.visibilityPending=null;
+  accountOperationSheet(mounted,op,"Visibility",'<p class="mut">Checking your saved visibility…</p>');
+  try{
+    const selected=await mounted.actions.prepareVisibility(op.id);
+    if(!accountOperationActive(mounted,op)||!op.sheet?.isConnected)return;
+    op.visibilitySelection=selected;op.loading=false;
+    const legacy=selected.visibility==="unknown"?
+      '<p class="mut">'+(selected.active?"This deck has an earlier public version. Choose its visibility below.":"Choose who can view this deck.")+'</p>':"";
+    accountOperationSheet(mounted,op,"Visibility",legacy+'<div class="dmore">'+accountVisibilityChoices.map(([value,label,description,icon])=>
+      '<button type="button" class="printbtn" data-account-op="visibility-choice" data-visibility="'+value+'" aria-pressed="'+(selected.visibility===value)+'">'+
+      m[icon]+'<span><b>'+label+'</b><small>'+description+'</small></span>'+(selected.visibility===value?m.check:"")+'</button>').join("")+'</div>');
+  }catch{
+    if(!accountOperationActive(mounted,op))return;
+    op.loading=false;
+    accountOperationSheet(mounted,op,"Visibility",'<p class="mut">Visibility could not be verified. No change was requested.</p><button type="button" class="btn" data-account-op="visibility">Retry</button>');
+  }
+}
+async function commitAccountVisibility(mounted,op,choice){
+  if(!accountOperationActive(mounted,op)||op.kind!=="visibility"||op.committing||!op.visibilitySelection||
+    !accountVisibilityChoices.some(row=>row[0]===choice)||op.visibilityPending&&op.visibilityPending!==choice)return;
+  op.visibilityPending=choice;op.committing=true;
+  accountOperationStatus(op,"Updating visibility…");restrictMountedAccountControls();
+  try{
+    const result=await op.visibilitySelection.commit(choice);
+    if(!accountOperationActive(mounted,op))return;
+    op.committing=false;op.visibilitySelection=null;op.visibilityPending=null;
+    if(!op.sheet?.isConnected){mounted.operation=null;return;}
+    const label=accountVisibilityChoices.find(row=>row[0]===result.currentVisibility)?.[1];
+    if(!label)throw Error("Visibility not confirmed");
+    let message=result.currentVersion!==result.version?"Visibility changed elsewhere. Current setting: "+label+".":"Visibility set to "+label+".";
+    if(result.currentVersion===result.version&&result.currentVisibility==="public"){
+      message+=["published","already-published"].includes(result.publication.status)?" The verified deck is available in Discovery.":
+        result.publication.status==="retry-required"?" Publication could not be confirmed. Check visibility again or reanalyze.":
+        result.publication.reason==="profile-not-public"?" Your profile must be public before the deck can appear in Discovery.":
+        " Discovery waits for a verified eligible analysis.";
+    }
+    accountOperationSheet(mounted,op,"Visibility",'<p class="mut" role="status">'+o(message)+'</p><button type="button" class="btn ec-action ec-action--primary" data-account-op="close">Done</button>');
+  }catch(error){
+    if(!accountOperationActive(mounted,op))return;
+    op.committing=false;
+    if(!op.sheet?.isConnected){mounted.operation=null;return;}
+    if(error?.status===409){
+      op.visibilitySelection=null;op.visibilityPending=null;
+      accountOperationSheet(mounted,op,"Visibility",'<p class="mut">The setting changed. Check the latest visibility before selecting again.</p><button type="button" class="btn" data-account-op="visibility">Refresh</button>');
+    }else{
+      accountOperationStatus(op,"Visibility could not be confirmed. Retry the same choice, or close and check the latest setting.");
+      restrictMountedAccountControls();
+    }
+  }
 }
 async function prepareAccountCommunity(mounted,op){
   if(!accountOperationActive(mounted,op)||op.loading||op.committing||!exactArtworkPrinting(op.id))return;
@@ -29857,6 +29915,8 @@ function handleAccountOperation(mounted,button){
     op.kind="export";Zc(op.id);op.sheet=document.querySelector(".deck-export-sheet");restrictMountedAccountControls();return;
   }
   if(["rename","pin","delete"].includes(action)){void prepareAccountOperation(mounted,op,action);return;}
+  if(action==="visibility"){void prepareAccountVisibility(mounted,op);return;}
+  if(action==="visibility-choice"){void commitAccountVisibility(mounted,op,button.dataset.visibility);return;}
   if(action==="community"){void prepareAccountCommunity(mounted,op);return;}
   if(action==="community-publish"||action==="community-withdraw"){confirmAccountCommunity(mounted,op,action==="community-publish"?"publish":"withdraw");return;}
   if(action==="community-confirm"){void commitAccountCommunity(mounted,op);return;}
@@ -29986,6 +30046,8 @@ function accountEditorControls(node){
       return node.matches?.("#ptext,summary,[data-a='pimport'],[data-a='ppaste'],[data-a='ppreview'],[data-a='pedit'],[data-a='psave'],[data-a='psample'],[data-pcmd],[data-precon]")===true;
     }
     if(node.matches?.("[data-account-op='close']"))return true;
+    if(op.kind==="visibility"&&node.matches?.("[data-account-op='visibility-choice']"))
+      return !op.loading&&!op.committing&&(!op.visibilityPending||node.dataset.visibility===op.visibilityPending);
     return !op.loading&&!op.committing&&!!node.matches?.("[data-account-op],[data-account-deck-name],[data-account-community-description]");
   }
   if(mounted.settings==="deck")return !!node.closest?.("[data-account-preference-panel]")||node.matches?.("a[href='#/settings/account']")===true;

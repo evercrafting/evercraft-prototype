@@ -13,6 +13,8 @@ const time=x=>typeof x==='string'&&Number.isFinite(Date.parse(x));
 const exact=(v,required,optional=[])=>object(v)&&required.every(k=>Object.hasOwn(v,k))&&Object.keys(v).every(k=>required.includes(k)||optional.includes(k));
 const GUEST=new Set(['admission','feed','detail','comments']);
 const analysisReasons=new Set(['canonical-revision-required','deck-incomplete','analysis-not-current','deck-unverified','session-unverified','publication-state-unverified','publication-moderated','public-intent-absent','profile-not-public','construction-not-current','publication-not-confirmed']);
+const visibilities=['public','friends','private'];
+const visibilityVersion=x=>integer(x)&&x<2147483647;
 const safeErrors=new Set(['invalid_request','not_found','not_allowed','profile_not_public','confirmation_required','invalid_text','invalid_parent','incomplete_deck','stale_or_unsupported','stale_publication','invalid_card','sign_in_required','try_again_later','unavailable']);
 const error=(status,code='unavailable')=>Object.assign(Error('Community deck request unavailable'),{status,code});
 const need=ok=>{if(!ok)throw error(502);};
@@ -41,14 +43,24 @@ function comment(x,member){
   return out;
 }
 function page(x,map){need(object(x)&&Array.isArray(x.items)&&x.items.length<=50&&(x.next===null||id(x.next)));return {items:x.items.map(map),next:x.next};}
+function analyzedResult(x){
+  need(object(x));
+  if(['published','already-published'].includes(x.status)){need(exact(x,['status']));return {status:x.status};}
+  need(exact(x,['status','reason'])&&['not-published','not-completed','retry-required'].includes(x.status)&&analysisReasons.has(x.reason));
+  return {status:x.status,reason:x.reason};
+}
 function result(action,x,member){
   switch(action){
-    case 'analyzeComplete': {
-      need(member&&object(x));
-      if(['published','already-published'].includes(x.status)){need(exact(x,['status']));return {status:x.status};}
-      need(exact(x,['status','reason'])&&['not-published','not-completed','retry-required'].includes(x.status)&&analysisReasons.has(x.reason));
-      return {status:x.status,reason:x.reason};
-    }
+    case 'analyzeComplete':need(member);return analyzedResult(x);
+    case 'visibilityState':
+      need(member&&exact(x,['revision','visibility','version','active'])&&revision(x.revision)&&visibilityVersion(x.version)&&
+        (x.visibility==='unknown'?x.version===0:visibilities.includes(x.visibility)&&x.version>0)&&typeof x.active==='boolean');
+      return {...x};
+    case 'setVisibility':
+      need(member&&exact(x,['version','visibility','currentVersion','currentVisibility','publication'])&&visibilityVersion(x.version)&&x.version>0&&
+        visibilities.includes(x.visibility)&&visibilityVersion(x.currentVersion)&&x.currentVersion>=x.version&&visibilities.includes(x.currentVisibility)&&
+        (x.currentVersion!==x.version||x.currentVisibility===x.visibility));
+      return {...x,publication:analyzedResult(x.publication)};
     case 'admission':need(exact(x,['status','generation','policyVersion'])&&x.status==='admitted'&&id(x.generation)&&text(x.policyVersion,128,1));return {...x};
     case 'feed':return page(x,d=>deck(d,member,false));
     case 'detail':return deck(x,member,true);
@@ -67,6 +79,8 @@ const fields={
   detail:[['publicationId'],[]],comments:[['publicationId'],['parentId','sort','cursor']],
   ownerState:[['deckId'],[]],
   analyzeComplete:[['deckId','confirmedRevision'],[]],
+  visibilityState:[['deckId'],[]],
+  setVisibility:[['deckId','expectedVersion','visibility','requestId'],[]],
   publish:[['deckId','confirmedRevision','expectedVersion','requestId','visibility'],['description']],
   withdraw:[['publicationId','expectedVersion','requestId'],[]],
   comment:[['publicationId','requestId','text'],['parentId']],
@@ -88,6 +102,7 @@ function validate(action,p){
   if(Object.hasOwn(p,'text')&&!text(p.text,2000,1)||Object.hasOwn(p,'description')&&!text(p.description,4000)||Object.hasOwn(p,'details')&&!text(p.details,1000))return false;
   if(action==='publish'&&(!revision(p.confirmedRevision)||!integer(p.expectedVersion)||p.visibility!=='public'))return false;
   if(action==='analyzeComplete'&&!revision(p.confirmedRevision))return false;
+  if(action==='setVisibility'&&(!visibilityVersion(p.expectedVersion)||!visibilities.includes(p.visibility)))return false;
   if(action==='withdraw'&&(!integer(p.expectedVersion)||p.expectedVersion===0))return false;
   if(action==='react'&&(!['like','save','comment-like'].includes(p.kind)||typeof p.enabled!=='boolean'||(p.kind==='comment-like')!==Object.hasOwn(p,'commentId')))return false;
   if(action==='report'&&!['spam','harassment','inappropriate','other'].includes(p.reason))return false;
@@ -109,6 +124,7 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
   const api=new URL(brokerURL),app=new URL(appOrigin);
   if(api.protocol!=='https:'||api.href!==api.origin+'/'||app.href!==app.origin+'/'||app.protocol!=='https:'||api.origin===app.origin)throw TypeError('Unexpected community service origin');
   const handles=new WeakMap();
+  const visibilityHandles=new WeakMap();
   const scope=()=>{const s=currentContext?.();if(enabled!==true)throw error(503);if(!validScope(s))throw error(401,'sign_in_required');return {...s};};
   const fence=(s,signal)=>{if(enabled!==true||signal?.aborted||!same(s,currentContext?.()))throw error(401,'sign_in_required');};
   async function call(action,p,signal,s=scope()){
@@ -162,6 +178,29 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
       entry.finished=true;return value;
     }catch(e){if(e.status===409)entry.finished=true;throw e;}finally{entry.running=false;}
   }
+  async function prepareVisibility(deckId,{signal}={}){
+    const s=scope(),state=await call('visibilityState',{deckId},signal,s);fence(s,signal);
+    const handle=Object.freeze({deckId,...state});visibilityHandles.set(handle,{scope:s,state,deckId});
+    return handle;
+  }
+  async function confirmVisibility(handle,{visibility,signal}={}){
+    const entry=visibilityHandles.get(handle);
+    if(!entry||entry.finished||!visibilities.includes(visibility))throw error(400,'confirmation_required');
+    fence(entry.scope,signal);
+    if(!entry.params){
+      const requestId=newId();if(!id(requestId))throw error(503);
+      entry.params=Object.freeze({deckId:entry.deckId,expectedVersion:entry.state.version,visibility,requestId});
+    }
+    // A lost-response retry must replay the same explicit choice, never
+    // silently select another mode or overwrite a later version.
+    if(entry.running||entry.params.visibility!==visibility)throw error(409,'stale_publication');
+    entry.running=true;
+    try{
+      const value=await call('setVisibility',entry.params,signal,entry.scope);fence(entry.scope,signal);
+      need(value.version===entry.state.version+1&&value.visibility===visibility);
+      entry.finished=true;return value;
+    }catch(e){if(e.status===409)entry.finished=true;throw e;}finally{entry.running=false;}
+  }
   return Object.freeze({
     admission:({signal}={})=>call('admission',{},signal),
     feed:(params={},options={})=>call('feed',params,options.signal),
@@ -171,6 +210,7 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
     // An exact canonical readback only; the server still owns authorization,
     // current legality, analysis completion, visibility and publication CAS.
     analyzeComplete:(deckId,confirmedRevision,{signal}={})=>call('analyzeComplete',{deckId,confirmedRevision},signal),
+    prepareVisibility,confirmVisibility,
     confirmPublication:(handle,options)=>confirm(handle,'publish',options),
     confirmWithdrawal:(handle,options)=>confirm(handle,'withdraw',options),
     comment:(params,{signal}={})=>call('comment',params,signal),
