@@ -17523,7 +17523,7 @@ function bindDeckCoverPrices(){
   if(globalThis.IntersectionObserver){
     // List only: its suppressed Gallery price still supplies the existing
     // price sort. Observe the mounted row rather than a display:none chip.
-    const compact=screen?.dataset.libraryLayout==="list";
+    const compact=screen?.dataset?.libraryLayout==="list";
     const observed=new Map(covers.map(node=>[compact?(node.closest(".library-cover")||node):node,node]));
     deckCoverPriceObserver=new IntersectionObserver(entries=>{
       let gained=false;
