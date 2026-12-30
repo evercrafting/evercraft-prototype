@@ -77,3 +77,48 @@ export function createDeviceStateStore({storage,currentScope}){
     }
   };
 }
+
+// Display-only visits for the current account on this device.
+export function createAccountDeckOpens({storage,currentScope}){
+ const key='evercraft.account.deck-opens.v1';
+ let owner=null,retired=false;
+ function current(){
+  const s=currentScope();
+  if(retired||!valid(s))return null;
+  owner??={subject:s.subject,generation:s.generation};
+  return same(owner,s)?s:null;
+ }
+ function saved(){
+  try{return JSON.parse(storage.getItem(key));}catch{return null;}
+ }
+ function read(){
+  const times=new Map();
+  try{
+   const s=current();if(!s)return times;
+   const value=saved();
+   if(value?.subject!==s.subject){
+    if(storage.getItem(key)!==null)storage.removeItem(key);
+    return times;
+   }
+   if(object(value.decks))for(const [id,at] of Object.entries(value.decks))
+    if(typeof at==='number'&&Number.isFinite(at)&&at>0&&at<=8640000000000000)times.set(id,at);
+  }catch{}
+  return times;
+ }
+ return {
+  read,
+  write(id,at){
+   try{
+    const s=current();if(!s)return;
+    const times=read();
+    times.set(id,at);
+    storage.setItem(key,JSON.stringify({subject:s.subject,decks:Object.fromEntries(times)}));
+   }catch{} // Recent visits are optional; opening the deck must still work.
+  },
+  retire(){
+   if(retired)return;
+   retired=true;
+   try{if(owner&&saved()?.subject===owner.subject)storage.removeItem(key);}catch{}
+  }
+ };
+}
