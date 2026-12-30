@@ -12176,3 +12176,57 @@ body.has-dock.chrome #app>main.screen.deck-overview,
   clip-path:inset(0 round var(--ec-card-scan-radius-x) / var(--ec-card-scan-radius-y));
   -webkit-tap-highlight-color:transparent;
 }
+
+/* Set archive and exact-print captions. Preserve EverCraft's original artwork
+   frames, fonts and silver-white selection; no new art or pricing owner. */
+/* Four choices use one equal-width grid at every phone width. Scope this
+   to the actual Sets rail so the older three-tab single-line media rule
+   cannot win the cascade, while Explore/Commander rails remain unchanged. */
+html body #app [role=tablist].directory-tabs.directory-category-rail:has(>#directory-tab-sets){
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:column;
+  align-items:stretch;gap:2px;min-inline-size:0;max-inline-size:100%;
+}
+html body #app [role=tablist].directory-tabs.directory-category-rail:has(>#directory-tab-sets)>button{
+  display:flex;align-items:center;justify-content:center;align-self:stretch;
+  min-inline-size:0;inline-size:100%;min-block-size:44px;block-size:auto;
+  box-sizing:border-box;padding:4px 3px;white-space:normal;line-height:var(--ec-leading-x1-2);
+  text-wrap:balance;overflow-wrap:anywhere;text-align:center;
+}
+@media(max-width:480px){
+  html body #app [role=tablist].directory-tabs.directory-category-rail:has(>#directory-tab-sets)>button{
+    font-size:var(--ec-type-caption);letter-spacing:-.015em;padding-inline:2px
+  }
+}
+.directory-set-panel{min-width:0}
+.directory-set-index{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.directory-set-entry{min-width:0}
+.directory-set-entry[data-set-depth="1"]{padding-inline-start:16px}
+.directory-set-entry[data-set-depth="2"]{padding-inline-start:26px}
+.directory-set-button{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:58px;border:0;border-radius:12px;background:var(--ec-tonal-control,#252525);text-align:left;touch-action:manipulation}
+.directory-set-button:active{background:var(--ec-tonal-control-active,#38393b)}
+.directory-set-emblem{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--bg2)}
+.ec-set-symbol,.ec-set-symbol-space{display:inline-block;width:14px;height:14px;flex:none;vertical-align:middle}
+.ec-set-symbol{background-image:var(--ec-set-symbol);background-repeat:no-repeat;background-size:contain;background-position:center;filter:invert(.83)}
+.directory-set-emblem .ec-set-symbol{width:24px;height:24px}
+.directory-set-name{flex:1;min-width:0;display:grid;gap:3px;line-height:var(--ec-leading-x1-25)}
+.directory-set-name b{font-size:var(--ec-type-body);font-weight:var(--ec-weight-650);overflow-wrap:anywhere}
+.directory-set-name small,.directory-set-detail-title small,.directory-set-total,.directory-set-status{color:var(--muted);font-size:var(--ec-type-caption)}
+.directory-set-count{color:var(--muted);font-variant-numeric:tabular-nums;flex:none;font-size:var(--ec-type-subhead)}
+.directory-set-button>.ec-icon{width:14px;height:14px;flex:none;color:var(--muted)}
+.directory-set-back{display:inline-flex;align-items:center;gap:5px;min-height:44px;margin-block-end:6px}
+.directory-set-detail-title{display:flex;gap:10px;align-items:center;margin-block:4px 12px}
+.directory-set-detail-title>div{min-width:0}
+.directory-set-detail-title .directory-heading{overflow-wrap:anywhere;margin:0 0 3px}
+.directory-set-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-block-end:12px;min-width:0}
+.directory-set-tools .ec-instant-picker-directory{flex:1;min-width:0}
+.directory-set-tools .directory-inline-sort{flex:1;min-width:0}
+.directory-set-tools .directory-layout{flex:none}
+.ec-card-print-meta{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%;font-size:var(--ec-type-caption);line-height:var(--ec-leading-x1-25);color:var(--muted);font-variant-numeric:tabular-nums}
+.ec-card-print-meta>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .directory-grid .directory-card>.ec-card-print-meta{display:flex;margin-block-start:3px;align-self:stretch;min-height:1.25em}
+#app .directory-archive .directory-grid .directory-card>.directory-card-name{min-height:2.4em}
+#app .directory-archive [data-directory-grid-columns="1"] .directory-grid .directory-card>.directory-card-name{min-height:0}
+#app .directory-grid .directory-card>.directory-price{margin-block-start:3px}
+.directory-list .fr-t .ec-card-print-meta{display:inline-flex;vertical-align:middle;max-width:100%}
+.directory-card-edition .ec-card-print-meta{display:flex}
+.home-fit-card .ec-card-print-meta{display:flex;gap:4px}
