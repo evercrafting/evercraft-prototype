@@ -176,7 +176,38 @@ export function selectionBarMarkup() {
 //   deckName(id) -> string
 export function createDeckVisibilityUI({port, host}) {
   const canSingle = typeof port?.prepareVisibility === "function";
-  const canBulk = typeof port?.prepareVisibilityBulk === "function";
+  // Bulk works through Codex's per-deck port (#1148 d1d2cb10 loops prepareVisibility
+  // per selected deck). An optional prepareVisibilityBulk is used when present.
+  const canBulk = (typeof port?.prepareVisibilityBulk === "function" || canSingle);
+  async function prepareBulk(ids) {
+    if (typeof port.prepareVisibilityBulk === "function") return port.prepareVisibilityBulk(ids);
+    const items = [], handles = new Map();
+    for (const deckId of ids) {
+      try {
+        const selection = await port.prepareVisibility(deckId);
+        handles.set(deckId, selection);
+        items.push({deckId, visibility: selection.visibility, active: selection.active === true, version: selection.version});
+      } catch {
+        items.push({deckId, visibility: "unknown", active: false, unavailable: true});
+      }
+    }
+    return {items, async commit(choice) {
+      const results = [];
+      for (const deckId of ids) {
+        const selection = handles.get(deckId);
+        if (!selection) { results.push({deckId, ok: false, error: "unavailable"}); continue; }
+        try {
+          const r = await selection.commit(choice);
+          const later = Number.isFinite(r?.currentVersion) && Number.isFinite(r?.version) && r.currentVersion !== r.version;
+          results.push({deckId, ok: r?.currentVisibility === choice && !later, currentVisibility: r?.currentVisibility,
+            status: r?.publication?.status, reason: later ? "changed-elsewhere" : r?.publication?.reason});
+        } catch (error) {
+          results.push({deckId, ok: false, error: error?.status === 409 || error?.status === 400 ? "changed-elsewhere" : "unconfirmed"});
+        }
+      }
+      return {choice, results};
+    }};
+  }
   const icons = host.icons || {};
   const closeIcon = host.closeIcon || "";
   let selection = null; // null = not selecting; otherwise Set of deck ids
@@ -314,7 +345,7 @@ export function createDeckVisibilityUI({port, host}) {
     let sheet = show(loadingSheetMarkup({closeIcon}), opener);
     let prepared;
     try {
-      prepared = await port.prepareVisibilityBulk(ids);
+      prepared = await prepareBulk(ids);
       if (!Array.isArray(prepared?.items) || typeof prepared.commit !== "function") throw Error("bulk unavailable");
     } catch {
       if (sheetRoot() === sheet) show(errorSheetMarkup({closeIcon, retry: "bulk"}), opener);

@@ -275,7 +275,7 @@ const SHELL_INTEGRITY = {
   "./": "sha256-QBq72oTzmC1PU8muaVt2tiduYWBnnvlhsuCXKNuik4g=",
   "index.html": "sha256-QBq72oTzmC1PU8muaVt2tiduYWBnnvlhsuCXKNuik4g=",
   "synergy-intelligence.mjs?v=6": "sha256-F/TYwDSyQeBL9m3u0lS9xpO95EitGTPuTJhIJZvO/JE=",
-  "deck-visibility/visibility-ui.mjs": "sha256-4gR6yR6/4US/dN9rIVHmsWoS5fR5fT6QVmt66YWNnAY=",
+  "deck-visibility/visibility-ui.mjs": "sha256-LHPtxSbcIwYQPuF1my9oiGH6ppV8pYx6N0ELlbRutBk=",
   "evercraft-engine.js?v=score-calibration3-role-evidence1-upgrade-forecast1-commander-policy2": "sha256-bH/qBU+TmghA5eKjyV17hTNvBRkcSFYExujSBeEF024=",
   "commander-policy/v1/commander-deck-policy-v1.mjs": "sha256-tQxMWt1UrAFfkYY4KabWzL6lueaaVuX9fTX9e01rayg=",
   "commander-policy/v1/commander-publication-binding-v1.mjs": "sha256-Gs2w7/PHqpjynaE8rXs20Lsz5aAp2+OwPWC4UQuMt8s=",
