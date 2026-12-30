@@ -234,3 +234,8 @@ Remove only **stray or unintended** gray or white outline borders, rings, or box
 - Semantic warning/error/success colors, QR codes (white quiet zone), and the protected Deck Edit palette (#listmain, .adder, deck option/export sheets), which must not be changed.
 
 Both rules are enforced by `tests/typography-outline-standard.test.cjs`.
+
+### Synergy list reading order and density
+
+- The deck-specific recommendation list (including provisional mechanical matches) uses a stable card-name rail, matched effect and exact price on the same first-line axis, a two-line explanation in secondary 15px text below the 17px semibold card name, then subordinate 13px printing and legality metadata. Long visual list labels use intentional whole-row containment; the exact card is still accessible by its full name, and its detail preserves full evidence. Do not hide or guess a legality status, price, or printing for visual symmetry. Owned interactions without a price are a distinct role.
+- Use the 68 CSS px scan rail (60 on narrower phones) with its original aspect ratio and adequate exact rendition for device density, not the legacy 42 px recommendation preview source scaled up. Keep the search, sort and density controls aligned, minimum 44px targets, and the established gallery, source-art handoff, typography, selection and read-only rules intact. The registered synergy-list-rails browser case checks actual pending and verified ranking routes at the small, standard and wide phone, landscape and desktop sizes.

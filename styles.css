@@ -11932,6 +11932,117 @@ body.has-dock.chrome #app>main.screen.deck-overview,
   .directory-card-filter-sheet .directory-filter-actions{position:static;box-shadow:none}
 }
 
+/* Synergy discovery list: a deliberate, compact information hierarchy.
+   Do not affect Directory, Deck Edit, the Synergy grid or the card viewer. */
+#app main.synergy-screen .synergy-discovery{
+ padding-block-start:12px;gap:10px;
+}
+#app main.synergy-screen .synergy-search{min-block-size:48px}
+#app main.synergy-screen .synergy-controls{align-items:stretch}
+#app main.synergy-screen .synergy-controls .directory-layout,
+#app main.synergy-screen .synergy-controls .synergy-role-choice,
+#app main.synergy-screen .synergy-controls .ec-instant-picker-synergy,
+#app main.synergy-screen #synergy-role-filter{
+ box-sizing:border-box;min-block-size:50px;block-size:50px;
+}
+#app main.synergy-screen #synergy-role-filter-trigger{min-block-size:44px}
+#app main.synergy-screen .synergy-catalog-status{
+ margin:0 0 8px;color:var(--muted);font-size:var(--ec-type-caption);
+ line-height:var(--ec-leading-caption);overflow-wrap:anywhere;
+}
+#app main.synergy-screen .synergy-result-count{margin:0 0 8px;gap:6px}
+#app main.synergy-screen .synergy-result-count strong{font-size:var(--ec-type-title3);line-height:var(--ec-leading-title3)}
+#app main.synergy-screen .synergy-result-count span{font-size:var(--ec-type-subhead);line-height:var(--ec-leading-subhead)}
+#app main.synergy-screen .directory-list{
+ --ec-synergy-art-width:68px;
+ --ec-synergy-name-lines:1;
+ --ec-synergy-print-lines:1;
+}
+#app main.synergy-screen .directory-list>.fitem-row{
+ border-radius:0;
+}
+#app main.synergy-screen .directory-list>.fitem-row>.directory-card.frow{
+ display:grid;grid-template-columns:var(--ec-synergy-art-width) minmax(0,1fr);
+ align-items:start;gap:10px;padding:8px 1px;
+ min-block-size:44px;box-sizing:border-box;
+}
+#app main.synergy-screen .directory-list .directory-card-art{
+ inline-size:var(--ec-synergy-art-width);aspect-ratio:488/680;align-self:center;
+}
+#app main.synergy-screen .directory-list .directory-card-art .magic-preview-art-placeholder{
+ box-sizing:border-box;max-inline-size:100%;max-block-size:100%;
+ padding:0;overflow:hidden;background:var(--ec-tonal-control,#252525);
+}
+/* The compact placeholder is decorative; keep its icon instead of breaking
+   or clipping the unavailable-artwork label at minimum caption size. */
+#app main.synergy-screen .directory-list .directory-card-art .magic-preview-art-placeholder>span{
+ display:none;
+}
+#app main.synergy-screen .directory-list .directory-card .synergy-list-copy{
+ display:grid;gap:2px;min-inline-size:0;
+ grid-template-rows:calc(var(--ec-synergy-name-lines) * var(--ec-leading-body))
+  calc(2 * var(--ec-leading-subhead)) calc(2 * var(--ec-leading-subhead))
+  calc(var(--ec-synergy-print-lines) * var(--ec-leading-caption));
+ align-content:start;
+}
+#app main.synergy-screen .directory-list .synergy-list-copy>b{
+ font-size:var(--ec-type-body);line-height:var(--ec-leading-body);font-weight:var(--ec-weight-600);
+ display:block;overflow:hidden;min-inline-size:0;text-overflow:ellipsis;
+ white-space:nowrap;text-align:start;
+}
+#app main.synergy-screen .directory-list .synergy-list-facts{
+ display:flex;justify-content:space-between;gap:6px;align-items:start;
+ min-inline-size:0;
+}
+#app main.synergy-screen .directory-list .synergy-list-facts .synergy-card-role{
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;
+ white-space:normal;overflow-wrap:anywhere;color:var(--text);
+ flex:1 1 0;min-inline-size:0;
+ font-size:var(--ec-type-subhead);line-height:var(--ec-leading-subhead);font-weight:var(--ec-weight-600);
+}
+#app main.synergy-screen .directory-list .synergy-list-facts .directory-price{
+ display:block;flex:0 0 auto;min-inline-size:0;max-inline-size:55%;text-align:end;
+ font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);
+ font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere;
+}
+#app main.synergy-screen .directory-list .synergy-list-facts .directory-price :is([data-browse-price],.directory-preview){
+ display:block;white-space:normal;overflow-wrap:anywhere;
+ font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);
+}
+#app main.synergy-screen .directory-list .synergy-list-copy>.up-browse-summary,
+#app main.synergy-screen .directory-list .synergy-list-copy>.synergy-list-printing{
+ display:-webkit-box;-webkit-box-orient:vertical;
+ font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);
+ white-space:normal;overflow:hidden;overflow-wrap:anywhere;color:var(--muted);
+}
+#app main.synergy-screen .directory-list .directory-card .synergy-list-copy>.up-browse-summary{
+ font-size:var(--ec-type-subhead);line-height:var(--ec-leading-subhead);
+ -webkit-line-clamp:2;line-clamp:2;
+}
+#app main.synergy-screen .directory-list .synergy-list-copy>.synergy-list-printing{
+ -webkit-line-clamp:var(--ec-synergy-print-lines);line-clamp:var(--ec-synergy-print-lines);
+}
+#app main.synergy-screen .directory-list .synergy-list-copy .synergy-list-legality{
+ font-weight:var(--ec-weight-550);
+}
+#app main.synergy-screen .directory-list .synergy-list-copy>small,
+#app main.synergy-screen .directory-list .synergy-list-facts>.synergy-card-role{
+ margin:0;
+}
+/* Owned interactions are a distinct, shorter role: no invented price or
+   recommendation status. Retain the same art lane and text rail. */
+#app main.synergy-screen .synergy-owned-results.directory-list .directory-card{
+ min-block-size:calc(var(--ec-synergy-art-width) * 680 / 488 + 16px);
+}
+@media(max-width:389px){
+ #app main.synergy-screen .directory-list{
+  --ec-synergy-art-width:60px;
+ }
+}
+@media(max-width:359px){
+ #app main.synergy-screen .directory-list{--ec-synergy-print-lines:2}
+}
+
 /* Library LIST: the compact Vincent card is the reference (116 CSS px).
    A role owns height, not the current data: scores, draft, price hydration,
    artwork fallback and long labels cannot independently stretch one tile.
