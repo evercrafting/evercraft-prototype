@@ -202,9 +202,12 @@ function inspectWords(el){
    assert(price.hidden&&price.visible,label+"missing Library price should stay hidden until a price loads");
    assert.equal(price.border,"rgba(0, 0, 0, 0)",label+"Library price chip has a stray border");
 
-   await go("#/new");
-   await page.locator(".magic-preview-results .directory-card-name").first().waitFor();
-   await noFrame(".magic-preview-set-tab-all");
+   await go("#/new/revealed");
+   await page.locator('[data-magic-preview-scope="all"] .directory-card-name').first().waitFor();
+   const releaseTabs=page.getByRole("tablist",{name:"New Releases"}).getByRole("tab");
+   assert.deepEqual(await releaseTabs.allTextContents(),["Upcoming Sets","Recently Revealed","Commander Precons","Secret Lair"],label+"New Releases peer tabs");
+   for(const tab of ["previews","revealed","precons","sl"])await noFrame('.magic-tabs a[href="#/new/'+tab+'"]');
+   assert.equal(await page.locator(".magic-preview-set-tab,.magic-preview-set-banner").count(),0,label+"obsolete secondary release navigation returned");
    const releases=await page.evaluate(inspect=>{
     const check=(0,eval)("("+inspect+")");
     return [...document.querySelectorAll(".magic-preview-results.directory-grid .directory-card-name")].map(e=>{
@@ -239,10 +242,6 @@ function inspectWords(el){
     main.append(box);
     // Use the actual Decklist container ids only when that screen is absent.
     if(!document.querySelector("#listmain"))box.querySelector("#listmain-qa").id="listmain";
-    const select=document.createElement("button");
-    select.className="magic-preview-set-tab magic-preview-set-tab-all on";
-    const magic=document.createElement("div");magic.className="magic-screen";magic.append(select);select.textContent="All";
-    box.append(magic);
    });
    try{
     await noFrame("[data-qa-final] [data-a=confirm-commander-play]");
