@@ -52,6 +52,43 @@ test('out-of-order refresh and stale displayed edit are rejected',async()=>{
   f.entry(makeEntry('Remote changed'));
   await assert.rejects(f.mount.beginEdit(D),/refresh before editing/);
 });
+test('durable editor reload waits for a superseding refresh instead of abandoning Undo',async()=>{
+  const f=setup();assert(await f.mount.refresh());
+  let finishSave,finishNotification;
+  f.pending(()=>new Promise(r=>finishSave=r));
+  const reload=f.mount.refresh({settleLatest:true});
+  f.pending(()=>new Promise(r=>finishNotification=r));
+  const notification=f.mount.refresh();
+  let settled=false;void reload.then(()=>{settled=true;});
+  finishSave({subject:A,generation:1,entries:[makeEntry('Stale saved display')]});
+  // Drain both promises without advancing the newer snapshot.
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(settled,false);
+  f.entry(makeEntry('Durably undone'));
+  finishNotification({subject:A,generation:1,entries:[makeEntry('Durably undone')]});
+  assert(await notification);assert(await reload);
+  assert.equal(f.history.at(-1).library.decks[D].name,'Durably undone');
+  assert.equal((await f.mount.beginEdit(D)).deck.name,'Durably undone');
+  assert.equal(f.history.filter(x=>x.library?.decks[D].name==='Stale saved display').length,0);
+});
+test('durable reload never treats a superseding rejected or retired refresh as success',async()=>{
+  for(const retire of [false,true]){
+    const f=setup();assert(await f.mount.refresh());
+    let finishSave,finishNotification;
+    f.pending(()=>new Promise(r=>finishSave=r));
+    const reload=f.mount.refresh({settleLatest:true});
+    f.pending(()=>new Promise(r=>finishNotification=r));
+    const notification=f.mount.refresh();
+    finishSave({subject:A,generation:1,entries:[makeEntry('Stale')]});
+    await new Promise(resolve=>setImmediate(resolve));
+    if(retire){f.scope({subject:B,generation:2});assert.equal(f.mount.check(),false);}
+    else f.publish(false);
+    finishNotification({subject:A,generation:1,entries:[makeEntry('Deferred')]});
+    assert.equal(await notification,false);assert.equal(await reload,false);
+    assert.equal(f.history.filter(x=>x.library?.decks[D].name==='Stale').length,0);
+    if(retire)assert.equal(f.history.at(-1),'withdraw');
+  }
+});
 test('unverified or colliding public metadata never publishes; explicit unavailable entry stays visible as state',async()=>{
   const f=setup(),malformed=makeEntry();malformed.projection.publicCards={bad:{s:'different'}};
   f.entry(malformed);assert.equal(await f.mount.refresh(),false);assert.equal(f.history.at(-1),'unavailable');
@@ -165,3 +202,20 @@ test('external deck edits share the exact displayed account writer and reject st
   f.scope({subject:B,generation:2});
   await assert.rejects(f.mount.mutateDisplayedDeck({id:D,expected,next}),/Account library changed/);
 });
+
+test('display-only deck fields and key order do not block an external add, but a changed deck still does',async()=>{
+  const f=setup();assert(await f.mount.refresh());
+  const expected=f.history.at(-1).library.decks[D];
+  const next={...expected,cards:{...expected.cards,'sol-ring':1}};
+  const opened={...expected,opened:Date.now(),visibility:'private'};
+  assert.equal((await f.mount.mutateDisplayedDeck({id:D,expected:opened,next:{...next,opened:opened.opened}})).state,'queued');
+  const reordered=Object.fromEntries(Object.keys(expected).reverse().map(key=>[key,expected[key]]));
+  assert.equal((await f.mount.mutateDisplayedDeck({id:D,expected:reordered,next})).state,'queued');
+  const runs={...expected,runs:[{score:60,from:'engine'}]};
+  assert.equal((await f.mount.mutateDisplayedDeck({id:D,expected:runs,next:{...next,runs:runs.runs}})).state,'queued');
+  const extra={...expected,art:'display-only'};
+  assert.equal((await f.mount.mutateDisplayedDeck({id:D,expected:extra,next:{...next,art:'display-only'}})).state,'queued');
+  await assert.rejects(f.mount.mutateDisplayedDeck({id:D,expected:{...expected,name:'Changed elsewhere'},next}),/Account library changed/);
+  await assert.rejects(f.mount.mutateDisplayedDeck({id:D,expected:{...expected,notes:'changed'},next}),/Account library changed/);
+});
+

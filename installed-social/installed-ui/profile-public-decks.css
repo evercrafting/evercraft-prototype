@@ -5,11 +5,11 @@
 #staging-friends .ec-profile-public-decks-host[hidden]{display:none}
 #staging-friends .ec-profile-public-decks{display:grid;gap:8px;min-width:0;padding-block:12px 0;font-family:var(--font)}
 #staging-friends .ec-profile-public-decks-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#staging-friends .ec-profile-public-decks-head h3{margin:0;font-size:1.0625rem;line-height:1.25;font-weight:650;letter-spacing:-.02em}
+#staging-friends .ec-profile-public-decks-head h3{margin:0;font-size:var(--ec-type-headline);line-height:var(--ec-leading-x1-25);font-weight:var(--ec-weight-650);letter-spacing:-.02em}
 #staging-friends .social-shell .social-profile .ec-profile-public-decks .ec-profile-public-decks-all,
 #staging-friends .social-shell .social-profile .ec-profile-public-decks .ec-profile-public-decks-retry{
   background:transparent;border:0;min-height:44px;padding:0 9px;border-radius:var(--ec-control-radius);
-  color:var(--ec-state-info-text);font-size:.875rem;font-weight:600;box-shadow:none;
+  color:var(--ec-state-info-text);font-size:var(--ec-type-body);font-weight:var(--ec-weight-600);box-shadow:none;
 }
 #staging-friends .ec-profile-public-decks-list{display:grid;gap:4px;margin:0;padding:0;list-style:none;min-width:0}
 #staging-friends .ec-profile-public-decks-list li{display:block;border:0;padding:0;min-width:0}
@@ -28,11 +28,11 @@
 #staging-friends .ec-profile-public-deck-art-content[data-ec-profile-art-pending]{visibility:hidden}
 #staging-friends .ec-profile-public-deck-art img{width:100%;height:100%;min-width:0;object-fit:cover;display:block}
 #staging-friends .ec-profile-public-deck-copy{display:grid;gap:3px;flex:1;min-width:0}
-#staging-friends .ec-profile-public-deck-title{font-size:.9375rem;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
-#staging-friends .ec-profile-public-deck-copy small{color:var(--muted);font-size:.8125rem;font-weight:400;line-height:1.3;overflow-wrap:anywhere}
+#staging-friends .ec-profile-public-deck-title{font-size:var(--ec-type-body);font-weight:var(--ec-weight-600);line-height:var(--ec-leading-x1-2);overflow-wrap:anywhere}
+#staging-friends .ec-profile-public-deck-copy small{color:var(--muted);font-size:var(--ec-type-caption);font-weight:var(--ec-weight-400);line-height:var(--ec-leading-x1-3);overflow-wrap:anywhere}
 #staging-friends .ec-profile-public-deck-commander{display:block;min-height:1.05625rem;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#staging-friends .ec-profile-public-deck-arrow{color:var(--muted);font-size:1.125rem;flex:none}
-#staging-friends .ec-profile-public-decks-status{color:var(--muted);font-size:.875rem;line-height:1.35;padding:5px 0}
+#staging-friends .ec-profile-public-deck-arrow{color:var(--muted);font-size:var(--ec-type-body);flex:none}
+#staging-friends .ec-profile-public-decks-status{color:var(--muted);font-size:var(--ec-type-body);line-height:var(--ec-leading-x1-35);padding:5px 0}
 :root:not([data-ec-input-pointer]) #staging-friends .social-shell .social-profile .ec-profile-public-decks .btn:focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:-2px}
 
 /* Only the current profile's admitted common deck destination uses this slot.

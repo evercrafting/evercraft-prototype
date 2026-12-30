@@ -42,3 +42,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           AFTER_RUN: ${{ inputs.after_run || '' }}
         run: node .github/release/sweep.mjs
+      - name: Recover late card and official product publishers
+        if: ${{ always() && !cancelled() && github.repository == 'evercrafting/evercraft-prototype' && github.ref == 'refs/heads/main' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B tests/catalog-publisher-freshness.test.py
+          python3 -B scripts/catalog-publisher-freshness.py

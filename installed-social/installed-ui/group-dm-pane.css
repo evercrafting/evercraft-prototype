@@ -9,7 +9,7 @@
 #staging-friends .social-group-pane label {display:grid; gap:.28rem}
 #staging-friends .social-group-pane input:not([type=checkbox]),
 #staging-friends .social-group-pane :is(textarea,select) {
-  min-width:0; min-height:44px; font:inherit; font-size:16px; line-height:1.4;
+  min-width:0; min-height:44px; font:inherit; font-size:var(--ec-type-body); line-height:var(--ec-leading-x1-4);
   color:inherit; background:#161616; border:1px solid #484848; border-radius:.65rem; padding:.52rem;
 }
 #staging-friends .social-group-pane button,#staging-friends .social-group-pane summary {
@@ -31,10 +31,10 @@
 #staging-friends .social-group-pane ol li {
   display:grid; gap:.15rem; border:0; padding:0; max-width:min(86%,31rem);
 }
-#staging-friends .social-group-pane ol li strong {font-size:.73rem;padding-inline:.6rem;color:#dfe2ed}
+#staging-friends .social-group-pane ol li strong {font-size:var(--ec-type-subhead);padding-inline:.6rem;color:#dfe2ed}
 #staging-friends .social-group-pane ol li p {
-  background:#292929; color:#f5f6fa; line-height:1.47;
-  padding:.42rem .72rem; border-radius:1rem; font-size:.94rem;
+  background:#292929; color:#f5f6fa; line-height:var(--ec-leading-x1-47);
+  padding:.42rem .72rem; border-radius:1rem; font-size:var(--ec-type-body);
 }
 #staging-friends .social-group-pane ol li[data-mine=true] {justify-self:end}
 #staging-friends .social-group-pane ol li[data-mine=true] p {background:var(--social-accent-fill);color:var(--social-accent-ink)}

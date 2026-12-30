@@ -56,7 +56,7 @@ test("native route drag admission matches Explore without removing real href or 
   assert(source.includes("touchCalloutNative")&&source.includes("[download],[target],[data-ec-native-callout]"));
   assert(!/removeAttribute\("href"\)|\.href\s*=|stop(?:Immediate)?Propagation\(|setPointerCapture|addEventListener\("(?:click|touchmove)/.test(source));
   assert(css.includes('body:has(> #app) :is(a[href^="#/"]:not([download],[target],[draggable="true"])'));
-  assert(app.includes('class="dt-hit" draggable="false" href=')&&app.includes('a draggable="false" href="#/deck/'));
+  assert(app.includes('class="dt-hit" draggable="false" href=')&&app.includes('a draggable="false" href="#/list/'));
 });
 test("ordinary press uses quiet shared tokens and temporary, passive gesture ownership",()=>{
   const start=app.indexOf("const sharedTapControl=");

@@ -21,10 +21,10 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     await page.goto(server.base+'#/new/previews',{waitUntil:'domcontentloaded'});
     const rail=page.getByRole('tablist',{name:'New Releases'});
     const tab=n=>rail.getByRole('tab',{name:n,exact:true});
-    const first=tab('Card Previews');
+    const first=tab('Upcoming Sets');
     await first.focus();
     const length=await page.evaluate(()=>history.length);
-    const paths=[['ArrowRight','Commander Precons','precons'],['End','Secret Lair','sl'],['Home','Card Previews','previews'],['ArrowLeft','Secret Lair','sl'],['ArrowRight','Card Previews','previews'],['Space','Card Previews','previews']];
+    const paths=[['ArrowRight','Reveals — Recently Revealed','revealed'],['ArrowRight','Commander Precons','precons'],['End','Secret Lair','sl'],['Home','Upcoming Sets','previews'],['ArrowLeft','Secret Lair','sl'],['ArrowRight','Upcoming Sets','previews'],['Space','Upcoming Sets','previews']];
     for(const [key,label,route] of paths){
      await page.keyboard.press(key);
      const next=tab(label);await next.waitFor();
@@ -63,7 +63,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     const oldTop=await pane.evaluate(n=>{n.scrollTop=150;return n.scrollTop});
     assert.ok(oldTop>=100,'the Secret Lair fixture can scroll');
     // Choose another category and establish a different position there.
-    await select('Card Previews','previews');
+    await select('Upcoming Sets','previews');
     await page.locator('#cres .magic-expansion-feature').waitFor({state:'attached'});
     const compare=async(label,route,offset)=>{
       const before=await pane.evaluate((n,offset)=>{n.scrollTop=offset;return n.scrollTop},offset);
@@ -95,9 +95,9 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     };
     await compare('Secret Lair','sl',0);
     await compare('Commander Precons','precons',110);
-    await compare('Card Previews','previews',40);
+    await compare('Upcoming Sets','previews',40);
     await compare('Secret Lair','sl',40);
-    await compare('Card Previews','previews',0);
+    await compare('Upcoming Sets','previews',0);
     console.log((wk?'WebKit':'Chromium')+' '+width+' real routed arrows, Home/End, wrap, Space, Tab, pointer, overflow, replace-history and stable tab viewport PASS');
    }finally{await ctx.close();}
   }

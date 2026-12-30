@@ -6,9 +6,22 @@ import {connectCommunityDiscussionOutlet} from "../installed-social/community-di
 const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const validContext=context=>context&&Number.isSafeInteger(context.generation)&&context.generation>=0&&
   (context.state==="guest"&&context.subject===null||context.state==="member"&&UUID.test(context.subject||""));
-const fallback=root=>{
+const fallback=(root,state="pending",retry)=>{
   const doc=root.ownerDocument,h=doc.createElement("h2"),p=doc.createElement("p");
-  if(root.closest?.(".commander-public-page")){p.textContent="Public decks couldn’t load.";p.setAttribute("role","status");root.replaceChildren(p);return;}
+  if(root.closest?.(".commander-public-page")){
+    const message=state==="unavailable"?"Public decks couldn’t load.":"Loading public decks…";
+    if(root.dataset.communityAdmissionState===state&&root.firstElementChild?.tagName==="P"&&root.firstElementChild.textContent===message)return;
+    root.dataset.communityAdmissionState=state;
+    p.textContent=message;p.setAttribute("role","status");p.setAttribute("aria-live","polite");
+    root.replaceChildren(p);
+    if(state==="unavailable"&&typeof retry==="function"){
+      const button=doc.createElement("button");
+      button.type="button";button.className="btn sm ec-action ec-action--secondary";button.textContent="Retry";button.dataset.communityAdmissionRetry="";
+      button.addEventListener("click",()=>{if(root.isConnected)void retry();});
+      root.append(button);
+    }
+    return;
+  }
   h.textContent="Community Decks";p.textContent="Public deck discovery is not available yet. Your unpublished decks stay private.";
   root.replaceChildren(h,p);
 };
@@ -37,6 +50,7 @@ export function connectInstalledCommanderCommunity({enabled=false,window,client,
       slot.communityMounted=false;
       delete slot.communityDiscussionAllows;
       delete slot.communitySelectFeed;
+      delete slot.communityReload;
       const root=slot.querySelector(".journey-community");
       if(root)fallback(root);
       slot.hidden=!slot.communitySelection?.showFallback;
@@ -55,6 +69,7 @@ export function connectInstalledCommanderCommunity({enabled=false,window,client,
       // Stable native slot; catalog grid replacement does not dispose the
       // selected public deck/comparison or duplicate the parent filters.
       slot=owner;bound=scope;slot.communityMounted=true;slot.hidden=false;
+      delete root.dataset.communityAdmissionState;
       const name=cardName||owner.communityCardName,art=renderArtwork||owner.renderCommunityArtwork;
       const scrollport=owner.closest("main.screen")||doc.scrollingElement;
       // Reuse #787's direct-publication outlet: one native scrollport, no
@@ -70,6 +85,7 @@ export function connectInstalledCommanderCommunity({enabled=false,window,client,
       view=mountCommanderCommunityView({enabled:true,root,client,admission,currentContext,accountEvents:window,cardName:name,resolveCard:owner.resolvePublicCard,renderArtwork:art,
         openPublishedDeck:openPublishedDeck||(discussion?(id=>discussion?.open(id)):undefined),strategyLabel:strategyLabel||owner.communityStrategyLabel,styleChoices:owner.communityStyleChoices,publicOnly:owner.communityPublicOnly===true,initialFeed:owner.communityPublicFeed?.(),onStyleSelection:owner.communityStyleSelection,onObservedStyles:ids=>{for(const id of ids)owner.communityObservedStyles?.add(id);},onSignIn:()=>{if(currentContext()?.state==="guest")window.location.hash="#/signin";},readQuote:owner.readPublicPrintingQuote,priceEvents:owner});
       slot.communitySelectFeed=id=>view?.selectFeed(id);
+      slot.communityReload=()=>view?.reload();
     }
     let strategy=typeof selection.strategyId==="string"&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(selection.strategyId)?selection.strategyId:undefined;
     try{if(selection.strategyLabel&&typeof (strategyId||owner.communityStrategyId)==="function")strategy=(strategyId||owner.communityStrategyId)(selection.strategyLabel);}catch{}
@@ -157,7 +173,21 @@ function createInstalledCommunityContext(account){
 // abort pending reads and synchronously discard the previous public shelf.
 export function connectInstalledCommunityLifecycle({window,account,pagesClient,profile}={}){
   const currentContext=createInstalledCommunityContext(account);
-  let receipt=null,sharedClient=null,host=null,profileHost=null,flight=null,disposed=false,scope=null;
+  let receipt=null,sharedClient=null,host=null,profileHost=null,flight=null,disposed=false,scope=null,admissionState="pending";
+  const app=window.document.getElementById("app");
+  // This only presents the outcome of the existing authority check. It does
+  // not change admission, account context or public/private data.
+  function paintAdmission(state=admissionState){
+    admissionState=state;
+    if(disposed||!commanderRelevant())return;
+    const owner=app?.querySelector("main.commander-public-page [data-commander-community-slot]");
+    if(!owner||owner.communityMounted)return;
+    const root=owner.querySelector(".journey-community");
+    if(!root)return;
+    owner.communityRetryAdmission=refresh;
+    fallback(root,state,refresh);
+  }
+  const onSelection=()=>paintAdmission();
   const profileDemand=()=>{try{return currentContext()?.state==="member"&&profile?.hasDemand?.()===true;}catch{return false;}};
   const commanderRelevant=()=>window.location.hash.split("?")[0]==="#/cards/commanders";
   const relevant=()=>commanderRelevant()||profileDemand();
@@ -180,13 +210,23 @@ export function connectInstalledCommunityLifecycle({window,account,pagesClient,p
   async function refresh(){
     if(disposed)return;
     const context=currentContext(),key=JSON.stringify(context);
-    if(!relevant()||!context||window.document.hidden){clear();return;}
+    if(!relevant()||window.document.hidden){clear();paintAdmission("pending");return;}
+    if(!context){
+      clear();
+      const checking=account.snapshot()?.state==="checking";
+      paintAdmission(checking?"pending":"unavailable");
+      return;
+    }
     if(!profileDemand())clearProfile();
     if(!commanderRelevant())clearCommander();
     if(flight&&scope===key)return;
     if(scope!==key)clear();
     const ticket=new AbortController();flight=ticket;scope=key;
+    paintAdmission("pending");
     const current=()=>!disposed&&flight===ticket&&!ticket.signal.aborted&&relevant()&&JSON.stringify(currentContext())===key;
+    // A hung admission is a real failure only after a bounded wait. Retire
+    // the exact scoped request, never let its late response mount a shelf.
+    const deadline=setTimeout(()=>{if(current()){clear();paintAdmission("unavailable");}},15000);
     try{
       const client=sharedClient||await pagesClient.communityDeckClient({enabled:true,currentContext});
       if(!current())return;
@@ -196,8 +236,8 @@ export function connectInstalledCommunityLifecycle({window,account,pagesClient,p
       if(sharedClient&&receipt?.generation===next.generation&&receipt.policyVersion===next.policyVersion){receipt=next;syncCommander(client);syncProfile(client);return;}
       clearProfile();clearCommander();receipt=next;sharedClient=client;
       syncCommander(client);syncProfile(client);
-    }catch{if(current())clear();}
-    finally{if(flight===ticket)flight=null;}
+    }catch{if(current()){clear();paintAdmission("unavailable");}}
+    finally{clearTimeout(deadline);if(flight===ticket)flight=null;}
   }
   function changed(){if(!profileDemand())clearProfile();if(!commanderRelevant())clearCommander();if(!relevant()||JSON.stringify(currentContext())!==scope)clear();void refresh();}
   const presentationReady=()=>{if(profileDemand()&&!profileHost)void refresh();};
@@ -206,17 +246,22 @@ export function connectInstalledCommunityLifecycle({window,account,pagesClient,p
   window.addEventListener("online",refresh);
   window.document.addEventListener("visibilitychange",refresh);
   window.addEventListener("evercraft:community-presentation-ready",presentationReady);
+  app?.addEventListener("evercraft:commander-community-selection",onSelection);
   const stopProfileDemand=profile?.observeDemand?.(changed);
   void refresh();
-  async function prepareOwner(deckId,{signal}={}){
+  async function prepareOwner(deckId,{signal,expectedRevision}={}){
     const context=currentContext();
     if(disposed||context?.state!=="member"||!UUID.test(deckId||""))throw Error("Verified account required");
     const client=await pagesClient.communityDeckClient({enabled:true,currentContext});
     const selection=await client.preparePublication(deckId,{signal});
     if(disposed||signal?.aborted||JSON.stringify(currentContext())!==JSON.stringify(context))throw Error("Account changed");
+    // A retained-device publication review is pinned to the exact canonical
+    // readback shown to the owner. The normal publication service still
+    // independently verifies this revision and Commander legality.
+    if(expectedRevision!==undefined&&selection.revision!==expectedRevision)throw Object.assign(Error("Deck changed; review the current version"),{code:"stale_publication"});
     return Object.freeze({active:selection.active,version:selection.version,
       publish:({confirmed,description,signal}={})=>client.confirmPublication(selection,{confirmed,description,signal}),
       withdraw:({confirmed,signal}={})=>client.confirmWithdrawal(selection,{confirmed,signal})});
   }
-  return Object.freeze({prepareOwner,dispose(){disposed=true;stopProfileDemand?.();clear();window.removeEventListener("evercraft:community-presentation-ready",presentationReady);window.removeEventListener("hashchange",changed);window.removeEventListener("evercraft:account-changed",changed);window.removeEventListener("online",refresh);window.document.removeEventListener("visibilitychange",refresh);}});
+  return Object.freeze({prepareOwner,dispose(){disposed=true;stopProfileDemand?.();clear();app?.removeEventListener("evercraft:commander-community-selection",onSelection);window.removeEventListener("evercraft:community-presentation-ready",presentationReady);window.removeEventListener("hashchange",changed);window.removeEventListener("evercraft:account-changed",changed);window.removeEventListener("online",refresh);window.document.removeEventListener("visibilitychange",refresh);}});
 }

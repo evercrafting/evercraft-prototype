@@ -27,7 +27,7 @@
 #staging-friends .chat-sheet.chat-actions:is([open],:not([open])):has(.reaction-quick){width:min(calc(100vw - 24px),20.5rem)}
 #staging-friends .chat-sheet.chat-actions:is([open],:not([open])):has(details[open]){width:min(calc(100vw - 24px),18rem)}
 #staging-friends .chat-sheet.chat-actions:is([open],:not([open]))>button,#staging-friends .chat-sheet.chat-actions:is([open],:not([open])) summary{
-  flex:none;min-height:44px;font-size:.94rem;padding:.45rem .55rem;background:none;font-weight:500;line-height:1.2;border-radius:10px
+  flex:none;min-height:44px;font-size:var(--ec-type-headline);padding:.45rem .55rem;background:none;font-weight:var(--ec-weight-500);line-height:var(--ec-leading-x1-2);border-radius:10px
 }
 #staging-friends .chat-sheet.chat-actions:is([open],:not([open]))>button+button,#staging-friends .chat-actions details{border:none}
 #staging-friends .chat-sheet.chat-actions:is([open],:not([open])) button:active{background:#ffffff15}
@@ -38,7 +38,7 @@
 #staging-friends .chat-selected{outline:none;scale:1.025;filter:brightness(1.12)}
 #staging-friends .chat-actions::backdrop{background:#0002}
 #staging-friends .social-message-stack .social-bubble-meta{margin:0 0 3px 10px}
-#staging-friends .social-message-stack .social-bubble-meta time,#staging-friends .social-group-log strong time{font-size:.66rem;color:var(--muted)}
+#staging-friends .social-message-stack .social-bubble-meta time,#staging-friends .social-group-log strong time{font-size:var(--ec-type-caption);color:var(--muted)}
 #staging-friends .social-group-log strong{margin:0 0 3px 10px}
 #staging-friends .social-thread li .social-message-line>.social-bubble-avatar{height:26px;flex-basis:26px}
 #staging-friends .social-thread li[data-sender] .social-message-bubble,#staging-friends .social-group-pane .social-group-log ol li p{border:0;box-shadow:none}
@@ -48,20 +48,20 @@
 #staging-friends:not([data-pointing]) .chat-dock .social-composer:has(textarea:focus-visible){outline:2px solid #eee;outline-offset:1px}
 #staging-friends .chat-dock .chat-reply{display:flex;gap:.4rem;align-items:center;padding:.1rem 0 .4rem .8rem;border:0;background:none}
 #staging-friends .chat-dock .chat-reply[hidden]{display:none}
-#staging-friends .chat-dock .chat-reply>span{min-width:0;flex:1;color:var(--muted);line-height:1.38}
-#staging-friends .chat-dock .chat-reply button{padding:0;width:44px;height:44px;font:22px/1 system-ui;text-align:center;background:none;color:#ddd}
+#staging-friends .chat-dock .chat-reply>span{min-width:0;flex:1;color:var(--muted);line-height:var(--ec-leading-x1-38)}
+#staging-friends .chat-dock .chat-reply button{padding:0;width:44px;height:44px;font:var(--ec-type-headline)/1 system-ui;text-align:center;background:none;color:#ddd}
 #staging-friends .social-message-stack .chat-quote,#staging-friends .social-group-pane .social-group-log .chat-quote{
   display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0 0 -5px;
-  padding:.46rem .85rem .68rem;border:0;border-radius:17px;background:#242426;color:#c7c7cb;font-size:.86rem;text-align:start;box-shadow:none
+  padding:.46rem .85rem .68rem;border:0;border-radius:17px;background:#242426;color:#c7c7cb;font-size:var(--ec-type-body);text-align:start;box-shadow:none
 }
 #staging-friends .chat-quote+ :is(.social-message-bubble,p){position:relative}
 #staging-friends .social-message-stack .social-dm-media{border-radius:18px;border:0;box-shadow:none;margin:0;min-height:0}
 #staging-friends .social-message-stack .social-dm-media:is([data-state=loading],[data-state=preview]){background:#252525}
 #staging-friends .social-message-stack .social-dm-media:is([data-state=gone],[data-state=failed]){aspect-ratio:auto!important;min-height:56px;background:#242426}
 #staging-friends .social-message-stack .social-dm-media .social-dm-image{display:block;border:0;box-shadow:none}
-#staging-friends .social-message-stack .social-message-bubble:has(.social-dm-media) p{background:none;color:#eee;padding:.25rem .35rem;margin:0;font-size:.92rem}
+#staging-friends .social-message-stack .social-message-bubble:has(.social-dm-media) p{background:none;color:#eee;padding:.25rem .35rem;margin:0;font-size:var(--ec-type-body)}
 #staging-friends .emoji-sheet[open]{border:0}
-#staging-friends .emoji-grid .emoji-all{grid-column:1/-1;align-self:end;padding:0 .3rem .45rem;font-size:.85rem;color:#ccc}
+#staging-friends .emoji-grid .emoji-all{grid-column:1/-1;align-self:end;padding:0 .3rem .45rem;font-size:var(--ec-type-subhead);color:#ccc}
 #staging-friends .emoji-tabs{gap:0;justify-content:space-between}
 #staging-friends .emoji-tabs button{flex:1 0 33px;min-width:33px;width:auto}
 @media(prefers-reduced-motion:no-preference){
@@ -110,11 +110,11 @@
 #staging-friends .chat-sheet.chat-actions:is([open],:not([open])):not(:has(.chat-copy)){grid-template-columns:repeat(2,minmax(0,1fr));width:min(11rem,calc(100vw - 24px))}
 #staging-friends .chat-sheet.chat-actions:is([open],:not([open])):has(.reaction-quick){width:min(20rem,calc(100vw - 24px))}
 #staging-friends .chat-sheet.chat-actions:is([open],:not([open]))>button:not(.chat-delete){
-  flex-direction:column-reverse;justify-content:center;gap:4px;padding:5px 0;min-height:54px;font-size:.79rem;text-align:center
+  flex-direction:column-reverse;justify-content:center;gap:4px;padding:5px 0;min-height:54px;font-size:var(--ec-type-subhead);text-align:center
 }
 #staging-friends .chat-sheet.chat-actions:is([open],:not([open])) .chat-copy::after{margin:0 0 4px 4px}
 #staging-friends .chat-sheet.chat-actions:is([open],:not([open])) :is(.chat-delete,details,.reaction-quick){grid-column:1/-1}
-#staging-friends .chat-sheet.chat-actions:is([open],:not([open])) :is(.chat-delete,summary){justify-content:center;font-size:.88rem}
+#staging-friends .chat-sheet.chat-actions:is([open],:not([open])) :is(.chat-delete,summary){justify-content:center;font-size:var(--ec-type-headline)}
 #staging-friends .chat-sheet.chat-actions:is([open],:not([open])) details[open]{padding:.2rem .4rem}
 #staging-friends [data-swipe]{will-change:transform}
 #staging-friends .chat-selected{filter:none}

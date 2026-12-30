@@ -13,3 +13,20 @@ Minimum QA: 320 and 390px Chromium and WebKit, real touch and hardware-style foc
 Card Directory, New Releases, Personal Library, Decklist and Add Cards use native search inputs. The discovery deck selector uses one native search field; the exact printing picker itself has native filter controls rather than a second search field. Installed Social search and lookup are native text inputs; the conversation composer is a separate native textarea. The in-place deck title uses editable text and an in-app Save button rather than an alternate input. There is no app-owned Previous/Next/Done keyboard strip on these routes. The existing viewport handlers fit occluded sheets or keep header controls sharp; leave shared compositor/overlay behavior in its designated release lane.
 
 The [HTML Standard](https://html.spec.whatwg.org/multipage/interaction.html#input-modalities:-the-enterkeyhint-attribute) defines `enterkeyhint` as a hint for the virtual Enter key label, not control of a browser accessory. WebKit tracks the native iOS Safari Accessory Bar's Previous/Next behavior in [203292](https://bugs.webkit.org/show_bug.cgi?id=203292) and [242060](https://bugs.webkit.org/show_bug.cgi?id=242060). Apple's [`inputAccessoryView`](https://developer.apple.com/documentation/uikit/uiresponder/inputaccessoryview) is for native UIKit responders, not DOM inputs in this PWA. The observed strip is consistent with the platform accessory, not something EverCraft should hide using programmatic blur, readonly tricks, viewport overlays or custom keyboards. Simulated WebKit viewport and hardware-focus QA do not represent physical iPhone keyboard checks.
+
+## Compact list density (Dec 29, owner reference: Vincent)
+
+At ordinary phone widths the list card is 116 CSS px (the owner's Vincent
+screenshot). The pinned role is intentionally larger, 144px. Below 360px,
+the common 136px/164px roles accommodate a second title line. All rows in
+one role and viewport share height, art and options rails, title baseline,
+and credit baseline, with no height change when prices or analysis arrive.
+Full title, commander and artist credit remain available in accessible text
+and the deck's existing details. The actual portrait fallback is contained,
+not cropped or stretched. Gallery and Home are not altered.
+
+The append-only `library-compact-density.browser.cjs` checks real saved
+analysis, mixed statuses and quote-backed prices, long labels, all rendered
+rows including non-fixture decks, the latest-opened role, no overlap, and
+the related bounded visual targets. A fixture containing only clones with
+the same score or missing prices does not establish compact-list acceptance.

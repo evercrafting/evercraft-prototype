@@ -20,7 +20,7 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   await page.goto(host.base+'#/analysis/gisa',{waitUntil:'domcontentloaded'});
   await page.getByRole('button',{name:'Analyze deck',exact:true}).tap();
   await page.getByText('Analysis ready',{exact:false}).first().waitFor({timeout:60000});
-  await page.getByRole('link',{name:'Explore Synergy'}).tap();
+  await page.locator('#capin').getByRole('link',{name:'Synergy',exact:true}).tap();
   const screen=page.locator('main.synergy-screen'),bar=page.locator('#app > .bar'),glass=page.locator('#app > .primary-header-frost');
   const tiles=page.locator('.synergy-results [data-synergy-name]');
   await tiles.first().waitFor({timeout:60000});

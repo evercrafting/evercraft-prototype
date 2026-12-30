@@ -23,12 +23,15 @@ const silver='rgb(236, 236, 238)';
     await page.locator('#capnav').getByRole('button',{name:'Explore',exact:true}).tap();
     const modal=page.locator('#explore-layer.explore-open');await modal.waitFor();
     const real=modal.locator('.explore-destination-art');
-    assert.equal(await real.count(),4);
+    assert.equal(await real.count(),5);
     for(const img of await real.all())await img.evaluate(async e=>{await e.decode();if(!e.naturalWidth)throw Error('Explore glyph did not decode')});
-    for(const count of [4,6,9]){
+    for(const count of [4,5,6,9]){
      const g=await modal.evaluate((node,count)=>{
       const field=node.querySelector('.explore-field'),grid=node.querySelector('.explore-options');
       grid.querySelectorAll('[data-qa-layout-probe]').forEach(el=>el.remove());
+      const tools=grid.querySelector('a[href="#/utilities"]')?.closest('.explore-choice-origin');
+      if(count===4&&tools){tools.setAttribute('data-qa-original-tools','');tools.remove();grid._qaTools=tools;}
+      else if(grid._qaTools){grid.append(grid._qaTools);grid._qaTools=null;}
       const seeds=[...grid.children];
       while(grid.children.length<count){
        const clone=seeds[grid.children.length%seeds.length].cloneNode(true);
@@ -54,7 +57,7 @@ const silver='rgb(236, 236, 238)';
      assert.equal(g.title,silver);
      assert(g.scrollWidth<=g.clientWidth+1,'No horizontal overflow');
      assert.equal(g.cells.length,count);
-     assert.equal(g.rows[0].items.length,height<=410&&width>=540&&count===4?4:3);
+     assert.equal(g.rows[0].items.length,height<=410&&width>=540&&count<=5?count:3);
      assert.equal(g.rows.length,Math.ceil(count/g.rows[0].items.length));
      for(const row of g.rows){
       const {items}=row,center=(items[0].left+items.at(-1).right)/2;
@@ -64,13 +67,13 @@ const silver='rgb(236, 236, 238)';
       assert(Math.abs(cell.icon.width-target)<.5&&Math.abs(cell.icon.height-target)<.5,JSON.stringify(cell));
       assert(cell.tile.width>=44&&cell.tile.height>=44,'Full-size tap target');
       assert.equal(cell.ink,silver);assert.equal(cell.label,silver);
-      assert(cell.size>=13&&cell.size<=15);
+      assert.equal(cell.size,17,"Explore choice labels use the 17px body token");
      }
      assert(g.last.top>=g.viewport.top-1&&g.last.bottom<=g.viewport.bottom+1,'Last row scrolls completely into view');
      assert(g.last.bottom<=g.exit.top+1,'Last row does not overlap fixed Close');
     }
     await modal.locator('.explore-exit').tap();await modal.waitFor({state:'detached'});
-    console.log(engine,width,height,'Explore compact Silver White 4/6/9 grid PASS');
+    console.log(engine,width,height,'Explore compact Silver White 4/5/6/9 grid PASS');
    }finally{await ctx.close()}
   }
  }finally{await browser?.close();await host.close()}

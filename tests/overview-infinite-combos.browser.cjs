@@ -4,25 +4,16 @@ const { chromium, webkit, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT |
 const { useLocalLibrary } = require("./support/local-home-screen.cjs");
 
 async function assertChipLayout(chip) {
-  await chip.waitFor();
-  const sizing = await chip.evaluate(button => {
-    const rect = button.getBoundingClientRect();
-    const center = rect.x + rect.width / 2;
-    const stats = [...button.parentElement.querySelectorAll(".chip")].filter(chip => chip !== button);
-    return {
-      height: rect.height,
-      fontSize: getComputedStyle(button).fontSize,
-      stats: stats.map(stat => [stat.getBoundingClientRect().height, getComputedStyle(stat).fontSize]),
-      hitAbove: document.elementFromPoint(center, rect.top - 4)?.closest("button") === button,
-      hitBelow: document.elementFromPoint(center, rect.bottom + 4)?.closest("button") === button,
-    };
+  await chip.waitFor();await chip.scrollIntoViewIfNeeded();
+  const sizing = await chip.evaluate(button=>{
+    const r=button.getBoundingClientRect(),center=r.x+r.width/2;
+    return {height:r.height,width:r.width,contained:r.left>=0&&r.right<=innerWidth,
+      label:button.textContent.trim(),fits:button.scrollWidth<=button.clientWidth+1,
+      hitTop:document.elementFromPoint(center,r.top+4)?.closest("button")===button,
+      hitBottom:document.elementFromPoint(center,r.bottom-4)?.closest("button")===button};
   });
-  assert(sizing.stats.length >= 3);
-  for (const [height, fontSize] of sizing.stats) {
-    assert.equal(sizing.height, height, "The combo chip should use the adjacent stat height");
-    assert.equal(sizing.fontSize, fontSize, "The combo chip should use the adjacent stat font size");
-  }
-  assert(sizing.hitAbove && sizing.hitBelow, "The compact visual must keep the larger touch target");
+  assert(sizing.height>=44&&sizing.width>=44&&sizing.contained&&sizing.fits&&sizing.label,JSON.stringify(sizing));
+  assert(sizing.hitTop&&sizing.hitBottom,"the real reviewed-combo button receives touch across its full target");
 }
 
 async function main() {
@@ -49,7 +40,7 @@ async function main() {
       await useLocalLibrary(context, "Combo chip QA");
       const page = await context.newPage();
       page.setDefaultTimeout(10000);
-      await page.goto(base + "#/deck/gandalf");
+      await page.goto(base + "#/synergy/gandalf");
       const badge = page.getByRole("button", { name: "Infinite combos No reviewed matches" });
       await assertChipLayout(badge);
       await badge.tap();
@@ -103,7 +94,7 @@ async function main() {
       assert.equal(await page.evaluate(() => localStorage.ec5), saved);
       await context.close();
     }
-    console.log("Equal stat-chip sizing, expanded touch area, and infinite combo empty and matched states, in-app steps, saved artwork, enlargement, focus return and saved deck preservation passed at 320px, 390px and 412px.");
+    console.log("Full-size touch target, and infinite combo empty and matched states, in-app steps, saved artwork, enlargement, focus return and saved deck preservation passed at 320px, 390px and 412px.");
   } finally {
     await browser.close();
   }

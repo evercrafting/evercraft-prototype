@@ -141,7 +141,7 @@ function printingFor(name){
   await p.goto(host.base+'#/analysis/gisa',{waitUntil:'domcontentloaded'});
   await p.getByRole('button',{name:'Analyze deck',exact:true}).tap();
   await p.getByText('Analysis ready',{exact:false}).first().waitFor({timeout:60000});
-  await p.getByRole('link',{name:'Explore Synergy'}).tap();
+  await p.locator('#capin').getByRole('link',{name:'Synergy',exact:true}).tap();
   const screen=p.locator('main.synergy-screen'),tiles=p.locator('.synergy-results [data-synergy-name]');
   await tiles.nth(1).waitFor({timeout:60000});
   const tile=tiles.nth(1);await prepareCard(tile,'.directory-card-art img');

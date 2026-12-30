@@ -1,8 +1,6 @@
 // Card Directory polish contract:
-// - Grid view tiles (all tabs, See all, Search) show only card art, name and price:
-//   no floating foil sparkle, no set/collector-number/finish line; the three tiles in a
-//   row share identical art-frame heights and identical title tops (within 1px),
-//   and the price sits below the name.
+// - Grid view tiles show full card art, name, exact set symbol / collector number,
+//   and price. No floating finish sparkle. Art, title, metadata and price rows align.
 // - List view keeps set · collector number · legality and finish, and marks Foil /
 //   Etched with the inline sparkle right next to the word; Non-foil has no sparkle.
 const assert=require("node:assert/strict");
@@ -25,8 +23,8 @@ async function gridAudit(list,label){
       const r=s=>{const n=t.querySelector(s);if(!n)return null;const b=n.getBoundingClientRect();return{x:b.x,y:b.y,w:b.width,h:b.height,bottom:b.bottom}};
       return {name:t.querySelector(".directory-card-name b")?.textContent||"",
         sparkles:t.querySelectorAll(".ec-card-print-sparkle,.directory-card-indicators [data-card-grid-finish]").length,
-        printIds:t.querySelectorAll(".directory-print-id,.directory-card-edition").length,
-        text:t.innerText,art:r(".directory-card-art"),title:r(".directory-card-name"),price:r(".directory-price"),cardBottom:t.getBoundingClientRect().bottom};
+        printIds:t.querySelectorAll(".ec-card-print-meta").length,metaSet:t.querySelector(".ec-card-print-meta")?.dataset.printSet,collector:t.querySelector(".ec-card-print-meta")?.dataset.printCollector,symbol:t.querySelectorAll(".ec-card-print-meta .ec-set-symbol").length,
+        text:t.innerText,art:r(".directory-card-art"),title:r(".directory-card-name"),meta:r(".ec-card-print-meta"),price:r(".directory-price"),cardBottom:t.getBoundingClientRect().bottom};
     })};
   });
   assert.match(data.cls,/directory-grid/,label+" is grid view");
@@ -36,13 +34,13 @@ async function gridAudit(list,label){
   assert.ok(data.tiles.length>=columns,label+" rendered a full row, got "+data.tiles.length);
   const sparkles=data.tiles.reduce((n,t)=>n+t.sparkles,0),printIds=data.tiles.reduce((n,t)=>n+t.printIds,0);
   assert.equal(sparkles,0,label+" grid tiles must not show a floating foil sparkle");
-  assert.equal(printIds,0,label+" grid tiles must not show the set/collector/finish line");
+  assert.equal(printIds,data.tiles.length,label+" exactly one printing identity per tile");
   for(const t of data.tiles){
     assert.doesNotMatch(t.text,/Non-foil|\bFoil\b|Etched/,"grid tile text has no finish clutter: "+t.text);
-    assert.doesNotMatch(t.text,/#\s*\w*\d/,"grid tile text has no collector number: "+t.text);
-    assert.ok(t.art&&t.title&&t.price,label+" tile has art, name and price: "+t.name);
+    assert.ok(t.metaSet&&t.collector&&t.symbol===1,label+" exact set, collector number and symbol: "+t.name);
+    assert.ok(t.art&&t.title&&t.meta&&t.price,label+" tile has art, name, exact printing and price: "+t.name);
     assert.ok(Math.abs(t.art.w/t.art.h-146/204)<.02,label+" art frame keeps 146/204: "+t.name);
-    assert.ok(t.price.y>=t.title.bottom-1,label+" price renders below the name: "+t.name);
+    assert.ok(t.meta.y>=t.title.bottom-1&&t.price.y>=t.meta.bottom-1,label+" metadata then price render below name: "+t.name);
   }
   let rows=0;const rowGeometry=[];
   // Column gaps inside each row and row gaps between consecutive rows are uniform.
@@ -78,17 +76,20 @@ async function gridAudit(list,label){
     for(const [key,get] of [["width",t=>t.art.w],["height",t=>t.art.h],["top",t=>t.art.y],["bottom",t=>t.art.bottom]])
       assert.ok(spread(get)<1,label+" row "+rows+" art frame "+key+" differs: "+row.map(t=>t.name+"="+get(t).toFixed(2)));
     if(editorial){
-      // Approved Tight Editorial Stack: each price sits 3px under its own name, so
-      // 1-line names no longer reserve a 2-line block. Title tops stay level (below).
+      // The revised exact-print stack aligns metadata and price beneath
+      // a reserved two-line title, while retaining the original art gutter.
       for(const t of row){
-        const gap=t.price.y-t.title.bottom;
-        assert.ok(Math.abs(gap-3)<1,label+" row "+rows+" price is not tucked 3px under the name: "+t.name+" gap "+gap.toFixed(2));
-        assert.ok(Math.abs(t.title.y-t.art.bottom-7)<1,label+" row "+rows+" name is not 7px below the art: "+t.name);
+        assert.ok(Math.abs(t.meta.y-t.title.bottom-3)<1,label+" metadata gutter: "+t.name);
+        assert.ok(Math.abs(t.price.y-t.meta.bottom-3)<1,label+" price gutter: "+t.name);
+        assert.ok(Math.abs(t.title.y-t.art.bottom-7)<1,label+" name is not 7px below art: "+t.name);
       }
+      assert.ok(spread(t=>t.meta.y)<1,label+" metadata row aligns");
+      assert.ok(spread(t=>t.price.y)<1,label+" price row aligns");
     }else{
     assert.ok(spread(t=>t.title.h)<1,label+" row "+rows+" title blocks differ in height: "+row.map(t=>t.title.h.toFixed(2)));
     assert.ok(spread(t=>t.price.bottom)<1,label+" row "+rows+" price bottoms misaligned: "+row.map(t=>t.name+"@"+t.price.bottom.toFixed(2)));
     // Prices stay aligned across the row even when titles wrap to different line counts.
+    assert.ok(spread(t=>t.meta.y)<1,label+" metadata row aligns");
     assert.ok(spread(t=>t.price.y)<1,label+" row "+rows+" price tops misaligned: "+row.map(t=>t.name+"@"+t.price.y.toFixed(2)));
     }
     rowGeometry.push({row:rows,lines:row.map(t=>Math.round(t.title.h)),artTop:row.map(t=>+t.art.y.toFixed(2)),artBottom:row.map(t=>+t.art.bottom.toFixed(2))});

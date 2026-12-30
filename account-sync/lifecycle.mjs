@@ -165,7 +165,11 @@ export function createAccountSyncLifecycle({enabled=false,account,client,storage
       },
       enqueueGuestCopy:async (...args)=>{
         const result=await queue.enqueueGuestCopy(...args);
-        if(!result.existing)void wake({localChange:true});
+        // A previously confirmed, identical copy may still be queued.
+        // Re-use its immutable mutation; do not create a second deck.
+        if(!result.existing||!result.record.conflict&&!result.record.remoteTombstone&&
+           (result.record.pending?.intent?.kind==='save'||result.record.lastApplied?.intent?.kind==='save'))
+          void wake({localChange:true});
         return result;
       }}),
     prepareConflict:deckId=>queue.prepareConflict(deckId),
@@ -195,3 +199,4 @@ export function bindAccountSyncLifecycle({window,document,lifecycle}){
   wake();
   return ()=>{for(const [target,type,callback] of listeners)target.removeEventListener(type,callback);lifecycle.dispose();};
 }
+
