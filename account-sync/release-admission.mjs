@@ -11,13 +11,18 @@ export function createAccountReleaseAdmission({currentScope,readMode,activate,re
   function retainedCurrent(scope){return !sealed&&deferred?.state==='present'&&same(deferred.scope,scope)&&live(scope)&&same(confirmed?.scope,scope)&&confirmed.mode==='canonical'&&now()-confirmed.at<60000;}
   async function checkRetained(scope){
     if(!retainedCurrent(scope)){closeRetained();return false;}
-    if(!retain||retained)return false;
+    // Foreground wake may have run before the mode receipt was renewed.
+    // Resume prior consented work only *after* the fresh verified receipt.
+    // The binding owns deduplication and never reads new device decks here.
+    if(retained){void retained.binding?.resumePendingCopies?.();return false;}
+    if(!retain)return false;
     const ticket={binding:null};retained=ticket;
     const current=()=>retained===ticket&&retainedCurrent(scope);
     try{
       const connected=await retain(scope,current);
       if(!current()){connected?.close();return false;}
       ticket.binding=connected;
+      void connected?.resumePendingCopies?.();
     }catch{if(current())notify('Device library retained. Private copy is unavailable; reopen EverCraft to try again.');}
     return false;
   }
@@ -101,3 +106,4 @@ export function createAccountReleaseAdmission({currentScope,readMode,activate,re
   }
   return Object.freeze({check,deviceWritable,profileWriter:()=>!deferred&&deviceWritable()?undefined:writeProfile});
 }
+

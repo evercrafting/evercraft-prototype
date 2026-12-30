@@ -23,6 +23,17 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   root.dataset.evercraftAuth='checking';
   const account=createAppAccount({client,storage:localStorage,localByDefault:window.__EC5_INSTALLED_LOCAL_SHELL===true,notify(detail){
     root.dataset.evercraftAuth=detail.state;
+    // Clear recent account visits even if this document never mounted the account library.
+    if(detail.state==='signed-out'||detail.state==='signed-in'){
+      try{
+        const key='evercraft.account.deck-opens.v1',raw=localStorage.getItem(key);
+        if(raw!==null){
+          let owner=null;try{owner=JSON.parse(raw)?.subject;}catch{}
+          const subject=account.syncScope()?.subject;
+          if(detail.state==='signed-out'||!subject||owner!==subject)localStorage.removeItem(key);
+        }
+      }catch{}
+    }
     if(detail.state!=='signed-in'&&!account.localAccess())root.classList.remove('si-skip');
     if(detail.state!=='signed-in'&&!account.localAccess())root.classList.remove('evercraft-shell-ready');
     window.dispatchEvent(new CustomEvent('evercraft:account-changed',{detail}));

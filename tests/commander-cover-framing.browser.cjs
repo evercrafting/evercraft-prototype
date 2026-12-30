@@ -142,13 +142,13 @@ async function main(){
       assert.equal(await tile.locator(".deck-tile-art img,.dt-card img").count(),0,f.key+" must not show an unreviewed cover");
       assert.equal(await tile.getByRole("link",{name:"Open "+f.name,exact:true}).count(),1);
     }
-    const overview=page.locator("#heroart");
+    const overview=page.locator(".decklist-commander-art > img[data-deck-decoration]");
     await page.goto(server.base+"#/deck/framing-gisa-karla");
     await readFrame(overview);
-    assert.match(await page.locator("#herocredit").textContent(),credit);
+    assert.match(await page.locator("#decklist-cover-rights").textContent(),credit);
     if(process.env.EVERCRAFT_FRAME_OUTPUT){
       mkdirSync(process.env.EVERCRAFT_FRAME_OUTPUT,{recursive:true});
-      await capture(page.locator(".deck-overview > .lay"),"overview-reviewed-gisa");
+      await capture(page.locator("#listchrome"),"overview-reviewed-gisa");
     }
     const art=page.locator(".decklist-commander-art > img");
     await page.goto(server.base+"#/list/framing-gisa-karla");

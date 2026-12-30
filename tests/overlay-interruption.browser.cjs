@@ -53,6 +53,25 @@ const shield='.ec-instant-picker-shield';
     }
     const end=await trigger.boundingBox();
     for(const k of ['x','y','width','height'])assert(Math.abs(start[k]-end[k])<=1,'stationary hit geometry '+id+' '+k);
+    if(id==='#deck-search-mode'){
+     // Deterministically simulate the same late art/price layout states in
+     // one disposable fixture task. This never changes a saved deck or
+     // waits for the optional remote art service to fail.
+     const geometry=await p.locator('#listmain').evaluate(main=>{
+      const art=main.querySelector('.decklist-commander-art'),caption=main.querySelector('#decklist-cover-rights'),price=main.querySelector('#deck-workspace-price');
+      const probe=document.createElement('img');probe.setAttribute('data-commander-full-card','');probe.hidden=true;art.append(probe);
+      const oldCaption=caption.innerHTML,oldPrice=price.textContent,rect=()=>{
+       const r=main.querySelector('#deck-search-mode-trigger').getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};
+      };
+      try{
+       const before=rect();
+       probe.hidden=false;caption.textContent='Selected printing · exact full card artwork; matching commander artwork unavailable';
+       price.textContent='$999,999.99';
+       return {before,after:rect()};
+      }finally{probe.remove();caption.innerHTML=oldCaption;price.textContent=oldPrice}
+     });
+     for(const k of ['x','y','width','height'])assert(Math.abs(geometry.before[k]-geometry.after[k])<=1,'late art/price must not move Deck search '+k+' '+JSON.stringify(geometry));
+    }
     // Reopen during exit, then wait for the PRESENT opening animation, not
     // the previous exit. A stale completion must never retire the new menu.
     await tapAt(trigger);await state(trigger,true);

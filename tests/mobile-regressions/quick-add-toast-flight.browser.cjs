@@ -2,12 +2,13 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cjs");
+const {rendererTransform}=require("../support/render-app-functions.cjs");
 const {commanderBrowserFixture}=require("../support/commander-policy-browser.cjs");
 const ring=require("../fixtures/viewer-printings.json").find(card=>card.name==="Sol Ring");
 const engine=process.env.EVERCRAFT_QA_ENGINE;
 assert(["chromium","webkit"].includes(engine));
 (async()=>{
- const host=await serveHomeScreen(()=>process.cwd());let browser;
+ const host=await serveHomeScreen(()=>process.cwd(),{transform:rendererTransform(process.cwd())});let browser;
  try{
   browser=await(engine==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
   for(const mode of ["phone","reduced","desktop"]){
@@ -40,7 +41,24 @@ assert(["chromium","webkit"].includes(engine));
   await page.goto(host.base+"#/decks",{waitUntil:"domcontentloaded"});
   await page.locator("#dlist [data-dmore]").first().waitFor();
   await page.evaluate(()=>location.hash="#/cards");
+  await page.waitForFunction(()=>location.hash==="#/cards"&&document.querySelector("#dlist")==null&&document.querySelector("#cq"));
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  if(mode==="desktop"){
+    // Force the background refresh between focusing the field and inserting text.
+    await page.locator("#cq").focus();
+    await page.evaluate(()=>window.__renderTest(({rerender})=>rerender()));
+    assert.equal(await page.locator("#cq").evaluate(el=>document.activeElement===el),true,
+      "Card Directory refresh preserves search focus");
+    await page.locator("#cq").fill("");
+  }
   await page.locator("#cq").fill("Sol Ring");
+  if(mode==="desktop"){
+    await page.locator("#cq").evaluate(el=>{el.focus({preventScroll:true});el.setSelectionRange(2,5,"forward");});
+    await page.evaluate(()=>window.__renderTest(({rerender})=>rerender()));
+    assert.deepEqual(await page.locator("#cq").evaluate(el=>({
+      focused:document.activeElement===el,value:el.value,start:el.selectionStart,end:el.selectionEnd
+    })),{focused:true,value:"Sol Ring",start:2,end:5},"Card Directory refresh preserves query and selection");
+  }
   const tile=page.locator('[data-cxpick="sol-ring"]').first();
   await tile.waitFor();await press(tile);
   const detail=page.locator(".cdsheet"),quick=detail.locator(".browse-card-quick-add");

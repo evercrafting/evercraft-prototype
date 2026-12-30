@@ -786,9 +786,11 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     // Use the already queued imported fixture. A pending offline save must
     // not invalidate the later clean-cloud ownership coverage fixture.
-    await page.locator('#capin').getByRole('link',{name:'Overview',exact:true}).click();
-    await page.locator('main.deck-overview').waitFor();
-    await page.getByRole('link',{name:'Playtest',exact:true}).first().click();
+    await page.locator('#capin').getByRole('link',{name:'Deck',exact:true}).click();
+    await page.locator('#listmain').waitFor();
+    assert.equal(await page.getByRole('link',{name:'Playtest',exact:true}).count(),0);
+    await page.locator('#capin').getByRole('link',{name:'Analysis',exact:true}).click();
+    await page.locator('main.analysis-screen').getByRole('link',{name:'Playtest',exact:true}).click();
     await page.locator('main.pt-workspace').waitFor();
     await page.locator('[data-a="ptdraw7"]').click();
     await page.locator('[data-a="ptkeep"]').waitFor();
@@ -802,7 +804,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.deepEqual(playtestSaved.content.cards,credited.content.cards);
     assert.deepEqual(playtestSaved.content.details.native.runs,credited.content.details.native.runs);
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
-    await page.getByRole('link',{name:'Decklist',exact:true}).first().click();
+    await page.locator('#capin').getByRole('link',{name:'Deck',exact:true}).click();
     await page.locator('#listmain').waitFor();
     await page.locator('#capin').getByRole('link',{name:'Back to Decks',exact:true}).click();
     await page.locator('main.decks-screen').waitFor();
@@ -844,6 +846,11 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.locator('main.home-page').waitFor();
     await page.locator('#capin').getByRole('link',{name:'Forge',exact:true}).click();
     await page.waitForFunction(()=>location.hash==='#/tools');
+    const forgeDeck=page.locator('main.forge-analysis-hub [data-forge-analysis-deck][href="#/analysis/'+D+'"]');
+    await forgeDeck.waitFor();assert.equal(await forgeDeck.getAttribute('aria-disabled'),null);
+    await forgeDeck.click();await page.waitForFunction(D=>location.hash==='#/analysis/'+D&&document.querySelector('main.analysis-screen'),D);
+    await page.locator('.bar').getByRole('link',{name:'Forge',exact:true}).click();
+    await page.locator('main.forge-analysis-hub').waitFor();
     await page.locator('#capin').getByRole('link',{name:'Cards',exact:true}).click();
     await page.waitForFunction(()=>location.hash==='#/cards');
     await page.locator('#capin').getByRole('link',{name:'Decks',exact:true}).click();
@@ -855,9 +862,10 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.waitForFunction(D=>location.hash==='#/analysis/'+D&&document.querySelector('[data-account-library-message]'),D);
     await page.locator('#capin').getByRole('link',{name:'Synergy',exact:true}).click();
     await page.waitForFunction(D=>location.hash==='#/synergy/'+D,D);
-    await page.locator('#capin').getByRole('link',{name:'Overview',exact:true}).click();
-    await page.locator('main.deck-overview').waitFor();
-    await page.locator('#capin').getByRole('link',{name:'Decklist',exact:true}).click();
+    await page.locator('#capin').getByRole('link',{name:'Deck',exact:true}).click();
+    await page.locator('#listmain').waitFor();
+    assert.equal(await page.locator('#capin').getByRole('link',{name:'Overview',exact:true}).count(),0);
+    await page.evaluate(D=>location.hash='#/deck/'+D,D);
     await page.locator('#listmain').waitFor({timeout:30000});
     await page.locator('#listmain .decklist-title-text').waitFor();
     assert.equal(await page.locator('#listmain .decklist-title-text').textContent(),'Private account cloud fixture');
@@ -952,7 +960,21 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.deepEqual(saved.content.organization,{folder:'fixture'});
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     await page.locator('#ubundo').click();
-    await page.waitForFunction(()=>document.querySelector('#subtotal')?.textContent==='3'&&document.getElementById('ub')?.hidden);
+    try{
+      await page.waitForFunction(()=>document.querySelector('#subtotal')?.textContent==='3'&&document.getElementById('ub')?.hidden);
+    }catch(error){
+      // Synthetic fixture only: report whether the write or visible editor
+      // failed to settle, without dumping deck contents or credentials.
+      const diagnostic=await page.evaluate(async D=>{
+        const row=await fixture.lifecycle.getCached(D),bar=document.getElementById('ub');
+        return {route:location.hash.split('/')[1],subtotal:document.querySelector('#subtotal')?.textContent,
+          barHidden:bar?.hidden,undoDisabled:document.getElementById('ubundo')?.disabled,
+          status:document.querySelector('[data-account-library-message]')?.textContent,
+          cachedState:row.state,mainCount:row.content?.cards.filter(x=>x.board==='main').length};
+      },D);
+      console.error('Account Undo settle diagnostic:',JSON.stringify(diagnostic));
+      throw error;
+    }
     const undone=await page.evaluate(D=>fixture.lifecycle.getCached(D),D);
     assert.deepEqual(undone.content,before.content);
     // Actual native inline rename and protection use the same account-only

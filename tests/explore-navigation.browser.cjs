@@ -142,12 +142,12 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
    assert.match(geom.blur,/blur\(16px\)/);
    assert(geom.move.split(', ').every(value=>value==='0.26s'));
    assert.equal(await modal.getByRole('heading',{name:'Explore'}).count(),1);
-   assert.deepEqual(await links().allTextContents(),['New Releases','Commander Discovery','Grimoire','Inbox']);
+   assert.deepEqual(await links().allTextContents(),['New Releases','Commander Discovery','Grimoire','Inbox','Tools']);
    // The third visible destination is a non-navigating preview until admitted.
    // A hermetic layout fixture checks future larger grids too.
    const shapes=await modal.evaluate(node=>{
      const grid=node.querySelector('.explore-options'),first=grid.firstElementChild;
-     const spans=[],inbox=grid.lastElementChild;inbox.remove();
+     const spans=[],extra=[...grid.children].slice(3);extra.forEach(tile=>tile.remove());
      try{
        for(let n=3;n<=8;n++){
          const box=grid.getBoundingClientRect(), rowX=(el)=>el.getBoundingClientRect(), cells=[...grid.children].map(rowX);
@@ -156,7 +156,7 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
          spans.push({n,cols:cells.filter(r=>Math.abs(r.top-cells[0].top)<1).length,centering});
          if(n<8){const next=first.cloneNode(true);next.setAttribute('data-qa-layout-probe','');grid.append(next);}
        }
-     }finally{for(const el of grid.querySelectorAll('[data-qa-layout-probe]'))el.remove();grid.append(inbox);}
+     }finally{for(const el of grid.querySelectorAll('[data-qa-layout-probe]'))el.remove();grid.append(...extra);}
      return spans;
    });
    for(const {n,cols,centering} of shapes){
@@ -164,7 +164,7 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
      assert(Math.abs(centering)<1,'Final Explore row remains centered at '+n+' destinations: '+centering);
    }
 
-   assert.deepEqual(await links().evaluateAll(nodes=>nodes.map(e=>e.getAttribute('href'))),['#/new','#/cards/commanders',null,null]);
+   assert.deepEqual(await links().evaluateAll(nodes=>nodes.map(e=>e.getAttribute('href'))),['#/new','#/cards/commanders',null,null,'#/utilities']);
    const preview=modal.getByRole('link',{name:'Grimoire',exact:true});
    assert.equal(await preview.getAttribute('aria-disabled'),'true');
    assert.equal(await preview.getAttribute('href'),null);
@@ -174,7 +174,7 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
      const imgs=tiles.map(t=>t.querySelector('.explore-destination-art'));await Promise.all(imgs.map(i=>i.decode()));
      return {decoded:imgs.map(i=>i.naturalWidth),tiles:tiles.map(a=>{const box=a.querySelector('.explore-destination-icon'),r=box.getBoundingClientRect(),c=getComputedStyle(box);return {x:r.x,y:r.y,w:r.width,h:r.height,radius:c.borderRadius}})};
    });
-   assert.deepEqual(artGeometry.decoded,[320,320,320,320]);
+   assert.deepEqual(artGeometry.decoded,[320,320,320,320,320]);
    assert(artGeometry.tiles.every((r,i)=>Math.abs(r.w-artGeometry.tiles[0].w)<.5&&Math.abs(r.w-r.h)<.5&&(i<3?Math.abs(r.y-artGeometry.tiles[0].y)<.5:r.y>=artGeometry.tiles[0].y+artGeometry.tiles[0].h)&&r.radius===artGeometry.tiles[0].radius));
    const inbox=modal.getByRole('link',{name:'Inbox',exact:true});
    assert.equal(await inbox.getAttribute('href'),null);assert.equal(await inbox.getAttribute('aria-disabled'),'true');
@@ -214,7 +214,7 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
        }
        return result;
      });
-     assert.deepEqual(held,Array.from({length:4},()=>({pressed:true,cancelled:true,reset:true,connected:true})));
+     assert.deepEqual(held,Array.from({length:5},()=>({pressed:true,cancelled:true,reset:true,connected:true})));
      assert.deepEqual(await interactionState(),before,'Holding any tile never changes page or history');
      const cancelGesture=await modal.evaluate(node=>{
        const tile=node.querySelector('.explore-choice');
@@ -266,7 +266,8 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
      await page.emulateMedia({reducedMotion:'no-preference'});
    }
    const inboxBox=await inbox.boundingBox();
-   assert(Math.abs(inboxBox.x+inboxBox.width/2-width/2)<1,'Inbox is centered');
+   const toolsBox=await modal.getByRole('link',{name:'Tools',exact:true}).boundingBox();
+    assert(Math.abs((inboxBox.x+toolsBox.x+toolsBox.width)/2-width/2)<1,'Inbox and Tools are centered together');
    const previewBox=await preview.boundingBox();
    const previewHistory=await page.evaluate(()=>({length:history.length,state:history.state,hash:location.hash}));
    await page.touchscreen.tap(inboxBox.x+inboxBox.width/2,inboxBox.y+inboxBox.height/3);
@@ -356,11 +357,11 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
      assert.deepEqual(initiated,[],'No network call originates in the Explore lifecycle');
      // Route interception disables the browser HTTP cache, and the fixture
      // serves no-cache assets. The chooser may request its responsive
-     // hero and four compact vector tiles; never shell JS/CSS or private content.
+     // hero and five compact vector tiles; never shell JS/CSS or private content.
      const sameOrigin=routes.filter(r=>r.origin===origin);
-     assert(sameOrigin.length<=5&&sameOrigin.every(r=>/^\/img\/primary-3x2\/uncharted-seas-(?:888|1290|1674)\.webp$/.test(r.path)||/^\/img\/explore\/(?:champagne-new-releases-v1|champagne-commander-discovery-v1|champagne-grimoire-v1|champagne-inbox-v1)\.svg$/.test(r.path)),
+     assert(sameOrigin.length<=6&&sameOrigin.every(r=>/^\/img\/primary-3x2\/uncharted-seas-(?:888|1290|1674)\.webp$/.test(r.path)||/^\/img\/explore\/(?:champagne-new-releases-v1|champagne-commander-discovery-v1|champagne-grimoire-v1|champagne-inbox-v1|silver-tools-v1)\.svg$/.test(r.path)),
        'Explore requests only its hero and compact original vector icons: '+JSON.stringify(sameOrigin));
-     for(const art of ["uncharted-seas","champagne-new-releases-v1","champagne-commander-discovery-v1","champagne-grimoire-v1","champagne-inbox-v1"])assert(sameOrigin.filter(r=>r.path.includes(art)).length<=1);
+     for(const art of ["uncharted-seas","champagne-new-releases-v1","champagne-commander-discovery-v1","champagne-grimoire-v1","champagne-inbox-v1","silver-tools-v1"])assert(sameOrigin.filter(r=>r.path.includes(art)).length<=1);
      if(routes.length)console.log(engine,'intercepted unrelated existing preload paths',routes.map(r=>r.path));
    }
    assert.deepEqual(errors,[]);

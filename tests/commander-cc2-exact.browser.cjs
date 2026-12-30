@@ -55,7 +55,7 @@ const deck=(x,i)=>({id:x.deck,kind:"import",name:x.deck,cmd:[x.slug],cards:{[x.s
    const tile=p.locator("#dt-"+x.deck);await art(tile.locator(".deck-tile-art img"),x);await credit(tile,x);
   }
   for(const x of info){
-   console.log("Validating",x.deck);await goto("deck/"+x.deck);await art(p.locator(".lay-art img[data-deck-decoration]"),x);await credit(p.locator(".lay-head"),x);
+   console.log("Validating",x.deck);await goto("deck/"+x.deck);await art(p.locator(".decklist-commander-art img[data-deck-decoration]"),x);await credit(p.locator("#decklist-cover-rights"),x);
    await goto("list/"+x.deck);await art(p.locator(".decklist-commander-art img[data-commander-rights-image]"),x);await credit(p.locator("#decklist-cover-rights"),x);
    const open=p.locator("#sec-Commander .open").first();await open.waitFor().catch(async e=>{console.error(x.deck,await p.locator("body").innerText());throw e});assert.equal(await open.locator("img").getAttribute("src"),x.normal);
    assert.match(await p.locator("#sec-Commander .grid-finish").innerText(),/Foil/i);

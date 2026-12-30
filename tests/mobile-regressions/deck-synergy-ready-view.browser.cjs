@@ -25,7 +25,7 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   await page.getByText('Analysis ready',{exact:false}).first().waitFor({timeout:60000});
   await preload;
   assert.match(page.url(),/#\/analysis\/gisa/,'ranking module begins before Synergy is opened');
-  await page.getByRole('link',{name:'Explore Synergy'}).tap();
+  await page.locator('#capin').getByRole('link',{name:'Synergy',exact:true}).tap();
   const tiles=page.locator('.synergy-results [data-synergy-name]');
   await tiles.first().waitFor({timeout:60000});
   assert.equal(await page.getByRole('button',{name:'Refresh synergies'}).count(),0);
@@ -43,7 +43,6 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
     assert.equal(await tile.evaluate(el=>el.isConnected),true,'density changes preserve mounted artwork/tiles');
     assert.equal(await screen.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
   }
-  await page.locator('#capin').getByRole('link',{name:'Analysis',exact:true}).tap();
   await page.locator('[data-a=analysis-deck-combos]').tap();
   await page.locator('.synergy-combo-results [data-combo-id]').first().waitFor();
    assert.match(await page.locator('.analysis-deck-combo-sheet .synergy-result-count').innerText(),/Reviewed setups in your deck/);
