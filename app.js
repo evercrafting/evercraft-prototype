@@ -19337,7 +19337,13 @@ function settleEnlargedResolution(view){
   settleEnlargedNativePreview(view);
 }
 function queueEnlargedResolution(view,source){
-  const sources=enlargedQualitySources(source,view.c,view.printing,view.back).filter(url=>!sameEnlargedSource(url,view.lo));
+  const candidates=enlargedQualitySources(source,view.c,view.printing,view.back);
+  // If the preferred PNG is unavailable, try the large scan of the exact
+  // same printing and face. Keep this fallback out of detail-page warming.
+  if(candidates.length&&/^https:\/\/cards\.scryfall\.io\/png\//.test(source)){
+    candidates.push(source.replace("/png/","/large/").replace(/\.png([?#].*)?$/i,".jpg$1"));
+  }
+  const sources=[...new Set(candidates)].filter(url=>!sameEnlargedSource(url,view.lo));
   if(!sources.length)return;
   const request={source:null,image:view.img,card:view.c,index:view.i,back:view.back};
   view.resolutionRequest=request;
