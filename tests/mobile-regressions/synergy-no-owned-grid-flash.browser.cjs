@@ -54,7 +54,7 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
    await screen.locator('.synergy-results [data-synergy-name]').first().waitFor({timeout:60000});
    assert.equal(await page.evaluate(()=>window.__qaOwnedFlashes),0);
    assert.equal(await screen.locator('[data-synergy-owned]').count(),0);
-   await page.locator('#capin').getByRole('link',{name:'Overview',exact:true}).tap();
+   await page.locator('#capin').getByRole('link',{name:'Deck',exact:true}).tap();
    await page.locator('#capin').getByRole('link',{name:'Synergy',exact:true}).tap();
    await screen.locator('.synergy-results [data-synergy-name]').first().waitFor();
    assert.equal(await page.evaluate(()=>window.__qaOwnedFlashes),0);

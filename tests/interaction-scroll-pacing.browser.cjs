@@ -269,8 +269,8 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
   // The real route controller, with a meaningful predecessor, receives
   // contact events. These dispatched events verify ownership (not timing).
   await p.goto(host.base+"#/decks");await pane.waitFor();
-  await p.locator('#app a[href^="#/deck/"]').first().tap();
-  await p.locator(".deck-overview").waitFor();
+  await p.locator('#app a[href^="#/list/"]').first().tap();
+  await p.locator("#listmain").waitFor();
   const edge=await p.evaluate(()=>{
     const el=document.querySelector("#app>main.screen");
     const count=()=>window.__scrollQA.blocking();
@@ -306,7 +306,7 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
     await p.waitForFunction(()=>document.querySelector("#app>main.screen").scrollTop>5);
     assert.equal(await p.evaluate(()=>window.__scrollQA.blocking()),0);
     await p.goto(host.base+"#/decks");await p.locator(".deck-library-label").waitFor();
-    await p.locator('#app a[href^="#/deck/"]').first().tap();await p.locator(".deck-overview").waitFor();
+    await p.locator('#app a[href^="#/list/"]').first().tap();await p.locator("#listmain").waitFor();
     const detail=await pane.boundingBox();
     await drag(32,detail.y+detail.height*.5,110,0);
     await p.waitForFunction(()=>location.hash==="#/decks");

@@ -84,24 +84,21 @@ assert(["chromium","webkit"].includes(engine));
   await page.getByRole("button",{name:"Analyze deck",exact:true}).tap();
   await page.getByText("Analysis ready",{exact:false}).first().waitFor({timeout:60000});
   const count=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.runs.filter(run=>run.manual).at(-1)?.engine?.commanderPolicy?.membership?.count);
-  await page.evaluate(()=>location.hash="#/deck/gisa");
-  const overview=page.locator("main.deck-overview");
-  await overview.waitFor();
-  if(Number.isInteger(count))assert.equal(await overview.locator(".gcchip b").innerText(),String(count),"Overview uses authoritative policy count");
-  const poses=await overview.evaluate(async el=>{
-   const header=document.querySelector("#app>.bar"),back=header.querySelector("[data-ec-context-back]"),rows=[];
-   for(const scroll of [0,70,220,380,100,0,280,0]){
-    el.scrollTop=scroll;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    const style=getComputedStyle(header);
-    const h=header.getBoundingClientRect(),b=back.getBoundingClientRect();
-    rows.push({top:el.scrollTop,paint:style.backgroundColor,width:h.width,height:h.height,bw:b.width,bh:b.height,
-     sameCenter:Math.abs((h.left+h.right)-(b.left+b.right))<1&&Math.abs((h.top+h.bottom)-(b.top+b.bottom))<1,
-     backdrop:style.backdropFilter||style.webkitBackdropFilter,uncovered:!header.contains(document.elementFromPoint(Math.min(innerWidth-10,h.right+20),h.top+h.height/2))});
-   }return rows;
+  const analysis=page.locator("main.analysis-screen");
+  if(Number.isInteger(count))assert.equal(await analysis.locator(".deck-workspace-game-changers strong").innerText(),String(count),"Analysis uses authoritative policy count");
+  await page.locator("#capin").getByRole("link",{name:"Deck",exact:true}).tap();
+  const deck=page.locator("#listmain");
+  await deck.waitFor();
+  const poses=await deck.evaluate(async el=>{
+    const header=el.querySelector(".list-chrome .bar"),back=header.querySelector("[data-ec-context-back]"),rows=[];
+    for(const scroll of [0,70,220,380,100,0,280,0]){
+      el.scrollTop=scroll;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      const h=header.getBoundingClientRect(),b=back.getBoundingClientRect();
+      rows.push({top:el.scrollTop,bw:b.width,bh:b.height,contained:b.left>=h.left-1&&b.right<=h.right+1});
+    }return rows;
   });
-  assert(poses.some(row=>row.top>60),"exercise the actual scrolled Overview state");
-  assert(poses.every(row=>row.width<=44&&row.height<=44&&row.bw>=44&&row.bh>=44&&row.sameCenter&&row.uncovered&&row.backdrop==="none"&&row.paint===poses[0].paint),
-    "only the compact Back control has stable paint; no full-width opaque strip at any scroll threshold: "+JSON.stringify(poses));
+  assert(poses.some(row=>row.top>60),"exercise the actual scrolled Deck state");
+  assert(poses.every(row=>row.bw>=44&&row.bh>=44&&row.contained),"Deck retains its native accessible back control after scroll: "+JSON.stringify(poses));
   await page.locator("#capin").getByRole("link",{name:"Synergy",exact:true}).tap();
   const tiles=page.locator(".synergy-results [data-synergy-name]");
   await tiles.first().waitFor({timeout:60000});
