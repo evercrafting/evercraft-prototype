@@ -1,0 +1,114 @@
+// Quick Add: actual long-deck-name receipt geometry, responsive and accessible.
+const assert=require("node:assert/strict");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cjs");
+const {rendererTransform}=require("../support/render-app-functions.cjs");
+const {commanderBrowserFixture}=require("../support/commander-policy-browser.cjs");
+const ring=require("../fixtures/viewer-printings.json").find(card=>card.name==="Sol Ring");
+const engine=process.env.EVERCRAFT_QA_ENGINE;
+assert(["chromium","webkit"].includes(engine));
+(async()=>{
+ const host=await serveHomeScreen(()=>process.cwd(),{transform:rendererTransform(process.cwd())});let browser;
+ try{
+  browser=await(engine==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+  for(const mode of ["reduced","phone"]){
+   const mobile=mode!=="desktop",reduce=mode==="reduced";
+   const context=await browser.newContext({...mobile?devices[engine==="webkit"?"iPhone 13":"Pixel 7"]:{},viewport:mobile?{width:reduce?320:390,height:844}:{width:1100,height:900},serviceWorkers:"block",reducedMotion:reduce?"reduce":"no-preference"});
+   try{
+  await useLocalLibrary(context,"Quick add QA",{decks:{gisa:{
+      id:"gisa",name:"Gandalf: MDFC Land Test — a much longer deck name",kind:"custom",cmd:["ghoulcaller-gisa"],cards:{"ghoulcaller-gisa":1,swamp:98},
+      pr:{},runs:[],newAt:{},protect:[],notes:[],tests:[],status:"draft",created:1,edited:1,opened:1,target:4
+  }}});
+  const fixture=await commanderBrowserFixture();
+  await context.route("**/*",route=>{
+   const url=new URL(route.request().url()),origin=new URL(host.base).origin,payload=fixture.routes.get(url.href);
+   const headers={"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":route.request().headers()["access-control-request-headers"]||"accept,content-type,cache-control,pragma"};
+   if(payload)return route.fulfill({body:payload,contentType:url.pathname.endsWith("/index.html")?"text/html":"application/json",headers});
+   if(url.origin===origin)return route.continue();
+   if(route.request().method()==="OPTIONS")return route.fulfill({status:204,headers});
+   if(url.hostname==="cards.scryfall.io")return route.fulfill({path:"img/sol-ring-lg.webp",contentType:"image/webp",headers});
+   if(url.hostname==="api.scryfall.com"){
+    if(url.pathname==="/cards/autocomplete")return route.fulfill({json:{data:[]},headers});
+    if(url.pathname==="/cards/search"&&(/sol ring/i.test(url.searchParams.get("q")||"")||(url.searchParams.get("q")||"").includes(ring.oracle_id)))
+     return route.fulfill({json:{object:"list",total_cards:1,has_more:false,data:[ring]},headers});
+    if(url.pathname==="/cards/"+ring.id||url.pathname==="/cards/"+ring.set+"/"+ring.collector_number)return route.fulfill({json:ring,headers});
+   }
+   return route.fulfill({status:404,body:"{}",contentType:"application/json",headers});
+  });
+  const page=await context.newPage();page.setDefaultTimeout(25000);
+  const press=locator=>mobile?locator.tap():locator.click();
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  await page.goto(host.base+"#/decks",{waitUntil:"domcontentloaded"});
+  await page.locator("#dlist [data-dmore]").first().waitFor();
+  await page.evaluate(()=>location.hash="#/cards");
+  await page.waitForFunction(()=>location.hash==="#/cards"&&document.querySelector("#dlist")==null&&document.querySelector("#cq"));
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  if(mode==="desktop"){
+    // Force the background refresh between focusing the field and inserting text.
+    await page.locator("#cq").focus();
+    await page.evaluate(()=>window.__renderTest(({rerender})=>rerender()));
+    assert.equal(await page.locator("#cq").evaluate(el=>document.activeElement===el),true,
+      "Card Directory refresh preserves search focus");
+    await page.locator("#cq").fill("");
+  }
+  await page.locator("#cq").fill("Sol Ring");
+  if(mode==="desktop"){
+    await page.locator("#cq").evaluate(el=>{el.focus({preventScroll:true});el.setSelectionRange(2,5,"forward");});
+    await page.evaluate(()=>window.__renderTest(({rerender})=>rerender()));
+    assert.deepEqual(await page.locator("#cq").evaluate(el=>({
+      focused:document.activeElement===el,value:el.value,start:el.selectionStart,end:el.selectionEnd
+    })),{focused:true,value:"Sol Ring",start:2,end:5},"Card Directory refresh preserves query and selection");
+  }
+  const tile=page.locator('[data-cxpick="sol-ring"]').first();
+  await tile.waitFor();await press(tile);
+  const detail=page.locator(".cdsheet"),quick=detail.locator(".browse-card-quick-add");
+  await quick.waitFor();await quick.scrollIntoViewIfNeeded();
+  await detail.locator("#cdimg img").evaluate(img=>img.decode());
+  const name=detail.locator(".card-panel-name"),before=await name.boundingBox(),button=await quick.boundingBox();
+  assert(button.x>=before.x+before.width-1,"Add to Deck belongs beside the name");
+  assert(Math.abs(button.y+button.height/2-before.y-before.height/2)<2,"Add to Deck is vertically centered");
+  await press(quick);
+  const chooser=page.locator("dialog.discovery-deck-selector");await chooser.waitFor();
+  const preview=chooser.locator(".discovery-add-preview");await preview.waitFor();
+  await preview.evaluate(img=>img.decode());
+  const head=await chooser.locator(".pk-head").boundingBox(), art=await preview.boundingBox(),close=await chooser.getByRole("button",{name:"Close deck selection"}).boundingBox(),title=await chooser.getByRole("heading",{name:"Add to Deck",exact:true}).boundingBox();
+  assert(art.width>=50&&art.height>=69,"readable larger preview");
+  assert(close.x>title.x+title.width-1&&close.y>=head.y&&close.y+close.height<=head.y+head.height,"close belongs in header, not another row");
+  assert(title.y>=head.y&&title.y+title.height<=head.y+head.height,"centered header");
+  assert.equal(await chooser.locator("footer button").count(),0);
+  const destination=chooser.getByRole("button",{name:/Gandalf: MDFC Land Test/});
+  await destination.waitFor();await press(destination);
+  await chooser.waitFor({state:"detached",timeout:15000});
+  const toast=page.locator("body>.ec-notice[data-discovery-add]");
+  await toast.waitFor();
+  assert.equal(await toast.locator(".discovery-add-toast-count").innerText(),"100 / 100");
+  const geometry=async()=>toast.evaluate(n=>{
+    const bounds=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,b:r.bottom,r:r.right}};
+    const q=s=>n.querySelector(s),title=q(".ec-notice-title"),name=q(".discovery-add-toast-name"),
+      count=q(".discovery-add-toast-count"),thumb=q(".discovery-add-toast-thumb"),
+      actions=q(".ec-notice-actions"),undo=actions.querySelector("button"),open=actions.querySelector("a");
+    const lines=e=>{const r=document.createRange();r.selectNodeContents(e);return new Set([...r.getClientRects()].map(x=>Math.round(x.y))).size};
+    const hit=e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
+    return {outer:bounds(n),title:bounds(title),name:bounds(name),count:bounds(count),thumb:bounds(thumb),
+      undo:bounds(undo),open:bounds(open),nameText:name.textContent,openLines:lines(open),nameLines:lines(name),
+      undoHit:hit(undo),openHit:hit(open)};
+  });
+  for(const width of reduce?[320,355,375]:[390,430,440]){
+   await page.setViewportSize({width,height:844});
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   const g=await geometry(),msg=JSON.stringify({width,g});
+   assert(g.outer.x>=10&&g.outer.r<=width-10,msg);
+   assert(g.title.r<=g.count.x+1&&Math.abs(g.title.y-g.count.y)<8,msg);
+   assert(g.name.y>=g.title.b-1&&g.name.x>=g.title.x-1&&g.name.r<=g.outer.r,msg);
+   assert(g.nameText==="Gandalf: MDFC Land Test — a much longer deck name",msg);
+   assert(g.nameLines===1&&g.openLines===1,msg);
+   assert(Math.abs(g.undo.y-g.open.y)<2&&g.undo.r<=g.open.x+1,msg);
+   assert(g.undo.y>=g.name.b-1&&g.undo.w>=44&&g.undo.h>=44&&g.open.w>=44&&g.open.h>=44,msg);
+   assert(g.undoHit&&g.openHit&&g.open.r<=g.outer.r&&g.open.b<=g.outer.b,msg);
+  }
+  assert.deepEqual(errors,[]);
+  console.log(engine,mode,"actual long-name toast: stable text rails, one-line actions, 44px targets PASS");
+   }finally{await context.close()}
+  }
+ }finally{await browser?.close();await host.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
