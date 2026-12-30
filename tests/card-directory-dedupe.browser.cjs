@@ -88,8 +88,8 @@ function duplicates(names){
           const astral=results.locator("li").filter({hasText:"Astral Cornucopia"});
           if(layout==="List view")assert.match(await astral.innerText(),/TRC (· )?#338/,"lowest collector number wins on the same release day");
           else{
-            // Grid tiles show only art, name and price; the chosen printing is still the lowest collector number.
-            assert.equal(await astral.locator(".directory-print-id").count(),0,"grid tiles omit the set/collector line");
+            // Grid caption identifies the same lowest collector-number printing.
+            assert.equal(await astral.locator(".ec-card-print-meta[data-print-set=trc][data-print-collector='338'] .ec-set-symbol").count(),1,"exact printing symbol and collector number");
             assert.equal(await astral.locator("[data-directory-exact]").first().getAttribute("data-directory-exact"),astralPrints.data.find(c=>c.collector_number==="338").id,"lowest collector number wins on the same release day");
           }
         }
