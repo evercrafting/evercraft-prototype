@@ -21172,7 +21172,9 @@ function replaceBrowseMarkupPreservingArtwork(root,markup){
       if(synergyDecoded.has(name)){
         const card=synergyCard(name),list=!!row.closest(".directory-list");
         const sources=list?synergyThumbnailSources(card,undefined,row.querySelector(".synergy-list-copy")?synergyDiscoveryListArtWidth:42):synergyArtSources(card);
-        old=synergyDecoded.get(name).find(node=>!used.has(node)&&sources.includes(node.getAttribute("src")));
+        old=synergyDecoded.get(name).find(node=>!used.has(node)&&sources.includes(node.getAttribute("src"))&&
+          (list||!(node.closest(".directory-list")&&node.closest("[data-synergy-name]").querySelector(".synergy-list-copy"))||
+           node.getAttribute("src")===sources[0]));
         if(old){
           image.hidden=false;
           const placeholder=row.querySelector(".magic-preview-art-placeholder");

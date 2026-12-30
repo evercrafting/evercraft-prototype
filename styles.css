@@ -11866,32 +11866,38 @@ body.has-dock.chrome #app>main.screen.deck-overview,
  inline-size:var(--ec-synergy-art-width);aspect-ratio:488/680;align-self:center;
 }
 #app main.synergy-screen .directory-list .directory-card-art .magic-preview-art-placeholder{
- max-inline-size:100%;overflow-wrap:anywhere;
+ box-sizing:border-box;max-inline-size:100%;max-block-size:100%;
+ padding:0;overflow:hidden;background:var(--ec-tonal-control,#252525);
+}
+/* The compact placeholder is decorative; keep its icon instead of breaking
+   or clipping the unavailable-artwork label at minimum caption size. */
+#app main.synergy-screen .directory-list .directory-card-art .magic-preview-art-placeholder>span{
+ display:none;
 }
 #app main.synergy-screen .directory-list .directory-card .synergy-list-copy{
  display:grid;gap:2px;min-inline-size:0;
  grid-template-rows:calc(var(--ec-synergy-name-lines) * var(--ec-leading-body))
-  calc(2 * var(--ec-leading-caption)) calc(2 * var(--ec-leading-caption))
+  calc(2 * var(--ec-leading-subhead)) calc(2 * var(--ec-leading-subhead))
   calc(var(--ec-synergy-print-lines) * var(--ec-leading-caption));
  align-content:start;
 }
 #app main.synergy-screen .directory-list .synergy-list-copy>b{
  font-size:var(--ec-type-body);line-height:var(--ec-leading-body);font-weight:var(--ec-weight-600);
- display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--ec-synergy-name-lines);
- line-clamp:var(--ec-synergy-name-lines);overflow:hidden;min-inline-size:0;
- overflow-wrap:anywhere;white-space:normal;text-align:start;
+ display:block;overflow:hidden;min-inline-size:0;text-overflow:ellipsis;
+ white-space:nowrap;text-align:start;
 }
 #app main.synergy-screen .directory-list .synergy-list-facts{
- display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:6px;align-items:start;
+ display:flex;justify-content:space-between;gap:6px;align-items:start;
  min-inline-size:0;
 }
 #app main.synergy-screen .directory-list .synergy-list-facts .synergy-card-role{
  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;
  white-space:normal;overflow-wrap:anywhere;color:var(--text);
- font-size:var(--ec-type-subhead);line-height:var(--ec-leading-caption);font-weight:var(--ec-weight-600);
+ flex:1 1 0;min-inline-size:0;
+ font-size:var(--ec-type-subhead);line-height:var(--ec-leading-subhead);font-weight:var(--ec-weight-600);
 }
 #app main.synergy-screen .directory-list .synergy-list-facts .directory-price{
- display:block;min-inline-size:0;max-inline-size:none;text-align:end;
+ display:block;flex:0 0 auto;min-inline-size:0;max-inline-size:55%;text-align:end;
  font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);
  font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere;
 }
@@ -11905,7 +11911,8 @@ body.has-dock.chrome #app>main.screen.deck-overview,
  font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);
  white-space:normal;overflow:hidden;overflow-wrap:anywhere;color:var(--muted);
 }
-#app main.synergy-screen .directory-list .synergy-list-copy>.up-browse-summary{
+#app main.synergy-screen .directory-list .directory-card .synergy-list-copy>.up-browse-summary{
+ font-size:var(--ec-type-subhead);line-height:var(--ec-leading-subhead);
  -webkit-line-clamp:2;line-clamp:2;
 }
 #app main.synergy-screen .directory-list .synergy-list-copy>.synergy-list-printing{
@@ -11913,6 +11920,10 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 }
 #app main.synergy-screen .directory-list .synergy-list-copy .synergy-list-legality{
  font-weight:var(--ec-weight-550);
+}
+#app main.synergy-screen .directory-list .synergy-list-copy>small,
+#app main.synergy-screen .directory-list .synergy-list-facts>.synergy-card-role{
+ margin:0;
 }
 /* Owned interactions are a distinct, shorter role: no invented price or
    recommendation status. Retain the same art lane and text rail. */
@@ -11923,8 +11934,7 @@ body.has-dock.chrome #app>main.screen.deck-overview,
  #app main.synergy-screen .directory-list{
   --ec-synergy-art-width:60px;
  }
- #app main.synergy-screen .directory-list .synergy-list-facts{grid-template-columns:minmax(0,1fr) 104px}
 }
 @media(max-width:359px){
- #app main.synergy-screen .directory-list{--ec-synergy-name-lines:2;--ec-synergy-print-lines:2}
+ #app main.synergy-screen .directory-list{--ec-synergy-print-lines:2}
 }

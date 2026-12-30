@@ -60,12 +60,16 @@ const target=r=>r.width>=43.9&&r.height>=43.9;
         label:n.getAttribute('aria-label'),name:n.dataset.synergyName,legality:q('.synergy-list-legality').textContent,
         titleFont:parseFloat(getComputedStyle(title).fontSize),descriptionFont:parseFloat(getComputedStyle(reason).fontSize),
         overflow:n.scrollWidth>n.clientWidth+1||price.scrollHeight>price.clientHeight+1,
-        source:im?.getAttribute('src'),decoded:!!im&&im.complete&&im.naturalWidth>0&&!im.hidden,natural:im?.naturalWidth||0};
+        source:im?.getAttribute('src'),decoded:!!im&&im.complete&&im.naturalWidth>0&&!im.hidden,natural:im?.naturalWidth||0,
+        priceLabel:price.textContent.trim(),roleFont:parseFloat(getComputedStyle(role).fontSize),metaFont:parseFloat(getComputedStyle(meta).fontSize),priceFont:parseFloat(getComputedStyle(price).fontSize),
+        placeholder:(()=>{const n=art.querySelector('.magic-preview-art-placeholder');return !n||n.hidden||getComputedStyle(n).display==='none'?null:b(n)})()};
       });
-      return {search:b(search),role:b(role),trigger:b(trigger),layout:b(layout),buttons:[...layout.querySelectorAll('button')].map(b),rows,screen:b(el),overflow:el.scrollWidth>el.clientWidth+1||document.documentElement.scrollWidth>innerWidth+1,dpr:devicePixelRatio};
+      return {heading:b(el.querySelector('.synergy-heading')),search:b(search),role:b(role),trigger:b(trigger),layout:b(layout),buttons:[...layout.querySelectorAll('button')].map(b),rows,screen:b(el),overflow:el.scrollWidth>el.clientWidth+1||document.documentElement.scrollWidth>innerWidth+1,dpr:devicePixelRatio};
      });
      assert(data.rows.length>=3,label+' real ranked rows');
+     assert(data.search.top-data.heading.bottom>=8,label+' search separated from heading');
      assert(!data.overflow,label+' no page overflow');
+     for(const control of [data.search,data.role,data.layout])assert(control.left>=-1&&control.right<=width+1,label+' toolbar within viewport');
      assert(target(data.search)&&target(data.trigger)&&data.buttons.every(target),label+' full usable controls');
      near(data.role.top,data.layout.top,label+' sort and view top edges');
      near(data.role.bottom,data.layout.bottom,label+' sort and view bottom edges');
@@ -85,8 +89,13 @@ const target=r=>r.width>=43.9&&r.height>=43.9;
       for(const child of [row.copy,row.title,row.facts,row.role,row.reason,row.meta,row.price,row.art])assert(within(child,row.row),m+' contained child');
       assert(!clash(row.art,row.copy)&&!clash(row.role,row.price)&&!clash(row.facts,row.reason)&&!clash(row.reason,row.meta),m+' distinct content tracks');
       for(const text of row.priceText)assert(within(text,row.price),m+' price amount/status readable');
+      if(row.priceLabel==='Price unavailable')assert(row.price.height<=19&&row.priceText.every(t=>Math.abs(t.top-row.priceText[0].top)<=2),m+' unavailable price stays on one line');
       assert.equal(row.titleFont,17,m+' main type');
-      assert.equal(row.descriptionFont,13,m+' concise secondary type');
+      assert.equal(row.descriptionFont,15,m+' readable list description');
+      assert.equal(row.roleFont,15,m+' secondary role type');
+      assert(row.metaFont>=13&&row.priceFont>=13,m+' minimum caption type');
+      if(row.placeholder)assert(within(row.placeholder,row.art),m+' unavailable artwork contained');
+      for(const child of [row.title,row.facts,row.reason,row.meta])assert(within(child,row.copy),m+' text contained in copy');
       assert.equal(row.label,'Open '+row.name,m+' exact accessible card name');
       assert(row.legality&&!verified?row.legality==='Rules check pending':!!row.legality,m+' actual legality retained');
       if(row.decoded){
@@ -96,6 +105,23 @@ const target=r=>r.width>=43.9&&r.height>=43.9;
      }
      console.log(label+' controls, '+data.rows.length+' equal-density rows, art, title, price/status rails PASS');
      if(process.env.EVERCRAFT_SYNERGY_LIST_SCREEN)await p.screenshot({path:process.env.EVERCRAFT_SYNERGY_LIST_SCREEN+'-'+engine+'-'+(verified?'verified':'pending')+'-'+width+'.png',scale:'css'});
+    }
+    // Exercise a long card name at the narrowest and standard phone widths.
+    for(const width of [320,390]){
+     await p.setViewportSize({width,height:844});
+     const result=await tiles.first().evaluate(async n=>{
+      const title=n.querySelector('.synergy-list-copy>b'),original=title.textContent;
+      const before=n.getBoundingClientRect().height;
+      title.textContent='Yarok, the Desecrated and Other Extremely Long Legendary Card Names';
+      await new Promise(r=>requestAnimationFrame(r));
+      const st=getComputedStyle(title);
+      const value={truncated:title.scrollWidth>title.clientWidth,ellipsis:st.textOverflow,whiteSpace:st.whiteSpace,height:title.getBoundingClientRect().height,before,after:n.getBoundingClientRect().height};
+      title.textContent=original;
+      return value;
+     });
+     assert(result.truncated&&result.ellipsis==='ellipsis'&&result.whiteSpace==='nowrap',engine+' '+width+' long card name uses ellipsis');
+     near(result.height,22,engine+' '+width+' long card name remains one line');
+     near(result.after,result.before,engine+' '+width+' long card name preserves row height');
     }
     // Switching density does not leak list-only markup into the established grid.
     await p.setViewportSize({width:390,height:844});
