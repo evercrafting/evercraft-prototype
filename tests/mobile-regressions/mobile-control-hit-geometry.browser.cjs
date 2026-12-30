@@ -3,6 +3,7 @@
 const assert=require('node:assert/strict');
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const {serveHomeScreen,useLocalLibrary}=require('../support/local-home-screen.cjs');
+const {visitTestRoute,assertSameDocumentVisits}=require('../support/same-document-route.cjs');
 const engine=process.env.EVERCRAFT_QA_ENGINE;
 assert(['chromium','webkit'].includes(engine),'choose the actual mobile engine');
 const near=(a,b,label)=>assert(Math.abs(a-b)<=1.1,label+': '+a+' vs '+b);
@@ -189,7 +190,7 @@ const rects=(locator)=>locator.evaluate(el=>{
     await chip.waitFor({state:'detached'});
     assert.equal(await page.locator('.directory-active-chip').count(),0,name+' edge tap on the chip target removes the filter');
     // Four owner-requested Directory tabs: equal widths and two-line labels when needed.
-    await page.goto(host.base+'#/cards');
+    await visitTestRoute(page,host.base+'#/cards');
     const rail=page.locator('.directory-tabs.directory-category-rail').first();
     await rail.waitFor();
     await page.evaluate(()=>document.fonts.ready);
@@ -215,7 +216,7 @@ const rects=(locator)=>locator.evaluate(el=>{
     // Role geometry: 44px is the minimum target, not the visible size. Compact
     // faces stay compact, and controls that share a role share height and baseline.
     const box=async(sel)=>page.locator(sel).evaluateAll(ns=>ns.filter(n=>n.getBoundingClientRect().width>0).map(n=>{const r=n.getBoundingClientRect();return {w:r.width,h:r.height,top:r.top,bottom:r.bottom,cy:r.top+r.height/2};}));
-    await page.goto(host.base+'#/cards');
+    await visitTestRoute(page,host.base+'#/cards');
     await page.locator('.directory-filter-button').first().waitFor();
     await page.evaluate(()=>document.fonts.ready);
     const dirSearch=(await box('.directory-archive .archive-search'))[0];
@@ -283,6 +284,7 @@ const rects=(locator)=>locator.evaluate(el=>{
     const noteFilters=await page.locator('button').filter({hasText:/^(All|Unread)$/}).evaluateAll(ns=>ns.filter(n=>n.getBoundingClientRect().width>0).map(n=>{const r=n.getBoundingClientRect();return {h:r.height,cy:r.top+r.height/2};}));
     for(const f of noteFilters){near(f.h,44,name+' notification filter is standard 44 '+f.h);near(f.cy,noteFilters[0].cy,name+' notification filters share baseline');}
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' no horizontal page overflow');
+    await assertSameDocumentVisits(page,2,name);
     assert.deepEqual(errors,[],name+' page errors');
     console.log(name+' brand alignment and edge navigation; filter bounds, centering, nonoverlap and real edge selection; deck search typography, target and selection PASS');
    }finally{await context.close()}

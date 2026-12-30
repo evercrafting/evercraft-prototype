@@ -4,6 +4,7 @@
 const assert=require('node:assert/strict');
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const {serveHomeScreen,useLocalLibrary}=require('../support/local-home-screen.cjs');
+const {visitTestRoute,assertSameDocumentVisits}=require('../support/same-document-route.cjs');
 const engine=process.env.EVERCRAFT_QA_ENGINE;
 assert(['webkit','chromium'].includes(engine));
 const near=(a,b,m)=>assert(Math.abs(a-b)<=1.5,m+' '+a+' vs '+b);
@@ -87,7 +88,7 @@ async function checkRows(rows,label){
      assert(rows.some(r=>r.name==='Unpin')&&rows.some(r=>r.name==='Delete deck'),label+' real deck menu');
      await sheet.getByRole('button',{name:'Close',exact:true}).click();await sheet.waitFor({state:'hidden'});
     }
-    await p.goto(host.base+'#/decks');
+    await visitTestRoute(p,host.base+'#/decks');
     const trigger=p.locator('[data-dmore="fixture"]:visible').first();
     await trigger.click();
     const sheet=p.locator('.deck-options-sheet');
@@ -115,6 +116,7 @@ async function checkRows(rows,label){
     assert(catalogGeometry.row.height>=44,label+' Discovery catalog target');
     assert(catalogGeometry.chevron.right<=catalogGeometry.row.right+1&&catalogGeometry.chevron.left>=catalogGeometry.title.right-1,label+' Discovery catalog chevron containment');
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),label+' no page overflow');
+    await assertSameDocumentVisits(p,1,label);
     assert.deepEqual(errors,[],label+' page errors');
     console.log(label+' Home + Library deck-options, pin/unpin, New Deck icon/title rails PASS');
    }finally{await ctx.close()}

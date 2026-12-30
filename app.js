@@ -794,7 +794,18 @@ function printingGridCardWidth(){
 // Shared public print presentation: read-only, bounded, exact printing and
 // oracle checks. No account, admission, publication or private library access.
 // Both Commander and an authorized player profile use this same cache.
+document.addEventListener("load",event=>{
+  const image=event.target;
+  if(!image?.dataset?.journeyBannerArt||image.prepareArtworkCrop)return;
+  if(!window.ECCommanderFraming?.isFullArtCrop(image.naturalWidth,image.naturalHeight))return;
+  sharedPublicDeckPresentation();
+  bindJourneyFullArtCrop(image,{printingId:image.dataset.journeyBannerArt});
+  image.prepareArtworkCrop();
+},true);
 var communityPublicDeckPresentation;
+var fullArtPrintingMetadata;
+var bindJourneyFullArtCrop;
+const fullArtLookups=new Map();
 function sharedPublicDeckPresentation(){
   if(communityPublicDeckPresentation)return communityPublicDeckPresentation;
   const records=new Map(),requests=new Map();
@@ -806,17 +817,73 @@ function sharedPublicDeckPresentation(){
     if(records.has(key))return records.get(key);
     if(!requests.has(key))requests.set(key,Ee("https://api.scryfall.com/cards/"+printing).then(raw=>{
       if(raw?.id!==printing||raw?.oracle_id!==oracle||!isPaperPrinting(raw))return null;
-      const record={name:raw.name};if(records.size>=500)records.delete(records.keys().next().value);records.set(key,record);return record;
+      const record={name:raw.name,printedFullArt:raw.full_art===true&&raw.textless===false};if(records.size>=500)records.delete(records.keys().next().value);records.set(key,record);return record;
     }).catch(()=>null).finally(()=>requests.delete(key)));
     return requests.get(key);
+  };
+
+  const fullArtPainters=new Map();
+  let fullArtResize=null;
+  const bindFullArtCrop=(image,ref)=>{
+    let pending=null;
+    const prepare=()=>{
+      if(pending)return pending;
+      const framing=typeof window!=="undefined"?window.ECCommanderFraming:null;
+      if(!framing?.isFullArtCrop?.(image.naturalWidth,image.naturalHeight))return null;
+      image.style.visibility="hidden";
+      const metadata=ref.oracleId?resolveCard(ref.printingId,ref.oracleId):fullArtPrintingMetadata(ref.printingId);
+      pending=metadata.then(record=>{
+        if(!record?.printedFullArt)return;
+        image.style.objectFit="cover";image.style.objectPosition="center";
+        const paint=()=>{
+          const cs=getComputedStyle(image);
+          const box=framing.fullArtTransform(image.naturalWidth,image.naturalHeight,parseFloat(cs.width),parseFloat(cs.height));
+          if(!box)return;
+          Object.assign(image.style,{transformOrigin:"0 0",
+            objectPosition:box.ox+"px "+box.oy+"px",
+            transform:"translate("+box.tx+"px,"+box.ty+"px) scale("+box.k+")",
+            clipPath:"inset("+box.clip.map(n=>n.toFixed(4)+"%").join(" ")+")"});
+          image.dataset.fullArtCrop="1";
+        };
+        paint();
+        if(typeof ResizeObserver==="function"){
+          if(!fullArtResize)fullArtResize=new ResizeObserver(entries=>{
+            for(const {target} of entries)fullArtPainters.get(target)?.();
+          });
+          for(const observed of fullArtPainters.keys())if(!observed.isConnected&&fullArtPainters.size>=300){
+            fullArtResize.unobserve(observed);fullArtPainters.delete(observed);
+          }
+          fullArtPainters.set(image,paint);fullArtResize.observe(image);
+        }
+      }).catch(()=>{}).finally(()=>{image.style.visibility="";});
+      return pending;
+    };
+    image.prepareArtworkCrop=prepare;
+    image.addEventListener("load",prepare);
   };
   const renderArtwork=(frame,refs,{eager=false}={})=>{
     for(const ref of refs){
       if(!exactArtworkPrinting(ref.printingId)||!exactArtworkPrinting(ref.oracleId))continue;
       const image=document.createElement("img");image.src=We(ref.printingId,"art_crop");image.alt="";image.decoding="async";image.loading=eager?"eager":"lazy";image.draggable=false;frame.append(image);
+      if(typeof image.addEventListener==="function")bindFullArtCrop(image,ref);
     }
     if(refs.length===2)frame.classList.add("journey-community-pair-art");
   };
+  fullArtPrintingMetadata=async id=>{
+    for(const [key,record] of records)if(key.startsWith(id+":"))return record;
+    if(fullArtLookups.has(id))return fullArtLookups.get(id);
+    const request=Ee("https://api.scryfall.com/cards/"+id).then(raw=>{
+      if(raw?.id!==id||!isPaperPrinting(raw))return null;
+      return {printedFullArt:raw.full_art===true&&raw.textless===false};
+    }).catch(()=>null).then(record=>{
+      if(!record)fullArtLookups.delete(id);
+      return record;
+    });
+    if(fullArtLookups.size>=100)fullArtLookups.delete(fullArtLookups.keys().next().value);
+    fullArtLookups.set(id,request);
+    return request;
+  };
+  bindJourneyFullArtCrop=bindFullArtCrop;
   return communityPublicDeckPresentation=Object.freeze({cardName,resolveCard,renderArtwork});
 }
 function exactArtworkPrinting(id){
@@ -5981,7 +6048,8 @@ function deckCanFrameCover(deck){
 }
 function cinematicCoverRatio(img,surface){
   const [width,height]=commanderArtSize(img);
-  const window=commanderIllustrationWindow(img)||[0,0,1,1];
+  const selected=commanderIllustrationWindow(img);
+  const window=selected&&selected!==globalThis.ECCommanderFraming?.fullArtWindow?selected:[0,0,1,1];
   const ratio=width*(window[2]-window[0])/(height*(window[3]-window[1]));
   if(!Number.isFinite(ratio)||ratio<=0)return 626/457;
   const [min,max]=surface==="tile"?[1.14,2.2]:surface==="overview"?[1.05,2.25]:[1.18,2.35];
@@ -6021,7 +6089,13 @@ function commanderArtSize(img){
     [img.naturalHeight,img.naturalWidth]:[img.naturalWidth,img.naturalHeight];
 }
 function commanderIllustrationWindow(img){
-  return window.ECCommanderFraming.sourceWindow(img.dataset.commanderFrame,img.naturalWidth,img.naturalHeight);
+  const framing=window.ECCommanderFraming;
+  const existing=framing.sourceWindow(img.dataset.commanderFrame,img.naturalWidth,img.naturalHeight);
+  if(existing)return existing;
+  if(img.ecPrintedFullArtKey&&img.ecPrintedFullArtKey===img.dataset.commanderFrame&&
+     framing.isFullArtCrop(img.naturalWidth,img.naturalHeight)&&
+     !img.dataset.commanderCrop&&!img.dataset.commanderNudge)return framing.fullArtWindow;
+  return null;
 }
 function positionCommanderLayer(img,box,rotated,target,measured){
   const pct=n=>(n*100).toFixed(4)+"%";
@@ -6181,11 +6255,31 @@ function bindCommanderCoverFraming(root){
         if(full?.hasAttribute("data-commander-full-card"))full.remove();
       }
       const key=img.dataset.commanderFrame;
-      // Stage the final crop once, before publishing it. A decoded first-frame
-      // node already owns its prepared crop; refresh metadata applies on the
-      // next mount, never by shifting the artwork currently on screen.
-      const frame=(img.ecPreparedCommanderFrameKey===key?img.commanderFrame:null)||prepareCommanderFrame(img,key);
-      finishCommanderFrame(img,frame);
+      const finish=()=>{
+        // Stage the final crop once, before publishing it. A decoded first-frame
+        // node already owns its prepared crop; refresh metadata applies on the
+        // next mount, never by shifting the artwork currently on screen.
+        const frame=(img.ecPreparedCommanderFrameKey===key?img.commanderFrame:null)||prepareCommanderFrame(img,key);
+        finishCommanderFrame(img,frame);
+      };
+      const framing=window.ECCommanderFraming;
+      if(img.hasAttribute("data-deck-decoration")&&key?.startsWith("front:")&&
+         framing.isFullArtCrop?.(img.naturalWidth,img.naturalHeight)&&
+         !framing.sourceWindow(key,img.naturalWidth,img.naturalHeight)&&
+         !img.dataset.commanderCrop&&!img.dataset.commanderNudge){
+        img.ecPrintedFullArtKey=null;
+        const previousVisibility=img.style.visibility;
+        img.style.visibility="hidden";
+        sharedPublicDeckPresentation();
+        fullArtPrintingMetadata(key.split(":")[1]).then(record=>{
+          if(record?.printedFullArt&&img.dataset.commanderFrame===key)img.ecPrintedFullArtKey=key;
+        }).catch(()=>{}).finally(()=>{
+          img.style.visibility=previousVisibility;
+          if(img.dataset.commanderFrame===key)finish();
+        });
+        return;
+      }
+      finish();
     };
     const retryDisplay=()=>{
       if(img.hasAttribute("data-commander-rights-image")){
@@ -6357,7 +6451,7 @@ function refreshDeckTileAssessments(){
     if(window.requestIdleCallback)requestIdleCallback(refresh,{timeout:600});else setTimeout(refresh,120);
   }
 }
-function pc(e,opener){var t=h.decks[e],n=h.pins.indexOf(e)>-1,a=t.kind!=="showcase";le('<div class="pk-head"><div><h3>'+o(t.name)+'</h3><small>Deck options</small></div><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="dmore"><button class="printbtn" data-a="pin" data-id="'+o(e)+'">'+m.pin+"<span><b>"+(n?"Unpin":"Pin to top")+"</b><small>"+(n?"Returns to its sorted place":"Keeps it at the top of Decks")+"</small></span></button>"+(a?'<a class="printbtn" href="#/list/'+o(e)+'">'+m.grid+"<span><b>Open deck</b><small>Deck workspace</small></span>"+m.next+'</a><button class="printbtn" data-a="export" data-id="'+o(e)+'">'+m.share+'<span><b>Export decklist</b><small>Export as plain text</small></span></button><button class="printbtn" data-a="rename" data-id="'+o(e)+'">'+m.pencil+'<span><b>Rename deck</b><small>Updates the name everywhere this deck appears</small></span></button><button class="printbtn" data-a="sharedeck" data-id="'+o(e)+'">'+m.link+'<span><b>Share deck</b><small>Create a read-only link</small></span></button><button class="printbtn" data-a="vis" data-id="'+o(e)+'">'+m.eye+"<span><b>Visibility</b><small>"+o(kc(t))+'</small></span></button><div class="menu-div" role="separator"></div><button class="printbtn danger" data-a="deldeck" data-id="'+o(e)+'">'+m.trash+"<span><b>Delete deck</b><small>Removes it everywhere and revokes its links</small></span></button>":"")+"</div>","deck-options-sheet",{returnFocus:opener,motion:"notifications-compact"})}
+function pc(e,opener){var t=h.decks[e],n=h.pins.indexOf(e)>-1,a=t.kind!=="showcase";le('<div class="pk-head"><div><h3>'+o(t.name)+'</h3><small>Deck options</small></div><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="dmore"><button class="printbtn" data-a="pin" data-id="'+o(e)+'">'+m.pin+"<span><b>"+(n?"Unpin":"Pin to top")+"</b><small>"+(n?"Returns to its sorted place":"Keeps it at the top of Decks")+"</small></span></button>"+(a?'<a class="printbtn" href="#/list/'+o(e)+'">'+m.grid+"<span><b>Open deck</b><small>Deck workspace</small></span>"+m.next+'</a><button class="printbtn" data-a="export" data-id="'+o(e)+'">'+m.share+'<span><b>Export decklist</b><small>Export as plain text</small></span></button><button class="printbtn" data-a="rename" data-id="'+o(e)+'">'+m.pencil+'<span><b>Rename deck</b><small>Updates the name everywhere this deck appears</small></span></button><button class="printbtn" data-a="sharedeck" data-id="'+o(e)+'">'+m.link+'<span><b>Share deck</b><small>Create a read-only link</small></span></button><div class="menu-div" role="separator"></div><button class="printbtn danger" data-a="deldeck" data-id="'+o(e)+'">'+m.trash+"<span><b>Delete deck</b><small>Removes it everywhere and revokes its links</small></span></button>":"")+"</div>","deck-options-sheet",{returnFocus:opener,motion:"notifications-compact"})}
 /* One approved, session-stable salutation. v2 intentionally never reads
    legacy copy IDs as display text: they previously selected retired phrases. */
 const homeGreetingGroups={
@@ -7167,7 +7261,7 @@ function bc(){
     }).join("")+'</select></label></div><div class="library-view-row"><span id="library-results-count" class="'+(!wt.q.trim()&&rows.decks.length<=wt.limit?'is-total':'')+'" aria-live="polite">'+o(deckLibraryResultCount(rows))+'</span></div></section>'+
     '<div id="dlist">'+kr(rows)+'</div><div id="deck-library-more">'+deckLibraryMore(rows)+'</div>'+'</main>';
 }
-function yc(){h.shares=h.shares||{},h.social=h.social||{},(!h.social.friends||!h.social.friends.length)&&(h.social.friends=[{id:"friend-1",name:"Alex Rivera"}]),(!h.social.pods||!h.social.pods.length)&&(h.social.pods=[{id:"pod-a",name:"Pod A",members:[{id:"mem-a",name:"Sam Chen"}]},{id:"pod-b",name:"Pod B",members:[{id:"mem-b",name:"Riley Cole"}]}]),Object.keys(h.decks).forEach(function(e){qe(h.decks[e])})}function qe(e){return e&&(e.visibility||(e.visibility="private"),e.audiences=e.audiences||{friends:!1,pods:[],discover:!1},Array.isArray(e.audiences.pods)||(e.audiences.pods=[]),e.audiences.discover=!1,e)}function oi(e){return(h.social.pods||[]).filter(function(t){return t.id===e})[0]}function dt(e){return Object.keys(h.shares||{}).map(function(t){return h.shares[t]}).filter(function(t){return t&&t.deckId===e&&!t.revoked})}function An(e){qe(e);var t=e.audiences;return!t.friends&&!t.pods.length&&!t.discover&&!dt(e.id).length}function kc(e){return An(e)?"Private \xB7 Only you can view this deck.":wr(e)}function wr(e){qe(e);var t=[],n=e.audiences,a=dt(e.id).length;return n.friends&&t.push("Friends"),(n.pods||[]).forEach(function(r){var s=oi(r);t.push(s?s.name:r)}),!t.length&&a?"A read-only share link is active. The link is the only way others can view this deck.":t.length?t.join(", ")+" can view this deck."+(a?" A read-only share link is also active.":""):"Private \xB7 Only you can view this deck."}function li(e,t){if(e==="owner")return{role:"owner"};if(e==="friend")return{role:"friend",id:(h.social.friends[0]||{}).id};if(e==="pod-a"||e==="pod-b"){var n=oi(e==="pod-a"?"pod-a":"pod-b");return{role:"pod",podId:n&&n.id,memberId:n&&n.members[0]&&n.members[0].id}}return e==="link"?{role:"link",token:t||(dt(ci())[0]||{}).token}:{role:"stranger"}}function ci(){var e=document.querySelector("[data-share-id]");return e&&e.getAttribute("data-share-id")}function di(e,t){if(!e)return!1;if(qe(e),t=t||{role:"owner"},t.role==="owner")return!0;if(t.role==="link"){var n=t.token&&h.shares[t.token];return!!(n&&n.deckId===e.id&&!n.revoked)}return t.role==="friend"?!!e.audiences.friends:t.role==="pod"?(e.audiences.pods||[]).indexOf(t.podId)>-1:!1}function wc(){var e=new Uint8Array(16);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(e);else for(var t=0;t<16;t++)e[t]=Math.floor(Math.random()*256);return Array.prototype.map.call(e,function(n){return("0"+n.toString(16)).slice(-2)}).join("")}function Cr(e){return location.origin+location.pathname+"#/s/"+e}function ui(e){var t=wc();return h.shares[t]={token:t,deckId:e,revoked:!1,created:X()},P(),t}function Er(e){Object.keys(h.shares||{}).forEach(function(t){h.shares[t]&&h.shares[t].deckId===e&&(h.shares[t].revoked=!0)}),P()}function fi(e){var t=h.decks[e];t&&(qe(t),t.visibility="private",t.audiences={friends:!1,pods:[],discover:!1},Er(e),P())}async function copyDeckShareLink(field,button){
+function yc(){h.shares=h.shares||{},h.social=h.social||{}}function dt(e){return Object.keys(h.shares||{}).map(function(t){return h.shares[t]}).filter(function(t){return t&&t.deckId===e&&!t.revoked})}function wc(){var e=new Uint8Array(16);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(e);else for(var t=0;t<16;t++)e[t]=Math.floor(Math.random()*256);return Array.prototype.map.call(e,function(n){return("0"+n.toString(16)).slice(-2)}).join("")}function Cr(e){return location.origin+location.pathname+"#/s/"+e}function ui(e){var t=wc();return h.shares[t]={token:t,deckId:e,revoked:!1,created:X()},P(),t}function Er(e){Object.keys(h.shares||{}).forEach(function(t){h.shares[t]&&h.shares[t].deckId===e&&(h.shares[t].revoked=!0)}),P()}async function copyDeckShareLink(field,button){
   if(!field?.isConnected||!field.value)return;
   const modal=field.closest(".sheet");
   if(!modal||modal.dataset.dismissing)return;
@@ -7393,7 +7487,7 @@ document.addEventListener("keydown",event=>{
   event.preventDefault();
   I["rename-inline"](title.dataset,title,event);
 });
-function pi(e){var t=h.decks[e];if(t){qe(t);var n=dt(e),a=n[0]&&n[0].token,r=a?Cr(a):"";le('<div data-share-id="'+o(e)+'"><h3>Share deck</h3><p class="mut" style="margin-top:6px;font-size:var(--ec-type-body)">A read-only link lets someone view this deck. It does not add Friends or Pods, and it is not the same as exporting the plain-text list.</p>'+(a?'<label class="fld" style="margin-top:14px"><span>Read-only link</span><input id="shareurl" class="share-url" type="text" readonly value="'+o(r)+'"></label><div class="acts"><button class="btn ec-action ec-action--secondary" data-a="sharecopy" data-id="'+o(e)+'">Copy link</button>'+(navigator.share?'<button class="btn ec-action ec-action--primary" data-a="shareshare" data-id="'+o(e)+'">Share</button>':"")+'</div><p class="credit">This link is active. Anyone who has it can view the deck until you make the deck private, revoke the link, or delete the deck.</p>':'<div class="acts"><button class="btn ec-action ec-action--primary" data-a="sharecreate" data-id="'+o(e)+'">Create a read-only link</button></div><p class="credit">No link is active. Creating one grants access through that link only.</p>')+'<p class="credit">This link works only in this browser. Export the decklist to share it with someone else.</p></div>')}}I.sharedeck=function(e){pi(e.id)},I.sharecreate=function(e){ui(e.id),pi(e.id)},I.sharecopy=function(e){void copyDeckShareLink(document.getElementById("shareurl"),document.querySelector('[data-a="sharecopy"]'))},I.shareshare=function(e){var t=h.decks[e.id],n=document.getElementById("shareurl"),a=n?n.value:"";navigator.share&&navigator.share({title:t?t.name:"EverCraft deck",text:"A read-only EverCraft deck.",url:a}).catch(function(){})};function da(e){var t=h.decks[e];if(t){qe(t);var n=t.audiences,a=An(t),r=dt(e).length,s='<label class="vis-opt'+(n.friends?" on":"")+'"><input type="checkbox" data-vis="friend" data-id="'+o(e)+'"'+(n.friends?" checked":"")+"><span><b>Friends</b><small>"+o((h.social.friends||[]).map(function(l){return l.name}).join(", ")||"Your friends")+"</small></span></label>";(h.social.pods||[]).forEach(function(l){var c=n.pods.indexOf(l.id)>-1;s+='<label class="vis-opt'+(c?" on":"")+'"><input type="checkbox" data-vis="pod" data-id="'+o(e)+'" data-pod="'+o(l.id)+'"'+(c?" checked":"")+"><span><b>"+o(l.name)+"</b><small>"+o((l.members||[]).map(function(u){return u.name}).join(", "))+"</small></span></label>"});var i=Sr(t,"owner");le('<div data-share-id="'+o(e)+'"><h3>Visibility</h3><p class="vis-line" id="visline">'+o(wr(t))+'</p><div class="vis-opts">'+s+'</div><p class="credit">You can choose more than one audience. Discover is not in this menu yet.</p>'+(r?'<p class="credit">A read-only share link is active.</p>':'<p class="credit">No share link is active. Create one from Share deck.</p>')+(a?"":'<div class="acts"><button class="btn" data-a="visprivate" data-id="'+o(e)+'">Make private</button></div>')+'<div class="simbox"><p class="eyebrow">Simulated access check</p><label class="fld"><span>View as</span><select id="simview" data-id="'+o(e)+'"><option value="owner">You (owner)</option><option value="friend">A friend (Alex Rivera)</option><option value="pod-a">A member of Pod A (Sam Chen)</option><option value="pod-b">A member of Pod B (Riley Cole)</option><option value="link">Anyone with the active link</option><option value="stranger">Someone else</option></select></label><p id="simres">'+i+'</p><p class="credit">This check runs in this browser only. It is not server enforcement.</p></div></div>')}}function Sr(e,t){var n=(dt(e.id)[0]||{}).token,a=di(e,li(t,n));return t==="link"&&!n?"Cannot view this deck. No share link is active.":a?"Can view this deck.":"Cannot view this deck."}function tf(e){var t=h.decks[e],n=document.getElementById("visline"),a=document.getElementById("simres"),r=document.getElementById("simview");t&&(n&&(n.textContent=wr(t)),a&&r&&(a.textContent=Sr(t,r.value).replace(/<[^>]+>/g,"")))}I.vis=function(e){da(e.id)},I.visfriend=function(e){var t=h.decks[e.id];t&&(qe(t),t.audiences.friends=!t.audiences.friends,t.visibility=An(t)?"private":"shared",P(),da(e.id))},I.vispod=function(e){var t=h.decks[e.id];if(t){qe(t);var n=t.audiences.pods.indexOf(e.pod);n>-1?t.audiences.pods.splice(n,1):t.audiences.pods.push(e.pod),t.visibility=An(t)?"private":"shared",P(),da(e.id)}},I.visprivate=function(e){fi(e.id),da(e.id)},I.deldeck=function(e){var t=h.decks[e.id];t&&le("<h3>Delete "+o(t.name)+'?</h3><p class="mut" style="margin-top:6px;font-size:var(--ec-type-body)">This removes <b>'+o(t.name)+'</b> from My Decks, Pinned, Recent and any shared views, and revokes its links. This can\u2019t be undone.</p><div class="acts"><button class="btn" data-a="closesheet">Cancel</button><button class="btn danger" data-a="deldeckgo" data-id="'+o(e.id)+'">Delete deck</button></div>')},I.deldeckgo=function(e){var t=e.id,n=h.decks[t];if(!n){K();return}Er(t),delete h.decks[t],h.pins=h.pins.filter(function(a){return a!==t}),b.id===t&&(b.id=null,E=null,Ha=""),P(),K(),location.hash="#/decks",H(!0),confirmSuccess("Deck deleted")};function Sc(){return ae({back:"#/home",backLabel:"Home",title:"Shared deck"})+'<main class="screen share-page"><h1>This link is no longer active</h1><p class="mut">The owner made this deck private, revoked the link, or deleted the deck. Ask them for a new link if you still need it.</p><p class="credit">This preview is available only in this browser.</p></main>'}function xc(){var e=M.id,t=e&&h.shares[e],n=t&&!t.revoked&&h.decks[t.deckId];if(!n)return Sc();qe(n);var a=Ae(n),r=[],s=n.cards||{};Object.keys(s).forEach(function(l){var c=ee(l);c&&r.push({c,q:s[l]})}),r.sort(function(l,c){return l.c.n.localeCompare(c.c.n)});var i=r.map(function(l){return"<li><b>"+o(l.c.n)+"</b><span>"+l.q+"</span></li>"}).join("");return ae({back:"#/home",backLabel:"Home",title:"Shared deck"})+'<main class="screen share-page"><p class="eyebrow">Read-only shared deck</p><h1>'+o(n.name)+'</h1><p class="mut">Commander: <b>'+o(a.join(" + ")||"\u2014")+"</b> \xB7 "+br(n)+' cards</p><ul class="share-list">'+i+'</ul><p class="credit">You can view this deck through the link. You can\u2019t edit it. This is a local preview.</p></main>'}yc(),document.addEventListener("change",function(e){var t=e.target;if(t){if(t.id==="simview"){var n=t.getAttribute("data-id")||ci(),a=h.decks[n],r=document.getElementById("simres");a&&r&&(r.textContent=Sr(a,t.value))}t.getAttribute&&t.getAttribute("data-vis")==="friend"&&I.visfriend(t.dataset),t.getAttribute&&t.getAttribute("data-vis")==="pod"&&I.vispod(t.dataset)}}),document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target&&e.target.id==="renamein"){e.preventDefault();var t=e.target.closest("[data-share-id]");I.renamesave({id:t&&t.getAttribute("data-share-id")})}});function forgeAnalysisDecks(){
+function pi(e){var t=h.decks[e];if(t){var n=dt(e),a=n[0]&&n[0].token,r=a?Cr(a):"";le('<div data-share-id="'+o(e)+'"><h3>Share deck</h3><p class="mut" style="margin-top:6px;font-size:var(--ec-type-body)">A read-only link lets someone view this deck. It is not the same as exporting the plain-text list.</p>'+(a?'<label class="fld" style="margin-top:14px"><span>Read-only link</span><input id="shareurl" class="share-url" type="text" readonly value="'+o(r)+'"></label><div class="acts"><button class="btn ec-action ec-action--secondary" data-a="sharecopy" data-id="'+o(e)+'">Copy link</button>'+(navigator.share?'<button class="btn ec-action ec-action--primary" data-a="shareshare" data-id="'+o(e)+'">Share</button>':"")+'<button class="btn ec-action ec-action--secondary" data-a="sharerevoke" data-id="'+o(e)+'">Revoke link</button></div><p class="credit">This link is active. Anyone who has it can view the deck until you revoke the link or delete the deck.</p>':'<div class="acts"><button class="btn ec-action ec-action--primary" data-a="sharecreate" data-id="'+o(e)+'">Create a read-only link</button></div><p class="credit">No link is active. Creating one grants access through that link only.</p>')+'<p class="credit">This link works only in this browser. Export the decklist to share it with someone else.</p></div>')}}I.sharedeck=function(e){pi(e.id)},I.sharerevoke=function(e){if(h.decks[e.id]){Er(e.id),pi(e.id)}},I.sharecreate=function(e){ui(e.id),pi(e.id)},I.sharecopy=function(e){void copyDeckShareLink(document.getElementById("shareurl"),document.querySelector('[data-a="sharecopy"]'))},I.shareshare=function(e){var t=h.decks[e.id],n=document.getElementById("shareurl"),a=n?n.value:"";navigator.share&&navigator.share({title:t?t.name:"EverCraft deck",text:"A read-only EverCraft deck.",url:a}).catch(function(){})};I.deldeck=function(e){var t=h.decks[e.id];t&&le("<h3>Delete "+o(t.name)+'?</h3><p class="mut" style="margin-top:6px;font-size:var(--ec-type-body)">This removes <b>'+o(t.name)+'</b> from My Decks, Pinned, Recent and any shared views, and revokes its links. This can\u2019t be undone.</p><div class="acts"><button class="btn" data-a="closesheet">Cancel</button><button class="btn danger" data-a="deldeckgo" data-id="'+o(e.id)+'">Delete deck</button></div>')},I.deldeckgo=function(e){var t=e.id,n=h.decks[t];if(!n){K();return}Er(t),delete h.decks[t],h.pins=h.pins.filter(function(a){return a!==t}),b.id===t&&(b.id=null,E=null,Ha=""),P(),K(),location.hash="#/decks",H(!0),confirmSuccess("Deck deleted")};function Sc(){return ae({back:"#/home",backLabel:"Home",title:"Shared deck"})+'<main class="screen share-page"><h1>This link is no longer active</h1><p class="mut">The owner made this deck private, revoked the link, or deleted the deck. Ask them for a new link if you still need it.</p><p class="credit">This preview is available only in this browser.</p></main>'}function xc(){var e=M.id,t=e&&h.shares[e],n=t&&!t.revoked&&h.decks[t.deckId];if(!n)return Sc();var a=Ae(n),r=[],s=n.cards||{};Object.keys(s).forEach(function(l){var c=ee(l);c&&r.push({c,q:s[l]})}),r.sort(function(l,c){return l.c.n.localeCompare(c.c.n)});var i=r.map(function(l){return"<li><b>"+o(l.c.n)+"</b><span>"+l.q+"</span></li>"}).join("");return ae({back:"#/home",backLabel:"Home",title:"Shared deck"})+'<main class="screen share-page"><p class="eyebrow">Read-only shared deck</p><h1>'+o(n.name)+'</h1><p class="mut">Commander: <b>'+o(a.join(" + ")||"\u2014")+"</b> \xB7 "+br(n)+' cards</p><ul class="share-list">'+i+'</ul><p class="credit">You can view this deck through the link. You can\u2019t edit it. This is a local preview.</p></main>'}yc(),document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target&&e.target.id==="renamein"){e.preventDefault();var t=e.target.closest("[data-share-id]");I.renamesave({id:t&&t.getAttribute("data-share-id")})}});function forgeAnalysisDecks(){
   const mounted=accountShellDocument;
   if(mounted&&(mounted.state!=="ready"||!mounted.guard()))return [];
   const editable=mounted?new Set(mounted.states.filter(row=>row.editable).map(row=>row.deckId)):null;
@@ -9492,7 +9586,12 @@ function bindPublicCommanderDiscovery(input,slot){
     presentation.renderArtwork(frame,refs,options);
     for(const image of frame.querySelectorAll("img")){
       image.dataset.publicArt="pending";
-      const ready=()=>{if(image.naturalWidth>0)image.dataset.publicArt="ready";};
+      const ready=()=>{
+        if(!(image.naturalWidth>0))return;
+        const pending=image.prepareArtworkCrop?.();
+        if(pending)pending.then(()=>{if(image.naturalWidth>0)image.dataset.publicArt="ready";});
+        else image.dataset.publicArt="ready";
+      };
       if(image.complete)ready();
       else if(typeof image.decode==="function")image.decode().then(ready).catch(()=>{});
       else image.addEventListener("load",ready,{once:true});
@@ -20845,7 +20944,7 @@ function commanderJourneyMana(card){
 }
 function commanderJourneyArtwork(card){
   if(!exactArtworkPrinting(card.sid))return "";
-  return '<img src="'+o(We(card.sid,"art_crop"))+'" alt="" decoding="async" loading="lazy" draggable="false">';
+  return '<img src="'+o(We(card.sid,"art_crop"))+'" data-journey-banner-art="'+o(card.sid)+'" alt="" decoding="async" loading="lazy" draggable="false">';
 }
 function commanderJourneyMarkup(rows,state,busy,missing){
   const {strategy,colors,role,editing,view,saved,pairs}=state;
@@ -29478,7 +29577,7 @@ if(v==="pfmediaremove"){
   return;
 }
 if(v==="pfsave"){void saveEditedProfile(t);return}
-if(v==="acc"){var Vu=t.parentNode,$u=Vu.classList.toggle("open");t.setAttribute("aria-expanded",$u);return}if(v==="scoreinfo"){Yl();return}}}),document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(document.querySelector(".drawer")&&!document.querySelector("#staging-friends[open]"))return closeDrawerFromInput();if(document.querySelector(".sheet"))return dismissSheet();if(document.querySelector(".adder"))return dismissAdder();document.querySelector(".viewer")&&document.querySelector(".v-top [data-a=close]").click();return}W||!document.querySelector(".viewer")||document.querySelector(".sheet")||(e.key==="ArrowRight"&&Nn(1),e.key==="ArrowLeft"&&Nn(-1))}),window.addEventListener("resize",function(){document.querySelector(".viewer")&&ba(!1)}),tt&&(window.__ec={ring:Jn,loadEngine:lr,runEngineOn:cr,ENGINE_COMMIT:zt,ENG:V,parseOracleTokens:ir,tkList:on,tkSig:kt,tkEnsure:Ra,loadImg:bn,imgCached:Ps,scryCdn:We,prefetchImgs:Zn,persistSafe:P,canView:di,activeShares:dt,createShare:ui,makePrivate:fi,revokeShares:Er,isPrivate:An,visEnsure:qe,shareUrl:Cr,viewerOf:li,LB:function(){return W},OCR:function(){return Oo},scanNames:os,scanMatch:To,PT:function(){return S},SCN:function(){return j},src:Te,getCard:$,openDeck:vt,PS:B,AD:He,V:L,st:b,SV:h,anState:Ht,lastRun:ue,PK:function(){return O},CD:function(){return q},UP:Y,FEED:function(){return G},refreshBrowseFeed:refreshMagicFeed,fitsFor:De,upFor:pt,deckArt:Rt,total:ke,changes:Dt,validateDeck:ta,by:function(){return F},DK:function(){return E},FAULT:at,cur:M,analyze:$e}),location.hash||history.replaceState(null,"",location.pathname+location.search+"#/home");function lf(){Object.keys(h.decks).forEach(function(e){var t=h.decks[e];if(!(t.kind!=="sample"||t.runs&&t.runs.length)){var n=de(t.cards,t);if(n.ok){var a=$e(t.cards,t);!a||a.valid===!1||(t.runs=t.runs||[],t.runs.push({at:X(),key:it(t),from:"sample",score:a.score,bracket:a.bracket,plan:a.plan,count:n.count,list:Object.assign({},t.cards),incomplete:a.incomplete,swing:null}))}}}),P()}
+if(v==="acc"){var Vu=t.parentNode,$u=Vu.classList.toggle("open");t.setAttribute("aria-expanded",$u);return}if(v==="scoreinfo"){Yl();return}}}),document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(document.querySelector(".drawer")&&!document.querySelector("#staging-friends[open]"))return closeDrawerFromInput();if(document.querySelector(".sheet"))return dismissSheet();if(document.querySelector(".adder"))return dismissAdder();document.querySelector(".viewer")&&document.querySelector(".v-top [data-a=close]").click();return}W||!document.querySelector(".viewer")||document.querySelector(".sheet")||(e.key==="ArrowRight"&&Nn(1),e.key==="ArrowLeft"&&Nn(-1))}),window.addEventListener("resize",function(){document.querySelector(".viewer")&&ba(!1)}),tt&&(window.__ec={ring:Jn,loadEngine:lr,runEngineOn:cr,ENGINE_COMMIT:zt,ENG:V,parseOracleTokens:ir,tkList:on,tkSig:kt,tkEnsure:Ra,loadImg:bn,imgCached:Ps,scryCdn:We,prefetchImgs:Zn,persistSafe:P,activeShares:dt,createShare:ui,revokeShares:Er,shareUrl:Cr,LB:function(){return W},OCR:function(){return Oo},scanNames:os,scanMatch:To,PT:function(){return S},SCN:function(){return j},src:Te,getCard:$,openDeck:vt,PS:B,AD:He,V:L,st:b,SV:h,anState:Ht,lastRun:ue,PK:function(){return O},CD:function(){return q},UP:Y,FEED:function(){return G},refreshBrowseFeed:refreshMagicFeed,fitsFor:De,upFor:pt,deckArt:Rt,total:ke,changes:Dt,validateDeck:ta,by:function(){return F},DK:function(){return E},FAULT:at,cur:M,analyze:$e}),location.hash||history.replaceState(null,"",location.pathname+location.search+"#/home");function lf(){Object.keys(h.decks).forEach(function(e){var t=h.decks[e];if(!(t.kind!=="sample"||t.runs&&t.runs.length)){var n=de(t.cards,t);if(n.ok){var a=$e(t.cards,t);!a||a.valid===!1||(t.runs=t.runs||[],t.runs.push({at:X(),key:it(t),from:"sample",score:a.score,bracket:a.bracket,plan:a.plan,count:n.count,list:Object.assign({},t.cards),incomplete:a.incomplete,swing:null}))}}}),P()}
 // Account sync integrations are private to the already-verified account
 // lifecycle. The classic-shell candidate mounts Library and scoped Decklist editing;
 // unsupported deck routes remain inaccessible in the isolated candidate.
