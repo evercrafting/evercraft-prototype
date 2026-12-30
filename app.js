@@ -14364,26 +14364,33 @@ function synergyArtSources(card,deck){
     id&&We(id,"normal"),...cachedVariants.map(url=>fullCardArtworkSource(url))]
     .filter(url=>isReadableCardArtwork(url)&&same(url)))];
 }
-function synergyThumbnailSources(card,deck){
+// Dedicated Synergy discovery list uses a larger scan rail than legacy
+// recommendation previews; request the exact adequate rendition at its maximum width.
+const synergyDiscoveryListArtWidth=68;
+function synergyThumbnailSources(card,deck,width=42){
   const printing=deck&&deck!==E?deck.pr?.[card.s]:ge(card);
   const bundled=bundledUpgradeArtwork(card,deck);
-  // This rail is 42 CSS pixels wide. Keep the offline bundle at lower
-  // densities, but prefer the adequate exact source on higher-density phones.
+  // Preserve the compact legacy rail. The discovery list opts into 68px and
+  // avoids undersized decoded thumbnails on high-density phones.
   const primary=upgradeImage(card,deck);
   const bundledThumb=bundled?.thumb?"data:image/webp;base64,"+bundled.thumb:null;
   if(bundledThumb){
-    const first=displayedCardSource({small:bundledThumb,normal:bundled.normal,large:bundled.large},42,124);
-    return [...new Set([first,bundledThumb,bundled.normal,bundled.large].filter(Boolean))];
+    const first=displayedCardSource({small:bundledThumb,normal:bundled.normal,large:bundled.large},width,124);
+    const adequate=source=>source&&(width===42||width*(window.devicePixelRatio||1)<=124||source!==bundledThumb);
+    return [...new Set((width===42?[first,bundledThumb,bundled.normal,bundled.large]:[first,bundled.normal,bundled.large,bundledThumb]).filter(adequate))];
   }
   const id=printing?.id||upgradeArtworkPrinting(card,primary);
   if(exactArtworkPrinting(id)){
     const same=kind=>[printing?.[kind],card.remote?.[kind],recommendationArt.get(card.s)?.[kind]]
       .find(url=>url?.startsWith("https://cards.scryfall.io/"+kind+"/front/")&&url.includes("/"+id+"."))||We(id,kind);
     const images={small:same("small"),normal:same("normal"),large:same("large")};
-    const first=displayedCardSource(images,42);
-    return [...new Set([first,images.large,images.normal,images.small])];
+    const first=displayedCardSource(images,width);
+    const adequate=source=>source&&(width===42||width*(window.devicePixelRatio||1)<=146||source!==images.small);
+    return [...new Set([first,images.large,images.normal,images.small].filter(adequate))];
   }
   const local=primary&&!/^https?:/.test(primary)?Is(primary):null;
+  if(width!==42&&width*(window.devicePixelRatio||1)>146)
+    return [...new Set([fullCardArtworkSource(primary),fullCardArtworkSource(local)].filter(isReadableCardArtwork))];
   return [...new Set([local,primary].filter(Boolean))];
 }
 const synergyExactLookups=new Map();
@@ -14464,8 +14471,8 @@ function prepareSynergyCards(names,onReady,signal){
     return card;
   }));
 }
-async function loadSynergyArt(card,deck,priority,grid=false){
-  const sources=grid?synergyArtSources(card,deck):synergyThumbnailSources(card,deck);
+async function loadSynergyArt(card,deck,priority,grid=false,width=42){
+  const sources=grid?synergyArtSources(card,deck):synergyThumbnailSources(card,deck,width);
   for(const url of sources)try{await bn(url,priority);if(!grid||isReadableCardArtwork(url))return url}catch(error){}
   return null;
 }
@@ -14493,7 +14500,8 @@ function renderSynergyRowArt(button,card=synergyCard(button.dataset.synergyName)
   if(!image)return Promise.resolve(false);
   const request={};
   image.artworkRequest=request;
-  return loadSynergyArt(card,E,priority,!!button.closest(".up-synergy-grid,.directory-grid")).then(url=>{
+  const discoveryList=!!button.closest("main.synergy-screen .directory-list");
+  return loadSynergyArt(card,E,priority,!!button.closest(".up-synergy-grid,.directory-grid"),discoveryList?synergyDiscoveryListArtWidth:42).then(url=>{
     if(!image.isConnected||image.artworkRequest!==request||!url)return false;
     image.src=url;
     image.hidden=false;
@@ -21163,7 +21171,7 @@ function replaceBrowseMarkupPreservingArtwork(root,markup){
       const row=image.closest("[data-synergy-name]"),name=row?.dataset.synergyName;
       if(synergyDecoded.has(name)){
         const card=synergyCard(name),list=!!row.closest(".directory-list");
-        const sources=list?synergyThumbnailSources(card):synergyArtSources(card);
+        const sources=list?synergyThumbnailSources(card,undefined,row.querySelector(".synergy-list-copy")?synergyDiscoveryListArtWidth:42):synergyArtSources(card);
         old=synergyDecoded.get(name).find(node=>!used.has(node)&&sources.includes(node.getAttribute("src")));
         if(old){
           image.hidden=false;
@@ -21240,7 +21248,7 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const large=printing?directoryPrintingArtwork(printing):releaseViewerArt(exact);
   const eager=index<6&&!navigator.connection?.saveData;
   const placeholder='<span class="magic-preview-art-placeholder" aria-hidden="true"'+(url?' hidden':"")+'>'+m.image+'<span>Art unavailable</span></span>';
-  const synergySources=options.synergyDiscovery?(list?synergyThumbnailSources(exact):synergyArtSources(exact)):[];
+  const synergySources=options.synergyDiscovery?(list?synergyThumbnailSources(exact,undefined,synergyDiscoveryListArtWidth):synergyArtSources(exact)):[];
   const cachedSynergyArt=list?synergySources.find(source=>Ps(source)||source.startsWith("data:image/")):
     synergySources[0]&&Ps(synergySources[0])?synergySources[0]:null;
   const image=synergy?'<img class="synergy-row-art" alt="" width="488" height="680" decoding="async"'+(cachedSynergyArt?' src="'+o(cachedSynergyArt)+'"':' hidden')+'>'+
@@ -21285,7 +21293,16 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
     synergy?synergyBrowsePrice(exact):livePriceMarkup(exact,null,exact.fin?.[0],{directory:true}))+'</span>';
   const attr=synergy?(options.synergyProvisional?'data-a="synergy-account-card" data-source="potential" data-s="'+o(exact.s)+'"':options.synergyDiscovery&&accountShellDocument?'data-a="synergy-account-card" data-s="'+o(exact.s)+'"':'data-card="'+o(exact.s)+'" data-ctx="synergy"')+' data-synergy-name="'+o(synergy.name)+
     '" aria-label="Open '+o(synergy.name)+'"':commanderRow?'data-a="commander-discover-detail" data-key="'+o(key)+'"':'data-cxpick="'+o(exact.s)+'" '+(magicPreview||magicMatch||magicLinked?'data-magic-preview-exact':magicPrinting?'data-magic-printing-exact':'data-directory-exact')+'="'+o(key)+'"';
-  const body='<span class="directory-card-art">'+image+'</span>'+gridIndicators+caption+price;
+  // Synergy LIST only: arrange information in stable reading order. The
+  // price remains the same exact-printing live price node; only its placement
+  // changes. Keep legality explicit for provisional and verified results.
+  const synergyList=!!(list&&synergy&&options.synergyDiscovery);
+  const compactCaption=synergyList?'<span class="fr-t synergy-list-copy">'+title+
+    '<span class="synergy-list-facts"><small class="synergy-card-role">'+o(synergy.role||"Strategy match")+'</small>'+price+'</span>'+
+    '<small class="up-browse-summary" title="'+o(synergy.oracle)+'">'+o(synergy.oracle)+'</small>'+
+    '<small class="synergy-list-printing" title="'+o([options.synergyProvisional?"Rules check pending":directoryLegalityText(exact,date),edition,subtitle].filter(Boolean).join(" · "))+'"><span class="synergy-list-legality">'+o(options.synergyProvisional?"Rules check pending":directoryLegalityText(exact,date))+'</span>'+
+    (edition?' · '+o(edition):"")+(listSubtitle?' · '+listSubtitle:"")+'</small>'+fit+'</span>':"";
+  const body='<span class="directory-card-art">'+image+'</span>'+gridIndicators+(synergyList?compactCaption:caption+price);
   const action='<button type="button" class="directory-card frow" '+attr+'>'+body+'</button>';
   return '<li class="fitem-row'+(magicPrinting?" printing-row":"")+'"'+((magicPreview||magicMatch||magicLinked)&&exact.feedId?' data-release-id="'+o(exact.feedId)+'" tabindex="-1"':"")+'>'+action+'</li>';
 }
