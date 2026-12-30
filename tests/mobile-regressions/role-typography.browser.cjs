@@ -23,10 +23,29 @@ for(const id of ["gandalf","gisa"]){
 fixture.decks.gisa.cards["swords-to-plowshares"]=1;
 fixture.decks.gandalf.cards["goblin-chieftain"]=1;
 fixture.prefs.decklistLayout="grid";
+// Ensure the directory has a legitimate See all affordance regardless of
+// the current published catalog's release dates or retained deck filters.
+fixture.prefs.cxView="released";
+fixture.prefs.cxFits=false;
+const directoryTemplate=require("../fixtures/card-directory-live-releases.json").previews[0];
+const yesterday=new Date(Date.now()-86400000).toISOString().slice(0,10);
+const directoryTypographyPreviews=Array.from({length:40},(_,i)=>{
+ const oid="cccccccc-1111-4111-8111-"+String(i+1).padStart(12,"0");
+ const sid="dddddddd-1111-4111-8111-"+String(i+1).padStart(12,"0");
+ return {...directoryTemplate,id:"preview:"+oid,released:yesterday,pv:{previewed_at:yesterday},
+  set:{code:"qa",name:"Directory QA"},card:{...directoryTemplate.card,n:"Typography QA "+String(i+1).padStart(3,"0"),s:"typography-qa-"+String(i+1).padStart(3,"0"),oid,sid,cn:String(i+1),reprint:false}};
+});
 
 (async()=>{
  const root=path.resolve(__dirname,"../..");
- const host=await serveHomeScreen(()=>root,{transform:rendererTransform(root)});
+ const render=rendererTransform(root);
+ const host=await serveHomeScreen(()=>root,{transform:(name,bytes)=>{
+  if(name==="/feed5.json"){
+   const feed=JSON.parse(bytes);
+   return JSON.stringify({...feed,previews:[...directoryTypographyPreviews,...feed.previews]});
+  }
+  return render(name,bytes);
+ }});
  let browser;
  try{
   browser=await(engine==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
