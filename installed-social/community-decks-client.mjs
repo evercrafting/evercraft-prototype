@@ -61,11 +61,30 @@ function result(action,x,member){
         visibilities.includes(x.visibility)&&visibilityVersion(x.currentVersion)&&x.currentVersion>=x.version&&visibilities.includes(x.currentVisibility)&&
         (x.currentVersion!==x.version||x.currentVisibility===x.visibility));
       return {...x,publication:analyzedResult(x.publication)};
-    case 'admission':need(exact(x,['status','generation','policyVersion'])&&x.status==='admitted'&&id(x.generation)&&text(x.policyVersion,128,1));return {...x};
+    case 'admission':{
+      need(exact(x,['status','generation','policyVersion'],['capabilities'])&&x.status==='admitted'&&id(x.generation)&&text(x.policyVersion,128,1));
+      const out={status:x.status,generation:x.generation,policyVersion:x.policyVersion};
+      if(Object.hasOwn(x,'capabilities')){
+        const c=x.capabilities;
+        need(member&&exact(c,['analyzedPublication','disclosedCreation'])&&c.analyzedPublication===true&&typeof c.disclosedCreation==='boolean');
+        out.capabilities={analyzedPublication:true,disclosedCreation:c.disclosedCreation};
+      }
+      return out;
+    }
     case 'feed':return page(x,d=>deck(d,member,false));
     case 'detail':return deck(x,member,true);
     // Private friends projection is separate from public publication IDs,
     // feed, and guest details. Do not retain extra fields from this endpoint.
+    case 'friendsList':{
+      need(member&&exact(x,['creatorId','items','next'])&&id(x.creatorId)&&Array.isArray(x.items)&&x.items.length<=20&&
+        (x.next===null||id(x.next)&&x.items.length===20&&x.next===x.items.at(-1)?.deckId));
+      const items=x.items.map((d,i)=>{
+        need(exact(d,['deckId','title','cardCount','commanders'])&&id(d.deckId)&&text(d.title,160,1)&&integer(d.cardCount)&&d.cardCount<=10000&&
+          Array.isArray(d.commanders)&&d.commanders.length<=2&&(!i||x.items[i-1].deckId.toLowerCase()<d.deckId.toLowerCase()));
+        return {deckId:d.deckId,title:d.title,cardCount:d.cardCount,commanders:d.commanders.map(c=>{need(exact(c,['printingId','oracleId','quantity','finish']));return card(c);})};
+      });
+      return {creatorId:x.creatorId,items,next:x.next};
+    }
     case 'friendsDetail':
       need(member&&exact(x,['deckId','title','visibility','cards'])&&id(x.deckId)&&
         text(x.title,160,1)&&x.visibility==='friends'&&Array.isArray(x.cards)&&x.cards.length<=100);
@@ -85,7 +104,7 @@ function result(action,x,member){
 const fields={
   admission:[[],[]],
   feed:[[],['query','commanderId','creatorId','colors','strategy','bracket','sort','cursor','budgetMaxCents','colorMode']],
-  detail:[['publicationId'],[]],friendsDetail:[['deckId'],[]],comments:[['publicationId'],['parentId','sort','cursor']],
+  detail:[['publicationId'],[]],friendsDetail:[['deckId'],[]],friendsList:[['creatorId'],['cursor']],comments:[['publicationId'],['parentId','sort','cursor']],
   ownerState:[['deckId'],[]],
   analyzeComplete:[['deckId','confirmedRevision'],[]],
   visibilityState:[['deckId'],[]],
@@ -157,6 +176,7 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
     need(response.status===200&&exact(payload,['data']));const value=result(action,payload.data,member);
     if(action==='detail')need(value.id===p.publicationId);
     if(action==='friendsDetail')need(value.deckId===p.deckId);
+    if(action==='friendsList')need(value.creatorId===p.creatorId&&(!p.cursor||value.items.every(d=>d.deckId.toLowerCase()>p.cursor.toLowerCase())));
     if(action==='comments')need(value.items.every(c=>c.parentId===(p.parentId??null)));
     if(action==='editComment'||action==='deleteComment')need(value.commentId===p.commentId);
     if(action==='react')need(value.enabled===p.enabled);
@@ -218,6 +238,7 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
     // Server verifies the accepted friendship and current visibility on
     // every read. This is never a fallback from failed public detail.
     friendsDetail:(deckId,{signal}={})=>call('friendsDetail',{deckId},signal),
+    friendsList:(creatorId,{cursor,signal}={})=>call('friendsList',{creatorId,...cursor!==undefined&&{cursor}},signal),
     comments:(publicationId,params={},options={})=>call('comments',{...params,publicationId},options.signal),
     preparePublication,
     // An exact canonical readback only; the server still owns authorization,

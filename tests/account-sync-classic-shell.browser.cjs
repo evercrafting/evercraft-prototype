@@ -121,6 +121,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
       window.fixtureStorageGet=Storage.prototype.getItem;window.fixtureGuestReads=0;
       Storage.prototype.getItem=function(key){if(this===localStorage&&key==='ec5')window.fixtureGuestReads++;return fixtureStorageGet.call(this,key);};
       const {connectInstalledAccountSync}=await import('/account-sync/installed-shell-bootstrap.mjs');
+      const {readAnalyzedPublicationCapabilities}=await import('/account-sync/release-admission.mjs');
       const {createCommunityDeckClient}=await import('/installed-social/community-decks-client.mjs');
       window.fixtureVisibility={states:{[D]:{revision:'a'.repeat(64),visibility:'unknown',version:0,active:false}},requests:[],receipts:{},lost:false};
       const {addAccountSettingsUI}=await import('/installed-social/auth/settings.mjs');
@@ -142,6 +143,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
               fixtureVisibility.requests.push(structuredClone(body));
               const state=fixtureVisibility.states[body.deckId];
               const reply=(status,data)=>Response.json(status===200?{data}:{error:data},{status});
+              if(body.action==='communityDecks.admission')return reply(200,{status:'admitted',generation:A,policyVersion:'candidate-fixture',
+                ...analyzedPublicationEnabled&&{capabilities:{analyzedPublication:true,disclosedCreation:creationVisibilityEnabled}}});
               if(!state)return reply(404,'not_found');
               if(body.action==='communityDecks.visibilityState')return reply(200,structuredClone(state));
               if(body.action!=='communityDecks.setVisibility')return reply(400,'invalid_request');
@@ -240,7 +243,15 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
         socialGeneration=fixtureScope?.generation;
         location.hash='#/account-friends';social.showModal();
       },true);
-      window.fixture=await connectInstalledAccountSync({enabled:true,collectionsEnabled,analyzedPublicationEnabled,creationVisibilityEnabled,account:EvercraftAccount,client,window});
+      // The candidate uses the real ordinary verified admission composition;
+      // a fixture receipt is synthetic but supplies the same transport parser.
+      let features={analyzedPublicationEnabled:false,creationVisibilityEnabled:false};
+      if(analyzedPublicationEnabled){
+        window.fixtureScope={subject:A,generation:1};
+        features=await readAnalyzedPublicationCapabilities({account:EvercraftAccount,client,isCurrent:()=>fixtureScope?.subject===A&&fixtureScope?.generation===1});
+        if(features.analyzedPublicationEnabled!==true||features.creationVisibilityEnabled!==creationVisibilityEnabled)throw Error('Candidate capability not verified');
+      }
+      window.fixture=await connectInstalledAccountSync({enabled:true,collectionsEnabled,...features,account:EvercraftAccount,client,window});
       window.fixtureScope={subject:A,generation:1};
       window.dispatchEvent(new CustomEvent('evercraft:account-changed',{detail:{generation:1}}));
       await fixture.lifecycle.wake();

@@ -327,3 +327,34 @@ test('actual account lifecycle delivers exact analyzed cloud revision, with offl
   assert.deepEqual(actions[0].b,actions[1].b);
   f.lifecycle.dispose();
 });
+
+test('ordinary account composition reads candidate capability only through verified member scope',async()=>{
+  const {readAnalyzedPublicationCapabilities}=await import('../account-sync/release-admission.mjs');
+  const {createCommunityDeckClient}=await import('../installed-social/community-decks-client.mjs');
+  const subject='00000000-0000-4000-8000-000000000099';
+  let scope={subject,generation:1},valid=true,requests=0,reply={status:'admitted',generation:subject,policyVersion:'fixture'};
+  const account={syncScope:()=>scope};
+  const client={communityDeckClient:async({enabled,currentContext})=>createCommunityDeckClient({enabled,currentContext,brokerURL:'https://broker.invalid',appOrigin:'https://app.invalid',
+    verifiedSession:async()=>({access:'x'.repeat(43),device:'y'.repeat(43)}),sameSession:()=>valid,
+    transport:async(_url,opts)=>{requests++;assert.equal(opts.headers.Authorization,'Bearer '+'x'.repeat(43));assert.equal(JSON.parse(opts.body).action,'communityDecks.admission');return Response.json({data:reply});}})};
+  const read=()=>readAnalyzedPublicationCapabilities({account,client,isCurrent:()=>valid});
+  const closed={analyzedPublicationEnabled:false,creationVisibilityEnabled:false};
+  assert.deepEqual(await read(),closed);
+  reply={...reply,capabilities:{analyzedPublication:true,disclosedCreation:false}};
+  assert.deepEqual(await read(),{analyzedPublicationEnabled:true,creationVisibilityEnabled:false});
+  reply.capabilities.disclosedCreation=true;
+  assert.deepEqual(await read(),{analyzedPublicationEnabled:true,creationVisibilityEnabled:true});
+  scope=null;assert.deepEqual(await read(),closed);assert.equal(requests,3);
+  scope={subject,generation:2};valid=false;assert.deepEqual(await read(),closed);assert.equal(requests,3);
+});
+test('a retired account generation or failed admission cannot enable the ordinary shell',async()=>{
+  const {readAnalyzedPublicationCapabilities}=await import('../account-sync/release-admission.mjs');
+  const subject='00000000-0000-4000-8000-000000000099';let scope={subject,generation:1};
+  let finish,started;const ready=new Promise(resolve=>{started=resolve;});
+  const account={syncScope:()=>scope},client={communityDeckClient:async()=>({admission:async()=>{started();return new Promise(resolve=>{finish=resolve;});}})};
+  const closed={analyzedPublicationEnabled:false,creationVisibilityEnabled:false};
+  const pending=readAnalyzedPublicationCapabilities({account,client,isCurrent:()=>true});await ready;
+  scope={subject,generation:2};finish({status:'admitted',generation:subject,policyVersion:'fixture',capabilities:{analyzedPublication:true,disclosedCreation:true}});
+  assert.deepEqual(await pending,closed);
+  assert.deepEqual(await readAnalyzedPublicationCapabilities({account,isCurrent:()=>true,client:{communityDeckClient:async()=>{throw Error('offline');}}}),closed);
+});

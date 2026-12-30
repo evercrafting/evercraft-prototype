@@ -172,3 +172,23 @@ test('friends-only read rejects revoked access and responses from a retired acco
   n.setContext({state:'member',subject:B,generation:2});release();
   await assert.rejects(pending,{status:401,code:'sign_in_required'});
 });
+
+
+test('candidate receipt has exact authenticated capability; guests and forged shapes cannot advertise it',async()=>{
+ const admission={status:'admitted',generation:D,policyVersion:'fixture',capabilities:{analyzedPublication:true,disclosedCreation:true}};
+ const member=make({handler:()=>({data:admission})});assert.deepEqual(await member.client.admission(),admission);
+ const guest=make({guest:true,handler:()=>({data:admission})});await assert.rejects(guest.client.admission(),{status:502});
+ const invalid=make({handler:()=>({data:{...admission,capabilities:{analyzedPublication:false,disclosedCreation:true}}})});
+ await assert.rejects(invalid.client.admission(),{status:502});
+});
+test('friend shelf requests exact member creator and cursor; mismatched and private response fields fail closed',async()=>{
+ const data={creatorId:B,items:[{deckId:D,title:'Friends deck',cardCount:100,commanders:[line]}],next:null};
+ const m=make({handler:()=>({data})});assert.deepEqual(await m.client.friendsList(B),data);
+ assert.deepEqual(m.calls[0].body,{action:'communityDecks.friendsList',creatorId:B});
+ assert.equal(m.calls[0].options.cache,'no-store');
+ await assert.rejects(m.client.friendsList(B,{cursor:D}),{status:502});
+ const guest=make({guest:true});await assert.rejects(guest.client.friendsList(B),{status:401});assert.equal(guest.calls.length,0);
+ for(const wrong of [{...data,creatorId:A},{...data,items:[{...data.items[0],privateNotes:'not for friends'}]},{...data,next:D}]){
+   const n=make({handler:()=>({data:wrong})});await assert.rejects(n.client.friendsList(B),{status:502});
+ }
+});

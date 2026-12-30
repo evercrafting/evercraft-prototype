@@ -28,7 +28,7 @@ const printingRows=[[commander,'Fixture commander'],[partner,'Fixture partner'],
     const who={id:id(1),display_name:'Fixture owner',relationship:'self',handle:'fixture_owner',accepts_requests:true,discoverable:false};
     const peer={id:id(2),display_name:'Public player',relationship:'friend',handle:'public_player',accepts_requests:true,discoverable:true};
     const privatePeer={id:id(3),display_name:'Private player',relationship:'friend',handle:'private_player',accepts_requests:true,discoverable:false};
-    let peerVisible=true,published=true,profileReads=0,releaseAdmission,receiveAdmission;
+    let peerVisible=true,published=true,friendEnabled=false,friendAllowed=true,profileReads=0,releaseAdmission,receiveAdmission;
     const admitted=new Promise(resolve=>{releaseAdmission=resolve;});
     const admissionRequested=new Promise(resolve=>{receiveAdmission=resolve;});
     const requests=[],mutations=[],errors=[];
@@ -72,7 +72,16 @@ const printingRows=[[commander,'Fixture commander'],[partner,'Fixture partner'],
       let data;
       switch(p.action){
        case 'communityDecks.admission':
-        receiveAdmission();await admitted;data={status:'admitted',generation:id(99),policyVersion:'fixture-policy'};break;
+        receiveAdmission();await admitted;data={status:'admitted',generation:id(99),policyVersion:'fixture-policy',...friendEnabled&&{capabilities:{analyzedPublication:true,disclosedCreation:false}}};break;
+       case 'communityDecks.friendsList':{
+        assert(friendEnabled);assert([peer.id,privatePeer.id].includes(p.creatorId));
+        const friendDeck=p.creatorId===peer.id?id(71):id(72);
+        data={creatorId:p.creatorId,items:friendAllowed?[{deckId:friendDeck,title:'Friends-only fixture',cardCount:100,commanders:[commander]}]:[],next:null};break;
+       }
+       case 'communityDecks.friendsDetail':
+        assert(friendEnabled&&[id(71),id(72)].includes(p.deckId));
+        if(!friendAllowed)return route.fulfill({status:404,headers,json:{error:'not_found'}});
+        data={deckId:p.deckId,title:'Friends-only fixture',visibility:'friends',cards:[{...commander,commander:true},{...mainboard,commander:false}]};break;
        case 'communityDecks.feed':
         assert.equal(p.creatorId,peer.id);
         data={items:published?[11,12,13,14].map(deck):[],next:null};break;
@@ -160,13 +169,51 @@ const printingRows=[[commander,'Fixture commander'],[partner,'Fixture partner'],
     await profile.getByText('Public decks',{exact:true}).waitFor({state:'hidden'});
     assert.equal(await profile.getByText('Public deck 11').count(),0);
     peerVisible=true;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await row.waitFor();
+    // Candidate receipt (still synthetic) exercises actual ordinary Social
+    // profile mounting. Keep initial default-off/private-profile assertions.
+    friendEnabled=true;
+    await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+    const friendRow=profile.locator('[data-ec-profile-friends-deck]');
+    await friendRow.waitFor();
+    assert.equal(await friendRow.getAttribute('data-ec-profile-friends-deck'),id(71));
+    assert.equal(await profile.getByRole('region',{name:'Friends-only decks'}).count(),1);
+    const friendBox=await friendRow.boundingBox();assert(friendBox.width>=44&&friendBox.height>=44&&friendBox.x>=0&&friendBox.x+friendBox.width<=width+1);
+    const publicReads=requests.filter(r=>r.action==='communityDecks.detail').length;
+    await friendRow.tap();
+    const friendDetail=profile.getByRole('region',{name:'Friends-only deck'});
+    await friendDetail.getByRole('heading',{name:'Friends-only fixture'}).waitFor();
+    await friendDetail.getByText('1× Fixture commander',{exact:true}).waitFor();
+    await friendDetail.getByText('99× Fixture land',{exact:true}).waitFor();
+    assert.equal(requests.filter(r=>r.action==='communityDecks.detail').length,publicReads);
+    await friendDetail.getByRole('button',{name:'Back',exact:true}).tap();await friendRow.waitFor();
+    friendAllowed=false;
+    const denied=page.waitForResponse(r=>r.request().method()==='POST'&&r.request().postDataJSON()?.action==='communityDecks.friendsDetail'&&r.status()===404);
+    await friendRow.tap();await denied;
+    await friendDetail.waitFor({state:'hidden'});await friendRow.waitFor({state:'hidden'});
+    friendAllowed=true;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await friendRow.waitFor();
+    // Candidate's internal demand is allowed for an already verified friend
+    // whose profile itself is not public. It must never issue a public feed.
+    await page.evaluate(async()=>{const {configureInstalledProfileFriendDemand}=await import(new URL('installed-social/installed-ui/profile-community-host.mjs',location.href));configureInstalledProfileFriendDemand({enabled:true});});
+    await screen.getByRole('button',{name:'Back to Friends',exact:true}).tap();
+    const beforePrivate=feeds().length;
+    await screen.getByRole('button',{name:'Private player',exact:true}).tap();
+    await profile.getByRole('heading',{name:'Private player',exact:true}).waitFor();
+    await friendRow.waitFor();assert.equal(await friendRow.getAttribute('data-ec-profile-friends-deck'),id(72));
+    assert.equal(feeds().length,beforePrivate);assert.equal(await profile.getByText('Public decks',{exact:true}).count(),0);
+    // Revoking candidate receipt synchronously clears its old shared connection.
+    friendEnabled=false;
+    const revoked=page.waitForResponse(r=>r.request().method()==='POST'&&r.request().postDataJSON()?.action==='communityDecks.admission'&&r.status()===200);
+    await page.evaluate(()=>window.dispatchEvent(new Event('online')));await revoked;
+    await friendRow.waitFor({state:'hidden'});
+    await screen.getByRole('button',{name:'Back to Friends',exact:true}).tap();
+    await screen.getByRole('button',{name:'Public player',exact:true}).tap();await row.waitFor();
     const beforeSignOut=feeds().length;
     await page.evaluate(async()=>{localStorage.removeItem('evercraft:installed-pilot:v1:session');await window.EvercraftAccount.getStatus({force:true});});
     await row.waitFor({state:'hidden'});
     assert.equal(feeds().length,beforeSignOut,'retired account must not read additional feeds');
     assert(feeds().every(r=>r.creatorId===peer.id));
     assert.deepEqual(mutations,[]);assert.deepEqual(errors,[]);
-    console.log(engine+' '+width+'px: ordinary account → admitted shared profile → exact artwork → common discussion/creator browse → Back → withdrawal/privacy/sign-out PASS');
+    console.log(engine+' '+width+'px: ordinary account → admitted shared profile → exact artwork → common discussion/creator browse → Back → withdrawal/privacy → candidate friends-only shelf/detail/revocation → sign-out PASS');
    }finally{await ctx.close();}
   }
  }finally{await browser.close();}
