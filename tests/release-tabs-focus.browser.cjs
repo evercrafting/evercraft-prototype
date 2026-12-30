@@ -24,7 +24,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     const first=tab('Upcoming Sets');
     await first.focus();
     const length=await page.evaluate(()=>history.length);
-    const paths=[['ArrowRight','Recently Revealed','revealed'],['ArrowRight','Commander Precons','precons'],['End','Secret Lair','sl'],['Home','Upcoming Sets','previews'],['ArrowLeft','Secret Lair','sl'],['ArrowRight','Upcoming Sets','previews'],['Space','Upcoming Sets','previews']];
+    const paths=[['ArrowRight','Reveals — Recently Revealed','revealed'],['ArrowRight','Commander Precons','precons'],['End','Secret Lair','sl'],['Home','Upcoming Sets','previews'],['ArrowLeft','Secret Lair','sl'],['ArrowRight','Upcoming Sets','previews'],['Space','Upcoming Sets','previews']];
     for(const [key,label,route] of paths){
      await page.keyboard.press(key);
      const next=tab(label);await next.waitFor();

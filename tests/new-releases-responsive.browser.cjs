@@ -71,7 +71,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVE
   await reminder.check();assert(await reminder.isChecked());const checked=await footerGeometry();
   assert(Math.abs(checked.footerInset-10)<=1&&!checked.overlap&&Math.abs(checked.faceLeft-unchecked.faceLeft)<=1&&Math.abs(checked.linkLeft-unchecked.linkLeft)<=1,JSON.stringify(checked));
   await reminder.uncheck();assert(!await reminder.isChecked());
-  await screen.getByRole("tab",{name:"Recently Revealed",exact:true}).click();
+  await screen.getByRole("tab",{name:"Reveals — Recently Revealed",exact:true}).click();
   await screen.getByRole("heading",{name:/Recently Revealed/}).waitFor();
   assert.equal(await screen.locator(".magic-preview-set-tabs,.magic-preview-set-banner").count(),0);
   const grid=screen.locator('.magic-preview-results.directory-grid').first();await grid.waitFor();
