@@ -8311,6 +8311,15 @@ body:not(:has(#listmain)) .notification-sheet .notify-actions>button[aria-presse
 .lb-img{
   box-shadow:var(--ec-opened-card-rim);
 }
+/* A native touch-lift snapshots the actual image. Do not include the
+   decorative app hairline in that bitmap or toggle it during a hold.
+   The printed card border, proportional clip, and native Save to Photos
+   callout stay intact. Desktop and ordinary grid/detail frames are unchanged. */
+@media (any-pointer:coarse){
+  .lb{--ec-opened-card-rim:none}
+  .lb .lb-img{-webkit-tap-highlight-color:transparent;outline:none}
+}
+
 @media (prefers-reduced-transparency:reduce){
   .viewer.decklist-card-viewer .scrim{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.88)}
 }
