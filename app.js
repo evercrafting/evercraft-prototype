@@ -28465,6 +28465,67 @@ function appendEverCraftFooter(root,route){
     '<footer class="evercraft-footer" aria-label="EverCraft credits"><div class="evercraft-footer-line"><b>EverCraft™</b>'+
     '<a href="'+homeLegalCreditsHref+'">Legal &amp; Credits</a></div><p class="evercraft-footer-copyright">© 2026 EverCraft</p></footer></div>');
 }
+let mountedAnalysis=null,analysisPress=null;
+const analysisPressSelector='button#ovan[data-a="analyze"],button#analysis-rerun[data-a="analyze"]';
+function analysisScroll(){
+  const main=Bt.querySelector(":scope > main.analysis-screen");
+  return (main?.scrollTop||0)+","+window.scrollY;
+}
+function clearAnalysisPress(){
+  if(analysisPress?.timer)clearTimeout(analysisPress.timer);
+  analysisPress=null;
+}
+function analysisPressButton(press){
+  if(M.base!=="analysis"||location.hash!==press.route||E!==press.deck||ot.running||
+     accountShellDocument!==press.account)return null;
+  if(press.account&&(!accountEditorActive(press.account,press.editor)||press.editor.phase!=="editing"))return null;
+  const button=Bt.querySelector(':scope > main.analysis-screen button#'+press.id+'[data-a="analyze"]');
+  if(!button||button.disabled||button.getAttribute("aria-disabled")==="true"||
+     button.closest("[inert]")||button.textContent!==press.text)return null;
+  return button;
+}
+window.addEventListener("pointerdown",event=>{
+  clearAnalysisPress();
+  if(event.button!==0||event.isPrimary===false||M.base!=="analysis")return;
+  const button=event.target?.closest?.(analysisPressSelector);
+  if(!button||button.disabled||!Bt.contains(button))return;
+  analysisPress={pointer:event.pointerId,id:button.id,text:button.textContent,route:location.hash,deck:E,
+    account:accountShellDocument,editor:accountShellDocument?.editor,interrupted:false,released:false,timer:null,
+    startX:event.clientX,startY:event.clientY,scroll:analysisScroll()};
+},true);
+window.addEventListener("pointerup",event=>{
+  const press=analysisPress;
+  if(!press||event.pointerId!==press.pointer||press.released)return;
+  if(!press.interrupted){clearAnalysisPress();return;}
+  if(press.scroll!==analysisScroll()||(event.pointerType!=="mouse"&&
+     Math.hypot(event.clientX-press.startX,event.clientY-press.startY)>10)){clearAnalysisPress();return;}
+  const button=analysisPressButton(press);
+  const hit=document.elementFromPoint(event.clientX,event.clientY);
+  if(!button||!hit||hit.closest(analysisPressSelector)!==button){clearAnalysisPress();return;}
+  press.released=true;press.x=event.clientX;press.y=event.clientY;
+  // Native compatibility clicks follow pointer release. Recover only if the
+  // browser emitted no click, and use the current button's normal handlers.
+  press.timer=setTimeout(()=>{
+    if(analysisPress!==press)return;
+    analysisPress=null;
+    if(press.scroll!==analysisScroll())return;
+    const current=analysisPressButton(press),target=document.elementFromPoint(press.x,press.y);
+    if(current&&target&&target.closest(analysisPressSelector)===current)current.click();
+  },0);
+},true);
+window.addEventListener("click",event=>{
+  if(analysisPress?.released)clearAnalysisPress();
+},true);
+window.addEventListener("pointermove",event=>{
+  const press=analysisPress;
+  if(press&&!press.released&&event.pointerId===press.pointer&&event.pointerType!=="mouse"&&
+     Math.hypot(event.clientX-press.startX,event.clientY-press.startY)>10)clearAnalysisPress();
+},{capture:true,passive:true});
+window.addEventListener("wheel",()=>{if(analysisPress)clearAnalysisPress();},{capture:true,passive:true});
+window.addEventListener("blur",event=>{if(event.target===window)clearAnalysisPress();});
+for(const type of ["pointercancel","contextmenu","hashchange","popstate","pagehide"])
+  window.addEventListener(type,clearAnalysisPress,true);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)clearAnalysisPress();});
 // A redraw may preserve an existing scroll position. A route entry already
 // captured the previous screen's offset in Gn and computes its own restore.
 function readinessDisclosureSnapshot(root, route, preserve){
@@ -28674,15 +28735,36 @@ function mountClassicMarkup(markup){
   // unchanged Analyze action while updating the surrounding readiness data.
   const previous=!accountShellDocument&&M.base==="analysis"?
     Bt.querySelector(':scope > main.analysis-screen.deck-readiness-screen .deck-readiness'):null;
-  const button=previous?.dataset.readinessDeck===M.id?
+  let button=previous?.dataset.readinessDeck===M.id?
     previous.querySelector('button#ovan[data-a="analyze"]:not([disabled])'):null;
+  if(!button&&!accountShellDocument&&M.base==="analysis"&&
+     mountedAnalysis?.route===location.hash&&mountedAnalysis.deck===E&&!ot.running)
+    button=Bt.querySelector(':scope > main.analysis-screen.analysis-compact button#analysis-rerun[data-a="analyze"]:not([disabled])');
   const original=button?.outerHTML;
+  const active=document.activeElement;
+  const focus=M.base==="analysis"&&active?.matches?.('button#ovan[data-a="analyze"],button#analysis-rerun[data-a="analyze"]')&&
+    Bt.querySelector(":scope > main.analysis-screen")?.contains(active)?
+    {id:active.id,text:active.textContent,route:location.hash,deck:E,account:accountShellDocument,editor:accountShellDocument?.editor}:null;
   mountClassicScreenMarkup(markup);
+  mountedAnalysis=M.base==="analysis"?{route:location.hash,deck:E}:null;
   if(button&&!button.isConnected){
     const current=Bt.querySelector(':scope > main.analysis-screen.deck-readiness-screen .deck-readiness');
-    const next=current?.dataset.readinessDeck===M.id?
+    const next=button.id==="analysis-rerun"?
+      Bt.querySelector(':scope > main.analysis-screen.analysis-compact button#analysis-rerun[data-a="analyze"]:not([disabled])'):
+      current?.dataset.readinessDeck===M.id?
       current.querySelector('button#ovan[data-a="analyze"]:not([disabled])'):null;
     if(next&&next.outerHTML===original)next.replaceWith(button);
+  }
+  if(focus&&(document.activeElement===document.body||document.activeElement===null)&&!document.querySelector("dialog[open]")){
+    const focused=analysisPressButton(focus);
+    if(focused)focused.focus({preventScroll:true});
+  }
+  // Browsers cancel the native click when the pressed button is detached,
+  // even if the same node is put back into the new screen.
+  if(analysisPress){
+    const next=analysisPressButton(analysisPress);
+    if(next)analysisPress.interrupted=true;
+    else clearAnalysisPress();
   }
 }
 function mountClassicScreenMarkup(markup){
