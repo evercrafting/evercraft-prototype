@@ -29,7 +29,9 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
         assert.deepEqual(await stats.locator("dt").allTextContents(),["Cards","Effective lands","Est. deck value"]);
         assert.equal(await deck.locator("#subtotal").count(),1);
         assert.equal(await deck.locator("#decklist-cover-rights").count(),1);
-        assert.equal(await deck.locator(".deck-workspace-legality").count(),1);
+        assert.equal(await deck.locator(".deck-workspace-legality,.deck-workspace-identity,.deck-workspace-strategy,.deck-workspace-actions").count(),0);
+        assert.equal(await deck.locator(".decklist-art-information").isVisible(),false);
+        assert.equal(await stats.locator("dd").count(),3);
         const geometry=await stats.evaluate(el=>{
           const boxes=[...el.children].map(node=>node.getBoundingClientRect());
           const headings=[...el.querySelectorAll("dt")].map(node=>node.getBoundingClientRect());
