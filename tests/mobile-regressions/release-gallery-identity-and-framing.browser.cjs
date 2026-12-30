@@ -9,7 +9,7 @@ const id=i=>'00000000-0000-4000-8000-'+String(i).padStart(12,'0');
 const oid='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const future=(i,set,title,day,lang='en',cn=String(i))=>[
   'Gallery fixture '+(i<=3?'Hero':'Card '+i),i<=3?oid:id(100+i),set,cn,date(day),['nonfoil'],i===2?['promo']:[],
-  'https://scryfall.com/card/'+set+'/'+cn,id(i),id(i),lang,title,date(0),true,'normal','Artifact',[],'{1}'];
+  'https://scryfall.com/card/'+set+'/'+cn,id(i),id(i),lang,title,date(-7+i),true,'normal','Artifact',[],'{1}'];
 const cards=[
   future(1,'tqa','Tide: Gallery Test',40),
   future(2,'tqc','Tide: Gallery Test Commander',40,'en','7'),
@@ -19,7 +19,10 @@ const cards=[
   future(6,'star','Star: Gallery Test',50)
 ];
 const shared={schema:1,asOf:date(0),printingCoverageDays:45,previews:[],prints:[],previewPrints:cards};
-const bundle={generated:new Date().toISOString(),previews:[],prints:[],precons:[],sl:[],fitsG:[],printsG:[],sets:{}};
+const expansion=(code,title,days)=>({id:'expansion:'+code,title,released:date(days),set:{code,name:title},source:'https://magic.wizards.com/en/products/'+code});
+const bundle={generated:new Date().toISOString(),previews:[],prints:[],precons:[],sl:[],fitsG:[],printsG:[],
+ expansions:[expansion('tqa','Tide: Gallery Test',40),expansion('star','Star: Gallery Test',50)],
+ sets:{tqa:{name:'Tide: Gallery Test'},tqc:{name:'Tide: Gallery Test Commander',parent_set_code:'tqa'}}};
 const artURL=(i,size='normal')=>'https://cards.scryfall.io/'+size+'/front/0/0/'+id(i)+'.jpg';
 const regular={id:id(1),oracle_id:oid,name:'Gallery fixture Hero',set:'tqa',set_name:'Tide: Gallery Test',
  collector_number:'1',lang:'en',games:['paper'],digital:false,finishes:['nonfoil'],layout:'normal',
@@ -30,7 +33,7 @@ const regular={id:id(1),oracle_id:oid,name:'Gallery fixture Hero',set:'tqa',set_
  let browser;
  try{
   browser=await(engine==='webkit'?webkit.launch():chromium.launch({args:['--no-sandbox'],executablePath:process.env.EVERCRAFT_QA_CHROMIUM}));
-  for(const width of [320,390,430]){
+  for(const width of [320,360,390,430]){
    const ctx=await browser.newContext({...devices[engine==='webkit'?'iPhone 13':'Pixel 7'],viewport:{width,height:844},serviceWorkers:'block',timezoneId:'America/Chicago',reducedMotion:'reduce'});
    try{
     await useLocalLibrary(ctx,'Release gallery QA');
@@ -51,24 +54,51 @@ const regular={id:id(1),oracle_id:oid,name:'Gallery fixture Hero',set:'tqa',set_
     const page=await ctx.newPage(),errors=[];page.setDefaultTimeout(20000);
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto(host.base+'#/new/previews',{waitUntil:'domcontentloaded'});
-    const gallery=page.locator('.magic-preview-group');
+    const gallery=page.locator('[data-release-group="previews"]');
     await page.locator('[data-magic-preview-exact="'+id(3)+'"]').waitFor();
+    const tiles=()=>gallery.locator('[data-magic-preview-exact]').evaluateAll(nodes=>nodes.map(node=>node.dataset.magicPreviewExact));
+    const tabs=page.getByRole('tablist',{name:'New Releases'}).getByRole('tab');
+    assert.deepEqual(await tabs.allTextContents(),['Upcoming Sets','Recently Revealed','Commander Precons','Secret Lair']);
+    await page.evaluate(()=>document.fonts.ready);
+    const assertTabGeometry=async()=>{
+      const sizes=await tabs.evaluateAll(nodes=>nodes.map(tab=>{
+        const r=tab.getBoundingClientRect(),style=getComputedStyle(tab),text=tab.firstChild;
+        const words=Array.from(text.textContent.matchAll(/\S+/g),word=>{
+          const range=document.createRange();range.setStart(text,word.index);range.setEnd(text,word.index+word[0].length);
+          const rects=Array.from(range.getClientRects());
+          return {word:word[0],lines:new Set(rects.map(b=>Math.round(b.top))).size,
+            inside:rects.length>0&&rects.every(b=>b.left>=r.left-1&&b.right<=r.right+1&&b.top>=r.top-1&&b.bottom<=r.bottom+1)};
+        });
+        return {w:r.width,h:r.height,left:r.left,right:r.right,font:parseFloat(style.fontSize),words};
+      }));
+      assert.ok(sizes.every(s=>Math.abs(s.h-sizes[0].h)<=1&&s.h>=44&&s.font>=13&&s.left>=0&&s.right<=width+1),JSON.stringify(sizes));
+      if(width>=360)assert.ok(sizes.every(s=>Math.abs(s.w-sizes[0].w)<=1),'wide tracks remain equal');
+      assert.ok(sizes.every(s=>s.words.every(w=>w.lines===1&&w.inside)),'every tab word intact and contained '+JSON.stringify(sizes));
+      assert.ok(sizes.every((s,i)=>i===0||s.left>=sizes[i-1].right-1),'no overlapping tabs');
+      const rail=page.getByRole('tablist',{name:'New Releases'});
+      assert.ok(await rail.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'no overflowing or hidden tabs at supported viewport');
+    };
+    await assertTabGeometry();
+    assert.match(await page.locator('.magic-expansion-feature h3').innerText(),/Tide: Gallery Test/);
+    assert.deepEqual(await tiles(),[3,2,1].map(id),'Upcoming Sets contains only the parent and companion printings');
+    await page.locator('.magic-expansion-row a[href*="expansion%3Astar"]').tap();
+    await page.locator('[data-magic-preview-exact="'+id(6)+'"]').waitFor();
+    assert.match(await page.locator('.magic-expansion-feature h3').innerText(),/Star: Gallery Test/);
+    assert.deepEqual(await tiles(),[id(6)]);
+    await page.locator('.magic-expansion-row a[href*="expansion%3Atqa"]').tap();
+    await page.locator('[data-magic-preview-exact="'+id(3)+'"]').waitFor();
+    assert.deepEqual(await tiles(),[3,2,1].map(id));
+    await page.getByRole('tab',{name:'Recently Revealed'}).tap();
+    await assertTabGeometry();
+    await page.locator('[data-magic-preview-scope="all"] [data-magic-preview-exact="'+id(4)+'"]').waitFor();
+    assert.equal(await gallery.count(),1,'flat reveal feed is a single gallery');
+    assert.equal(await page.locator('.magic-preview-group,.magic-preview-set-tab,.magic-preview-set-banner,.magic-expansion-feature,.magic-expansion-schedule').count(),0,'no marketing headers or secondary navigation in Recently Revealed');
+    assert.deepEqual(await tiles(),[6,5,4,3,2,1].map(id),'newest actual reveal dates first, regardless of release date');
     assert.equal(await page.getByRole('link',{name:'See all revealed cards'}).count(),0);
-    assert.equal(await gallery.count(),3,'one release family including Commander cards, one grouped promo series, one independent set');
-    const tide=gallery.filter({has:page.locator('.magic-preview-set-banner[data-set="tqa"]')});
-    assert.equal(await tide.locator('[data-magic-preview-exact]').count(),3);
-    assert.equal(await page.locator('.magic-preview-set-tab[data-set="tqc"]').count(),0);
-    assert.equal(await gallery.locator('.magic-preview-set-banner[data-set="pwqa"]').count(),1);
-    assert.match(await gallery.locator('.magic-preview-set-banner[data-set="pwqa"]').innerText(),/Multiple dates/);
-    const sizes=await page.locator('.magic-preview-set-tab').evaluateAll(tabs=>tabs.map(tab=>({w:tab.offsetWidth,h:tab.offsetHeight,fit:tab.querySelector('img')?getComputedStyle(tab.querySelector('img')).objectFit:null})));
-    assert.equal(sizes.length,4);
-    assert.ok(sizes.every(s=>s.w===sizes[0].w&&s.h===sizes[0].h&&s.h>=44));
-    assert.ok(sizes.every(s=>!s.fit||s.fit==='contain'));
-    assert.ok(await gallery.locator('.magic-preview-set-banner img').evaluateAll(imgs=>imgs.length>0&&imgs.every(img=>getComputedStyle(img).objectFit==='contain')));
-    const keys=await tide.locator('img[data-release-key]').evaluateAll(imgs=>imgs.map(img=>img.dataset.releaseKey));
-    assert.equal(new Set(keys).size,3,'same collector number in another language is not the same physical print');
+    const keys=await gallery.locator('img[data-release-key]').evaluateAll(imgs=>imgs.map(img=>img.dataset.releaseKey));
+    assert.equal(new Set(keys).size,6,'same collector number in another language is not the same physical print');
     for(const i of [2,3]){
-      const tile=tide.locator('[data-magic-preview-exact="'+id(i)+'"]');
+      const tile=gallery.locator('[data-magic-preview-exact="'+id(i)+'"]');
       await tile.tap();
       const detail=page.locator('body>.cdsheet');
       await detail.waitFor();
@@ -86,7 +116,7 @@ const regular={id:id(1),oracle_id:oid,name:'Gallery fixture Hero',set:'tqa',set_
       await detail.waitFor({state:'detached'});
     }
     assert.deepEqual(errors,[]);
-    console.log(engine,width,'exact alternate/language, one product group, equal rail sizing, full-art framing PASS');
+    console.log(engine,width,'exact alternate/language, selected family, flat reveal order, four readable tabs, full-art framing PASS');
    }finally{await ctx.close()}
   }
  }finally{await browser?.close();await host.close()}

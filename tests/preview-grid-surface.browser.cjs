@@ -19,8 +19,8 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     });
     const page=await context.newPage();
     await page.clock.setFixedTime(new Date("2026-12-15T14:00:00Z"));
-    await page.goto(host.base+"#/new/previews",{waitUntil:"domcontentloaded"});
-    const group=page.locator(".magic-preview-group").filter({hasText:"Marvel: Darkhold Destiny"}).first();
+    await page.goto(host.base+"#/new/previews?release=expansion%3Amdd",{waitUntil:"domcontentloaded"});
+    const group=page.locator("#cres");
     const grid=group.locator("[data-release-group=previews]");
     await grid.waitFor();
     const measure=()=>group.evaluate(el=>{
@@ -28,7 +28,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
       const gridRect=ul.getBoundingClientRect();
       const rect=node=>{const {x,y,width,height}=node.getBoundingClientRect();return [x-gridRect.x,y-gridRect.y,width,height]};
       return {
-        grid:[gridRect.x,gridRect.width,gridRect.height], heading:rect(el.querySelector(".magic-preview-group-heading")),
+        grid:[gridRect.x,gridRect.width,gridRect.height], heading:rect(el.querySelector(".magic-preview-heading")),
         tiles:[...ul.querySelectorAll(".directory-card-art")].map(rect),
         previousGap:el.previousElementSibling?el.getBoundingClientRect().top-el.previousElementSibling.getBoundingClientRect().bottom:0,
         nextGap:el.nextElementSibling?el.nextElementSibling.getBoundingClientRect().top-el.getBoundingClientRect().bottom:0

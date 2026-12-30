@@ -12,9 +12,10 @@ const seed=[long,...marvel.filter(r=>r!==long)].slice(0,5).map((r,i)=>({
 const otherCode=original.previews.find(r=>r.set?.code&&r.set.code!=="mdd"&&r.set.parent_set_code!=="mdd")?.set.code;
 const other=original.previews.filter(r=>r.set?.code===otherCode).slice(0,3);
 const matches=[seed[0].card.s,seed[1].card.s,seed[4]?.card.s];
+let noFitsOnly=false;
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd(),{transform(name,body){
-  if(name==="/feed5.json")return JSON.stringify({...original,previews:[...seed,...other]});
+  if(name==="/feed5.json")return JSON.stringify({...original,previews:noFitsOnly?other:seed});
   // Fixture overrides only the recommendation result, not tile, artwork, routes or viewer code.
   if(baseline&&name==="/styles.css")return require("node:fs").readFileSync(baseline+"/styles.css");
   if(name==="/app.js")return (baseline?require("node:fs").readFileSync(baseline+"/app.js"):body).toString().replace("function De(card,decks=discoveryDecks(),{homeReveal=false}={}){","function De(card,decks=discoveryDecks(),{homeReveal=false}={}){"+`
@@ -40,10 +41,10 @@ const matches=[seed[0].card.s,seed[1].card.s,seed[4]?.card.s];
     const p=await ctx.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));p.setDefaultTimeout(12000);
     await p.clock.setFixedTime(new Date("2026-12-15T14:00:00Z"));
     await p.goto(host.base+"#/new/previews?all=1");
-    const group=p.locator('.magic-preview-group').filter({hasText:seed[0].set.name}).first();
+    const group=p.locator(".magic-preview-results.directory-grid").first();
     await group.waitFor();
     if(text!==100)await p.addStyleTag({content:'.magic-preview-results .directory-card-name{font-size:'+text*.11+'px}.magic-preview-results :is(.directory-print-id,.card-fit-line){font-size:'+text*.105+'px}'});
-    const rows=group.locator(".directory-grid>li");
+    const rows=group.locator(":scope>li");
     assert.equal(await rows.count(),5);
     const geometry=await rows.evaluateAll(items=>items.map(el=>{
      const rect=sel=>{let node=el.querySelector(sel);if(!node)return null;let b=node.getBoundingClientRect();return{top:b.top,bottom:b.bottom,x:b.x,width:b.width,height:b.height}};
@@ -62,14 +63,19 @@ const matches=[seed[0].card.s,seed[1].card.s,seed[4]?.card.s];
     assert(delta<1,"fit text starts at the same baseline whether print metadata is present");
     assert(d.art.top-Math.max(a.fit.bottom,b.fit.bottom,c.printing.bottom)<13,"no artificial gap after visible metadata");
     assert.equal(await group.locator(".release-reminder").count(),0);
-    const noFitGroup=p.locator(".magic-preview-group").filter({hasNotText:seed[0].set.name}).first();
-    assert.equal(await noFitGroup.locator(".card-fit-line").count(),0);
-    const clearance=await noFitGroup.locator(".directory-card").evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().bottom-Math.max(...[...n.children].map(x=>x.getBoundingClientRect().bottom))));
-    assert(clearance.every(x=>x<1),"no-fit group does not reserve a blank caption band");
     await rows.first().locator(".directory-card").tap();
     const viewer=p.locator(".cdsheet");await viewer.waitFor();
     assert.match(await viewer.innerText(),/Magik, Illyana Rasputin/);
     assert.match(await viewer.innerText(),/Darkchild, Demon Uncaged/);
+    await viewer.getByRole("button",{name:"Close card detail"}).tap();
+    noFitsOnly=true;
+    await p.goto(host.base+"?tile-no-fits=1#/new/revealed");
+    const noFitGroup=p.locator(".magic-preview-results.directory-grid").first();
+    await noFitGroup.waitFor();
+    assert.equal(await noFitGroup.locator(".card-fit-line").count(),0);
+    const clearance=await noFitGroup.locator(".directory-card").evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().bottom-Math.max(...[...n.children].map(x=>x.getBoundingClientRect().bottom))));
+    assert(clearance.length>0&&clearance.every(x=>x<1),"no-fit gallery does not reserve a blank caption band");
+    noFitsOnly=false;
     assert.deepEqual(errors,[]);
    }finally{await ctx.close();}
   }
