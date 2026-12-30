@@ -7913,20 +7913,34 @@ function directoryActiveChipsMarkup(filters){
     chips.map(chip=>'<button type="button" class="chip directory-active-chip" data-a="cxremovefilter" data-key="'+o(chip.key)+'" data-val="'+o(chip.val)+'" aria-label="'+o("Remove "+chip.label)+'"><span>'+o(chip.label)+'</span>'+m.x+'</button>').join("")+
     '<button type="button" class="link directory-clear-all-link" data-a="cxclearfilters">Clear all</button></div>';
 }
+function directoryWheelIdentityLabel(value){
+  const colors=normalizeDirectoryColors(value);
+  if(!colors)return "Any identity";
+  if(colors.length>=3)return ["","","","Three colors","Four colors","Five colors"][colors.length];
+  return colors.split("").map(color=>directoryLabels[color]).join(" + ");
+}
+function directoryColorFilterNote(colors,mode){
+  if(!colors)return "Choose colors to narrow your search.";
+  if(colors==="C")return "Only cards with a colorless identity.";
+  return mode==="within"?"Cards playable within these colors, including colorless.":"Cards with exactly these colors.";
+}
 function directoryColorFilters(selected,colorMode="exact",commander=false){
   const picked=normalizeDirectoryColors(selected);
   const pips=["W","U","B","R","G","C"];
-  return '<fieldset class="directory-color-filters"><legend>Color identity</legend><div class="directory-color-pips">'+
+  if(commander)return '<fieldset class="directory-color-filters"><legend>Color identity</legend><div class="directory-color-pips">'+
     pips.map(color=>'<label class="directory-mana-choice"><input type="checkbox" name="colorPip" value="'+o(color)+
-      '" aria-label="'+o(directoryLabels[color])+'"'+(picked.includes(color)?' checked':'')+'><span>'+
-      '<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#mana-pip-'+color+'"></use></svg></span></label>').join("")+
-    '</div>'+
-    (commander?'<div class="directory-color-mode" role="radiogroup" aria-label="Commander color match mode">'+[{id:"includes",label:"Includes"},{id:"commander-exact",label:"Exact"}].map(mode=>'<label class="directory-mode-choice"><input type="radio" name="colorMode" value="'+mode.id+'"'+((colorMode==="commander-exact"?mode.id==="commander-exact":mode.id==="includes")?' checked':'')+'><span>'+mode.label+'</span></label>').join("")+'</div>':'<div class="directory-color-mode" role="radiogroup" aria-label="Color match mode">'+
+      '" aria-label="'+o(directoryLabels[color])+'"'+(picked.includes(color)?' checked':'')+'><span>'+commanderDialPip(color)+'</span></label>').join("")+
+    '</div><div class="directory-color-mode" role="radiogroup" aria-label="Commander color match mode">'+[{id:"includes",label:"Includes"},{id:"commander-exact",label:"Exact"}].map(mode=>'<label class="directory-mode-choice"><input type="radio" name="colorMode" value="'+mode.id+'"'+((colorMode==="commander-exact"?mode.id==="commander-exact":mode.id==="includes")?' checked':'')+'><span>'+mode.label+'</span></label>').join("")+'</div><small class="directory-color-note">Includes the selected color. Colorless matches colorless only.</small></fieldset>';
+  return '<fieldset class="directory-color-filters directory-card-mana-dial" aria-labelledby="directory-identity-title">'+
+    '<div class="commander-mana-heading"><h2 id="directory-identity-title">Color Identity</h2><button type="button" data-directory-color-reset aria-label="Reset color identity">Reset</button></div>'+
+    '<div class="directory-color-mode" role="radiogroup" aria-label="Color match mode">'+
       directoryColorModes.map(mode=>'<label class="directory-mode-choice"><input type="radio" name="colorMode" value="'+o(mode.id)+'"'+(colorMode===mode.id?' checked':'')+'><span>'+o(mode.label)+'</span></label>').join("")+
-    '</div>')+
-    '<small class="directory-color-note">'+(commander?"Includes the selected color. Colorless matches colorless only.":
-      colorMode==="within"?"Matches cards playable within the selected colors (including mono-color & colorless).":
-      "Matches exact color identity (e.g. W = mono-white, W+B = Orzhov only).")+'</small></fieldset>';
+    '</div>'+
+    '<div class="commander-mana-wheel" role="group" aria-label="Choose mana colors"><div class="commander-mana-ring" aria-hidden="true"></div>'+
+    pips.map((color,i)=>'<label class="directory-mana-choice commander-mana-pip" style="--dial-x:'+([50,85,85,50,15,15][i])+'%;--dial-y:'+([10,30,70,90,70,30][i])+'%"><input type="checkbox" name="colorPip" value="'+o(color)+
+      '" aria-label="'+o(directoryLabels[color])+'"'+(picked.includes(color)?' checked':'')+'><span>'+commanderDialPip(color)+'</span></label>').join("")+
+    '<div class="commander-mana-center"><span class="commander-mana-selected" aria-hidden="true">'+picked.split("").map(commanderDialPip).join("")+'</span><strong data-directory-wheel-label aria-live="polite">'+o(directoryWheelIdentityLabel(picked))+'</strong></div></div>'+
+    '<small class="directory-color-note">'+o(directoryColorFilterNote(picked,colorMode))+'</small></fieldset>';
 }
 function directoryEffectFilters(selected){
   const active=new Set(normalizeDirectoryEffects(selected).split(",").filter(Boolean));
@@ -7946,17 +7960,17 @@ I.cxfilter=function(){
     return '<label>'+o(key==="role"?"Strategy":title)+'<select name="'+key+'" aria-label="'+o(title)+'"><option value="">Any</option>'+
       options.map(value=>'<option value="'+o(value)+'"'+(value===commanderBrowse[key]?' selected':'')+'>'+o(value)+'</option>').join("")+'</select></label>';
   };
-  le('<div class="pk-head"><div><h3>Advanced filters</h3><small>'+(commander?"Narrow your commander search.":"Find the most popular cards by color, theme, and budget.")+'</small></div><button class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
+  le('<div class="pk-head"><div><h3>Advanced filters</h3><small>'+(commander?"Narrow your commander search.":"Find cards by identity, effect, and budget.")+'</small></div><button class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
     '<form class="directory-filter-form">'+(commander?"":directoryColorFilters(filters.colors||"",filters.colorMode||"exact",false))+
-    (commander?commanderSelect("role"):directoryEffectFilters(filters.effects||""))+
+    (commander?commanderSelect("role"):"")+
     (community?'<label>Verified bracket floor<select name="communityBracket" aria-label="Verified bracket floor"><option value="">Any</option>'+
       Array.from({length:5},(_,i)=>'<option value="'+(i+1)+'"'+(commanderBrowse.communityBracket===String(i+1)?' selected':'')+'>Floor '+(i+1)+'</option>').join("")+'</select></label>'+
       '<label>Community commander setup<select name="communitySetup" aria-label="Community commander setup">'+[["","Any"],["solo","One commander"],["pair","Two commanders"]].map(([v,label])=>'<option value="'+v+'"'+(commanderBrowse.communitySetup===v?' selected':'')+'>'+label+'</option>').join("")+'</select></label>'+
       '<label>Community deck budget<select name="communityBudget" aria-label="Community deck budget">'+[["","Any"],["5000","Under $50"],["10000","Under $100"],["25000","Under $250"],["50000","Under $500"],["100000","Under $1,000"]].map(([v,label])=>'<option value="'+v+'"'+(commanderBrowse.communityBudget===v?' selected':'')+'>'+label+'</option>').join("")+'</select></label>':"")+
-    (commander?"":sortSelect)+
     select("type","Card type")+select("mv","Mana value",value=>value)+
     select("price",commander?"Commander card price":"USD budget",value=>"Under $"+value)+
     select("rarity","Rarity")+
+    (commander?"":sortSelect+directoryEffectFilters(filters.effects||""))+
     (commander?"":'<label class="directory-format-toggle"><input type="checkbox" name="commanderOnly" value="1"'+(filters.format==="all"?"":' checked')+'><span><b>Commander Legal</b><small>Show only Commander-legal paper cards</small></span></label>')+
     '<p class="directory-filter-budget-note">'+(commander?'Card price is for the commander printing, not the full deck.':'Budget uses Scryfall’s USD nonfoil prices.')+'</p>'+
     (community?'<p class="directory-filter-budget-note">Deck budget uses current exact USD prices for all 100 cards, including commander(s). Unpriced decks are excluded when selected.</p>':"")+
@@ -7967,7 +7981,7 @@ I.cxfilter=function(){
     (commander?commanderSelect("age")+commanderSelect("eligibility"):"")+
     '<p>Approximate conversions use ECB reference rates.</p></div></details>'+
     '<div class="directory-filter-selected" aria-label="Selected filters" hidden></div>'+
-    '<div class="directory-filter-actions"><button type="button" class="btn sm ec-action ec-action--secondary" data-directory-reset>Reset filters</button><button type="submit" class="btn sm ec-action ec-action--primary">Apply filters</button></div></form>',"picker directory-filter-sheet");
+    '<div class="directory-filter-actions"><button type="button" class="btn sm ec-action ec-action--secondary" data-directory-reset>Reset filters</button><button type="submit" class="btn sm ec-action ec-action--primary">Apply filters</button></div></form>',"picker directory-filter-sheet"+(commander?"":" directory-card-filter-sheet"));
   const form=document.querySelector(".directory-filter-form");
   const selected=form.querySelector(".directory-filter-selected");
   const colorNote=form.querySelector(".directory-color-note");
@@ -7995,9 +8009,14 @@ I.cxfilter=function(){
     const values=readFormValues();
     if(colorNote&&commander){colorNote.textContent=values.colorMode==="commander-exact"?"Matches exactly the selected color identity.":"Includes all selected colors. Colorless matches colorless only."}
     if(colorNote&&!commander){
-      colorNote.textContent=values.colorMode==="within"?
-        "Matches cards playable within the selected colors (including mono-color & colorless).":
-        "Matches exact color identity (e.g. W = mono-white, W+B = Orzhov only).";
+      colorNote.textContent=directoryColorFilterNote(values.colors,values.colorMode);
+      const wheelLabel=form.querySelector("[data-directory-wheel-label]");
+      const wheelPips=form.querySelector(".directory-card-mana-dial .commander-mana-selected");
+      if(wheelLabel&&wheelLabel.textContent!==directoryWheelIdentityLabel(values.colors))wheelLabel.textContent=directoryWheelIdentityLabel(values.colors);
+      if(wheelPips&&wheelPips.dataset.identity!==values.colors){
+        wheelPips.dataset.identity=values.colors;
+        wheelPips.innerHTML=values.colors.split("").map(commanderDialPip).join("");
+      }
     }
     const chips=[];
     if(values.colors&&!commander)chips.push({key:"colors",val:values.colors,name:directoryColorComboLabel(values.colors,values.colorMode)});
@@ -8051,6 +8070,7 @@ I.cxfilter=function(){
     if(field)field.value="";
     return field;
   };
+  form.querySelector("[data-directory-color-reset]")?.addEventListener("click",()=>{clear("colors");refresh()});
   form.querySelector("[data-directory-reset]").onclick=()=>{
     clear("colors");clear("effect");clear("sort");clear("format");
     for(const key of ["type","mv","rarity","price","set",...(commander?[...Object.keys(commanderFilters),"communityBracket","communitySetup","communityBudget"]:[])])clear(key);
@@ -14692,7 +14712,7 @@ function synergyOracleCard(raw){
 }
 function synergyPageState(deck){
   const run=ue(deck);let state=deckSynergyStates.get(run);
-  if(!state){state={query:"",layout:"grid",density:directoryGridDensity(false),role:"",shown:synergyPageSize,bySlug:new Map(),results:[],status:"loading",checked:0};deckSynergyStates.set(run,state)}
+  if(!state){state={scope:"discovery",query:"",layout:"grid",density:directoryGridDensity(false),role:"",shown:synergyPageSize,bySlug:new Map(),results:[],status:"loading",checked:0};deckSynergyStates.set(run,state)}
   return state;
 }
 function synergyPageMatches(state,rows=state.results){
@@ -14720,12 +14740,15 @@ function syncSynergyRoleFilter(state,screen){
   field.syncInstantPicker?.();
 }
 function synergyPageKind(state){
+  // Owned interactions are a different result set, never an interim grid for
+  // discovery. Retain explicit owned/all scopes for independent owned browsing.
+  if(state.scope==="owned")return "owned";
   if(state.checked)return "verified";
   if(state.mechanical?.checked&&state.mechanical.key[1]===h.prefs.noInfinite)return "potential";
-  return "fallback";
+  return state.scope==="discovery"?"pending":"fallback";
 }
 function synergyPageRows(state,kind=synergyPageKind(state)){
-  return kind==="verified"?state.results:kind==="potential"?state.mechanical.results:state.ownedFits||synergyEmptyRows;
+  return kind==="verified"?state.results:kind==="potential"?state.mechanical.results:kind==="pending"?synergyEmptyRows:state.ownedFits||synergyEmptyRows;
 }
 function synergyPageKey(state){
   const kind=synergyPageKind(state);
@@ -14756,6 +14779,7 @@ function validateSynergyPagePolicy(state){
 function synergyPageStatus(state){
   const kind=synergyPageKind(state);
   if(kind==="owned")return "";
+  if(kind==="pending")return state.status==="error"?"Card matches temporarily unavailable. Reconnect to retry.":state.status==="unavailable"?"Checking card matches and Commander legality…":"Finding card matches…";
   if(kind==="potential")return "Mechanical matches · Commander legality check pending";
   return state.status==="loading"?"Checking the card catalog…":state.status==="error"?"Catalog refresh pending · showing your deck interactions":
     state.status==="stale"?"Using the last available catalog":
@@ -14773,7 +14797,7 @@ function warmOwnedSynergyFallback(deck,run,state){
       if(!sameRun()||accountShellDocument!==account)return;
       state.comboModel=model;
       state.ownedFits=model.rankOwnedDeckSynergies(roster);
-      if(!state.checked&&M.base==="synergy"&&!document.querySelector(".viewer"))refreshSynergyResults(state);
+      if(state.scope!=="discovery"&&!state.checked&&M.base==="synergy"&&!document.querySelector(".viewer"))refreshSynergyResults(state);
     }).catch(()=>{}).finally(()=>{state.ownedRequest=null});
 }
 // Show reviewed complete recipes independently of network availability. Legal
@@ -14867,7 +14891,8 @@ I["analysis-deck-combos"]=function(_data,button){
 function synergyPageResults(state){
   validateSynergyPagePolicy(state);
   const kind=synergyPageKind(state),rows=synergyPageMatches(state,synergyPageRows(state,kind)),shown=rows.slice(0,state.shown),status=synergyPageStatus(state);
-  const owned=kind==="fallback";
+  if(kind==="pending")return '<p class="synergy-catalog-status synergy-discovery-pending" role="status">'+o(status)+'</p>';
+  const owned=kind==="fallback"||kind==="owned";
   const hasResults=owned?Array.isArray(state.ownedFits):true;
   const label=(state.query||state.role)?"Matching cards":owned?"Interactions in your deck":kind==="potential"?"Potential deck matches":"Cards matched to your deck";
   const listClass=owned?"synergy-owned-results":kind==="potential"?"synergy-provisional-results":"synergy-results";
@@ -15006,7 +15031,11 @@ function prepareDeckSynergy(deck,{refreshCatalog=false}={}){
         unavailable();
         // Preserve responsive status even if the catalog is slow. Finish
         // ranking in the background and use the existing recovery scheduler.
-        void work.then(match=>{if(valid()&&match&&currentCommanderRuntime())void prepareDeckSynergy(E);else render()});
+        void work.then(match=>{
+          if(!valid())return;
+          if(match&&currentCommanderRuntime())void prepareDeckSynergy(E);
+          else{if(!match&&!state.mechanical&&!state.checked)state.status="error";render()}
+        });
         return;
       }
       const match=await work;
@@ -19526,9 +19555,10 @@ function releaseDay(value){
   parsedReleaseDays.set(date,day);
   return day;
 }
+// Catalog release dates and snapshot asOf are UTC date-only values.
 function todayReleaseDay(){
   const now=new Date();
-  return Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+  return Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate());
 }
 function recentlyReleased(value,days){
   const age=todayReleaseDay()-releaseDay(value);
