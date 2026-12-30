@@ -6904,11 +6904,6 @@ img[data-deck-art-failed]{visibility:hidden}
 #listmain .decklist-options svg{display:block;flex:none;margin:0}
 #listmain .decklist-return:not([hidden]){display:none}
 #listmain .decklist-summary{margin-bottom:8px;padding-inline-end:0}
-/* Artwork can switch from a landscape crop to an exact full-card preview
-   after the first paint. Reserve the small fallback rail only beside the
-   title and identity from initial render; never narrow the statistics or
-   move the search when the image's hidden state changes. */
-#listmain .list-chrome:has(.decklist-commander-art[data-commander-cover-deck]) .decklist-title{padding-inline-end:60px}
 #listmain #deck-workspace-price{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #listmain .decklist-quick-add{margin:0}
 #listmain .decklist-quick-add>.trow{margin:0;gap:6px;align-items:center}

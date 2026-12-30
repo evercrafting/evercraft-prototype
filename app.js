@@ -7445,6 +7445,91 @@ function scryfallRetryDelay(value){
   const duration=/^\d+$/.test(seconds||"")?Number(seconds)*1000:seconds?Date.parse(seconds)-now:NaN;
   return Number.isFinite(duration)?Math.max(0,duration):30000;
 }
+// WebKit reports a failed cross-origin provider request as a page exception,
+// even when the caller handles it. Run public Scryfall requests in a background
+// worker; the browser still enforces CORS, and failures still reject below.
+let scryfallWorker=null,scryfallWorkerURL=null,scryfallWorkerSequence=0;
+const scryfallWorkerRequests=new Map();
+function scryfallWorkerRuntime(){
+  const active=new Map();
+  self.onmessage=async({data})=>{
+    if(data.abort){active.get(data.id)?.abort();return;}
+    const {id,url,options}=data;
+    const controller=new AbortController();
+    active.set(id,controller);
+    try{
+      const response=await fetch(url,{...options,signal:controller.signal});
+      const body=await response.text();
+      self.postMessage({id,status:response.status,statusText:response.statusText,headers:[...response.headers],body});
+    }catch(error){
+      self.postMessage({id,error:{name:error?.name||"TypeError",message:error?.message||"Load failed"}});
+    }finally{active.delete(id);}
+  };
+}
+function fetchScryfall(url,options){
+  // Keep Chromium and server-side callers on their existing transport.
+  const webkit=typeof navigator!=="undefined"&&/AppleWebKit/i.test(navigator.userAgent||"")&&
+    !/(?:Chrome|Chromium|CriOS|Edg|OPR)\//i.test(navigator.userAgent||"");
+  const ios=typeof navigator!=="undefined"&&(/iPhone|iPad|iPod/i.test(navigator.userAgent||"")||
+    (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1));
+  if(!(webkit||ios)||!String(url).startsWith("https://api.scryfall.com/")||
+     typeof Worker!=="function"||typeof Blob!=="function"||typeof URL.createObjectURL!=="function")
+    return fetch(url,options);
+  const {signal,...request}=options;
+  if(signal?.aborted)return Promise.reject(signal.reason);
+  if(!scryfallWorker){
+    try{
+      scryfallWorkerURL=URL.createObjectURL(new Blob(["("+scryfallWorkerRuntime.toString()+")()"],{type:"text/javascript"}));
+      scryfallWorker=new Worker(scryfallWorkerURL);
+    }catch{
+      if(scryfallWorkerURL)URL.revokeObjectURL(scryfallWorkerURL);
+      scryfallWorkerURL=null;scryfallWorker=null;
+      return fetch(url,options);
+    }
+    const worker=scryfallWorker;
+    worker.onmessage=({data})=>{
+      const pending=scryfallWorkerRequests.get(data.id);
+      if(!pending)return;
+      pending.cleanup();
+      try{
+        if(data.error){
+          const error=data.error.name==="TypeError"?new TypeError(data.error.message):
+            new DOMException(data.error.message,data.error.name);
+          pending.reject(error);return;
+        }
+        const empty=[204,205,304].includes(data.status);
+        pending.resolve(new Response(empty?null:data.body,{status:data.status,statusText:data.statusText,headers:data.headers}));
+      }catch(error){pending.reject(error);}
+    };
+    worker.onerror=worker.onmessageerror=()=>{
+      if(scryfallWorker===worker){
+        scryfallWorker=null;
+        if(scryfallWorkerURL)URL.revokeObjectURL(scryfallWorkerURL);
+        scryfallWorkerURL=null;
+      }
+      worker.terminate();
+      for(const pending of [...scryfallWorkerRequests.values()]){
+        pending.cleanup();pending.reject(new TypeError("Load failed"));
+      }
+    };
+  }
+  const worker=scryfallWorker,id=++scryfallWorkerSequence;
+  return new Promise((resolve,reject)=>{
+    const abort=()=>{
+      cleanup();
+      worker.postMessage({id,abort:true});
+      reject(signal.reason);
+    };
+    function cleanup(){
+      scryfallWorkerRequests.delete(id);
+      signal?.removeEventListener("abort",abort);
+    }
+    scryfallWorkerRequests.set(id,{resolve,reject,cleanup});
+    signal?.addEventListener("abort",abort,{once:true});
+    try{worker.postMessage({id,url:String(url),options:request});}
+    catch(error){cleanup();reject(error);}
+  });
+}
 function Ee(url,options={}){
   const pending=requestScryfall(url,options);
   // Observe every Scryfall rejection immediately so an aborted collection or
@@ -7460,11 +7545,11 @@ async function requestScryfall(url,options={}){
   try{
     await waitForScryfall(url,signal);
     const request={headers:{Accept:"application/json"},...requestOptions,signal};
-    let response=await fetch(url,request);
+    let response=await fetchScryfall(url,request);
     if(retryTransient&&[502,503,504].includes(response.status)&&!response.headers.has("Retry-After")){
       response.body?.cancel().catch(()=>{});
       await waitForScryfall(url,signal);
-      response=await fetch(url,request);
+      response=await fetchScryfall(url,request);
     }
     if(response.status===429){
       In.lock=Math.max(In.lock,Date.now()+scryfallRetryDelay(response.headers.get("Retry-After")));
@@ -12338,7 +12423,7 @@ async function hydrateQuickAddCards(cards,signal){
   if(!missing.length)return cards;
   const identifiers=missing.map(card=>card.set&&card.cn?{set:card.set.toLowerCase(),collector_number:String(card.cn)}:card.oid?{oracle_id:card.oid}:{name:card.n});
   try{
-    const res=await fetch("https://api.scryfall.com/cards/collection",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({identifiers}),signal});
+    const res=await fetchScryfall("https://api.scryfall.com/cards/collection",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({identifiers}),signal});
     if(!res.ok)return cards;
     const json=await res.json();
     const rows=(json.data||[]).map(raw=>{
