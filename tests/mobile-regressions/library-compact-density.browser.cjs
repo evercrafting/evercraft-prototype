@@ -1,14 +1,14 @@
 // Owner reference: Vincent's ordinary 116 CSS px card. Test actual Library
 // rows with real saved analysis, realistic prices from the normal quote cache,
-// long labels, status, image fallbacks, pinned/ordinary roles and both engines.
+// long labels, status, image fallbacks, uniform pinned/ordinary rows and both engines.
 // No renderer replacement, DOM-injected statistics, or network writes.
 const assert=require('node:assert/strict');
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const {serveHomeScreen,useLocalLibrary}=require('../support/local-home-screen.cjs');
 const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs');
 const {loadVisualTargets}=require('../support/visual-targets.cjs');
-const targets=loadVisualTargets('library-compact-density',{ordinaryPx:{type:'integer',min:112,max:120},pinnedPx:{type:'integer',min:132,max:152},narrowOrdinaryPx:{type:'integer',min:128,max:144},narrowPinnedPx:{type:'integer',min:148,max:172}});
-assert(targets.pinnedPx>=targets.ordinaryPx+12&&targets.narrowPinnedPx>=targets.narrowOrdinaryPx+12,'Featured roles must remain deliberately larger');
+const targets=loadVisualTargets('library-compact-density',{ordinaryPx:{type:'integer',min:112,max:120},pinnedPx:{type:'integer',min:112,max:120},narrowOrdinaryPx:{type:'integer',min:128,max:144},narrowPinnedPx:{type:'integer',min:128,max:144}});
+assert.equal(targets.pinnedPx,targets.ordinaryPx);assert.equal(targets.narrowPinnedPx,targets.narrowOrdinaryPx);
 const engine=process.env.EVERCRAFT_QA_ENGINE;
 assert(['webkit','chromium'].includes(engine));
 const near=(a,b,msg)=>assert(Math.abs(a-b)<=1.5,msg+' '+a+' vs '+b);
@@ -69,11 +69,12 @@ const roleIDs=['density-score','density-long-score','density-draft','density-lon
     localStorage.setItem('evercraft.public-price-quotes.v1',JSON.stringify([...entries]));
    },roleIDs);
    await p.goto(host.base+'?compact-density#/decks',{waitUntil:'domcontentloaded'});
-   await p.getByRole('button',{name:'List view',exact:true}).click();
+   await p.getByRole('button',{name:'Gallery view',exact:true}).click();
    await p.locator('#dt-density-score [data-deck-score]').waitFor();
    const priced=p.locator('#dt-density-score [data-deck-cover-value]:not([data-cover-price-missing])');
    await priced.waitFor({timeout:30000});
    assert.match(await priced.textContent(),/\$[\d,]+\.\d\d/,'Actual computed market value must be visible');
+   await p.getByRole('button',{name:'List view',exact:true}).click();
    for(const [w,h] of [[440,932],[430,932],[412,915],[390,844],[375,667],[360,800],[320,568],[667,320],[1280,800]]){
     await p.setViewportSize({width:w,height:h});
     await p.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
@@ -82,7 +83,7 @@ const roleIDs=['density-score','density-long-score','density-draft','density-lon
      const q=s=>el.querySelector(s),r=n=>n?.getBoundingClientRect().toJSON(),visible=n=>n&&n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden'&&getComputedStyle(n).display!=='none'&&!n.hidden;
      const chips=[...el.querySelectorAll('.dt-meta>.chip')].filter(visible);
      return {id:el.id,card:r(el),art:r(q('.deck-tile-art')),copy:r(q('.dt-txt')),title:r(q('h2')),commander:r(q('.dt-commander')),meta:r(q('.dt-meta')),credit:r(q('.dt-cr')),menu:r(q('.dt-more')),
-      pins:!!q('.pin-tag'),last:!!q('.lo-tag'),score:!!q('[data-deck-score]'),draft:!!q('.chip.draft'),price:!!q('[data-deck-cover-value]:not([data-cover-price-missing])'),
+      visibleStats:[...el.querySelectorAll('.dt-meta>.chip:not(.dt-compact-count)')].filter(visible).length,pins:!!q('.pin-tag'),last:!!q('.lo-tag'),score:!!q('[data-deck-score]'),draft:!!q('.chip.draft'),price:!!q('[data-deck-cover-value]:not([data-cover-price-missing])'),
       flags:[...el.querySelectorAll('.dt-flags>*')].filter(visible).map(r),flagTextClipped:[...el.querySelectorAll('.dt-flags>.lo-tag')].filter(visible).some(n=>{const bounds=r(n),range=document.createRange();range.selectNodeContents(n);return [...range.getClientRects()].some(t=>t.left<bounds.left-1||t.right>bounds.right+1||t.top<bounds.top-2||t.bottom>bounds.bottom+2)||n.scrollWidth>n.clientWidth+1}),chips:chips.map(n=>({box:r(n),text:n.textContent})),fullName:q('h2').textContent,accessible:q('.dt-hit').getAttribute('aria-label'),overflow:el.scrollWidth>el.clientWidth+1,
       metaOverflow:q('.dt-meta').scrollWidth>q('.dt-meta').clientWidth+1};
     }));
@@ -90,7 +91,10 @@ const roleIDs=['density-score','density-long-score','density-draft','density-lon
     for(const row of rows){
      const msg=label+' '+row.id;
      const expected=w<=359?(row.pins?targets.narrowPinnedPx:targets.narrowOrdinaryPx):(row.pins?targets.pinnedPx:targets.ordinaryPx);
-     near(row.card.height,expected,msg+' exact role height independent of content');
+     near(row.card.height,expected,msg+' exact uniform height independent of content');
+     assert.equal(row.visibleStats,0,msg+' compact excludes Gallery stats');
+     assert.equal(row.chips.length,1,msg+' exactly one count chip');
+     assert.match(row.chips[0].text,/^\d+ \/ 100(?: · Draft)?$/,msg+' actual count format');
      assert(!row.overflow&&!row.metaOverflow&&!row.flagTextClipped,msg+' no tile, metadata or status text overflow');
      assert(row.menu.width>=43.9&&row.menu.height>=43.9,msg+' menu target');
      const center=r=>(r.top+r.bottom)/2;
@@ -108,10 +112,11 @@ const roleIDs=['density-score','density-long-score','density-draft','density-lon
      }
      assert.equal(row.accessible,'Open '+row.fullName,msg+' full name accessible when visually ellipsized');
     }
-    for(const pinned of [false,true]){
-     const role=rows.filter(r=>r.pins===pinned),ref=role[0];
+    {
+     const role=rows,ref=role[0];
      for(const row of role){
-      near(row.title.top-row.card.top,ref.title.top-ref.card.top,label+' same role title baseline');
+      near(row.title.top-row.card.top,ref.title.top-ref.card.top,label+' uniform title baseline');
+      near(row.art.width,ref.art.width,label+' uniform art width');near(row.art.height,ref.art.height,label+' uniform art height');
       const menuX=row.menu.left-row.card.left,refMenuX=ref.menu.left-ref.card.left;
       const menuY=row.menu.top-row.card.top,refMenuY=ref.menu.top-ref.card.top;
       assert(Math.abs(menuX-refMenuX)<=.5&&Math.abs(menuY-refMenuY)<=.5,label+' '+row.id+' options button aligned across same role '+JSON.stringify({menuX,refMenuX,menuY,refMenuY}));
@@ -165,12 +170,18 @@ const roleIDs=['density-score','density-long-score','density-draft','density-lon
      if(errors.length)throw Error(errors.join('\n'));
     }).catch(e=>{throw new Error(label+' moving Last opened preserves aligned rails: '+e.message)});
     const s=rows.find(r=>r.id==='dt-density-score'),d=rows.find(r=>r.id==='dt-density-draft');
-    assert(s.score&&s.price&&d.draft,label+' genuine score/price vs draft');
+    assert(s.score&&s.price&&d.draft,label+' genuine score/price retained vs draft');
+    assert.equal(d.chips[0].text,'1 / 100 · Draft');
+    assert.equal(s.chips[0].text,'100 / 100');
     near(s.card.height,d.card.height,label+' score and draft match');
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),label+' no page overflow');
     console.log(label+' compact row role geometry PASS '+rows.map(r=>r.id+':'+r.card.height).join(' '));
     if(process.env.EVERCRAFT_LIBRARY_DENSITY_SCREEN)await p.screenshot({path:process.env.EVERCRAFT_LIBRARY_DENSITY_SCREEN+'-'+engine+'-'+w+'.png',scale:'css'});
    }
+   await p.getByRole('button',{name:'Gallery view',exact:true}).click();
+   await priced.waitFor();
+   await p.locator('#dt-density-score [data-deck-score]').waitFor();
+   assert.equal(await p.locator('#dt-density-score .dt-compact-count').isVisible(),false,'Gallery remains unchanged');
    assert.deepEqual(errors,[]);
   }finally{await ctx.close()}
  }finally{if(browser)await browser.close();await host.close()}
