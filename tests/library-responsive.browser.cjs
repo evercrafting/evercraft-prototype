@@ -66,6 +66,7 @@ async function assertCompactCenter(tile){
       badgeOverlap:badges.some(b=>[art,copy,menu,...extras].some(target=>intersects(rect(b),target))),
       pinTop:pin?Math.abs(rect(pin).top-flagBox.top):null,
       lastOffset:last?flagBox.top-rect(last).top:null,lastClearance:last?copy.top-rect(last).bottom:null,
+      lastOnly:!!last&&!pin,lastMenuRail:last?Math.abs(midX(rect(last))-midX(menu)):null,
       statusOnly:getComputedStyle(flags).pointerEvents==="none"}};
  });
  assert.equal(g.textAlign,"center");assert.equal(g.commanderAlign,"center");
@@ -73,11 +74,14 @@ async function assertCompactCenter(tile){
  if(g.creditBottom!==null)assert(Math.abs(g.creditBottom-layoutTargets.compactCreditBottom)<=1&&g.creditGap>=1&&!g.creditMenuOverlap,"Credit is centered horizontally and stays at its configured bottom inset without touching the stats or menu: "+JSON.stringify(g));
  assert(g.artCenter<=1.5,"Artwork aligned within its compact tile: "+JSON.stringify(g));
  if(g.flags.count){
-  assert(!g.flags.hidden&&g.flags.statusOnly&&g.flags.badgesFit&&!g.flags.overlap&&g.flags.top>=0&&g.flags.top<=13&&g.flags.right>=9&&g.flags.right<=14,
+  assert(!g.flags.hidden&&g.flags.statusOnly&&g.flags.badgesFit&&!g.flags.overlap&&g.flags.top>=0&&g.flags.top<=13&&(g.flags.lastOnly?g.flags.right>=4&&g.flags.right<=6:g.flags.right>=9&&g.flags.right<=14),
     "Status badges fit the top-right corner without overlapping the art, copy, menu or credit: "+JSON.stringify(g));
   assert(!g.flags.badgeOverlap,"Actual status badges do not touch the deck content or options: "+JSON.stringify(g));
   if(g.flags.pinCenter!==null)assert(g.flags.pinCenter<=2&&g.flags.pinTop<=1,"Pin keeps its original upper-right centerline and vertical position: "+JSON.stringify(g));
-  if(g.flags.lastOffset!==null)assert(Math.abs(g.flags.lastOffset-layoutTargets.compactLastOpenedLift)<=.5&&g.flags.lastClearance>=3,"Last opened rises by its configured offset and clears the commander/mana row: "+JSON.stringify(g));
+  if(g.flags.lastOffset!==null){
+    if(g.flags.lastOnly)assert(g.flags.lastMenuRail<=5.5,"Standalone Last opened stays above the options rail with clearance from the card edge and without changing the compact row height: "+JSON.stringify(g));
+    else assert(Math.abs(g.flags.lastOffset-layoutTargets.compactLastOpenedLift)<=.5&&g.flags.lastClearance>=3,"Pinned Last opened rises by its configured offset and clears the commander/mana row: "+JSON.stringify(g));
+  }
  }else assert(g.flags.hidden,"No empty status element on unflagged decks");
  if(g.chipCenter!==null)assert(g.chipCenter<=1.5,"Fitting chip group stays horizontally centered: "+JSON.stringify(g));
  if(!g.compactNarrowAssessment){
@@ -239,8 +243,8 @@ async function assertCompactCenter(tile){
       menu:[m.width,m.height],border:getComputedStyle(tile).borderTopColor,artHeight:a.height,tileHeight:box(tile).height,flagsOverlap:overlap(m,box(tile.querySelector(".dt-flags"))),creditMenuOverlap:overlap(m,box(tile.querySelector(".dt-cr"))),titleLineHeight:getComputedStyle(title).lineHeight,metaText:tile.querySelector(".dt-meta").textContent,commanderText:tile.querySelector(".dt-commander").textContent,creditText:tile.querySelector(".dt-cr").textContent,banner:root.querySelector(".library-original-art img").currentSrc};
    });
    assert.equal(geometry.columns,mode==="gallery"?width>=1000?3:width>=650?2:1:width>=1000?2:1);
-   // Narrow list rows allow a third title line so longer deck names remain readable.
-   const titleLines=mode==="list"&&width<=359?3:2;
+   // Owner-approved compact list: two title lines below 360px, otherwise one. Gallery keeps two.
+   const titleLines=mode==="list"?(width<=359?2:1):2;
    const clampedTitle=await first.locator(".dt-txt h2").evaluate((el,lines)=>{const c=getComputedStyle(el);return c.webkitLineClamp===String(lines)&&el.getBoundingClientRect().height<=parseFloat(c.lineHeight)*lines+1;},titleLines);
    assert(!geometry.over&&clampedTitle&&(mode==="gallery"||!geometry.artTitleOverlap)&&!geometry.menuTitleOverlap&&!geometry.titleMetaOverlap,JSON.stringify(geometry));
    assert(geometry.menu.every(n=>n>=44));
