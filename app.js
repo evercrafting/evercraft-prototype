@@ -9604,11 +9604,12 @@ function directoryPreviewNotice(card,feed){
   const date=feed?(feed.relState==="confirmed"?feed.released:null):card.released;
   const dateLabel=directoryReleaseLabel(date);
   const showToggle=M.base!=="scan"&&feed?.feedId&&dateLabel&&!releaseDatePassed(date);
-  return '<div class="directory-preview-notice card-release-info"><div><b>Upcoming release</b>'+
+  // Keep optional attribution out of the row that positions the exact release reminder.
+  return '<div class="directory-preview-notice card-release-info"><div class="card-release-date-action"><div><b>Upcoming release</b>'+
     (dateLabel?'<span>'+o(dateLabel)+'</span>':'<span>Release date unconfirmed</span>')+
-    (feed?.source?'<a class="link" '+externalHref(feed.source.url)+' target="_blank" rel="noopener noreferrer">'+o(feed.source.label)+'</a>':'')+
     '</div>'+(showToggle?'<button type="button" class="ec-action card-release-toggle" data-a="card-release-toggle" data-v="'+o(feed.feedId)+'" aria-pressed="'+
-    !!h.feed.alerts[feed.feedId]+'">'+notificationBell+'<span>'+cardReminderText(feed.feedId)+'</span></button>':"")+'</div>';
+    !!h.feed.alerts[feed.feedId]+'">'+notificationBell+'<span>'+cardReminderText(feed.feedId)+'</span></button>':"")+'</div>'+
+    (feed?.source?'<a class="link" '+externalHref(feed.source.url)+' target="_blank" rel="noopener noreferrer">'+o(feed.source.label)+'</a>':'')+'</div>';
 }
 function cardReminderText(id){return h.feed.alerts[id]?"Reminder Set":"Remind Me"}
 I["card-release-toggle"]=function({v},button){
