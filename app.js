@@ -7415,7 +7415,14 @@ function scryfallRetryDelay(value){
   const duration=/^\d+$/.test(seconds||"")?Number(seconds)*1000:seconds?Date.parse(seconds)-now:NaN;
   return Number.isFinite(duration)?Math.max(0,duration):30000;
 }
-async function Ee(url,options={}){
+function Ee(url,options={}){
+  const pending=requestScryfall(url,options);
+  // Observe every Scryfall rejection immediately so an aborted collection or
+  // search cannot become an uncaught promise before its caller handles it.
+  pending.catch(()=>{});
+  return pending;
+}
+async function requestScryfall(url,options={}){
   const {retryTransient,...requestOptions}=options;
   const controller=options.signal?null:new AbortController();
   const signal=options.signal||controller.signal;
