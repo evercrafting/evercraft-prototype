@@ -21,6 +21,18 @@ const reviewReasons=Object.freeze({
   'saved-data':'saved deck data needs compatibility review',
   unverified:'could not verify saved deck'
 });
+const publicationFailureReasons=Object.freeze({
+  profile_not_public:'profile must be public',
+  incomplete_deck:'deck is incomplete or does not meet Commander publication requirements',
+  invalid_card:'a card or exact printing failed verification',
+  stale_publication:'saved revision changed; review the current version',
+  stale_or_unsupported:'current deck or policy could not be verified',
+  not_found:'verified account deck not found',
+  not_allowed:'publication not permitted',
+  try_again_later:'service busy; try again later',
+  sign_in_required:'verified account session required',
+  unavailable:'publication could not be verified'
+});
 export function mountGuestConsent({window,account,adoption,source,activate,publication}){
   const doc=window.document;
   let mounted=null,observer,disposed=false;
@@ -206,13 +218,17 @@ export function mountGuestConsent({window,account,adoption,source,activate,publi
           const publishing=++step;for(const control of body.querySelectorAll('button,input'))control.disabled=true;
           tell('Publishing selected verified copies…');
           try{
-            const result=await publication.confirm({handle:plan.handle,selected,confirmed:true});
+            const failures=new Map(),names=new Map(plan.decks.filter(deck=>selected.includes(deck.id)).map(deck=>[deck.id,deck.name]));
+            const result=await publication.confirm({handle:plan.handle,selected,confirmed:true,onFailure:({id,code})=>{
+              if(active(publishing)&&names.has(id))failures.set(id,Object.hasOwn(publicationFailureReasons,code)?publicationFailureReasons[code]:publicationFailureReasons.unavailable);
+            }});
             if(!active(publishing))return;
             const link=doc.createElement('a');link.className='btn ec-action ec-action--primary';link.href='#/cards/commanders';link.textContent='View Commander Discovery';
             const done=button('Done');done.addEventListener('click',()=>{if(current())reset();});
             const message=result.published+' published · '+result.already+' already public'+(result.failed?' · '+result.failed+' could not be verified':'');
             body.replaceChildren(...((result.published||result.already)?[link]:[]),done);
-            tell(message+(result.profilePrivate?'. Set your profile to public before publishing more.':result.stopped?'. Review again to resume.':'.'));
+            const detail=[...failures].map(([id,reason])=>names.get(id)+' — '+reason).join('; ');
+            tell(message+(result.profilePrivate?'. Set your profile to public before publishing more.':result.stopped?'. Review again to resume.':'.')+(detail?' '+detail+'.':''));
           }catch{if(active(publishing)){reset();tell('Publishing could not be verified. Review again; device decks remain unchanged.');}}
         });
       }catch{if(active(id)){reset();tell('Could not verify the synced copies for publishing. Try again when connected.');}}
