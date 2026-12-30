@@ -6912,7 +6912,9 @@ img[data-deck-art-failed]{visibility:hidden}
 /* Editor-only unified search. The artwork retains its source/framing, but the
    editor uses a shorter masthead so removing controls actually exposes cards. */
 @media(min-width:0) and (max-width:720px){
-  body.chrome #listmain .list-chrome{--masthead-depth:clamp(224px,66vw,280px)}
+  /* Keep the Deck title/search anchored to the header, not to the variable
+     bottom credit or late artwork fallback. Excess masthead height stays below. */
+  body.chrome #listmain .list-chrome{--masthead-depth:clamp(224px,66vw,280px);justify-content:flex-start}
 }
 #listmain .decklist-head-stack{position:relative;top:auto;z-index:auto;display:block}
 #listmain .decklist-jumpbar{position:relative;top:auto;z-index:auto;padding-block:3px}
@@ -6922,7 +6924,13 @@ img[data-deck-art-failed]{visibility:hidden}
 #listmain .decklist-options{place-self:center;line-height:var(--ec-leading-x1);transform:none}
 #listmain .decklist-options svg{display:block;flex:none;margin:0}
 #listmain .decklist-return:not([hidden]){display:none}
-#listmain .decklist-summary{margin-bottom:8px}
+#listmain .decklist-summary{margin-bottom:8px;padding-inline-end:0}
+/* Artwork can switch from a landscape crop to an exact full-card preview
+   after the first paint. Reserve the small fallback rail only beside the
+   title and identity from initial render; never narrow the statistics or
+   move the search when the image's hidden state changes. */
+#listmain .list-chrome:has(.decklist-commander-art[data-commander-cover-deck]) :is(.decklist-title,.deck-workspace-meta){padding-inline-end:60px}
+#listmain #deck-workspace-price{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #listmain .decklist-quick-add{margin:0}
 #listmain .decklist-quick-add>.trow{display:grid;grid-template-columns:minmax(0,1fr) 44px;margin:0;gap:6px;align-items:center}
 #listmain .decklist-quick-add>.trow>.deck-scan-trigger{margin:0;align-self:center}
@@ -12238,7 +12246,7 @@ html body #app [role=tablist].seg.magic-tabs>a{
 #listmain .decklist-stats dd.deck-workspace-legality{
   font-size:var(--ec-type-caption);font-weight:var(--ec-weight-550);margin-top:2px;
 }
-#listmain .decklist-art-information{margin-top:6px}
+#listmain .decklist-art-information{margin-top:6px;overflow-anchor:none}
 #listmain .decklist-art-information:has(#decklist-cover-rights:empty){display:none}
 #listmain .deck-workspace-actions{display:flex;align-items:center;margin-top:8px}
 #listmain .deck-workspace-actions .btn{min-height:44px;display:inline-flex;align-items:center;gap:6px}
