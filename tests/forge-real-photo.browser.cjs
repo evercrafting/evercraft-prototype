@@ -29,7 +29,7 @@ const cards=[sol,adeline,procession];
    });
    const p=await ctx.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));
    p.setDefaultTimeout(25000);
-   await p.goto(host.base+"#/tools");
+   await p.goto(host.base+"#/utilities");
    await p.getByRole("link",{name:"Rules & Interactions",exact:true}).click();
    await p.locator("#rup").setInputFiles("img/sol-ring.webp");
    const direct=p.locator(".rchip").getByText("Sol Ring",{exact:true});

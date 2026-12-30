@@ -251,13 +251,21 @@ const rects=(locator)=>locator.evaluate(el=>{
     if(width>320)for(const t of libPeers)near(t.cy,libPeers[0].cy,name+' Library toolbar shares baseline');
     await page.goto(host.base+'#/list/gisa');
     await page.locator('.decklist-unified-search').first().waitFor();
-    const deckSearch=(await box('#listmain .decklist-unified-search'))[0];
-    const deckScan=(await box('.deck-scan-trigger'))[0];
-    near(deckSearch.h,44,name+' Decklist search shell is standard 44 '+deckSearch.h);
-    near(deckScan.h,44,name+' Decklist scan is standard 44 '+deckScan.h);
-    near(deckSearch.cy,deckScan.cy,name+' Decklist search and scan share baseline');
-    const deckMode=(await box('#deck-search-mode'))[0];
-    assert(deckMode.h<=deckSearch.h+0.5,name+' Decklist mode face stays inside the search shell '+deckMode.h);
+    // Measure siblings in the same layout frame; asynchronously resolved prices/art
+    // can otherwise invalidate comparisons between separate browser round trips.
+    // Repeat across consecutive frames, preserving all original geometry assertions.
+    for(let sample=0;sample<4;sample++){
+      await paint();
+      const {deckSearch,deckScan,deckMode}=await page.locator('#listmain .decklist-quick-add>.trow').evaluate(row=>{
+        const rect=selector=>{const r=row.querySelector(selector).getBoundingClientRect();return {h:r.height,cy:r.top+r.height/2,left:r.left,right:r.right}};
+        return {deckSearch:rect('.decklist-unified-search'),deckScan:rect('.deck-scan-trigger'),deckMode:rect('#deck-search-mode')};
+      });
+      near(deckSearch.h,44,name+' Decklist search shell is standard 44 '+deckSearch.h);
+      near(deckScan.h,44,name+' Decklist scan is standard 44 '+deckScan.h);
+      near(deckSearch.cy,deckScan.cy,name+' Decklist search and scan share baseline');
+      assert(deckSearch.right<=deckScan.left+0.5,name+' Decklist search and scan do not overlap');
+      assert(deckMode.h<=deckSearch.h+0.5,name+' Decklist mode face stays inside the search shell '+deckMode.h);
+    }
     await page.goto(host.base+'#/settings/notifications');
     await page.locator('input[type=checkbox]').first().waitFor();
     const switches=await box('#app input[type=checkbox]');
