@@ -11828,6 +11828,83 @@ body.has-dock.chrome #app>main.screen.deck-overview,
  html body #app [role=tablist].directory-tabs.directory-category-rail:has(>#directory-tab-released)>button{flex:1 1 0;min-inline-size:0}
 }
 
+/* Card Directory only: the Commander Discovery dial's geometry, with native
+   draft checkboxes/radios so choosing colors never submits or changes routes. */
+.directory-card-filter-sheet .directory-card-mana-dial{
+  display:grid;gap:8px;min-width:0;padding:10px 12px 12px;border-radius:18px;background:var(--bg);
+}
+.directory-card-mana-dial .commander-mana-heading{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.directory-card-mana-dial .commander-mana-heading h2{
+  margin:0;font-size:var(--ec-type-title3);font-weight:var(--ec-weight-700);color:var(--text);letter-spacing:-.02em;
+}
+.directory-card-mana-dial .commander-mana-heading button{
+  min-width:44px;min-height:44px;border:0;background:transparent;color:var(--ec-brand-silver-text);font:inherit;font-size:var(--ec-type-caption);padding-inline:8px;
+}
+.directory-card-mana-dial .commander-mana-wheel{
+  display:block;position:relative;isolation:isolate;width:min(100%,252px);aspect-ratio:1;margin-inline:auto;
+}
+.directory-card-mana-dial .commander-mana-ring{
+  position:absolute;inset:10%;border-radius:50%;border:1px solid var(--ec-glass-edge);background:radial-gradient(circle,rgba(202,208,216,.045),transparent 69%);pointer-events:none;
+}
+.directory-card-mana-dial .commander-mana-ring:after{
+  content:"";position:absolute;inset:17%;border-radius:50%;border:1px solid var(--ec-hairline);
+}
+.directory-card-filter-sheet .directory-card-mana-dial .commander-mana-pip{
+  position:absolute;left:var(--dial-x);top:var(--dial-y);width:clamp(44px,12vw,50px);height:clamp(44px,12vw,50px);
+  min-width:44px;min-height:44px;transform:translate(-50%,-50%);touch-action:manipulation;
+}
+.directory-card-mana-dial .commander-mana-pip>span{
+  width:100%;height:100%;border-radius:50%;border:1px solid var(--ec-glass-edge);background:var(--ec-tonal-control,#252525);
+  transition:background-color 150ms ease,border-color 150ms ease;
+}
+.directory-card-mana-dial .commander-mana-pip svg{
+  width:30px;height:30px;opacity:.7;transition:opacity 150ms ease,transform 150ms ease;
+}
+.directory-card-mana-dial .commander-mana-pip input:checked+span{
+  background:var(--ec-brand-silver-highlight);border-color:var(--ec-brand-silver);
+}
+.directory-card-mana-dial .commander-mana-pip input:checked+span svg{opacity:1;transform:scale(1.08)}
+.directory-card-mana-dial .commander-mana-center{
+  position:absolute;inset:29% 19%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;pointer-events:none;
+}
+.directory-card-mana-dial .commander-mana-center strong{
+  color:var(--ec-brand-silver-text);font-size:var(--ec-type-caption);line-height:var(--ec-leading-x1-25);font-weight:var(--ec-weight-650);max-width:100%;overflow-wrap:anywhere;
+}
+.directory-card-mana-dial .commander-mana-selected{display:flex;justify-content:center;gap:3px;flex-wrap:wrap}
+.directory-card-mana-dial .commander-mana-selected:empty{display:none}
+.directory-card-mana-dial .commander-mana-selected svg{width:18px;height:18px}
+.directory-card-filter-sheet .directory-card-mana-dial .directory-color-mode{
+  gap:3px;padding:3px;margin:0;background:var(--ec-tonal-control,#252525);border-radius:12px;
+}
+.directory-card-filter-sheet .directory-card-mana-dial .directory-mode-choice>span{
+  min-height:44px;border:0;border-radius:9px;padding:0 6px;font-size:var(--ec-type-subhead);color:var(--muted);
+}
+.directory-card-filter-sheet .directory-card-mana-dial .directory-mode-choice input:checked+span{
+  background:var(--ec-tonal-control-active,#38393b);color:var(--text);
+}
+.directory-card-mana-dial .directory-color-note{margin:0;min-height:2.6em}
+.directory-card-filter-sheet .directory-filter-form>label:has(select[name="sort"]){grid-column:1/-1}
+.directory-card-filter-sheet .directory-filter-form>label:has(select){align-content:start}
+.directory-card-filter-sheet .sheet-scroll{scroll-padding-block-end:76px}
+.directory-card-filter-sheet .directory-filter-actions{
+  position:sticky;bottom:0;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;
+  padding:10px 0 6px;background:var(--bg2);box-shadow:0 -8px 12px var(--bg2);
+}
+.directory-card-filter-sheet .directory-filter-actions button{min-height:44px;min-width:0;white-space:normal}
+@media(prefers-reduced-motion:reduce){
+  .directory-card-mana-dial .commander-mana-pip :is(span,svg){transition:none}
+}
+/* The matching mode is the first actionable row, even on short screens;
+   the wheel remains scrollable without hiding the mode underneath the footer. */
+.directory-card-filter-sheet .directory-card-mana-dial .directory-mode-choice{scroll-margin-block:8px}
+.directory-card-filter-sheet .directory-card-mana-dial .directory-mode-choice>span{min-height:44px}
+@media(max-height:480px){
+  .directory-card-filter-sheet .directory-card-mana-dial .commander-mana-wheel{width:min(100%,210px)}
+  .directory-card-filter-sheet .directory-filter-actions{position:static;box-shadow:none}
+}
+
 /* Synergy discovery list: a deliberate, compact information hierarchy.
    Do not affect Directory, Deck Edit, the Synergy grid or the card viewer. */
 #app main.synergy-screen .synergy-discovery{
