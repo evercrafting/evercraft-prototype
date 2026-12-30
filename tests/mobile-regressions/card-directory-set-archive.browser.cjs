@@ -63,13 +63,66 @@ const cards=Array.from({length:28},(_,i)=>{
    for(const field of ["h","x","w","name","count"])assert(Math.max(...geometry.map(r=>r[field]))-Math.min(...geometry.map(r=>r[field]))<1,field+" must align");
    assert(geometry.every(r=>!r.overflow&&r.h>=44));
    const sortBox=await page.getByRole("button",{name:/Sort sets:/}).boundingBox();
-   assert(sortBox.width<=116&&sortBox.height>=44,"set sort is a compact touch target");
+   assert(sortBox.width<=180&&sortBox.height>=44,"set sort is a compact touch target");
   }
   await setList.getByRole("button",{name:/Collapse Final Fantasy/}).tap();
   assert.equal(await rows.count(),2);
   await page.getByRole("button",{name:/Sort sets:/}).tap();
   await page.getByRole("menuitemradio",{name:"Oldest",exact:true}).tap();
   assert.equal(await rows.first().locator(".directory-set-button").getAttribute("data-code"),"lea");
+  // Every selected value must remain fully visible in the closed sort control.
+  for(const width of [320,390,430]){
+   await page.setViewportSize({width,height:844});
+   for(const label of ["Most cards","A–Z","Newest","Oldest"]){
+    await page.getByRole("button",{name:/Sort sets:/}).tap();
+    await page.getByRole("menuitemradio",{name:label,exact:true}).tap();
+    const fit=await page.locator("#directory-set-index-sort").evaluate(async select=>{
+     await document.fonts.ready;
+     const style=getComputedStyle(select),box=select.getBoundingClientRect();
+     const heading=select.closest(".directory-set-index-heading"),outer=heading.getBoundingClientRect();
+     const probe=document.createElement("span");
+     for(const property of ["fontFamily","fontSize","fontWeight","fontStyle","letterSpacing","fontStretch","fontFeatureSettings"])probe.style[property]=style[property];
+     Object.assign(probe.style,{position:"absolute",visibility:"hidden",whiteSpace:"nowrap",width:"max-content"});
+     probe.textContent=select.selectedOptions[0].textContent;
+     document.body.append(probe);
+     const textWidth=probe.getBoundingClientRect().width;probe.remove();
+     const range=document.createRange();range.selectNodeContents(heading.querySelector(".directory-heading"));
+     const title=range.getBoundingClientRect();
+     const trigger=select.closest(".ec-instant-picker").querySelector("button").getBoundingClientRect();
+     // Compare with the same control's unconstrained intrinsic width, including its native arrow.
+     const holders=[select.closest(".ec-instant-picker"),select.closest("label"),select];
+     const saved=holders.map(el=>[el,el.getAttribute("style")]);
+     let naturalWidth;
+     try{
+      for(const el of holders){
+       el.style.setProperty("max-width","none","important");
+       el.style.setProperty("width","max-content","important");
+       el.style.setProperty("flex","none","important");
+      }
+      naturalWidth=select.getBoundingClientRect().width;
+     }finally{
+      for(const [el,style] of saved){if(style===null)el.removeAttribute("style");else el.setAttribute("style",style)}
+     }
+     // The label itself must also fit before the dropdown arrow.
+
+
+     const available=box.width-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-parseFloat(style.borderLeftWidth)-parseFloat(style.borderRightWidth);
+     return {selected:select.selectedOptions[0].textContent,triggerLabel:select.closest(".ec-instant-picker").querySelector("button").getAttribute("aria-label"),
+      textWidth,available,naturalWidth,width:box.width,fontSize:style.fontSize,caption:getComputedStyle(document.documentElement).getPropertyValue("--ec-type-caption").trim(),
+      inside:box.left>=outer.left-1&&box.right<=outer.right+1&&title.right<=box.left,
+      triggerMatches:Math.abs(trigger.left-box.left)<1&&Math.abs(trigger.right-box.right)<1,
+      pageOverflow:document.documentElement.scrollWidth>innerWidth};
+    });
+    const context=label+" at "+width+"px: "+JSON.stringify(fit);
+    assert.equal(fit.selected,label,context);
+    assert.equal(fit.triggerLabel,"Sort sets: "+label,context);
+    assert(fit.textWidth<=fit.available,"closed sort label is clipped: "+context);
+    assert(fit.width+0.5>=fit.naturalWidth,"closed sort label or arrow is clipped: "+context);
+    assert.equal(fit.fontSize,fit.caption,context);
+    assert(fit.inside&&fit.triggerMatches&&!fit.pageOverflow,context);
+   }
+  }
+  await page.setViewportSize({width:430,height:844});
   await page.getByRole("button",{name:/Filter sets/}).tap();
   await page.getByRole("button",{name:/Filter set year:/}).tap();
   await page.getByRole("menuitemradio",{name:"2025",exact:true}).tap();
