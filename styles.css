@@ -9958,6 +9958,7 @@ body .ec-notice.ec-notice-important{border-color:var(--ec-glass-edge)}
 .directory-archive.commander-public-page .community-deck-identity{flex:none;flex-wrap:nowrap;gap:2px;margin-left:auto;min-height:14px}
 .directory-archive.commander-public-page .community-deck-identity svg{width:clamp(10px,3.3vw,15px);height:clamp(10px,3.3vw,15px)}
 .directory-archive.commander-public-page .is-featured .community-deck-commander-row{display:grid;justify-items:start}
+.directory-archive.commander-public-page .is-featured .community-deck-commander-row>.community-deck-name{max-width:100%}
 .directory-archive.commander-public-page .is-featured .community-deck-identity{margin:0}
 .directory-archive.commander-public-page .community-deck-stats{
   align-self:end;display:flex;flex-wrap:nowrap;justify-content:space-between;gap:3px;
