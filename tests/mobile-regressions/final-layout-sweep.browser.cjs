@@ -205,7 +205,7 @@ function inspectWords(el){
    await go("#/new/revealed");
    await page.locator('[data-magic-preview-scope="all"] .directory-card-name').first().waitFor();
    const releaseTabs=page.getByRole("tablist",{name:"New Releases"}).getByRole("tab");
-   assert.deepEqual(await releaseTabs.allTextContents(),["Upcoming Sets","Recently Revealed","Commander Precons","Secret Lair"],label+"New Releases peer tabs");
+   assert.deepEqual(await releaseTabs.allTextContents(),["Upcoming","Reveals","Precons","Secret Lair"],label+"New Releases peer tabs");
    for(const tab of ["previews","revealed","precons","sl"])await noFrame('.magic-tabs a[href="#/new/'+tab+'"]');
    assert.equal(await page.locator(".magic-preview-set-tab,.magic-preview-set-banner").count(),0,label+"obsolete secondary release navigation returned");
    const releases=await page.evaluate(inspect=>{

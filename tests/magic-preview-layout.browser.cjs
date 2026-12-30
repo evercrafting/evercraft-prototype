@@ -37,7 +37,7 @@ async function check(engine,device,width){
     assert.match(await hero.innerText(),/Nauctis: The Sunken Realm/);
     assert.equal(await hero.locator("time").getAttribute("datetime"),"2027-02-05");
     assert.ok(await page.locator(".magic-expansion-schedule").count());
-    await page.getByRole("tab",{name:"Recently Revealed",exact:true}).tap();
+    await page.getByRole("tab",{name:"Reveals — Recently Revealed",exact:true}).tap();
     await page.getByRole("heading",{name:/Recently Revealed/}).waitFor();
     assert.equal(await page.locator(".magic-preview-group,.magic-preview-set-tabs,.magic-preview-set-banner").count(),0);
     const previewRows=page.locator(".magic-preview-results [data-release-id]");
