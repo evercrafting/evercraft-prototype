@@ -11,9 +11,10 @@ assert(["chromium","webkit"].includes(engine));
  const host=await serveHomeScreen(()=>process.cwd(),{transform:rendererTransform(process.cwd())});let browser;
  try{
   browser=await(engine==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
-  for(const mode of ["reduced","phone"]){
+  // Each viewport gets a fresh, real add. Never resize an already-expiring toast.
+  for(const [mode,width] of [["reduced",320],["reduced",355],["reduced",375],["phone",390],["phone",430],["phone",440]]){
    const mobile=mode!=="desktop",reduce=mode==="reduced";
-   const context=await browser.newContext({...mobile?devices[engine==="webkit"?"iPhone 13":"Pixel 7"]:{},viewport:mobile?{width:reduce?320:390,height:844}:{width:1100,height:900},serviceWorkers:"block",reducedMotion:reduce?"reduce":"no-preference"});
+   const context=await browser.newContext({...mobile?devices[engine==="webkit"?"iPhone 13":"Pixel 7"]:{},viewport:mobile?{width,height:844}:{width:1100,height:900},serviceWorkers:"block",reducedMotion:reduce?"reduce":"no-preference"});
    try{
   await useLocalLibrary(context,"Quick add QA",{decks:{gisa:{
       id:"gisa",name:"Gandalf: MDFC Land Test — a much longer deck name",kind:"custom",cmd:["ghoulcaller-gisa"],cards:{"ghoulcaller-gisa":1,swamp:98},
@@ -76,27 +77,37 @@ assert(["chromium","webkit"].includes(engine));
   assert(close.x>title.x+title.width-1&&close.y>=head.y&&close.y+close.height<=head.y+head.height,"close belongs in header, not another row");
   assert(title.y>=head.y&&title.y+title.height<=head.y+head.height,"centered header");
   assert.equal(await chooser.locator("footer button").count(),0);
-  const destination=chooser.getByRole("button",{name:"Gandalf: MDFC Land Test — a much longer deck name",exact:true});
-  await destination.waitFor();await press(destination);
-  await chooser.waitFor({state:"detached",timeout:15000});
-  const toast=page.locator("body>.ec-notice[data-discovery-add]");
-  await toast.waitFor();
-  assert.equal(await toast.locator(".discovery-add-toast-count").innerText(),"100 / 100");
-  const geometry=async()=>toast.evaluate(n=>{
+  // Capture actual geometry in the page immediately after the existing flight
+  // rehomes the same settled toast into body and the chooser closes. This
+  // observes the normal lifetime (including hit testing) without a clock
+  // override, CSS override, late viewport resize or client polling race.
+  await page.evaluate(()=>{
+   const snapshot=()=>{
+    const nodes=document.querySelectorAll("body>.ec-notice[data-discovery-add]");
+    const n=nodes[0];
+    if(!n||n.inert||n.hasAttribute("data-discovery-add-pending")||document.querySelector("dialog.discovery-deck-selector[open]"))return;
     const bounds=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,b:r.bottom,r:r.right}};
     const q=s=>n.querySelector(s),title=q(".ec-notice-title"),name=q(".discovery-add-toast-name"),
       count=q(".discovery-add-toast-count"),thumb=q(".discovery-add-toast-thumb"),
       actions=q(".ec-notice-actions"),undo=actions.querySelector("button"),open=actions.querySelector("a");
     const lines=e=>{const r=document.createRange();r.selectNodeContents(e);return new Set([...r.getClientRects()].map(x=>Math.round(x.y))).size};
     const hit=e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
-    return {outer:bounds(n),title:bounds(title),name:bounds(name),count:bounds(count),thumb:bounds(thumb),
-      undo:bounds(undo),open:bounds(open),nameText:name.textContent,openLines:lines(open),nameLines:lines(name),
-      undoHit:hit(undo),openHit:hit(open)};
+    window.quickAddReceiptGeometry={outer:bounds(n),title:bounds(title),name:bounds(name),count:bounds(count),thumb:bounds(thumb),
+      undo:bounds(undo),open:bounds(open),nameText:name.textContent,countText:count.textContent,toastCount:nodes.length,
+      openLines:lines(open),nameLines:lines(name),undoHit:hit(undo),openHit:hit(open),opacity:Number(getComputedStyle(n).opacity)};
+    observer.disconnect();
+   };
+   const observer=new MutationObserver(snapshot);
+   observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["inert","open","data-discovery-add-pending"]});
   });
-  for(const width of reduce?[320,355,375]:[390,430,440]){
-   await page.setViewportSize({width,height:844});
-   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-   const g=await geometry(),msg=JSON.stringify({width,g});
+  const destination=chooser.getByRole("button",{name:"Gandalf: MDFC Land Test — a much longer deck name",exact:true});
+  await destination.waitFor();await press(destination);
+  await chooser.waitFor({state:"detached",timeout:15000});
+  await page.waitForFunction(()=>!!window.quickAddReceiptGeometry);
+  const g=await page.evaluate(()=>window.quickAddReceiptGeometry),msg=JSON.stringify({width,g});
+  assert.equal(g.toastCount,1,msg);
+  assert.equal(g.countText,"100 / 100",msg);
+  assert(g.opacity>0,msg);
    assert(g.outer.x>=10&&g.outer.r<=width-10,msg);
    assert(g.title.r<=g.count.x+1&&Math.abs(g.title.y-g.count.y)<8,msg);
    assert(g.name.y>=g.title.b-1&&g.name.x>=g.title.x-1&&g.name.r<=g.outer.r,msg);
@@ -105,9 +116,8 @@ assert(["chromium","webkit"].includes(engine));
    assert(Math.abs(g.undo.y-g.open.y)<2&&g.undo.r<=g.open.x+1,msg);
    assert(g.undo.y>=g.name.b-1&&g.undo.w>=44&&g.undo.h>=44&&g.open.w>=44&&g.open.h>=44,msg);
    assert(g.undoHit&&g.openHit&&g.open.r<=g.outer.r&&g.open.b<=g.outer.b,msg);
-  }
   assert.deepEqual(errors,[]);
-  console.log(engine,mode,"actual long-name toast: stable text rails, one-line actions, 44px targets PASS");
+  console.log(engine,mode,width,"actual long-name toast: stable text rails, one-line actions, 44px targets PASS");
    }finally{await context.close()}
   }
  }finally{await browser?.close();await host.close()}

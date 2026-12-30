@@ -7445,7 +7445,14 @@ function scryfallRetryDelay(value){
   const duration=/^\d+$/.test(seconds||"")?Number(seconds)*1000:seconds?Date.parse(seconds)-now:NaN;
   return Number.isFinite(duration)?Math.max(0,duration):30000;
 }
-async function Ee(url,options={}){
+function Ee(url,options={}){
+  const pending=requestScryfall(url,options);
+  // Observe every Scryfall rejection immediately so an aborted collection or
+  // search cannot become an uncaught promise before its caller handles it.
+  pending.catch(()=>{});
+  return pending;
+}
+async function requestScryfall(url,options={}){
   const {retryTransient,...requestOptions}=options;
   const controller=options.signal?null:new AbortController();
   const signal=options.signal||controller.signal;
@@ -27255,12 +27262,12 @@ function Uo(){
     },250);
   });
 }
-I.tkretry=function(){Ro(!0),zn()},I.tkqretry=function(){var e=document.getElementById("tkq");e&&e.dispatchEvent(new Event("input"))},I.tkadd=function(e){var t=_.info[e.id];if(t&&M.base==="play"){S.toks.push(t.id),Po(),typeof Ct=="function"&&Ct("Created "+t.n+" token.");var n=document.getElementById("tkq");if(n){n.value="";var a=document.getElementById("tkres");a&&(a.innerHTML="")}me();return}};var of=[];I.tkdel=function(){};function Tu(){var e=0;Object.keys(h.decks||{}).forEach(function(t){var n=h.decks[t];n&&n.tokens&&(delete n.tokens,e=1)}),e&&P()}function Ra(){
+I.tkretry=function(){Ro(!0).catch(()=>{}),zn()},I.tkqretry=function(){var e=document.getElementById("tkq");e&&e.dispatchEvent(new Event("input"))},I.tkadd=function(e){var t=_.info[e.id];if(t&&M.base==="play"){S.toks.push(t.id),Po(),typeof Ct=="function"&&Ct("Created "+t.n+" token.");var n=document.getElementById("tkq");if(n){n.value="";var a=document.getElementById("tkres");a&&(a.innerHTML="")}me();return}};var of=[];I.tkdel=function(){};function Tu(){var e=0;Object.keys(h.decks||{}).forEach(function(t){var n=h.decks[t];n&&n.tokens&&(delete n.tokens,e=1)}),e&&P()}function Ra(){
   Tu();
   if(M.base==="list")warmTokenArtwork();
   if(_.st!=="loading"||_.deck!==E){
     _.deck=E;
-    Ro(false);
+    Ro(false).catch(()=>{});
     if(M.base==="list")zn();
   }
 }function Go(){Ra(),M.base==="list"&&zn()}var S={id:null};function Mu(range){
