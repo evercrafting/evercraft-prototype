@@ -81,6 +81,12 @@ function printingFor(name){
    assert.match(shadow,/rgba\(255,\s*255,\s*255,\s*0\.22\)/,'keep the approved single fine rim');
    assert.doesNotMatch(shadow,/(?:rgba|rgb)\(0,\s*0,\s*0(?:,|\))/,'no dark cast shadow or black feather');
   };
+  // Native touch image lift snapshots the real image node. The owner
+  // requested no white rim flash in that snapshot: mobile fullscreen has
+  // no app-painted hairline throughout entry, hold, and return, while the
+  // ordinary detail frame keeps the approved rim and glass unchanged.
+  const touchLift=await p.evaluate(()=>matchMedia('(any-pointer:coarse)').matches);
+  const enlargedRim=shadow=>touchLift?assert.equal(shadow,'none','native enlarged image has no painted rim during return'):crisp(shadow);
   // Pause the real nested return and sample its material during the artwork flight.
   // Do not test only a settled screenshot: the old Synergy glass changed precisely
   // at the fullscreen-to-detail handoff.
@@ -92,7 +98,7 @@ function printingFor(name){
    await p.waitForFunction(()=>document.querySelector('.lb.in:not(.is-shared-moving) .lb-img')?.naturalWidth);
    assert.equal(await full.getAttribute('data-shared-decklist'),'');
    assert.deepEqual((await material()).panel,before.panel,'covered detail keeps its existing glass, not a different blur');
-   crisp(await full.locator('.lb-img').evaluate(el=>getComputedStyle(el).boxShadow));
+   enlargedRim(await full.locator('.lb-img').evaluate(el=>getComputedStyle(el).boxShadow));
    await p.evaluate(()=>{
     const native=Element.prototype.animate;
     window.heldReturn=[];
@@ -120,7 +126,7 @@ function printingFor(name){
     }
     window.restoreReturn();for(const a of window.heldReturn)a.play();return frames;
    });
-   for(const f of samples){assert.deepEqual(f.glass,before.panel,'glass paint must not switch or fade in independently');crisp(f.rim);}
+   for(const f of samples){assert.deepEqual(f.glass,before.panel,'glass paint must not switch or fade in independently');enlargedRim(f.rim);}
    assert(samples[0].opacity<=.02&&samples.at(-1).opacity>.9,'detail reveals on the artwork clock before landing');
    await full.waitFor({state:'detached'});
    assert.deepEqual(await material(),before,'no material or frame snap on final handoff');
