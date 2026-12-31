@@ -11973,7 +11973,8 @@ function settingsDetail(id){
     const releaseDate=document.querySelector('meta[name="evercraft-release-date"]')?.content;
     return '<div class="settings-about"><div class="settings-red-brand"><img src="brand/evercraft-icon-small-red.svg" width="32" height="32" alt=""><img class="settings-brand" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft"></div><p class="settings-note">Independent Commander companion</p>'+
       (appVersion?'<p class="settings-version">Version '+o(appVersion)+'</p>':"")+
-      '<p class="settings-build-label">Build '+o(shortBuild)+(releaseDate?' · '+o(Ot(releaseDate)):'')+'</p>'+
+      '<p class="settings-build-label" title="App asset identity and metadata date">Build '+o(shortBuild)+(releaseDate?' · '+o(Ot(releaseDate)):'')+'</p>'+
+      '<p class="settings-note settings-loaded-shell">Loaded shell: '+o(version.length<=2050&&/^ec5\.0\.release-[a-z0-9.-]+$/i.test(version)?(version.length>120?version.slice(0,72)+"…"+version.slice(-40):version):"Unavailable")+'</p>'+
       '<button type="button" class="settings-copy-diagnostics" data-a="copy-diagnostics">'+m.paste+' Copy Diagnostics</button>'+
       '<textarea id="settings-diagnostics" class="ptext" aria-label="Diagnostic report to copy" readonly hidden></textarea></div>'+
       settingsGroup("Support &amp; legal",row("Help &amp; Feedback","","#/help",false,"support")+
