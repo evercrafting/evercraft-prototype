@@ -28467,6 +28467,72 @@ function appendEverCraftFooter(root,route){
 }
 // A redraw may preserve an existing scroll position. A route entry already
 // captured the previous screen's offset in Gn and computes its own restore.
+let libraryPress=null;
+const libraryPressSelector="button[data-dmore],button[data-account-deleted]";
+function clearLibraryPress(){
+  if(libraryPress?.timer)clearTimeout(libraryPress.timer);
+  libraryPress=null;
+}
+function libraryPressKey(button){
+  if(!button)return null;
+  if(button.hasAttribute("data-account-deleted"))return "deleted";
+  if(button.hasAttribute("data-dmore"))return "more:"+button.getAttribute("data-dmore");
+  return null;
+}
+function libraryPressButton(press){
+  const selector=press.key==="deleted"?"button[data-account-deleted]":'button[data-dmore="'+CSS.escape(press.key.slice(5))+'"]';
+  const button=document.querySelector(selector);
+  if(!button||button.disabled||button.getAttribute("aria-disabled")==="true"||button.hasAttribute("data-account-sync-disabled")||button.closest("[inert]"))return null;
+  return button;
+}
+function markLibraryPressInterrupted(){
+  if(libraryPress&&!libraryPress.released)libraryPress.interrupted=true;
+}
+if(typeof window!=="undefined"&&typeof document!=="undefined"){
+  window.addEventListener("pointerdown",event=>{
+    clearLibraryPress();
+    if(event.button!==0||event.isPrimary===false)return;
+    const button=event.target?.closest?.(libraryPressSelector);
+    if(!button||button.disabled||button.hasAttribute("data-account-sync-disabled"))return;
+    const key=libraryPressKey(button);
+    if(!key)return;
+    libraryPress={pointer:event.pointerId,key,button,route:location.hash,interrupted:false,released:false,timer:null,startX:event.clientX,startY:event.clientY,scroll:window.scrollY};
+  },true);
+  window.addEventListener("pointerup",event=>{
+    const press=libraryPress;
+    if(!press||event.pointerId!==press.pointer||press.released)return;
+    if(!press.interrupted&&press.button.isConnected){clearLibraryPress();return;}
+    if(press.route!==location.hash||Math.abs(press.scroll-window.scrollY)>4||(event.pointerType!=="mouse"&&Math.hypot(event.clientX-press.startX,event.clientY-press.startY)>10)){clearLibraryPress();return;}
+    const button=libraryPressButton(press);
+    const hit=document.elementFromPoint(event.clientX,event.clientY);
+    const hitButton=hit?.closest?.(libraryPressSelector);
+    if(!button||!hitButton||libraryPressKey(hitButton)!==press.key){clearLibraryPress();return;}
+    press.released=true;press.x=event.clientX;press.y=event.clientY;
+    // A library redraw during the press can move or replace the control, and the
+    // browser then drops the click even when the release is still on that control.
+    // Recover only when the native click did not arrive, through the normal handler.
+    press.timer=setTimeout(()=>{
+      if(libraryPress!==press)return;
+      libraryPress=null;
+      if(press.route!==location.hash||Math.abs(press.scroll-window.scrollY)>4||document.querySelector(".sheet:not([data-dismissing])"))return;
+      const current=libraryPressButton(press),target=document.elementFromPoint(press.x,press.y);
+      const currentHit=target?.closest?.(libraryPressSelector);
+      if(current&&currentHit&&libraryPressKey(currentHit)===press.key)current.click();
+    },0);
+  },true);
+  window.addEventListener("click",event=>{
+    if(libraryPress?.released)clearLibraryPress();
+  },true);
+  window.addEventListener("pointermove",event=>{
+    const press=libraryPress;
+    if(press&&!press.released&&event.pointerId===press.pointer&&event.pointerType!=="mouse"&&Math.hypot(event.clientX-press.startX,event.clientY-press.startY)>10)clearLibraryPress();
+  },{capture:true,passive:true});
+  window.addEventListener("wheel",()=>{if(libraryPress)clearLibraryPress();},{capture:true,passive:true});
+  window.addEventListener("blur",event=>{if(event.target===window)clearLibraryPress();});
+  for(const type of ["pointercancel","contextmenu","hashchange","popstate","pagehide"])
+    window.addEventListener(type,clearLibraryPress,true);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)clearLibraryPress();});
+}
 function readinessDisclosureSnapshot(root, route, preserve){
   if(!preserve||!["analysis","upgrades"].includes(route.base))return null;
   const readiness=root.querySelector(".deck-readiness");
@@ -28511,6 +28577,7 @@ function deferCardUnderlayRefresh(preserve){
 // fence is reapplied by the caller; no control authorization is retained
 // across an account withdrawal or changed route.
 function reconcileMountedLibrary(content,screen,nextScreen,oldHeader,nextHeader,keepHeader){
+  if(typeof markLibraryPressInterrupted==="function")markLibraryPressInterrupted();
   const selectors=[".sortsel",".library-view-row","#dlist","#deck-library-more"];
   const pairs=selectors.map(selector=>[screen.querySelector(selector),nextScreen.querySelector(selector)]);
   const mast=screen.querySelector(".deck-masthead"),field=screen.querySelector("#dq");
