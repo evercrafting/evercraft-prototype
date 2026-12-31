@@ -8,7 +8,7 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
 const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cjs");
 const {directoryDetailFeed,installDirectoryDetailFixture}=require("../support/directory-detail-fixture.cjs");
 const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
-const widths=(process.env.EVERCRAFT_QA_WIDTH?process.env.EVERCRAFT_QA_WIDTH.split(",").map(Number):[320,360,375,390,430,440]);
+const widths=(process.env.EVERCRAFT_QA_WIDTH?process.env.EVERCRAFT_QA_WIDTH.split(",").map(Number):[320,360]);
 const deck={id:"test",name:"Test Deck",cmd:["gandalf-the-white"],cards:{plains:50,"sol-ring":1},pr:{},runs:[],status:"draft",newAt:{},visibility:"private",audiences:{discover:false,friends:false,pods:[]}};
 
 const detailGeometry=()=>{
@@ -68,7 +68,15 @@ const detailGeometry=()=>{
       ];
       for(const entry of shared){
         await page.goto(server.base+entry.route,{waitUntil:"domcontentloaded"});
-        const tile=page.locator(entry.sel).first();
+        // Hash navigation can leave the previous Home commander tiles mounted.
+        // Those tiles match this selector, and a click on the outgoing Home tile
+        // does not open the shared detail once Commander Discovery replaces it.
+        if(entry.name==="Commander Discovery"){
+          try{
+            await page.waitForFunction(()=>location.hash.startsWith("#/cards/commanders")&&!document.querySelector(".home-commander-grid")&&!!document.querySelector("#cres [data-a='commander-discover-detail']"),null,{timeout:20000});
+          }catch{failures.push(engine+" "+width+": "+entry.name+" card tile unavailable");continue;}
+        }
+        const tile=entry.name==="Commander Discovery"?page.locator("#cres [data-a='commander-discover-detail']").first():page.locator(entry.sel).first();
         try{await tile.waitFor({timeout:20000});}catch{failures.push(engine+" "+width+": "+entry.name+" card tile unavailable");continue;}
         await tile.click();
         try{await page.locator(".directory-card-detail").waitFor({timeout:15000});}catch{failures.push(engine+" "+width+": "+entry.name+" did not open the shared card detail");continue;}
@@ -177,8 +185,15 @@ const detailGeometry=()=>{
       check(errors.length===0,"page errors "+errors.join(" | "));
       await context.close();
     }
-    // Every width runs in its own isolated browser context.
-    const results=await Promise.allSettled(widths.map(runWidth));
+    // One width at a time. Six concurrent WebKit contexts grow to about 1.5 GB
+    // each and can crash the renderer on the later #/list/gisa navigation.
+    // Remaining widths are separate registry cases so each file stays inside
+    // the per-case time limit.
+    const results=[];
+    for(const width of widths){
+      try{await runWidth(width);results.push({status:"fulfilled"});}
+      catch(reason){results.push({status:"rejected",reason});}
+    }
     const rejected=results.filter(result=>result.status==="rejected");
     if(rejected.length)throw rejected[0].reason;
   } finally { await browser.close(); await server.close(); }

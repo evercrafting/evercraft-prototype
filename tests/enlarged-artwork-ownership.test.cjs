@@ -77,5 +77,10 @@ test("all three cache-to-viewer admissions transfer ownership before mounting",(
  const upgrade=take("function queueEnlargedResolution(","function warmCurrentDetailResolution(");
  assert.match(open,/claimArtworkBitmap\(image\)\?image:image\.cloneNode\(false\)/);
  assert.match(native,/bn\(source,false,true\)/);
- assert.match(upgrade,/bn\(source,true,true\)/);
+ // The upgraded request tries exact renditions of the same printing, and
+ // must request an exclusively owned decoded bitmap for each candidate.
+ assert.match(upgrade,/for\(const url of sources\)/);
+ assert.match(upgrade,/bn\(url,true,true\)/);
+ assert.match(upgrade,/if\(!valid\(\)\)return;/);
+ assert.match(upgrade,/request\.bitmap=image;settleEnlargedResolution\(view\)/);
 });

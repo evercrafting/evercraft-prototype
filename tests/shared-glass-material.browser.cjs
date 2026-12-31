@@ -19,12 +19,12 @@ const roles=[
   ["Upgrades","<div class='sheet-bg'></div><section id='material' class='sheet upgrade-workspace-sheet' data-shell-overlay></section>",.78],
   ["Analysis composition","<div class='sheet-bg'></div><section id='material' class='sheet analysis-composition-sheet' data-shell-overlay></section>",.78],
   ["Drawer","<div class='dr-bg'></div><aside id='material' class='drawer on' data-shell-overlay></aside>",.78],
-  ["Discovery selector","<div class='sheet-bg'></div><section id='material' class='discovery-deck-selector' data-shell-overlay></section>",.78],
+  ["Discovery selector","<div class='sheet-bg'></div><section id='material' class='discovery-deck-selector' data-shell-overlay></section>",.94],
   ["Card details","<div class='viewer'><div class='scrim'></div><section id='material' class='card-detail-panel'></section></div>",.68],
   ["Decklist card details","<div class='viewer decklist-shared-viewer'><div class='scrim'></div><section id='material' class='card-detail-panel'></section></div>",.68],
   ["Global dock","<div id='dock'><div class='cap'><div id='material' class='cap-in'></div></div></div>",.78],
   ["Contextual dock","<div id='dock'><div class='ub'><div id='material' class='ub-in'></div></div></div>",.78],
-  ["Floating notice","<div id='material' class='ec-notice ec-notice-compact-success' data-notice-positioned></div>",.78],
+  ["Floating notice","<div id='material' class='ec-notice ec-notice-compact-success' data-notice-positioned></div>",.94],
   ["Draft bar","<div id='material' class='ec-context-save-bar' data-open></div>",.78],
   ["Explore material","<div class='explore-layer explore-open'><div id='material' class='explore-material'></div></div>",.78,"self"],
   ["Reminder panel","<div class='magic-screen'><section id='material' class='magic-reminder-panel'></section></div>",.78,"self"],
@@ -88,7 +88,9 @@ const pixel=png=>{
     await page.locator("#qa-underlay").evaluate(e=>e.style.background="#3066cc");
     const cool=pixel(PNG.sync.read(await material.screenshot({scale:"css"})));
     const delta=Math.max(...warm.map((v,i)=>Math.abs(v-cool[i])));
-    assert(delta>=6&&delta<=85,name+" rendered material must sample backdrop without becoming a transparent hole: "+delta.toFixed(2));
+    if(["Discovery selector","Floating notice"].includes(name)){
+      assert(delta>0&&delta<=16,name+" rendered dense glass must keep a trace of backdrop while suppressing underlying detail: "+delta.toFixed(2));
+    }else assert(delta>=6&&delta<=85,name+" rendered material must sample backdrop without becoming a transparent hole: "+delta.toFixed(2));
     if(["Notifications","Decklist card details","Drawer","Global dock"].includes(name)){
       await page.locator("#qa-underlay").evaluate(e=>e.style.background="repeating-linear-gradient(90deg,#ffffff 0 5px,#000000 5px 10px)");
       const frosted=columnContrast(PNG.sync.read(await material.screenshot({scale:"css"})));

@@ -271,4 +271,3 @@ test('installed Library visibility port refuses disabled or retired scope before
   await assert.rejects(handle.commit('private'),/Account changed/);
   assert.equal(m.calls.length,1);
 });
-
