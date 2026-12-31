@@ -113,7 +113,10 @@ const printingRows=[[commander,'Fixture commander'],[partner,'Fixture partner'],
     await screen.getByRole('button',{name:'Private player',exact:true}).tap();
     await profile.getByRole('heading',{name:'Private player',exact:true}).waitFor();
     assert.equal(await profile.getByText('Public decks',{exact:true}).count(),0);
-    assert.equal(requests.length,0,'private profiles cannot demand admission');
+    // Release flag on: a verified private friend may request shared admission so
+    // friends-only decks can load, but a private profile never reads a public feed.
+    assert(requests.every(r=>r.action==='communityDecks.admission'),'private profiles may only request admission: '+JSON.stringify(requests.map(r=>r.action)));
+    assert.equal(requests.filter(r=>r.action==='communityDecks.feed').length,0,'private profiles never read a public feed');
     await screen.getByRole('button',{name:'Back to Friends',exact:true}).tap();
     await screen.getByRole('button',{name:'Public player',exact:true}).tap();
     await profile.getByRole('heading',{name:'Public player',exact:true}).waitFor();

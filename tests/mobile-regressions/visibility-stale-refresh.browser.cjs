@@ -18,7 +18,7 @@ function decks(n) {
 
 (async () => {
   const host = await serveHomeScreen(() => process.cwd());
-  const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ args: ["--no-sandbox"] }));
+  const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] }));
   const moduleSource = fs.readFileSync(path.join(process.cwd(), "deck-visibility/visibility-ui.mjs"), "utf8");
   try {
     for (const [width, height] of profiles) {

@@ -4,7 +4,7 @@ import {connectProfileCommunityFromSharedLifecycle,hasInstalledProfileCommunityD
 import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=account-settings-session1-profile-polish1-semantic-states1-success-notice1-syncsettings1';
 import {createAppAccount,routes} from './app-account.mjs?v=phone-signin1-profile-polish1';
 import {pagesClient} from '../pages-client.mjs?v=social-session-recovery1-datamode1-shared-session1-reject2-community-discovery1';
-import {createAccountReleaseAdmission,readAnalyzedPublicationCapabilities} from '../../account-sync/release-admission.mjs?v=retained-device-sync1';
+import {createAccountReleaseAdmission,readAnalyzedPublicationCapabilities} from '../../account-sync/release-admission.mjs?v=retained-device-sync1-grimoire1';
 import {bindFeedbackPresentation,bindInstalledFeedback} from '../feedback-form.mjs?v=installed-feedback3-support-polish1-verified-success1';
 bindFeedbackPresentation(document);
 const appURL=location.origin==='https://joinevercraft.com'?'https://joinevercraft.com/':'https://evercrafting.github.io/evercraft-prototype/';
@@ -44,7 +44,7 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   window.EvercraftAccount=account;
   // Protected candidate composition may turn this on only after the paired
   // broker/writer/DB acceptance. Ordinary production adds no probe or delay.
-  const analyzedPublicationReleaseReady=false;
+  const analyzedPublicationReleaseReady=true;
   configureInstalledProfileFriendDemand({enabled:analyzedPublicationReleaseReady});
   const community=connectInstalledCommunityLifecycle({window,account,pagesClient:client,profile:{
     hasDemand:hasInstalledProfileCommunityDemand,
@@ -89,7 +89,7 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
       const {connectRetainedDeviceBackup}=await import('../../account-sync/installed-shell-bootstrap.mjs');
       await awaitClassicPorts();
       if(!isCurrent())throw Error('Account changed');
-      return connectRetainedDeviceBackup({account,client,window,isCurrent});
+      return connectRetainedDeviceBackup({account,client,window,isCurrent,collectionsEnabled:collectionsReleaseReady});
     },
     async activate(scope,isCurrent){
       const {connectInstalledAccountSync}=await import('../../account-sync/installed-shell-bootstrap.mjs');

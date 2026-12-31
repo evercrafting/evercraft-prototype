@@ -7,7 +7,7 @@ import {mountAccountProfile} from './profile-panel.mjs';
 import {createDeviceStateStore,createAccountDeckOpens} from './device-state.mjs';
 import {createDeviceProfileMedia} from './profile-media.mjs';
 import {createVerifiedInventoryReader} from './inventory-reader.mjs';
-import {createInstalledCollectionsSurface} from '../collections/collection-installed-surface.mjs';
+import {createInstalledCollectionsSurface,createRetainedCollectionsSurface} from '../collections/collection-installed-surface.mjs';
 import {createInstalledSocialProfileWriter,createVerifiedProfileReader,createAccountProfileSync,openAccountProfileStore} from './profile-sync.mjs';
 import {createAccountFeatureRuntime} from './feature-runtime.mjs';
 import {bindAccountSyncLifecycle} from './lifecycle.mjs';
@@ -179,7 +179,7 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
  * or replacing the ordinary app. Open the existing lifecycle after review,
  * or to resume a durable, previously consented account outbox entry.
  * No new guest bytes enter the cloud without ownership confirmation. */
-export function connectRetainedDeviceBackup({account,client,window,isCurrent,openLibrary=openInstalledShellLibrary,openOutbox=openAccountOutbox}){
+export function connectRetainedDeviceBackup({account,client,window,isCurrent,collectionsEnabled=false,openLibrary=openInstalledShellLibrary,openOutbox=openAccountOutbox}){
   const ports=window.EvercraftAccountSyncPorts;
   if(!ports||!isCurrent())throw Error('Account library unavailable');
   const scope=account.syncScope();
@@ -190,6 +190,23 @@ export function connectRetainedDeviceBackup({account,client,window,isCurrent,ope
   };
   if(!current())throw Error('Account changed');
   const scopedAccount={syncScope:current};
+  let collectionSurface=null,detachCollections=null;
+  function closeCollections(){
+    const detach=detachCollections;detachCollections=null;
+    detach?.();collectionSurface?.close();collectionSurface=null;
+  }
+  function refreshVerifiedCollections(){
+    if(collectionsEnabled!==true||!current())return closeCollections();
+    try{
+      if(collectionSurface?.available()){void collectionSurface.refresh();return;}
+      closeCollections();
+      const catalog=ports.retainedCollectionsCatalog?.();
+      if(!catalog)return;
+      collectionSurface=createRetainedCollectionsSurface({enabled:true,account:scopedAccount,client,
+        createInventoryReader:createVerifiedInventoryReader,catalog});
+      detachCollections=ports.attachRetainedCollections(collectionSurface);
+    }catch{closeCollections();}
+  }
   let resumeFlight=null,checkPending=true,pendingEpoch=0;
   function open(){
     if(!current())throw Error('Account changed');
@@ -308,14 +325,15 @@ export function connectRetainedDeviceBackup({account,client,window,isCurrent,ope
     }
   });
   backup.mount({window,account:scopedAccount});
-  return {resumePendingCopies,async writeSocialProfile(request){
+  refreshVerifiedCollections();
+  return {resumePendingCopies,refreshVerifiedCollections,async writeSocialProfile(request){
     if(!current()||request?.subject!==scope.subject||request.live?.()===false)return false;
     const write=await profileWriter();
     if(!current()||request.live?.()===false)return false;
     return write(request);
   },close(){
     if(closed)return;
-    closed=true;profileClose?.();backup.close();binding?.close();
+    closed=true;closeCollections();profileClose?.();backup.close();binding?.close();
   }};
 }
 
