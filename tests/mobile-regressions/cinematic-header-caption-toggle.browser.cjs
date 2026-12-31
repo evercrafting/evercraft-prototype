@@ -1,5 +1,6 @@
-// Real mounted header interaction: hide only the title, never the artwork or
-// its controls, without changing route/history/scroll or accessibility.
+// The former caption toggle is retired: real mounted headings and artwork
+// stay static, with no selection, callout, drag or hidden-title state. Preserve
+// independent controls, semantic headings, route, scroll and artwork identity.
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cjs");
@@ -22,78 +23,84 @@ assert(["chromium","webkit"].includes(engine));
      await primary.getByRole("heading",{name:heading,exact:true}).waitFor();
      await primary.locator("img").evaluate(async image=>{await image.decode();assertImage();function assertImage(){if(!image.naturalWidth)throw new Error("missing decoded artwork")}});
     }
-    const state=header=>header.evaluate(node=>{
-     const image=node.querySelector("img"),caption=node.querySelector(".primary-banner-caption,.explore-cinematic-caption");
+    const captionSelector=".primary-banner-caption,#explore-title";
+    const state=header=>header.evaluate((node,selector)=>{
+     const image=node.querySelector("img"),caption=node.querySelector(selector);
      const r=element=>{const b=element.getBoundingClientRect();return [b.x,b.y,b.width,b.height]};
      return {image:r(image),source:image.currentSrc||image.src,position:getComputedStyle(image).objectPosition,artOpacity:getComputedStyle(image).opacity,
       header:r(node),caption:r(caption),captionOpacity:Number(getComputedStyle(caption).opacity),history:history.length,hash:location.hash,scroll:[scrollY,node.closest("main.screen,.explore-field")?.scrollTop??0],viewport:[innerWidth,innerHeight]};
-    });
-    async function assertToggle(header,full=true){
-     const toggle=header.getByRole("button",{name:"Hide header text",exact:true});
-     const caption=header.locator(".primary-banner-caption,.explore-cinematic-caption");
-     await toggle.waitFor();await toggle.scrollIntoViewIfNeeded();assert.equal(await toggle.getAttribute("aria-pressed"),"false");
-     const art=await header.locator("img").elementHandle();
-     const original=await state(header);
-     const expected=({...original,captionOpacity:0});
-     const point={x:Math.round(original.header[2]/2),y:Math.round(original.header[3]/3)};
-     await toggle.tap({position:point});
-     assert.equal(await toggle.getAttribute("aria-pressed"),"true");
-     if(reducedMotion==="reduce")assert.equal(await caption.evaluate(e=>Number(getComputedStyle(e).opacity)),0);
-     await page.waitForFunction(el=>Number(getComputedStyle(el).opacity)===0,await caption.elementHandle());
-     assert.deepEqual(await state(header),expected);
+    },captionSelector);
+    async function assertStatic(header,full=true){
+     const caption=header.locator(captionSelector),heading=header.getByRole("heading");
+     const image=header.locator("img").first();
+     await caption.waitFor();await header.scrollIntoViewIfNeeded();
+     await page.waitForFunction(el=>el.isConnected&&Number(getComputedStyle(el).opacity)===1&&
+       !el.closest("[data-primary-entry-pending]")&&!el.querySelector("[data-primary-entry-pending]")&&
+       !el.getAnimations({subtree:true}).some(a=>a.playState==="running"),await caption.elementHandle());
+     assert.equal(await header.locator("[data-cinematic-toggle],[data-cinematic-text-hidden]").count(),0);
+     assert.equal(await header.getAttribute("data-cinematic-text-hidden"),null);
+     assert.equal(await header.getByRole("button",{name:"Hide header text"}).count(),0);
+     assert.equal(await heading.count(),1,"title remains semantic");
+     const art=await image.elementHandle();
+     assert.equal(await image.getAttribute("draggable"),"false");
+     for(const target of [heading,image]){
+      const flags=await target.evaluate(el=>{const css=getComputedStyle(el);return {
+       selectable:css.userSelect||css.webkitUserSelect,calloutSupported:CSS.supports("-webkit-touch-callout","none"),callout:css.getPropertyValue("-webkit-touch-callout"),
+       blocked:["contextmenu","selectstart","dragstart"].map(type=>{const e=new Event(type,{bubbles:true,cancelable:true});el.dispatchEvent(e);return e.defaultPrevented})
+      }});
+      assert.equal(flags.selectable,"none","decorative heading and artwork cannot be selected");
+      if(flags.calloutSupported)assert.equal(flags.callout,"none","iOS callout CSS suppresses native menu");
+      assert.deepEqual(flags.blocked,[true,true,true]);
+     }
+     const original=await state(header);assert.equal(original.captionOpacity,1);
+     const rect=await header.boundingBox(),x=Math.round(rect.x+rect.width/2),y=Math.round(rect.y+rect.height/3);
+     const h=await heading.evaluate(el=>{const range=document.createRange();range.selectNodeContents(el);const r=range.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}}),tx=Math.round(h.x+h.width/2),ty=Math.round(h.y+h.height/2);
+     await page.touchscreen.tap(x,y);await page.touchscreen.tap(tx,ty);
+     assert.deepEqual(await state(header),original,"tapping artwork or title changes nothing");
      assert(await art.evaluate(el=>el.isConnected&&el.naturalWidth>0),"art node remains mounted and decoded");
-     assert.equal(await header.getByRole("heading").count(),1,"hidden text remains semantic");
-     await toggle.tap({position:point});
-     await page.waitForFunction(el=>Number(getComputedStyle(el).opacity)===1,await caption.elementHandle());
-     assert.deepEqual(await state(header),original);
      if(full){
-      await toggle.tap({position:point});await toggle.tap({position:point});await toggle.tap({position:point});
-      await page.waitForFunction(el=>Number(getComputedStyle(el).opacity)===0,await caption.elementHandle());
-      await toggle.focus();await page.keyboard.press("Space");
-      await page.waitForFunction(el=>Number(getComputedStyle(el).opacity)===1,await caption.elementHandle());
-      assert.equal(await toggle.getAttribute("aria-pressed"),"false");
-      const rect=await toggle.boundingBox(),x=rect.x+rect.width/2,y=rect.y+rect.height/3;
-      await page.mouse.move(x,y);await page.mouse.down();await page.waitForTimeout(560);await page.mouse.up();
-      assert.equal(await toggle.getAttribute("aria-pressed"),"false","hold is not a tap");
-      await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+28,y+22,{steps:4});await page.mouse.up();
-      assert.equal(await toggle.getAttribute("aria-pressed"),"false","drag is not a tap");
-      assert.equal(await toggle.evaluate(el=>{const e=new Event("contextmenu",{cancelable:true,bubbles:true});el.dispatchEvent(e);return e.defaultPrevented}),true);
+      await page.mouse.move(tx,ty);await page.mouse.down();await page.waitForTimeout(650);await page.mouse.up();
+      await page.mouse.dblclick(tx,ty);
+      assert.equal(await page.evaluate(()=>getSelection()?.toString()||""),"","no title selection on hold/double-click");
+      await page.mouse.move(tx-12,ty);await page.mouse.down();await page.mouse.move(tx+12,ty,{steps:4});await page.mouse.up();
+      assert.equal(await page.evaluate(()=>getSelection()?.toString()||""),"","drag cannot highlight text");
+      await page.mouse.move(x,y);await page.mouse.down();await page.waitForTimeout(650);await page.mouse.move(x+18,y+12,{steps:4});await page.mouse.up();
+      assert.deepEqual(await state(header),original,"hold and drag leave the art and title stationary");
+      assert(await art.evaluate(el=>el.isConnected&&el.naturalWidth>0));
      }
     }
-    await go("#/home","Home");await assertToggle(primary);
-    await go("#/decks",/Library$/);
-    await assertToggle(primary,false);
-    await go("#/cards","Sanctuary");await assertToggle(primary);
-    const cardsToggle=primary.getByRole("button",{name:"Hide header text"});
-    await cardsToggle.tap({position:{x:100,y:70}});
+    await go("#/home","Home");await assertStatic(primary);
+    await go("#/decks",/Library$/);await assertStatic(primary,false);
+    await go("#/cards","Sanctuary");await assertStatic(primary);
     await page.locator("#cq").fill("Sol Ring");
     await page.waitForFunction(()=>document.querySelector("#cq")?.value==="Sol Ring");
-    assert.equal(await cardsToggle.getAttribute("aria-pressed"),"true","ordinary search refresh preserves the view");
+    assert.notEqual(await page.locator("#cq").evaluate(el=>getComputedStyle(el).userSelect),"none","search remains editable/selectable");
+    assert.equal(await page.locator("#cq").evaluate(el=>{el.setSelectionRange(0,el.value.length);return el.selectionEnd-el.selectionStart}),8);
+    assert.equal(await primary.locator(captionSelector).evaluate(el=>Number(getComputedStyle(el).opacity)),1,"search refresh keeps the title visible");
     await page.getByRole("button",{name:"Advanced filters"}).tap();
     await page.getByRole("dialog",{name:"Advanced filters"}).waitFor();await page.keyboard.press("Escape");
-    await go("#/tools","Forge");await assertToggle(primary);
-    await go("#/cards","Sanctuary");assert.equal(await cardsToggle.getAttribute("aria-pressed"),"false","reentry restores title");
-    await go("#/cards/commanders","Commander Discovery");await assertToggle(primary,false);
-    await go("#/new","New Releases");await assertToggle(primary,false);
+    await go("#/tools","Forge");await assertStatic(primary);
+    await go("#/cards","Sanctuary");await assertStatic(primary,false);
+    await go("#/cards/commanders","Commander Discovery");await assertStatic(primary,false);
+    await go("#/new","New Releases");await assertStatic(primary,false);
     const reminder=page.getByLabel("Release reminders",{exact:true}).first();await reminder.tap();
     await page.getByLabel("Magic release reminders",{exact:true}).waitFor();
-    assert.equal(await primary.getByRole("button",{name:"Hide header text"}).getAttribute("aria-pressed"),"false");
+    assert.equal(await primary.locator(captionSelector).evaluate(el=>Number(getComputedStyle(el).opacity)),1);
     await reminder.tap();
     await page.locator("#capnav").getByRole("button",{name:"Explore",exact:true}).tap();
     const explore=page.getByRole("dialog",{name:"Explore",exact:true});await explore.waitFor();
     const header=explore.locator(".explore-header");await header.locator("img").evaluate(i=>i.decode());
-    await assertToggle(header);
+    await assertStatic(header);
     assert.equal(await explore.getByRole("link",{name:"New Releases",exact:true}).count(),1);
-    const toggle=header.getByRole("button",{name:"Hide header text"});
-    await toggle.tap({position:{x:60,y:45}});
+    assert.equal(await explore.getByRole("link",{name:"Grimoire",exact:true}).count(),1);
     await explore.getByRole("button",{name:"Close Explore"}).tap();
     await explore.waitFor({state:"detached"});
     await page.locator("#capnav").getByRole("button",{name:"Explore",exact:true}).tap();
-    await explore.waitFor();assert.equal(await toggle.getAttribute("aria-pressed"),"false");
+    await explore.waitFor();await assertStatic(header,false);
     await explore.getByRole("link",{name:"Commander Discovery",exact:true}).tap();
     await page.waitForURL("**/#/cards/commanders");
     assert.deepEqual(errors,[]);
-    console.log(engine,width,reducedMotion,"cinematic header caption, stationary artwork, accessible controls, reentry and Explore PASS");
+    console.log(engine,width,reducedMotion,"static cinematic headers, no selection/lift, stationary artwork, accessible controls and Explore PASS");
    }finally{await context.close()}
   }
  }finally{await browser?.close();await server.close()}
