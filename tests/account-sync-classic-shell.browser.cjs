@@ -109,7 +109,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
       const saved=JSON.stringify(library);localStorage.setItem('ec5',saved);
       return saved;
     },printId(11));
-    const connectFixture=async ({A,D,T,C,ts,cards,prefInitial,collectionsEnabled=false})=>{
+    const connectFixture=async ({A,D,T,C,ts,cards,prefInitial,collectionsEnabled=false,analyzedPublicationEnabled=false,creationVisibilityEnabled=false})=>{
       window.fixtureInventory={version:1,binders:[{id:'owned',name:'Private proof binder'}],cards:cards.filter(c=>c.board==='main').slice(0,2).map((c,i)=>({
         rowId:'00000000-0000-4000-8000-'+String(801+i).padStart(12,'0'),printing:c.printing_id,finish:c.finish,binder:'owned',
         quantity:i+1,oracle:'00000000-0000-4000-8000-'+String(20+i).padStart(12,'0'),set:c.set_code,collector:c.collector_number,language:'en'}))};
@@ -121,6 +121,9 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
       window.fixtureStorageGet=Storage.prototype.getItem;window.fixtureGuestReads=0;
       Storage.prototype.getItem=function(key){if(this===localStorage&&key==='ec5')window.fixtureGuestReads++;return fixtureStorageGet.call(this,key);};
       const {connectInstalledAccountSync}=await import('/account-sync/installed-shell-bootstrap.mjs');
+      const {readAnalyzedPublicationCapabilities}=await import('/account-sync/release-admission.mjs');
+      const {createCommunityDeckClient}=await import('/installed-social/community-decks-client.mjs');
+      window.fixtureVisibility={states:{[D]:{revision:'a'.repeat(64),visibility:'unknown',version:0,active:false}},requests:[],receipts:{},lost:false};
       const {addAccountSettingsUI}=await import('/installed-social/auth/settings.mjs');
       window.fixtureAlerts={friendRequests:true,directMessages:true,writes:0,deletions:0};
       addAccountSettingsUI({window,account:EvercraftAccount,settings:{
@@ -129,6 +132,33 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
         requestDeletion:async()=>{fixtureAlerts.deletions++;}
       }});
       const client={
+        async communityDeckClient({enabled,currentContext}){
+          const scope=fixtureScope;
+          const current=()=>fixtureScope?.subject===scope?.subject&&fixtureScope?.generation===scope?.generation;
+          return createCommunityDeckClient({enabled,brokerURL:'https://broker.invalid',appOrigin:'https://app.invalid',
+            currentContext,verifiedSession:async()=>({access:'a'.repeat(43),device:'b'.repeat(43)}),sameSession:current,
+            async transport(url,options){
+              if(!current()||scope?.subject!==A)throw Error('scope retired');
+              const body=JSON.parse(options.body);
+              fixtureVisibility.requests.push(structuredClone(body));
+              const state=fixtureVisibility.states[body.deckId];
+              const reply=(status,data)=>Response.json(status===200?{data}:{error:data},{status});
+              if(body.action==='communityDecks.admission')return reply(200,{status:'admitted',generation:A,policyVersion:'candidate-fixture',
+                ...analyzedPublicationEnabled&&{capabilities:{analyzedPublication:true,disclosedCreation:creationVisibilityEnabled}}});
+              if(!state)return reply(404,'not_found');
+              if(body.action==='communityDecks.visibilityState')return reply(200,structuredClone(state));
+              if(body.action!=='communityDecks.setVisibility')return reply(400,'invalid_request');
+              const previous=fixtureVisibility.receipts[body.requestId];
+              if(previous)return reply(200,structuredClone(previous));
+              if(body.expectedVersion!==state.version)return reply(409,'stale_publication');
+              Object.assign(state,{visibility:body.visibility,version:state.version+1,active:false});
+              const receipt={visibility:state.visibility,version:state.version,currentVisibility:state.visibility,currentVersion:state.version,
+                publication:{status:'not-published',reason:state.visibility==='public'?'analysis-not-current':'public-intent-absent'}};
+              fixtureVisibility.receipts[body.requestId]=receipt;
+              if(fixtureVisibility.lost){fixtureVisibility.lost=false;throw Error('synthetic lost response after write');}
+              return reply(200,structuredClone(receipt));
+            }});
+        },
         async verifiedAccountProfile(){
           const scope=fixtureScope;
           if(!scope)throw Error('no actor');
@@ -213,14 +243,22 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
         socialGeneration=fixtureScope?.generation;
         location.hash='#/account-friends';social.showModal();
       },true);
-      window.fixture=await connectInstalledAccountSync({enabled:true,collectionsEnabled,account:EvercraftAccount,client,window});
+      // The candidate uses the real ordinary verified admission composition;
+      // a fixture receipt is synthetic but supplies the same transport parser.
+      let features={analyzedPublicationEnabled:false,creationVisibilityEnabled:false};
+      if(analyzedPublicationEnabled){
+        window.fixtureScope={subject:A,generation:1};
+        features=await readAnalyzedPublicationCapabilities({account:EvercraftAccount,client,isCurrent:()=>fixtureScope?.subject===A&&fixtureScope?.generation===1});
+        if(features.analyzedPublicationEnabled!==true||features.creationVisibilityEnabled!==creationVisibilityEnabled)throw Error('Candidate capability not verified');
+      }
+      window.fixture=await connectInstalledAccountSync({enabled:true,collectionsEnabled,...features,account:EvercraftAccount,client,window});
       window.fixtureScope={subject:A,generation:1};
       window.dispatchEvent(new CustomEvent('evercraft:account-changed',{detail:{generation:1}}));
       await fixture.lifecycle.wake();
       await fixture.mount.refresh();
     };
     const fixtureArgs={A,D,T,C,ts,cards:[...names.map((name,index)=>card(name,index)),card('Arcane Signet',3,'side')]};
-    await page.evaluate(connectFixture,{...fixtureArgs,collectionsEnabled:true});
+    await page.evaluate(connectFixture,{...fixtureArgs,collectionsEnabled:true,analyzedPublicationEnabled:true,creationVisibilityEnabled:true});
     assert.deepEqual(await page.evaluate(()=>fixture.lifecycle.activeFeatures()),[
       {id:'decks',mode:'account'},{id:'recommendation-preferences',mode:'account'},{id:'profile',mode:'account'}
     ]);
@@ -229,6 +267,89 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.locator('.library-cover').count(),1);
     assert.equal(await page.getByRole('button',{name:'New Deck'}).isDisabled(),false);
     assert.equal(await page.evaluate(()=>window.__ec.persistSafe()),false);
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    // Discovery: actual installed account shell and real community client,
+    // with synthetic deterministic verified transport. This remains a
+    // candidate browser regression, not a hosted/physical device claim.
+    const menu=page.locator('.account-library-operation:not([data-dismissing])');
+    const shared=page.locator('.sheet.ec-visibility-sheet:not([data-dismissing])');
+    const closeShared=async()=>{
+      await shared.locator('.pk-head [data-visibility-close]').click();
+      await shared.waitFor({state:'detached'});
+    };
+    const openVisibility=async()=>{
+      await page.getByRole('button',{name:'More for Private account cloud fixture',exact:true}).click();
+      await menu.locator('[data-deck-visibility]').waitFor();
+      assert.equal(await menu.locator('[data-deck-visibility],[data-account-op="visibility"],[data-a="vis"]').count(),1);
+      assert.equal(await menu.locator('[data-account-op="bulk-visibility"]').count(),0);
+      await menu.locator('[data-deck-visibility]').click();
+      await shared.locator('[data-visibility-choice]').first().waitFor();
+      assert.deepEqual(await shared.locator('[data-visibility-choice]').evaluateAll(rows=>rows.map(row=>row.querySelector('b').textContent)),['Public','Friends only','Private']);
+      assert.deepEqual(await shared.locator('h3').allTextContents(),['Visibility']);
+      assert.equal(await shared.locator('#simview,[data-vis],[data-account-op="community-publish"]').count(),0);
+    };
+    const verifyCreation=async(deckId,visibility)=>{
+      const metadata=await page.evaluate(async ({A,deckId})=>{
+        const {openAccountOutbox}=await import('/account-sync/outbox.mjs');
+        const storage=await openAccountOutbox(indexedDB);
+        try{return (await storage.read(A,deckId))?.pending?.creationVisibility??null;}
+        finally{storage.close();}
+      },{A,deckId});
+      assert.deepEqual(metadata,{visibility,disclosure:'public-after-analysis-v1'});
+    };
+    // Drive the real Library adapter + client validator + rendered sheet,
+    // not a replacement mock visibility port. No write is made by these reads.
+    const unsetCases=[
+      [{},/No visibility is set for this deck yet/],
+      [{legacySharing:'none'},/^Private\. Only you can view this deck\.$/],
+      [{legacySharing:'shared'},/still shared the old way/],
+      [{legacySharing:'none',active:true},/earlier public version/],
+    ];
+    for(const [extra,expected] of unsetCases){
+      await page.evaluate(({D,extra})=>{fixtureVisibility.states[D]={revision:'a'.repeat(64),visibility:'unknown',version:0,active:false,...extra};},{D,extra});
+      await openVisibility();
+      assert.match(await shared.locator('[data-visibility-state]').innerText(),expected);
+      assert.equal(await shared.locator('[data-visibility-choice][aria-checked="true"]').count(),0);
+      await closeShared();
+    }
+    await page.evaluate(D=>{fixtureVisibility.states[D]={revision:'a'.repeat(64),visibility:'unknown',version:0,active:false};},D);
+    await openVisibility();
+    await shared.locator('[data-visibility-choice="friends"]').click();
+    await shared.getByText('Visibility set to Friends only.',{exact:false}).waitFor();
+    await closeShared();
+    await page.locator('[data-library-select]').click();
+    assert.equal(await page.locator('[data-library-selection-bar]').count(),1);
+    assert.equal(await page.locator('[data-library-selection-visibility]').isDisabled(),true);
+    await page.locator('[data-library-select-all]').click();
+    assert.equal(await page.locator('[data-library-selection-count]').innerText(),'1 selected');
+    await page.locator('[data-library-selection-visibility]').click();
+    await shared.locator('[data-visibility-choice="public"]').click();
+    await page.evaluate(()=>fixtureVisibility.lost=true);
+    await shared.locator('[data-visibility-apply]').click();
+    await shared.getByText('No decks were changed. 1 deck could not be set to Public.',{exact:true}).waitFor();
+    await shared.getByRole('button',{name:'Retry unconfirmed',exact:true}).click();
+    await shared.getByText('1 deck set to Public.',{exact:true}).waitFor();
+    const sentVisibility=await page.evaluate(()=>fixtureVisibility.requests.filter(r=>r.action==='communityDecks.setVisibility'));
+    assert.equal(sentVisibility.length,3);assert.deepEqual(sentVisibility[1],sentVisibility[2]);
+    await shared.locator('.acts [data-visibility-close]').click();
+    await shared.waitFor({state:'detached'});
+    await page.evaluate(()=>location.hash='#/home');
+    await page.locator('main.home-page').waitFor();
+    assert.equal(await page.evaluate(()=>location.hash),'#/home');
+    // Known separate account Home bug: opening an account deck does not record
+    // its opened time, so Home does not offer this deck's menu. Until that is
+    // fixed, verify the persisted visibility through Home's All decks link.
+    await page.locator('main.home-page a.home-all-decks[href="#/decks"]').click();
+    await page.waitForFunction(()=>location.hash==='#/decks');
+    await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor();
+    await openVisibility();
+    assert.equal(await shared.locator('[data-visibility-choice="public"]').getAttribute('aria-checked'),'true');
+    await shared.locator('[data-visibility-choice="private"]').click();
+    await shared.getByText('Visibility set to Private.',{exact:false}).waitFor();
+    await closeShared();
+    console.log('PASS actual installed account shell: Library visibility and return from Home, shared sheet, Library bulk selection and same-request retry');
+    await page.evaluate(()=>location.hash='#/decks');
+    await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     // Actual Explore and sidebar routes plus exact registered native inventory controls.
     await page.getByRole('button',{name:'Explore',exact:true}).click();
@@ -349,8 +470,11 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     // The existing commander setup and deck-scanner entry remain real
     // ordinary controls. The scratch save uses the scoped canonical outbox.
     await page.getByRole('button',{name:'New Deck',exact:true}).click();
+    await page.getByText(/New decks are set to Public/).waitFor();
+    await page.locator('[data-account-creation-private]').check();
     await page.getByRole('button',{name:/Build from scratch/}).click();
     await page.getByRole('heading',{name:'Build from scratch',exact:true}).waitFor();
+    assert.equal(await page.locator('[data-account-creation-private]').isChecked(),true);
     await page.locator('#ndname').fill('Scratch account fixture');
     await page.locator('[data-cmdpick="gandalf-the-white"]').click();
     await page.locator('#ndgo').click();
@@ -363,6 +487,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(scratchRow.content.cards[0].name,'Gandalf the White');
     assert.equal(scratchRow.content.cards[0].commander,true);
     assert.equal(scratchRow.state,'queued');
+    await verifyCreation(scratchRow.deckId,'private');
     await page.locator('button[data-a="scan-deck"]').click();
     await page.getByRole('dialog',{name:'Scan a card'}).waitFor();
     assert.equal(await page.locator('#scan-deck-count').textContent(),'1 / 100 cards saved');
@@ -375,6 +500,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.getByRole('button',{name:'New Deck',exact:true}).click();
     await page.getByRole('button',{name:/Scan a deck/}).click();
     await page.getByRole('heading',{name:'Scan a deck',exact:true}).waitFor();
+    assert.equal(await page.locator('[data-account-creation-private]').isChecked(),false);
     await page.getByRole('button',{name:'Scan commander',exact:true}).click();
     await page.getByRole('dialog',{name:'Scan a card'}).waitFor();
     await page.getByRole('button',{name:'Search by name instead',exact:true}).click();
@@ -386,6 +512,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     // create so a retry must reuse the same scoped handle.
     await page.getByRole('button',{name:'New Deck',exact:true}).click();
     await page.getByRole('heading',{name:'New account deck'}).waitFor();
+    assert.equal(await page.locator('[data-account-creation-private]').isChecked(),false);
     await page.getByLabel('Deck name').fill('Account created fixture');
     await page.evaluate(()=>{
       window.fixturePut=IDBObjectStore.prototype.put;
@@ -402,6 +529,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.getByRole('heading',{name:'Account created fixture',exact:true}).waitFor();
     const created=(await page.evaluate(()=>fixture.lifecycle.listCached())).decks.find(row=>row.content?.name==='Account created fixture');
     assert.equal(created.state,'queued');assert.equal(created.content.cards.length,0);
+    await verifyCreation(created.deckId,'public');
     await page.getByRole('button',{name:'More for Account created fixture',exact:true}).click();
     await page.getByRole('button',{name:'Rename deck',exact:true}).click();
     await page.getByLabel('Deck name').fill('Account renamed fixture');
@@ -740,6 +868,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     // pipeline, creates a scoped UUID deck and never writes the guest library.
     await page.getByRole('button',{name:'New Deck',exact:true}).click();
     await page.getByRole('button',{name:'Import decklist',exact:true}).click();
+    assert.equal(await page.locator('[data-account-creation-private]').isChecked(),false);
     await page.locator('#ptext').fill('1 Gandalf the White (TST) 1 [foil] (Commander)\n1 Sol Ring (TST) 2 [foil]');
     await page.getByRole('button',{name:'Check decklist',exact:true}).click();
     await page.getByRole('button',{name:'Import as draft',exact:true}).waitFor();
@@ -747,6 +876,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.waitForFunction(()=>location.hash.startsWith('#/list/')&&document.querySelector('#listmain .decklist-title-text')?.textContent?.includes('(imported)'));
     const imported=(await page.evaluate(()=>fixture.lifecycle.listCached())).decks.find(row=>row.content?.name==='Gandalf the White (imported)');
     assert(imported&&imported.state==='queued');
+    await verifyCreation(imported.deckId,'public');
     assert.deepEqual(imported.content.cards.map(x=>[x.name,x.printing_id,x.finish,x.commander]).sort(),
       [['Gandalf the White',printId(10),'foil',true],['Sol Ring',printId(11),'foil',false]].sort());
     assert.equal(imported.content.details.native.commanderBracketTarget,null);

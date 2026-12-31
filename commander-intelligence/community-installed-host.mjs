@@ -233,7 +233,9 @@ export function connectInstalledCommunityLifecycle({window,account,pagesClient,p
       const next=await client.admission({signal:ticket.signal});
       if(!current())return;
       if(next?.status!=="admitted"||!UUID.test(next.generation||""))throw Error("Invalid admission");
-      if(sharedClient&&receipt?.generation===next.generation&&receipt.policyVersion===next.policyVersion){receipt=next;syncCommander(client);syncProfile(client);return;}
+      if(sharedClient&&receipt?.generation===next.generation&&receipt.policyVersion===next.policyVersion&&
+        (receipt.capabilities?.analyzedPublication===true)===(next.capabilities?.analyzedPublication===true)&&
+        (receipt.capabilities?.disclosedCreation===true)===(next.capabilities?.disclosedCreation===true)){receipt=next;syncCommander(client);syncProfile(client);return;}
       clearProfile();clearCommander();receipt=next;sharedClient=client;
       syncCommander(client);syncProfile(client);
     }catch{if(current()){clear();paintAdmission("unavailable");}}

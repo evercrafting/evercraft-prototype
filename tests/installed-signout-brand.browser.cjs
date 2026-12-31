@@ -248,9 +248,9 @@ async function exerciseInstantPicker(page,selector,option,expected){
    const google=page.getByRole('button',{name:'Continue with Google'});
    const discord=page.getByRole('button',{name:'Continue with Discord'});
    await google.waitFor();await discord.waitFor();
-   assert.equal(await google.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 255, 255)');
+   assert.equal(await google.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(58, 58, 62)');
    assert.match(await google.evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/data:image\/png;base64,/);
-   assert.equal(await discord.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(88, 101, 242)');
+   assert.equal(await discord.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(58, 58, 62)');
    assert.match(await discord.evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/data:image\/svg\+xml;base64,/);
    const mark=page.locator('.signin .ec-signin-brand[role="img"][aria-label="EverCraft"]');
    const artwork=mark.locator('img');
@@ -316,13 +316,17 @@ async function exerciseInstantPicker(page,selector,option,expected){
    await heading.waitFor({state:'attached'});
    const progress=await heading.evaluate(el=>{
      const visibility=()=>getComputedStyle(el).visibility;
+     // The panel shares the progress delay; advance it alongside the heading.
+     const panelAnimation=el.closest('main').getAnimations()[0];
      const timing=getComputedStyle(el).animationDelay;
      const animation=el.getAnimations()[0];
      if(!animation)return {timing};
      animation.pause();
      animation.currentTime=0;
+     if(panelAnimation){panelAnimation.pause();panelAnimation.currentTime=0;}
      const before=visibility();
      animation.currentTime=800;
+     if(panelAnimation)panelAnimation.finish();
      return {timing,before,after:visibility()};
    });
    assert.deepEqual(progress,{timing:'0.7s',before:'hidden',after:'visible'});

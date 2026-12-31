@@ -9,7 +9,7 @@ function fixture({member=true,startDemand=false,presentation=true,admitted=true}
  const window=new EventTarget(),doc=new EventTarget(),app=new EventTarget();
  window.location={hash:'#/home'};window.document=doc;doc.hidden=false;
  doc.getElementById=k=>k==='app'?app:null;app.querySelector=()=>null;
- let observations=0,retired=0,calls=0,admissions=0,disconnect=0,scopeGeneration=1,demand=startDemand,observer,policy='fixture-policy',pending=null,subject=id(1);
+ let observations=0,retired=0,calls=0,admissions=0,disconnect=0,scopeGeneration=1,demand=startDemand,observer,policy='fixture-policy',pending=null,subject=id(1),capabilities;
  const records=[],clients=[];
  window.MutationObserver=class{observe(){observations++;}disconnect(){retired++;}};
  const account={snapshot:()=>({state:member?'signed-in':'signed-out',generation:scopeGeneration}),syncScope:()=>member?{subject,generation:scopeGeneration}:null,localAccess:()=>!member};
@@ -19,7 +19,7 @@ function fixture({member=true,startDemand=false,presentation=true,admitted=true}
   connect(ports){assert.equal(ports.enabled,true);assert.equal(ports.currentContext().state,'member');assert.equal(ports.admission().status,'admitted');const record={ports,disposed:false};records.push(record);return {dispose(){record.disposed=true;}};}
  };
  const pagesClient={async communityDeckClient({enabled,currentContext}){
-  assert.equal(enabled,true);calls++;const client={async admission({signal}){admissions++;if(pending)await pending; if(signal.aborted)throw Error('aborted');return admitted?{status:'admitted',generation:id(99),policyVersion:policy}:{status:'unavailable'};}};
+  assert.equal(enabled,true);calls++;const client={async admission({signal}){admissions++;if(pending)await pending; if(signal.aborted)throw Error('aborted');return admitted?{status:'admitted',generation:id(99),policyVersion:policy,...capabilities&&{capabilities}}:{status:'unavailable'};}};
   clients.push({client,currentContext});return client;
  }};
  const lifecycle=connectInstalledCommunityLifecycle({window,account,pagesClient,profile});
@@ -28,7 +28,7 @@ function fixture({member=true,startDemand=false,presentation=true,admitted=true}
   route(hash){window.location.hash=hash;window.dispatchEvent(new Event('hashchange'));},
   switchMember(){scopeGeneration++;subject=id(2);window.dispatchEvent(new Event('evercraft:account-changed'));},
   signOut(){member=false;scopeGeneration++;window.dispatchEvent(new Event('evercraft:account-changed'));},
-  revoke(){admitted=false;window.dispatchEvent(new Event('online'));},rotate(){policy='new-policy';window.dispatchEvent(new Event('online'));},hold(){let resolve;pending=new Promise(r=>resolve=r);return ()=>{pending=null;resolve();};}};
+  revoke(){admitted=false;window.dispatchEvent(new Event('online'));},rotate(){policy='new-policy';window.dispatchEvent(new Event('online'));},capability(v){capabilities=v;window.dispatchEvent(new Event('online'));},hold(){let resolve;pending=new Promise(r=>resolve=r);return ()=>{pending=null;resolve();};}};
 }
 test('ordinary home/private/guest profile does not probe shared admission',async()=>{
  const f=fixture();const g=fixture({member:false,startDemand:true});try{await settle();assert.equal(f.calls(),0);assert.equal(g.calls(),0);assert.equal(f.records.length+g.records.length,0);}finally{f.lifecycle.dispose();g.lifecycle.dispose();}
@@ -55,6 +55,15 @@ test('revoked admission, changed receipt, and account switch retire previous pro
   const rotated=f.records[1];f.switchMember();assert(rotated.disposed);await settle();assert.equal(f.records[2].ports.currentContext().subject,id(2));assert.equal(f.calls(),2);
   f.revoke();await settle();assert(f.records[2].disposed);assert.equal(f.records[2].ports.admission(),null);
   f.signOut();await settle();assert.equal(f.records.length,3);
+ }finally{f.lifecycle.dispose();}
+});
+test('candidate capability withdrawal retires shared profile even with unchanged generation and policy',async()=>{
+ const f=fixture({startDemand:true});try{
+  await settle();const base=f.records[0];
+  f.capability({analyzedPublication:true,disclosedCreation:false});await settle();assert(base.disposed);
+  assert.deepEqual(f.records[1].ports.admission().capabilities,{analyzedPublication:true,disclosedCreation:false});
+  const friend=f.records[1];f.capability(undefined);await settle();assert(friend.disposed);
+  assert.equal(f.records[2].ports.admission().capabilities,undefined);assert.equal(f.calls(),1);
  }finally{f.lifecycle.dispose();}
 });
 test('dismissed profile aborts pending admission and cannot revive later',async()=>{
