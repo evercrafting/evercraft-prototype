@@ -132,10 +132,11 @@
 }
 #collections-preview .collection-binder-heading{font-size:var(--ec-type-headline);margin-block:1rem .25rem}
 #collections-preview nav.collection-binder-nav{
-  flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;
+  /* Binders wrap onto the next line so a long binder name is never cut at the screen edge. */
+  flex-wrap:wrap;overflow-x:visible;
   padding:3px 3px .4rem;margin-block:.25rem .6rem;
 }
-#collections-preview .collection-binder-nav button{flex:0 0 auto;max-inline-size:80%;overflow-wrap:anywhere}
+#collections-preview .collection-binder-nav button{flex:0 1 auto;max-inline-size:100%;min-inline-size:0;white-space:normal;overflow-wrap:anywhere}
 #collections-preview .collection-binder-actions{display:flex;flex-wrap:wrap;gap:.35rem;margin-block:.35rem}
 #collections-preview .collection-binder-actions button{font-size:var(--ec-type-headline)}
 #collections-preview .collection-visually-hidden{position:absolute;inline-size:1px;block-size:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -240,4 +241,13 @@
  margin-block-start:auto;align-self:end;
  font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);
  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+/* Keep the last Collections controls, including the binder page label, above the bottom dock and safe area. */
+body.has-dock main.screen.collections-page{
+  padding-bottom:calc(var(--dockh,80px) + 32px + var(--sab,env(safe-area-inset-bottom,0px)));
+  scroll-padding-bottom:calc(var(--dockh,80px) + 32px + var(--sab,env(safe-area-inset-bottom,0px)));
+}
+#collections-preview nav[aria-label="Binder pages"]{
+  scroll-margin-bottom:calc(var(--dockh,80px) + 32px + var(--sab,env(safe-area-inset-bottom,0px)));
 }
