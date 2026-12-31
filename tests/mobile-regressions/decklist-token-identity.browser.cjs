@@ -27,8 +27,44 @@ const fixtures=[
    return route.fulfill({status:404,headers,body:"{}"});
   });
   const page=await ctx.newPage();page.setDefaultTimeout(15000);const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  // Track Scryfall lookups from the first navigation so a reload cannot land
+  // while one is still in flight. WebKit reports that torn-down cross-origin
+  // fetch as a page error ("... due to access control checks.").
+  const scryfallPending=new Set();
+  page.on("request",req=>{if(req.url().startsWith("https://api.scryfall.com/"))scryfallPending.add(req)});
+  page.on("requestfinished",req=>scryfallPending.delete(req));
+  page.on("requestfailed",req=>scryfallPending.delete(req));
+  async function settleScryfall(){
+   const start=Date.now();
+   let quietSince=Date.now();
+   while(Date.now()-start<10000){
+    if(scryfallPending.size)quietSince=Date.now();
+    else if(Date.now()-quietSince>=1200)return;
+    await page.waitForTimeout(50);
+   }
+   throw new Error("Scryfall lookups did not settle before reload");
+  }
   await page.goto(base+"?test=#/list/gisa");
   await page.locator("#sec-Tokens").waitFor({state:"attached"});
+  await page.evaluate(({fixtures,base})=>{
+   const state=JSON.parse(localStorage.ec5),deck=state.decks.gisa;
+   deck.cards={"ghoulcaller-gisa":1};deck.pr={};deck.runs=[];
+   // Hydrate the unchanged commander too. An unrelated unresolved Zombie
+   // artwork search may replace the entire token section during a scroll.
+   const commanderToken={id:"fixture-zombie",n:"Zombie",tl:"Token Creature — Zombie",pt:"2/2",colors:["B"],ot:"",normal:new URL("fixture-token-zombie.svg",base).href};
+   const cache={b:{"0dd894cb-1968-471c-af08-ea7ec5ce8428":[{id:commanderToken.id,n:commanderToken.n,tl:commanderToken.tl}]},i:{"fixture-zombie":commanderToken}};
+   for(const f of fixtures){
+    deck.cards[f.slug]=1;
+    state.cardDB[f.slug]={n:f.name,s:f.slug,oid:f.oid,tl:"Enchantment",mc:"{1}{B}",mv:2,ci:["B"],ot:f.oracle,legal:"legal"};
+    cache.i[f.token.id]={...f.token,normal:new URL(f.token.id+".svg",base).href.replace("/fixture-","/fixture-token-")};
+    cache.b[f.oid]=[{id:f.token.id,n:f.token.n,tl:f.token.tl}];
+   }
+   localStorage.ec5=JSON.stringify(state);localStorage.ec5tok=JSON.stringify(cache);
+  },{fixtures,base});
+  // Let the first document finish its background token lookups before the
+  // fixture reload. Those lookups can also rewrite ec5tok with the empty mock
+  // response, so restore the fixture cache after they settle and reload at once.
+  await settleScryfall();
   await page.evaluate(({fixtures,base})=>{
    const state=JSON.parse(localStorage.ec5),deck=state.decks.gisa;
    deck.cards={"ghoulcaller-gisa":1};deck.pr={};deck.runs=[];
