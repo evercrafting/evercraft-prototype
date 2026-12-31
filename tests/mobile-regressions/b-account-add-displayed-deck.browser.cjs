@@ -271,6 +271,9 @@ const EXPOSE=true;
       if(mode==='notesstring') deck.notes='private';
     }, mode);
     await chooser.locator('[data-deck-row]').first().click();
+    // A slow runner can finish the save after a fixed pause. Accepted adds wait
+    // for the saved card; the exact quantity assertion below is unchanged.
+    if(mode!=='notesstring')await page.waitForFunction(()=>(Object.values(window.__mmeH().decks)[0]?.cards||{})['court-of-ambition']>0,null,{timeout:12000}).catch(()=>{});
     await page.waitForTimeout(1800);
     const footer=await page.evaluate(()=>[...document.querySelectorAll('dialog[open] footer p,[role=status],.ec-notice')].map(e=>e.textContent.trim()).filter(Boolean).join(' | '));
     const cards=await page.evaluate(()=>Object.values(window.__mmeH().decks)[0]?.cards||{});
