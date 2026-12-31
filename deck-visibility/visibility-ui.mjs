@@ -277,9 +277,20 @@ export function createDeckVisibilityUI({port, host}) {
       if (status) status.textContent = outcome.text;
     } catch (error) {
       if (sheetRoot() !== sheet) return;
-      if (status) status.textContent = error?.status === 409
-        ? "Visibility changed elsewhere. Close and open it again to see the latest setting."
-        : "Visibility could not be confirmed. Try the same choice again, or close and check the latest setting.";
+      if (error?.status === 409) {
+        try {
+          const latest = await port.prepareVisibility(state.deckId);
+          if (sheetRoot() !== sheet) return;
+          state.prepared = latest;
+          if (VALUES.includes(latest?.visibility)) markChoice(sheet, latest.visibility);
+          if (status) status.textContent = VALUES.includes(latest?.visibility)
+            ? "This deck's visibility was changed elsewhere. It now shows the latest setting."
+            : "This deck's visibility was changed elsewhere. The latest setting could not be loaded.";
+        } catch {
+          if (sheetRoot() !== sheet) return;
+          if (status) status.textContent = "This deck's visibility was changed elsewhere. The latest setting could not be loaded.";
+        }
+      } else if (status) status.textContent = "Visibility could not be confirmed. Try the same choice again, or close and check the latest setting.";
     } finally {
       state.busy = false;
       if (sheetRoot() === sheet) setChoicesEnabled(sheet, true);
@@ -401,7 +412,36 @@ export function createDeckVisibilityUI({port, host}) {
     let result = null;
     try { result = await state.prepared.commit(choice); } catch { result = null; }
     if (sheetRoot() !== sheet) return;
+    result = await refreshFailedDecks(state.ids, choice, result);
+    if (sheetRoot() !== sheet) return;
     showBulkResult(state, result);
+  }
+
+  async function refreshFailedDecks(ids, choice, result) {
+    if (typeof port.prepareVisibility !== "function") return result;
+    const summary = bulkResultSummary(choice, ids, result);
+    if (!summary.failed.length) return result;
+    const rows = Array.isArray(result?.results) ? result.results.map(row => ({...row})) : [];
+    const byId = new Map(rows.map(row => [row?.deckId, row]));
+    for (const item of summary.failed) {
+      try {
+        const latest = await port.prepareVisibility(item.deckId);
+        const current = VALUES.includes(latest?.visibility) ? latest.visibility : null;
+        const row = byId.get(item.deckId);
+        if (row) {
+          row.ok = false;
+          if (current) row.currentVisibility = current;
+        } else {
+          const added = {deckId: item.deckId, ok: false, currentVisibility: current};
+          rows.push(added);
+          byId.set(item.deckId, added);
+        }
+      } catch {
+        const row = byId.get(item.deckId);
+        if (row) row.ok = false;
+      }
+    }
+    return {...(result || {}), choice, results: rows};
   }
 
   function showBulkResult(state, result) {
@@ -409,9 +449,11 @@ export function createDeckVisibilityUI({port, host}) {
     const summary = bulkResultSummary(choice, state.ids, result);
     const failures = summary.failed.map(item => "<li>" + escapeHTML(host.deckName(item.deckId)) +
       (item.currentVisibility ? " — still " + LABELS[item.currentVisibility] : " — not confirmed") + "</li>").join("");
+    const retryHint = summary.failed.length ? " The decks that did not change stay selected so you can try again." : "";
     const next=show('<div class="pk-head"><div><h3 id="ec-visibility-title">Visibility</h3></div>' +
       '<button type="button" class="ec-floating-control ib" data-visibility-close aria-label="Close">' + closeIcon + "</button></div>" +
       '<p class="ec-visibility-state" role="status" data-visibility-bulk-result>' + escapeHTML(summary.text) + "</p>" +
+      (retryHint ? '<p class="ec-visibility-note" data-visibility-retry-hint>' + escapeHTML(retryHint.trim()) + "</p>" : "") +
       (failures ? '<ul class="ec-visibility-failures" aria-label="Decks not changed">' + failures + "</ul>" : "") +
       '<div class="acts">'+(result?.retryable?'<button type="button" class="btn ec-action ec-action--secondary" data-visibility-retry="unconfirmed">Retry unconfirmed</button>':"")+
       '<button type="button" class="btn ec-action ec-action--primary" data-visibility-close>Done</button></div>', state.opener);
