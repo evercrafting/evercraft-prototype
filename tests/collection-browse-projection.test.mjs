@@ -96,3 +96,34 @@ test('stale and mismatched printing metadata never replaces owned identity at la
   else if(kind)assert.equal(meta,null);
  }
 });
+
+// Most collectors own one of each physical group. Quantity ordering still
+// resolves name and exact identity ties; it must not reserialize those keys
+// on every comparison. Also prove sparse ties, mixed quantities and filtering.
+test('large quantity order preserves physical group ties with bounded lazy identity keys',()=>{
+ const {cards,metas,oracleNames}=inventory();
+ const distributions=[
+  cards.map(c=>Object.freeze({...c,quantity:1})),
+  cards.map((c,i)=>Object.freeze({...c,quantity:1+(i%9999)})),
+  cards
+ ];
+ for(const [i,rows] of distributions.entries()){
+  const frozen=Object.freeze(rows);
+  for(const options of [{all:true,order:'quantity'},{all:true,order:'quantity',query:'card 000',oracleNames}]){
+   const want=expected(frozen,metas,options).rows;
+   const originals=new Set(frozen);
+   const stringify=JSON.stringify;let serializations=0,actual;
+   try{
+    JSON.stringify=function(value,...args){
+     if(Array.isArray(value)&&value.length===4&&typeof value[0]==='string'&&finishes.includes(value[1]))serializations++;
+     return stringify.call(this,value,...args);
+    };
+    actual=collectionBrowseRows(frozen,id=>metas.get(id),options);
+   }finally{JSON.stringify=stringify;}
+   assert.deepEqual(actual,want);
+   assert.ok(actual.every(([card])=>originals.has(card)),'wrong physical row');
+   if(actual.length>=512)assert.ok(serializations<=actual.length,'quantity distribution '+i+' repeated '+serializations+' keys for '+actual.length+' rows');
+   if(i===1&&options.query===undefined)assert.ok(serializations<20,'mostly unique quantity keys must not eagerly serialize ties');
+  }
+ }
+});
