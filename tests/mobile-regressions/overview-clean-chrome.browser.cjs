@@ -39,6 +39,12 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
             columns:boxes.every((r,i)=>i===0||r.left>=boxes[i-1].right-1)};
         });
         assert(Object.values(geometry).every(Boolean),JSON.stringify(geometry));
+        // The deck value loads after first paint. Capture it once settled so the
+        // comparison proves the viewer round trip leaves the real stats alone.
+        await page.waitForFunction(()=>{
+          const price=document.querySelector("#decklist-stats #deck-workspace-price");
+          return price&&!price.hasAttribute("aria-busy")&&price.textContent!=="Loading…";
+        });
         const numbers=await stats.locator("dd").allTextContents();
         assert.equal(await deck.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
         await card.tap();await page.locator(".viewer").waitFor();

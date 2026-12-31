@@ -19161,7 +19161,6 @@ function settleEnlargedNativePreview(view){
 // in view.lo; original bytes are kept when the corners are already clear.
 const enlargedCornerSafeBitmaps=new Map();
 const enlargedCornerSafeResults=new Map();
-const enlargedCornerSafeSources=new WeakMap();
 const ENLARGED_CARD_CORNER_RADIUS=0.046;
 const ENLARGED_CORNER_SAFE_LIMIT=6;
 // Corner-safe bitmaps are kept only for a few recently opened cards. An
@@ -19189,17 +19188,6 @@ function enlargedCornerSource(image){
   // blob that was made from it. A later src change must not keep the old card.
   if(recorded&&image.dataset.ecCornerBlob&&src===image.dataset.ecCornerBlob)return recorded;
   return src;
-}
-if(typeof MutationObserver==="function"){
-  new MutationObserver(records=>{
-    for(const record of records){
-      const image=record.target;
-      if(!image?.dataset?.ecCornerSource&&!image?.dataset?.ecCornerBlob)continue;
-      if(image.getAttribute("src")===image.dataset.ecCornerBlob)continue;
-      delete image.dataset.ecCornerSource;
-      delete image.dataset.ecCornerBlob;
-    }
-  }).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:["src"]});
 }
 let cornerSafeCRCTable=null;
 function encodeStoredPNG(rgba,w,h){
@@ -19301,7 +19289,6 @@ async function applyCornerSafeEnlargedBitmap(view,image){
     // and the raw bitmap is corner-safe as soon as the swap happens.
     if(!image.isConnected||image.getAttribute("src")!==source)return;
     if(cornerSafeLiftActive(view,image)){image.dataset.ecCornerSafe="deferred";return}
-    enlargedCornerSafeSources.set(image,source);
     image.dataset.ecCornerSource=source;
     image.dataset.ecCornerBlob=safe;
     image.dataset.ecCornerSafe="safe";
