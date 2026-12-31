@@ -868,9 +868,9 @@ self.addEventListener("message",event=>{
 async function cachedLaunch(shell, networkResponse) {
   if(!shell) return networkResponse || Response.error();
   const notice=`<aside id="offline-shell-notice" aria-label="Connection status"
-    style="position:fixed;z-index:500;right:12px;bottom:calc(env(safe-area-inset-bottom) + 96px);left:12px;max-width:30rem;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #45495a;border-radius:12px;background:#171a24;color:#f3efe7;font:var(--ec-type-subhead) system-ui">
+    style="position:fixed;z-index:500;right:12px;bottom:calc(env(safe-area-inset-bottom) + 96px);left:12px;max-width:30rem;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #454545;border-radius:12px;background:#181818;color:#f3efe7;font:var(--ec-type-subhead) var(--font)">
     <span role="status">Live site unavailable. Showing the saved version.</span>
-    <button type="button" onclick="location.reload()" style="flex:none;min-height:44px;padding:0 10px;border:1px solid #777bd1;border-radius:8px;background:#28294b;color:#fff;font:inherit">Try again</button>
+    <button type="button" onclick="location.reload()" style="flex:none;min-height:44px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:#adb1b5 linear-gradient(180deg,#ececee,#adb1b5);color:#131313;font:var(--ec-type-subhead) var(--font)">Try again</button>
   </aside>`;
   const html=(await shell.text()).replace('</body>',notice+'</body>');
   return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
