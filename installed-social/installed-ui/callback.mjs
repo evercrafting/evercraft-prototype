@@ -3,6 +3,6 @@ const expected = location.origin === 'https://joinevercraft.com' ? 'https://join
 if (location.origin + location.pathname === expected + 'account-social-callback.html') {
   const client = pagesClient({browser:window, appURL:expected, brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev', authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev', authorizationPath:'/auth/pages-social', enrollRenewal:true});
   client.finish().catch(() => {
-    document.querySelector('[role=status]').textContent = 'EverCraft sign-in could not finish. Return to Evercraft and try again.';
+    document.querySelector('[role=status]').textContent = 'EverCraft sign-in could not finish. Return to EverCraft and try again.';
   });
 }

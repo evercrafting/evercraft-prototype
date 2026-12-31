@@ -14,6 +14,8 @@ test("original smoked glass has bounded opacity, not opaque charcoal",()=>{
   assert.match(css,/--ec-glass-sheen:linear-gradient\(153deg,#ffffff0d 0%,#ffffff05 33%,transparent 70%\);/,"#413 original sheen");
   assert.match(css,/--ec-glass-diffusion:12px;/);
   assert.match(css,/--ec-glass-saturation:1\.14;/);
+  const readable=Number(css.match(/--ec-glass-readable:([.\d]+);/)?.[1]);
+  assert(readable>=.94&&readable<1,"notices, search results and deck chooser retain dark glass but keep text readable without blur");
   for(const name of ["tint","dense","scrim"]){
     const value=Number(css.match(new RegExp("--ec-glass-"+name+":([.\\d]+);"))?.[1]);
     assert(Number.isFinite(value),name+" is a numeric shared budget");
@@ -37,7 +39,8 @@ test("all formerly solid or dense material roles use the common tint and keep fo
     // The deck export fallback lives inside prefers-reduced-transparency.
     const source=selector.includes(".deck-export-sheet")?
       css.slice(css.indexOf("/* One fixed scrim for the two deck actions"),css.indexOf("/* Non-semantic export actions")):block(selector);
-    assert.match(source,/--ec-glass-opacity:var\(--ec-glass-dense\)/,selector);
+    if(selector===".discovery-deck-selector"||selector===".analysis-composition-sheet")assert.match(source,/--ec-glass-opacity:var\(--ec-glass-readable\)/,selector);
+    else assert.match(source,/--ec-glass-opacity:var\(--ec-glass-dense\)/,selector);
     assert.doesNotMatch(source,/--shell-surface-filter:none/,selector+" must blur at rest");
   }
   assert.match(block(".sheet.decklist-option-sheet"),/--ec-glass-opacity:var\(--ec-popup-dense\)/,"scrollable deck options retain dense popup material");

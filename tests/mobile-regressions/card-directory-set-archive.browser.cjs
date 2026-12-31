@@ -7,7 +7,7 @@ const sets=[templateSet("fin","Final Fantasy",28),templateSet("fic","Final Fanta
 const uuid=(prefix,i)=>prefix+"-1111-4111-8111-"+String(i).padStart(12,"0");
 const cards=Array.from({length:28},(_,i)=>{
  const id=uuid("aaaaaaaa",i+1),name=i<2?"Tifa QA":"Print QA "+String(i+1).padStart(2,"0");
- return {...prototype,object:"card",id,oracle_id:uuid("bbbbbbbb",i<2?1:i+1),name,set:"fin",set_name:"Final Fantasy",collector_number:String(i+1),lang:i===1?"ja":"en",released_at:"2025-06-13",digital:false,finishes:["nonfoil"],prices:{usd:String(50-i)+".00",usd_foil:null,usd_etched:null,eur:null},image_uris:Object.fromEntries(["small","normal","large","png","art_crop"].map(t=>[t,"https://cards.scryfall.io/"+t+"/front/a/a/"+id+(t==="png"?".png":".jpg")]))};
+ return {...prototype,object:"card",id,oracle_id:uuid("bbbbbbbb",i<2?1:i+1),illustration_id:uuid("cccccccc",i+1),image_status:"highres_scan",name,set:"fin",set_name:"Final Fantasy",collector_number:String(i+1),lang:i===1?"ja":"en",released_at:"2025-06-13",digital:false,finishes:["nonfoil"],prices:{usd:String(50-i)+".00",usd_foil:null,usd_etched:null,eur:null},image_uris:Object.fromEntries(["small","normal","large","png","art_crop"].map(t=>[t,"https://cards.scryfall.io/"+t+"/front/a/a/"+id+(t==="png"?".png":".jpg")]))};
 });
 (async()=>{
  const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
@@ -169,7 +169,7 @@ const cards=Array.from({length:28},(_,i)=>{
   assert(finalBoundary.top>0&&finalBoundary.height-finalBoundary.top-finalBoundary.client<4,"expanded bottom: "+JSON.stringify(finalBoundary));
   assert.deepEqual(await tile.evaluateAll(nodes=>nodes.map(n=>n.dataset.directoryExact)),cards.map(c=>c.id));
   assert(queries.some(q=>q.page==="2"));
-  assert(queries.filter(q=>q.q.startsWith("set:fin")).every(q=>q.unique==="prints"&&q.include_extras==="true"&&q.include_multilingual==="true"&&q.include_variations==="true"));
+  assert(queries.filter(q=>q.q.startsWith("set:fin")).every(q=>q.unique==="prints"&&q.include_extras==="true"&&q.include_multilingual===undefined&&q.include_variations==="true"));
   await page.getByRole("button",{name:"All sets",exact:true}).tap();
   await setList.waitFor();assert.equal(await setList.locator(".directory-set-entry").count(),3);
   assert.equal(await search.inputValue(),"Final Fantasy");assert.equal(indexReads,1);
