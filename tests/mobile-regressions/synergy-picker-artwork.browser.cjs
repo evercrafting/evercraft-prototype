@@ -62,7 +62,7 @@ const {serveHomeScreen,useLocalLibrary}=require('../support/local-home-screen.cj
   assert(await detail.evaluate(el=>el.classList.contains('decklist-shared-viewer')),'reuse the shared Deck Edit detail presentation');
   assert.equal(await p.locator('.synergy-account-sheet').count(),0,'catalog readiness never switches the layout');
   assert.equal(await detail.locator('[data-inc],[data-dec],[data-print],[data-a=remove],[data-a=keepone],[data-a=card-quick-open]').count(),0,'provisional matches stay read-only');
-  assert.match(await detail.innerText(),/read-only mechanical match/);
+  assert.doesNotMatch(await detail.innerText(),/read-only mechanical match|Why it fits/i,'Synergy viewer uses the clean Deck Edit layout without extra disclaimer text');
   const art=detail.locator('.slot:not(.side)[aria-hidden="false"] img.hi.on');
   await art.waitFor();
   await art.evaluate(img=>img.decode());

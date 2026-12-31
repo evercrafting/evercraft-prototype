@@ -8,9 +8,9 @@ async function assertCardChromeHandoff(page,base){
   await page.emulateMedia({reducedMotion:"no-preference"});
   const routes=[
     {name:"Deck Edit",hash:"#/list/gisa",root:".viewer",tile:"button.open",art:".viewer .slot:not(.side) .slide",close:".v-close"},
-    {name:"Card Directory",hash:"#/cards",root:".cdsheet",tile:'[data-release-group="directory"] [data-cxpick]',art:'.cdsheet [data-a="directory-detail-enlarge"]',close:".cdx"},
-    {name:"Commander Discovery",hash:"#/cards/commanders?view=catalog",root:".cdsheet",tile:'[data-a="commander-discover-detail"]',art:'.cdsheet [data-a="directory-detail-enlarge"]',close:".cdx"},
-    {name:"New Releases",hash:"#/new/revealed",root:".cdsheet",tile:'[data-release-group="previews"] [data-cxpick]',art:'.cdsheet [data-a="directory-detail-enlarge"]',close:".cdx"}
+    {name:"Card Directory",hash:"#/cards",root:".viewer.browse-card-viewer",tile:'[data-release-group="directory"] [data-cxpick]',art:'.viewer.browse-card-viewer #track .slot:nth-child(3) .slide',close:".v-close"},
+    {name:"Commander Discovery",hash:"#/cards/commanders?view=catalog",root:".viewer.browse-card-viewer",tile:'[data-a="commander-discover-detail"]',art:'.viewer.browse-card-viewer #track .slot:nth-child(3) .slide',close:".v-close"},
+    {name:"New Releases",hash:"#/new/revealed",root:".viewer.browse-card-viewer",tile:'[data-release-group="previews"] [data-cxpick]',art:'.viewer.browse-card-viewer #track .slot:nth-child(3) .slide',close:".v-close"}
   ];
   const errors=[];
   const onError=error=>errors.push(error.message);
@@ -44,7 +44,7 @@ async function assertCardChromeHandoff(page,base){
       }
       await tile.tap({force:true});
       await page.waitForFunction(({root,close})=>{
-        const detail=document.querySelector(root),button=detail?.querySelector(close),art=detail?.querySelector(root===".viewer"?".slot:not(.side) .slide img.hi.on":"#cdimg img");
+        const detail=document.querySelector(root),button=detail?.querySelector(close),art=detail?.querySelector(root.startsWith(".viewer")?"#track .slot:nth-child(3) .slide img.hi.on":"#cdimg img");
         return button&&art?.naturalWidth&&!detail.matches(".decklist-shared-transition,.discovery-shared-transition")&&
           !detail.getAnimations().length&&getComputedStyle(button).visibility==="visible";
       },route);

@@ -65,12 +65,12 @@ assert(["chromium","webkit"].includes(engine));
   }
   const tile=page.locator('[data-cxpick="sol-ring"]').first();
   await tile.waitFor();await press(tile);
-  const detail=page.locator(".cdsheet"),quick=detail.locator(".browse-card-quick-add");
+  const detail=page.locator(".viewer.browse-card-viewer"),quick=detail.locator(".ec-add-to-deck-icon");
   await quick.waitFor();await quick.scrollIntoViewIfNeeded();
-  await detail.locator("#cdimg img").evaluate(img=>img.decode());
-  const name=detail.locator(".card-panel-name"),before=await name.boundingBox(),button=await quick.boundingBox();
-  assert(button.x>=before.x+before.width-1,"Add to Deck belongs beside the name");
-  assert(Math.abs(button.y+button.height/2-before.y-before.height/2)<2,"Add to Deck is vertically centered");
+  await detail.locator(".slot:not(.side) .slide img.hi.on").evaluate(img=>img.decode());
+  const cart=detail.locator("#vtcg"),before=await cart.boundingBox(),button=await quick.boundingBox();
+  assert(button.x>=before.x+before.width-1,"Add to Deck + icon belongs beside cart in price row");
+  assert(Math.abs(button.y+button.height/2-before.y-before.height/2)<4,"Add to Deck + icon is vertically centered with cart");
   await press(quick);
   const chooser=page.locator("dialog.discovery-deck-selector");await chooser.waitFor();
   const preview=chooser.locator(".discovery-add-preview");await preview.waitFor();
@@ -81,7 +81,7 @@ assert(["chromium","webkit"].includes(engine));
   assert(title.y>=head.y&&title.y+title.height<=head.y+head.height,"centered header");
   assert.equal(await chooser.locator("footer button").count(),0);
   await chooser.evaluate(dialog=>{
-   const source=document.querySelector(".cdsheet #cdimg img"),preview=dialog.querySelector(".discovery-add-preview"),rect=n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+   const source=document.querySelector(".viewer.browse-card-viewer .slot:not(.side) .slide img.hi.on"),preview=dialog.querySelector(".discovery-add-preview"),rect=n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
    const initial=rect(source),previewInitial=rect(preview);
    let toast,thumb,seenGhost,landingRect;
    const records=[],events=[],frames=[];
@@ -99,13 +99,13 @@ assert(["chromium","webkit"].includes(engine));
      if(toast&&toast.parentElement===dialog&&seenGhost&&!ghost&&!landingRect)landingRect=rect(toast);
      if(toast&&toast.parentElement===document.body&&!dialog.open){
        observer.disconnect();Element.prototype.animate=native;
-       window.flightEvidence={records,events,frames,sameToast:document.querySelector(".ec-notice[data-discovery-add]")===toast,landingRect,afterRect:rect(toast),sourceSame:document.querySelector(".cdsheet #cdimg img")===source,initial,previewInitial,sourceFinal:rect(source)};
+       window.flightEvidence={records,events,frames,sameToast:document.querySelector(".ec-notice[data-discovery-add]")===toast,landingRect,afterRect:rect(toast),sourceSame:document.querySelector(".viewer.browse-card-viewer .slot:not(.side) .slide img.hi.on")===source,initial,previewInitial,sourceFinal:rect(source)};
      }
    });
    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["open","data-discovery-add-pending"]});
    const frame=()=>{
      if(!dialog.open)return;
-     frames.push({source:document.querySelector(".cdsheet #cdimg img")===source,rect:rect(source),preview:rect(preview)});
+     frames.push({source:document.querySelector(".viewer.browse-card-viewer .slot:not(.side) .slide img.hi.on")===source,rect:rect(source),preview:rect(preview)});
      requestAnimationFrame(frame);
    };
    requestAnimationFrame(frame);

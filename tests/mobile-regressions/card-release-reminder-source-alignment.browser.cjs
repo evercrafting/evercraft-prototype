@@ -55,7 +55,7 @@ const viewports=[[320,844],[375,844],[390,844],[430,932],[440,932],[844,390],[12
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     return notice.evaluate(el=>{
      const title=el.querySelector("b"),date=title.nextElementSibling,button=el.querySelector("button"),link=el.querySelector("a");
-     const price=el.closest(".cd-meta").querySelector(".cd-price");
+     const price=(el.closest("#vinfo")||el.closest(".cd-meta")).querySelector(".prc-r, .cd-price");
      const rect=node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,w:r.width,h:r.height}};
      return {outer:rect(el),title:rect(title),date:rect(date),button:rect(button),link:link?rect(link):null,price:rect(price)};
     });
