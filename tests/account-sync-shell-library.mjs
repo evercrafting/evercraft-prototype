@@ -9,7 +9,7 @@ const row=(board,name='Sol Ring')=>({deck_id:D,board,name,qty:1,commander:false,
 const snapshot={deck:{id:D,name:'Cloud deck',created_at:ts,updated_at:ts,notes:'hosted notes',
   prefs:{opaque:['keep']},organization:{folder:'folder'},account_sync_details:{version:1,native:{runs:[{saved:1}],tests:[{saved:2}],pinned:true}},visibility:'private',discover:false,friends:false},
   cards:[row('main'),row('side','Hidden')],versions:[],revision:rev};
-function fixture(){
+function fixture(creationVisibilityEnabled=false){
   let scope={subject:A,generation:1},fail=false,resolveHold=null,next=20;
   const rows=new Map([[A+D,{subject:A,deckId:D,revision:rev,cachedSnapshot:structuredClone(snapshot),remoteKnown:true,pending:null,next:null,conflict:null}]]);
   const writes=[];
@@ -19,13 +19,13 @@ function fixture(){
   };
   const client={action:async()=>{throw Error('offline');},accountDeckSender:()=>async()=>{throw Error('offline');}};
   const account={syncScope:()=>scope};
-  const lifecycle=createAccountSyncLifecycle({enabled:true,account,client,storage,newId:()=>id(next++)});
+  const lifecycle=createAccountSyncLifecycle({enabled:true,analyzedPublicationEnabled:creationVisibilityEnabled,creationVisibilityEnabled,account,client,storage,newId:()=>id(next++)});
   const verified={slug:'sol-ring',name:'Sol Ring',printingId:printing,setCode:'cmm',collectorNumber:'1',finish:'foil'};
   const resolveRow=async()=>resolveHold?resolveHold():verified;
   const resolveCard=(slug,chosen)=>{assert.equal(slug,'sol-ring');return verified;};
-  const shell=createShellLibrary({lifecycle,resolveRow,resolveCard,newId:()=>id(next++)});
+  const shell=createShellLibrary({lifecycle,resolveRow,resolveCard,creationVisibilityEnabled,newId:()=>id(next++)});
   return {shell,lifecycle,storage,rows,writes,switch:s=>{scope=s;},fail:x=>fail=x,hold:x=>resolveHold=x,verified,
-    another:()=>createShellLibrary({lifecycle,resolveRow,resolveCard,newId:()=>id(next++)})};
+    another:()=>createShellLibrary({lifecycle,resolveRow,resolveCard,creationVisibilityEnabled,newId:()=>id(next++)})};
 }
 test('project canonical account deck and keep immutable hidden boards, archives, printing, hosted fields through native edit',async()=>{
   const f=fixture(),initial=await f.shell.snapshot(),entry=initial.entries[0];
@@ -155,4 +155,24 @@ test('manual account backup exports complete cached canonical boards/history wit
   const queued=(await f.shell.exportCachedDecks()).decks[0];
   assert.equal(queued.content.name,'Offline backup edit');assert.equal(queued.state,'queued');
   f.switch({subject:B,generation:2});assert.deepEqual((await f.shell.exportCachedDecks()).decks,[]);
+});
+
+test('only fresh opaque account creation handles may persist a disclosed default; existing, disabled and ordinary paths remain private',async()=>{
+ const f=fixture(true),choice={visibility:'public',disclosure:'public-after-analysis-v1'};
+ const existing=await f.shell.beginEdit(D);existing.deck.name='do not repurpose';
+ await assert.rejects(f.shell.save(existing.handle,existing.deck,{creationVisibility:choice}),/Invalid disclosed creation/);
+ assert.equal(f.writes.length,0);
+ const fresh=f.shell.beginCreate();fresh.deck.name='New';
+ await f.shell.save(fresh.handle,fresh.deck,{creationVisibility:choice});
+ assert.deepEqual((await f.storage.read(A,fresh.deck.id)).pending.creationVisibility,choice);
+ const reopened=await f.shell.beginEdit(fresh.deck.id);reopened.deck.name='Edited';
+ await assert.rejects(f.shell.save(reopened.handle,reopened.deck,{creationVisibility:choice}),/Invalid disclosed creation/);
+ await f.shell.save(reopened.handle,reopened.deck);
+ assert(!Object.hasOwn((await f.storage.read(A,fresh.deck.id)).next,'creationVisibility'));
+ const plain=f.shell.beginCreate();plain.deck.name='Private legacy create';
+ await f.shell.save(plain.handle,plain.deck);
+ assert(!Object.hasOwn((await f.storage.read(A,plain.deck.id)).pending,'creationVisibility'));
+ const dark=fixture(),disabled=dark.shell.beginCreate();disabled.deck.name='Disabled';
+ await assert.rejects(dark.shell.save(disabled.handle,disabled.deck,{creationVisibility:choice}),/Invalid disclosed creation/);
+ assert.equal(dark.writes.length,0);
 });

@@ -5,7 +5,7 @@ const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const a=id(1),b=id(2),d=id(3);
 const r1='1'.repeat(64),r2='2'.repeat(64),r9='9'.repeat(64);
 const intent=(name,deckId=d)=>({kind:'save',snapshot:{name,notes:null,prefs:{},organization:{},details:{},versions:[],cards:[{deck_id:deckId,board:'main',name:'Plains',qty:30,commander:false,printing_id:null,finish:null,set_code:null,collector_number:null,tags:[],role_add:[],role_remove:[],marks:[]}]}});
-function fixture(send,remoteRead) {
+function fixture(send,remoteRead,analyzedPublicationEnabled=false,creationVisibilityEnabled=false) {
   const records=new Map();let n=10;
   let session={subject:a,generation:1},failMany=false;
   const key=(s,d)=>JSON.stringify([s,d]);
@@ -16,7 +16,7 @@ function fixture(send,remoteRead) {
     async read(s,d){return structuredClone(records.get(key(s,d))??null);},
     async deckIds(s){return [...records.values()].filter(row=>row.subject===s).map(row=>row.deckId);}
   };
-  const create=()=>createAccountOutbox({storage,currentSession:()=>session,send,readConflictDeck:remoteRead&&((deckId)=>remoteRead(session,deckId)),newId:()=>id(n++)});
+  const create=(creationEnabled=creationVisibilityEnabled)=>createAccountOutbox({storage,currentSession:()=>session,send,readConflictDeck:remoteRead&&((deckId)=>remoteRead(session,deckId)),analyzedPublicationEnabled,creationVisibilityEnabled:creationEnabled,newId:()=>id(n++)});
   return {create,storage,setSession:s=>session=s,failMany:value=>failMany=value};
 }
 const applied=({session,deckId,mutation},revision=r2)=>({subject:session.subject,deckId,mutationId:mutation.id,status:'applied',revision});
@@ -201,4 +201,122 @@ test('conflicting restore can be requeued against fresh private target; never ov
   const result=await confirmed(q,review);
   assert.deepEqual((await f.storage.read(a,result.copies[0])).pending.intent,restore);
   assert.equal((await f.storage.read(a,d)).cachedSnapshot.deck.name,'other device');
+});
+
+const fullDeck=()=>{const p=intent('Complete');
+  p.snapshot.cards[0].qty=99;
+  p.snapshot.cards.push({...p.snapshot.cards[0],name:'King',qty:1,commander:true});
+  return p;
+};
+function withAnalysis(p,at=1){
+  const copy=structuredClone(p);
+  copy.snapshot.details={version:1,native:{runs:[{manual:true,from:'engine',incomplete:false,count:100,at,score:70,engine:{score:70}}]}};
+  return copy;
+}
+const cloudReadback=(f,revision)=>f.storage.change(a,d,row=>{
+  row.lastApplied=null;row.cachedSnapshot={revision};return row;
+});
+test('analysis marker is dark by default; ordinary save and imported analysis never create one',async()=>{
+  const prior=fullDeck(),analyzed=withAnalysis(prior);
+  for(const [enabled,explicit,base] of [[false,true,r1],[true,false,r1],[true,true,null]]){
+    const f=fixture(async input=>applied(input),undefined,enabled);const q=f.create();
+    if(base)await f.storage.change(a,d,()=>({subject:a,deckId:d,revision:r1,pending:null,next:null,conflict:null,
+      lastApplied:{revision:r1,intent:prior}}));
+    await q.enqueue(d,base,analyzed,{analysisCompleted:explicit,expectedContent:base?prior.snapshot:null});
+    await q.flush(d);assert.equal((await f.storage.read(a,d)).analysisDelivery,undefined);
+  }
+});
+test('exact analysis waits for applied receipt AND confirmed cloud readback; same revision survives failure and restart',async()=>{
+  const prior=fullDeck(),analyzed=withAnalysis(prior),sent=[],published=[];
+  const f=fixture(async input=>{sent.push(input.mutation);return applied(input);},undefined,true);
+  await f.storage.change(a,d,()=>({subject:a,deckId:d,revision:r1,pending:null,next:null,conflict:null,lastApplied:{revision:r1,intent:prior}}));
+  const q=f.create();
+  await q.enqueue(d,r1,analyzed,{analysisCompleted:true,expectedContent:prior.snapshot});
+  const deliver=async input=>{published.push([input.deckId,input.revision]);return {status:'published'};};
+  await q.flushAnalyzedPublications(deliver);assert.equal(published.length,0);
+  await q.flush(d);
+  assert.deepEqual(Object.keys(sent[0]).sort(),['baseRevision','id','intent']);
+  assert.deepEqual((await f.storage.read(a,d)).analysisDelivery,{revision:r2,mutationId:sent[0].id});
+  await q.flushAnalyzedPublications(deliver);assert.equal(published.length,0);
+  await cloudReadback(f,r2);
+  await q.flushAnalyzedPublications(async input=>{published.push([input.deckId,input.revision]);throw Error('network');});
+  assert.ok((await f.storage.read(a,d)).analysisDelivery);
+  await f.create().flushAnalyzedPublications(async input=>{published.push([input.deckId,input.revision]);return {status:'retry-required',reason:'publication-not-confirmed'};});
+  assert.ok((await f.storage.read(a,d)).analysisDelivery);
+  await f.create().flushAnalyzedPublications(deliver);
+  assert.deepEqual(published,[[d,r2],[d,r2],[d,r2]]);
+  assert.equal((await f.storage.read(a,d)).analysisDelivery,undefined);
+  await q.flushAnalyzedPublications(deliver);assert.equal(published.length,3);
+});
+test('a newer edit, conflict, deletion or remote revision never republishes a stale analysis',async()=>{
+  for(const mode of ['queued edit','remote change','conflict','delete']){
+    const prior=fullDeck(),analyzed=withAnalysis(prior);
+    const f=fixture(async input=>mode==='conflict'?({...applied(input,r9),status:'conflict'}):applied(input),undefined,true);
+    await f.storage.change(a,d,()=>({subject:a,deckId:d,revision:r1,pending:null,next:null,conflict:null,lastApplied:{revision:r1,intent:prior}}));
+    const q=f.create();await q.enqueue(d,r1,analyzed,{analysisCompleted:true,expectedContent:prior.snapshot});
+    if(mode==='queued edit')await q.enqueue(d,r1,{...analyzed,snapshot:{...analyzed.snapshot,name:'newer'}});
+    await q.flush(d);
+    if(mode==='remote change')await f.storage.change(a,d,row=>{row.revision=r9;row.lastApplied=null;row.cachedSnapshot={revision:r9};return row;});
+    if(mode==='delete')await q.enqueue(d,r2,{kind:'delete'});
+    await q.flushAnalyzedPublications(()=>assert.fail('stale completion dispatched'));
+    assert.equal((await f.storage.read(a,d)).analysisDelivery,undefined);
+  }
+});
+test('queued reanalysis uses the acknowledged new revision, never the prior save revision',async()=>{
+  const prior=fullDeck(),analyzed=withAnalysis(prior,2),sent=[];
+  const f=fixture(async input=>{sent.push(input);return applied(input,String(sent.length+1).repeat(64));},undefined,true);
+  const q=f.create();
+  await q.enqueue(d,null,prior);
+  await q.enqueue(d,null,analyzed,{expectedContent:prior.snapshot,analysisCompleted:true});
+  await q.flush(d);assert.equal((await f.storage.read(a,d)).analysisDelivery,undefined);
+  await q.flush(d);assert.equal((await f.storage.read(a,d)).analysisDelivery.revision,'3'.repeat(64));
+  await cloudReadback(f,'3'.repeat(64));
+  await q.flushAnalyzedPublications(async x=>{assert.equal(x.revision,'3'.repeat(64));return {status:'not-published',reason:'public-intent-absent'};});
+  assert.equal((await f.storage.read(a,d)).analysisDelivery,undefined);
+});
+test('account switch during delivery cannot acknowledge old or new account marker',async()=>{
+  const prior=fullDeck(),analyzed=withAnalysis(prior);
+  const f=fixture(async input=>applied(input),undefined,true);
+  await f.storage.change(a,d,()=>({subject:a,deckId:d,revision:r1,pending:null,next:null,conflict:null,lastApplied:{revision:r1,intent:prior}}));
+  const q=f.create();await q.enqueue(d,r1,analyzed,{analysisCompleted:true,expectedContent:prior.snapshot});
+  await q.flush(d);await cloudReadback(f,r2);
+  let resolve,entered;const waiting=new Promise(r=>entered=r);
+  const pending=q.flushAnalyzedPublications(()=>new Promise(r=>{resolve=r;entered();}));await waiting;
+  f.setSession({subject:b,generation:2});resolve({status:'published'});await pending;
+  assert.ok((await f.storage.read(a,d)).analysisDelivery);
+  assert.equal(await f.storage.read(b,d),null);
+  await q.flushAnalyzedPublications(()=>assert.fail('another account delivery'));
+});
+
+test('disclosed creation persists exact intent for retry and pause, never inherits into edits or legacy saves',async()=>{
+ const attempts=[];
+ const f=fixture(async input=>{attempts.push(input.mutation);if(attempts.length===1)throw Error('lost');return applied(input,attempts.length===2?r2:r9);},null,true,true);
+ const x=f.create(),choice={visibility:'public',disclosure:'public-after-analysis-v1'};
+ await assert.rejects(f.create(false).enqueue(d,null,intent('disabled'),{expectedContent:null,creationVisibility:choice}),/Invalid disclosed/);
+ await x.enqueue(d,null,intent('new'),{expectedContent:null,creationVisibility:choice});
+ choice.visibility='private';
+ assert.equal((await x.flush(d)).state,'queued');
+ assert.equal((await f.create(false).flush(d)).state,'queued');assert.equal(attempts.length,1);
+ await x.enqueue(d,null,intent('edit'));
+ await assert.rejects(x.enqueue(d,null,intent('invalid'),{expectedContent:null,creationVisibility:choice}),/Creation requires a new deck/);
+ assert.equal((await f.create().flush(d)).state,'queued');
+ assert.deepEqual(attempts[0],attempts[1]);assert.equal(attempts[0].creationVisibility.visibility,'public');
+ assert.equal((await x.flush(d)).state,'synced');assert.equal(attempts[2].baseRevision,r2);assert(!Object.hasOwn(attempts[2],'creationVisibility'));
+ await x.enqueue(id(7),null,intent('legacy',id(7)),{expectedContent:null});assert(!Object.hasOwn((await f.storage.read(a,id(7))).pending,'creationVisibility'));
+ await assert.rejects(x.enqueue(id(8),null,{kind:'restore',sourceDeckId:d,restoreRevision:r2},{expectedContent:null,creationVisibility:choice}),/Invalid disclosed/);
+});
+
+test('verified transport forwards the creation envelope only for exact fresh save, without mutating canonical intent',async()=>{
+ const {createVerifiedDeckTransport}=await import('../account-sync/verified-transport.mjs');
+ const session={subject:a,generation:1},sent=[];
+ const sender=createVerifiedDeckTransport({enabled:true,brokerURL:'https://broker.example',appOrigin:'https://app.example',currentScope:()=>session,
+  verifiedSession:async()=>({access:'a'.repeat(43),device:'b'.repeat(43)}),sameSession:()=>true,
+  transport:async(url,opts)=>{const body=JSON.parse(opts.body);sent.push(body);return Response.json({subject:a,deckId:d,mutationId:body.mutationId,status:'applied',revision:r2});}});
+ const mutation={id:id(10),baseRevision:null,intent:intent('new'),creationVisibility:{visibility:'private',disclosure:'public-after-analysis-v1'}};
+ await sender({session,deckId:d,mutation,isCurrent:()=>true});
+ assert.deepEqual(sent[0].intent.creationVisibility,mutation.creationVisibility);
+ assert(!Object.hasOwn(mutation.intent,'creationVisibility'));
+ await assert.rejects(sender({session,deckId:d,mutation:{...mutation,baseRevision:r1},isCurrent:()=>true}),e=>e.status===400);
+ await assert.rejects(sender({session,deckId:d,mutation:{...mutation,intent:{...mutation.intent,creationVisibility:mutation.creationVisibility}},isCurrent:()=>true}),e=>e.status===400);
+ assert.equal(sent.length,1);
 });

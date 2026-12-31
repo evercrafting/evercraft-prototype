@@ -30,7 +30,7 @@ const coverage=(content,deckId,revision)=>({deck:{id:deckId},revision,cards:cont
   ({deck_id,board,name,qty,printing_id,set_code,collector_number,finish})=>
     ({deck_id,board,name,qty,printing_id,set_code,collector_number,finish}))});
 const canonicalRevision=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
-export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck,newId=()=>crypto.randomUUID()}){
+export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck,creationVisibilityEnabled=false,newId=()=>crypto.randomUUID()}){
   const handles=new WeakMap(),undoHandles=new WeakMap();
   function capture(){const s=lifecycle.currentScope();if(!s)throw error();return {...s};}
   function fence(s){if(!same(s,lifecycle.currentScope()))throw error();}
@@ -127,10 +127,12 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
       return after?after(data,result,receipt):receipt;
     }finally{data.busy=false;}
   }
-  function save(handle,deck,{pinned,allowUndo=false}={}){
+  function save(handle,deck,{pinned,allowUndo=false,analysisCompleted=false,creationVisibility}={}){
     let saved;
     return commit(handle,async data=>{
       if(deck?.id!==data.deckId)throw Error('Account deck identity changed');
+      if(creationVisibility!==undefined&&(creationVisibilityEnabled!==true||data.content!==null||data.revision!==null))throw Error('Invalid disclosed creation');
+      const creation=creationVisibility===undefined?undefined:copy(creationVisibility);
       const draft=copy(deck);
       const resolver=prepareDeck?await prepareDeck(draft):resolveCard;
       fence(data.scope);
@@ -138,7 +140,7 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
         priorContent:data.content,resolveCard:resolver,pinned});
       fence(data.scope);
       saved=content;
-      return lifecycle.save(data.deckId,data.revision,content,{expectedContent:data.content});
+      return lifecycle.save(data.deckId,data.revision,content,{expectedContent:data.content,analysisCompleted:analysisCompleted===true,...(creation===undefined?{}:{creationVisibility:creation})});
     },(data,result,receipt)=>{
       // An opaque memory-only token restores exact prior canonical content
       // (including removed printing, tags and hidden boards).
@@ -205,7 +207,7 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
 // Actual installed account/broker/IndexedDB composition. Caller must pass
 // explicit protected integration enablement. No live shell is enabled here;
 // the default does not open an account database or register event listeners.
-export async function openInstalledShellLibrary({enabled=false,profileEnabled=true,account,client,window,document,
+export async function openInstalledShellLibrary({enabled=false,profileEnabled=true,analyzedPublicationEnabled=false,creationVisibilityEnabled=false,account,client,window,document,
   indexedDB,resolveRow,resolveCard,prepareDeck,notify=()=>{},notifyPreference=()=>{},notifyProfile=()=>{},newId=()=>crypto.randomUUID()}){
   if(enabled!==true)return null;
   const storage=await openAccountOutbox(indexedDB);
@@ -215,8 +217,8 @@ export async function openInstalledShellLibrary({enabled=false,profileEnabled=tr
     // not the existing deck library or any guest/local settings.
     try{preferenceStorage=await openAccountPreferenceStore(indexedDB);}catch{}
     if(profileEnabled)try{profileStorage=await openAccountProfileStore(indexedDB);}catch{}
-    lifecycle=createAccountSyncLifecycle({enabled:true,account,client,storage,preferenceStorage,profileStorage,notify,notifyPreference,notifyProfile,newId});
-    const shell=createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck,newId});
+    lifecycle=createAccountSyncLifecycle({enabled:true,analyzedPublicationEnabled,creationVisibilityEnabled,account,client,storage,preferenceStorage,profileStorage,notify,notifyPreference,notifyProfile,newId});
+    const shell=createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck,creationVisibilityEnabled:analyzedPublicationEnabled===true&&creationVisibilityEnabled===true,newId});
     const unbind=bindAccountSyncLifecycle({window,document,lifecycle});
     return {shell,lifecycle,close(){unbind();preferenceStorage?.close();profileStorage?.close();storage.close();}};
   }catch(e){lifecycle?.dispose();preferenceStorage?.close();profileStorage?.close();storage.close();throw e;}
