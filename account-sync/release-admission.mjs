@@ -14,7 +14,7 @@ export function createAccountReleaseAdmission({currentScope,readMode,activate,re
     // Foreground wake may have run before the mode receipt was renewed.
     // Resume prior consented work only *after* the fresh verified receipt.
     // The binding owns deduplication and never reads new device decks here.
-    if(retained){void retained.binding?.resumePendingCopies?.();return false;}
+    if(retained){retained.binding?.refreshVerifiedCollections?.();void retained.binding?.resumePendingCopies?.();return false;}
     if(!retain)return false;
     const ticket={binding:null};retained=ticket;
     const current=()=>retained===ticket&&retainedCurrent(scope);
