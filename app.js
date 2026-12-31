@@ -6194,6 +6194,26 @@ function positionCommanderLayer(img,box,rotated,target,measured){
 // we can do so without losing a detected head. Keep reviewed, manual and
 // source-window compositions and all unrelated card thumbnail framing intact.
 function layoutAutomaticCommanderCover(framing,key,frame,imageWidth,imageHeight,width,height,options){
+  const desktop=options.desktopDeck&&options.surface==="decklist";
+  const box=layoutDefaultCommanderCover(framing,key,frame,imageWidth,imageHeight,width,height,options);
+  if(!desktop||!box||box.h<=1+1e-8||options.crop||options.nudge||!framing.valid(frame)||framing.rotation(key))return box;
+  // Wide deck pages place the title and statistics over the lower part of the
+  // banner. Move only the crop, retaining the exact source and its scale.
+  const win=options.window;
+  const local=y=>win?Math.max(0,Math.min(1,(y-win[1])/(win[3]-win[1]))):y;
+  const head=frame.head||(frame.subject?[frame.subject[0],frame.subject[1],frame.subject[2],
+    frame.subject[1]+(frame.subject[3]-frame.subject[1])*.56]:
+    [0,Math.max(0,frame.y-.16),1,Math.min(1,frame.y+.055)]);
+  const top=local(head[1]),bottom=local(head[3]);
+  const safeBottom=.60;
+  if(box.y+bottom*box.h<=safeBottom)return box;
+  // Never move the upper part of the subject above the banner to clear stats.
+  const target=Math.max(safeBottom-bottom*box.h,Math.min(box.y,.025-top*box.h));
+  const y=Math.max(1-box.h,Math.min(0,target));
+  if(y>=box.y)return box;
+  return {...box,y,py:Math.max(0,Math.min(1,y/(1-box.h)))};
+}
+function layoutDefaultCommanderCover(framing,key,frame,imageWidth,imageHeight,width,height,options){
   const box=framing.layout(frame,imageWidth,imageHeight,width,height,options);
   if(!box||box.h<=1+1e-8||options.crop||options.nudge||options.window||
       !["tile","overview","decklist","thumbnail-box"].includes(options.surface)||
@@ -6224,7 +6244,9 @@ function paintCommanderFrame(img){
     ?target.getBoundingClientRect():null;
   const framed=layoutAutomaticCommanderCover(framing,img.dataset.commanderFrame,img.commanderFrame===true?null:img.commanderFrame,
     ...commanderArtSize(img),measured?.width||target.clientWidth,measured?.height||target.clientHeight,
-    {thumbnail,surface,nudge,crop,window:windowBox});
+    {thumbnail,surface,nudge,crop,window:windowBox,
+      desktopDeck:surface==="decklist"&&target.matches("#listmain .list-chrome > .decklist-commander-art")&&
+        !!window.matchMedia?.("(min-width:768px) and (min-height:501px)").matches});
   const box=framing.imageBox(framed,windowBox);
   if(!box)return;
   img.dataset.commanderPainted="1";
