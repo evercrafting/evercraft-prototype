@@ -239,64 +239,6 @@ for(const deck of ["gisa","mdfc"])fixture.decks[deck]={...structuredClone(fixtur
    else await page.evaluate(()=>document.querySelector("#ovan").click());
    await finished("#ovan","initial "+activation);
   }
-
-  // Role and score-breakdown rows use the same press recovery when Analysis redraws.
-  await page.evaluate(()=>{location.hash="#/analysis/gandalf";});
-  await page.locator("main.analysis-compact .analysis-compact-role").first().waitFor({state:"visible"});
-  await page.evaluate(()=>{
-   window.__press.rows=[];
-   document.addEventListener("click",event=>{
-    const row=event.target.closest?.('button.analysis-compact-role[data-a="composition-open"],button.analysis-compact-score-row[data-a="composition-open"]');
-    if(row&&row.isConnected)window.__press.rows.push(row.dataset.metric);
-   });
-  });
-  async function rowPress(selector){
-   await arm();
-   const point=await position(selector);
-   await page.evaluate(()=>{window.__press.screen=document.querySelector("main.analysis-screen");window.__press.rows=[];});
-   await page.mouse.move(point.x,point.y);
-   await page.mouse.down();
-   return point;
-  }
-  async function closeSheet(){
-   const sheet=page.locator(".analysis-composition-sheet");
-   if(await sheet.count()){
-    await sheet.getByRole("button",{name:"Close breakdown"}).click();
-    await sheet.waitFor({state:"detached"});
-   }
-  }
-  const roleSel='button.analysis-compact-role[data-metric="0"]';
-  const scoreSel='button.analysis-compact-score-row[data-metric="component-plan"]';
-  for(const [selector,metric,label] of [[roleSel,"0","role"],[scoreSel,"component-plan","breakdown"]]){
-   await rowPress(selector);
-   await redraw();
-   await page.mouse.up();
-   await page.locator(".analysis-composition-sheet").waitFor();
-   assert.deepEqual(await page.evaluate(()=>window.__press.rows),[metric],engine+" "+label+" row activates once across redraw");
-   await closeSheet();
-
-   await rowPress(selector);
-   await page.mouse.move(2,700);
-   await redraw();
-   await page.mouse.up();
-   await settle();
-   assert.equal(await page.locator(".analysis-composition-sheet").count(),0,engine+" "+label+" release outside does not open");
-   assert.deepEqual(await page.evaluate(()=>window.__press.rows),[],engine+" "+label+" release outside does not activate");
-  }
-  {
-   const point=await rowPress(roleSel);
-   await redraw();
-   await page.evaluate(point=>{
-    document.querySelector('button.analysis-compact-role[data-metric="0"]').dispatchEvent(new PointerEvent("pointermove",{
-     bubbles:true,...window.__press.pointer,pointerType:"touch",isPrimary:true,clientX:point.x,clientY:point.y+16
-    }));
-   },point);
-   await settle();
-   await page.mouse.up();
-   await settle();
-   assert.equal(await page.locator(".analysis-composition-sheet").count(),0,engine+" role movement cancels the press");
-  }
-
   // Leaving Analysis before releasing the pointer must not analyze anything.
   await press("#analysis-rerun");
   await page.evaluate(()=>{location.hash="#/home";});

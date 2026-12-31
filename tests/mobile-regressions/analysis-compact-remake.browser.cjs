@@ -22,7 +22,7 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
  assert.equal(await main.locator('.analysis-compact-score-row.analysis-attention').count(),1);
  assert.equal(await main.getByText('Key Synergies',{exact:true}).count(),0);
  assert.equal(await main.getByRole('link',{name:'Explore Synergy'}).count(),0);
- assert.equal(await main.locator('.analysis-compact-role').count(),10);
+ assert.equal(await main.locator('.analysis-compact-role').count(),6);
  for(const [i,role] of ['ramp','draw','removal','wipe','stax','protection'].entries())assert.equal(await main.locator('.analysis-compact-role').nth(i).locator('b').innerText(),String(run.engine.roleCounts[role]));
  assert.equal(await main.locator('.analysis-curve-column').count(),7);
  assert.equal(await main.locator('.analysis-curve-column.analysis-attention').count(),1);
@@ -42,7 +42,7 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
  await close(await open(main.getByRole('button',{name:'How it’s scored'}),'How it’s scored'));
  await close(await open(main.getByRole('button',{name:/Effective lands/}),'Effective lands'));
  await close(await open(main.getByRole('button',{name:/Card draw/}),'Card draw'));
- await close(await open(main.getByRole('button',{name:/Ways to finish/}),'Ways to finish'));
+ await close(await open(main.getByRole('button',{name:'All roles'}),'All roles'));
  assert.equal(await main.locator('[data-a=analysis-deck-combos]').count(),0,'combos are only presented on Synergy');
  await close(await open(main.getByRole('button',{name:/Analysis history/}),'Analysis history'));
  await main.getByRole('button',{name:'Give analysis feedback'}).scrollIntoViewIfNeeded();
