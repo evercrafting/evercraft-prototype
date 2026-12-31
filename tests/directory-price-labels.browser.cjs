@@ -63,7 +63,7 @@ const feed={...bundled,prints:editions.map(row=>[row.name,row.oracle_id,row.set,
         page.setDefaultTimeout(22000);
         await page.clock.setFixedTime(new Date("2026-12-13T18:00:00Z"));
         await page.goto(server.base+"#/cards",{waitUntil:"domcontentloaded"});
-        await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
+        await page.getByRole("heading",{name:"Sanctuary",exact:true}).waitFor();
         assert.equal(await page.getByRole("tab",{name:"New Printings",exact:true}).getAttribute("aria-selected"),"true");
         const qa=page.locator(".directory-card").filter({hasText:"Sol Ring"});
         const price=qa.locator(".directory-price");

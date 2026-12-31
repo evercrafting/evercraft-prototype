@@ -82,7 +82,7 @@ const rows=[card(1,"Dial Fixture Exact",["W","B"],"Whenever you attack, draw a c
     await panel.getByRole("button",{name:"Compare shortlist"}).tap();
     await panel.getByRole("button",{name:"Build a deck with Dial Fixture Exact"}).waitFor();
     await page.goto(server.base+"#/cards");
-    await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
+    await page.getByRole("heading",{name:"Sanctuary",exact:true}).waitFor();
     assert.equal(await dial.count(),0);
     assert.deepEqual(errors,[]);
     console.log((wk?"webkit":"chromium")+" "+width+" "+reducedMotion+" Commander mana dial, exact/contains, search and shortlist PASS");

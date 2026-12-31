@@ -97,7 +97,7 @@ const raw=r=>({id:r.oracle_id,oracle_id:r.oracle_id,name:r.name,type_line:r.type
     await page.locator('.commander-tabs [data-commander-tab="discover"]').tap();
     await page.getByRole("button",{name:/Explore mechanics & strategies/}).waitFor();
     await page.goto(server.base+"#/cards",{waitUntil:"domcontentloaded"});
-    await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
+    await page.getByRole("heading",{name:"Sanctuary",exact:true}).waitFor();
     assert.equal(await page.locator("[data-commander-facets]").count(),0);
     assert.deepEqual(errors,[]);
     console.log(engine,width,"real catalog category search, exact-ID result guard, native close/focus and independent Card Directory PASS");

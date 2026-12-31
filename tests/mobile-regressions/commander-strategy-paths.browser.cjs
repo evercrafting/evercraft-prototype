@@ -64,7 +64,7 @@ const rows=[
    await page.locator('.commander-tabs [data-commander-tab="discover"]').tap();
    await page.locator('[data-commander-strategy="Tokens"]').waitFor();
    await page.goto(host.base+"#/cards",{waitUntil:"domcontentloaded"});
-   await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
+   await page.getByRole("heading",{name:"Sanctuary",exact:true}).waitFor();
    assert.equal(await page.locator(".commander-pathfinder").count(),0);
    assert.deepEqual(errors,[]);
    console.log("Commander strategy roles, evidence, exact detail return and independent Card Directory PASS");

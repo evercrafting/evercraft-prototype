@@ -296,7 +296,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     // private library sealing. Device-only settings must not overwrite a
     // canonical recommendation preference or write into guest storage.
     await page.evaluate(()=>{location.hash='#/cards';});
-    await page.getByRole('heading',{name:'Card Directory',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'Sanctuary',exact:true}).waitFor();
     assert.equal(await page.locator('.directory-hero img.primary-artwork-image').evaluate(img=>img.complete&&img.naturalWidth>0),true,'the signed-in route commits its decoded art too');
     await page.getByRole('button',{name:'Advanced filters'}).click();
     const dirFilters=page.locator('.directory-filter-sheet');

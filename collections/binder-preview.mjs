@@ -632,7 +632,7 @@ export function mountBinderPreview(host,api,{signal,registerRefresh,registerCont
     reviewClear=()=>false;
     body.replaceChildren();
     const draftChecks=[];let displayedCopyReview=null;
-    const intro=add(body,"header");add(intro,"h1","Collections");
+    const intro=add(body,"header");add(intro,"h1","Grimoire");
     const ownership=collectionOwnership(state.cards);
     const stats=add(intro,"dl");stats.className="collection-stats";stats.setAttribute("aria-label","Collection totals");
     for(const [label,value] of [["Owned copies",countText(ownership.totalCopies)],

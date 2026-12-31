@@ -14,7 +14,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVE
   const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(20000);
   await page.clock.setFixedTime(new Date('2026-12-20T18:00:00Z'));
   await page.goto(host.base+'#/cards');
-  const screen=page.locator('.directory-page');await screen.getByRole('heading',{name:'Card Directory',exact:true}).waitFor();
+  const screen=page.locator('.directory-page');await screen.getByRole('heading',{name:'Sanctuary',exact:true}).waitFor();
   const archive=await screen.evaluate(e=>e.classList.contains('directory-archive'));
   if(process.env.EVERCRAFT_DIRECTORY_VARIANT==='editorial')assert(archive);
   if(archive)assert.equal(await screen.locator('#cq').count(),1);
@@ -57,7 +57,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVE
   await screen.getByRole('button',{name:'Advanced filters'}).click();await page.locator('.directory-filter-sheet').waitFor();await page.keyboard.press('Escape');await page.locator('.directory-filter-sheet').waitFor({state:'hidden'});
   assert.equal(await screen.locator('.discovery-route-nav, .directory-discovery-modes').count(),0,"Card Directory has no Discovery mode switcher");
   await page.evaluate(()=>{location.hash='#/cards/commanders'});
-  await screen.getByRole('heading',{name:archive||process.env.EVERCRAFT_DIRECTORY_VARIANT==='before'?'Commander Discovery':'Card Directory',exact:true}).waitFor();assert.match(page.url(),/#\/cards\/commanders/);await titleVisible();
+  await screen.getByRole('heading',{name:archive||process.env.EVERCRAFT_DIRECTORY_VARIANT==='before'?'Commander Discovery':'Sanctuary',exact:true}).waitFor();assert.match(page.url(),/#\/cards\/commanders/);await titleVisible();
   await screen.locator("[data-commander-tab=all]").click();
   await screen.locator('.commander-cards [data-key]').first().waitFor();
   const history=await page.evaluate(()=>history.length);await screen.getByRole('button',{name:'Focused',exact:true}).click();await screen.getByRole('heading',{name:'Focused mechanics',exact:true}).waitFor();

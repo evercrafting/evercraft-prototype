@@ -24,7 +24,7 @@ const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:18577/";
    document.documentElement.classList.add("ios-home-screen");
    document.documentElement.style.setProperty("--sat","47px");
  });
- const title=page.getByRole("heading",{name:"Card Directory",exact:true});
+ const title=page.getByRole("heading",{name:"Sanctuary",exact:true});
  await title.waitFor();
  await page.waitForFunction(()=>document.querySelector(".directory-hero img")?.naturalWidth>0);
  const layout=await page.evaluate(()=>{

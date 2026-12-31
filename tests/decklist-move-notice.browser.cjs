@@ -104,7 +104,7 @@ const transferKey="evercraft:move:v1:imported";
     assert.equal(await notice.count(),0);
     assert.deepEqual(await snapshot(),before);
     await page.evaluate(()=>location.hash="#/cards");
-    await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
+    await page.getByRole("heading",{name:"Sanctuary",exact:true}).waitFor();
     assert.equal(await notice.count(),0);
     await page.getByRole("tab",{name:"Upcoming Cards",exact:true}).tap();
     assert.equal(await page.getByRole("tab",{name:"Upcoming Cards",exact:true}).getAttribute("aria-selected"),"true");
