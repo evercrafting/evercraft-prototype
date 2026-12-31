@@ -43,7 +43,12 @@ const regular={id:id(1),oracle_id:oid,name:'Gallery fixture Hero',set:'tqa',set_
       const url=new URL(route.request().url());
       if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
       if(url.pathname.endsWith('/card-data/releases.json'))return route.fulfill({json:shared,headers});
-      if(url.hostname==='cards.scryfall.io')return route.fulfill({path:'img/upcoming/'+art,contentType:'image/webp',headers});
+      if(url.hostname==='cards.scryfall.io'){
+        if(url.pathname.startsWith('/png/'))return route.fulfill({path:'tests/fixtures/corner-scans/beb-png.png',contentType:'image/png',headers});
+        if(url.pathname.startsWith('/large/'))return route.fulfill({path:'tests/fixtures/corner-scans/beb-large.jpg',contentType:'image/jpeg',headers});
+        if(url.pathname.startsWith('/normal/'))return route.fulfill({path:'tests/fixtures/corner-scans/beb-normal.jpg',contentType:'image/jpeg',headers});
+        return route.fulfill({path:'img/upcoming/'+art,contentType:'image/webp',headers});
+      }
       // Simulate a successful Oracle lookup that omits both newly revealed variants.
       if(url.hostname==='api.scryfall.com'&&url.pathname==='/cards/search'&&url.searchParams.get('q')?.includes(oid)){
         await new Promise(resolve=>setTimeout(resolve,350));
