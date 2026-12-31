@@ -12451,3 +12451,5 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
     --sw:min(58vw,220px);
   }
 }
+
+:root[data-ec-input-pointer] .viewer .v-body:focus, .viewer .v-body:focus:not(:focus-visible) { outline: none; }

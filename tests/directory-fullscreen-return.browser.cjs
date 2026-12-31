@@ -11,8 +11,6 @@ const cards=[
 ];
 (async()=>{
  const fixture=JSON.parse(fs.readFileSync(path.join(dir,"feed5.json"),"utf8"));
- // The installed fallback currently omits DFC face metadata. Add it only in
- // this controlled snapshot to exercise exact face restoration without an API.
  const hela=fixture.previews.find(row=>row.card.sid===cards[3][3]).card;
  hela.layout="modal_dfc";
  hela.faces=[{n:"Hela, Mistress of Darkness"},{n:"Dark Tutor"}];
@@ -38,63 +36,37 @@ const cards=[
   await page.getByRole("tab",{name:"Upcoming Cards"}).tap();
   const tile=page.locator('[data-release-group="directory"] [data-cxpick="gargantos-the-endbringer"]').first();
   const cardsScreen=page.locator("main.directory-page");
-  const detail=page.locator(".cdsheet"),dialog=page.locator(".lb");
+  const viewer=page.locator(".viewer.browse-card-viewer");
   await tile.scrollIntoViewIfNeeded();
   const scroll=await cardsScreen.evaluate(el=>{window.directoryScreen=el;return el.scrollTop;});
-  await tile.tap();
-  await detail.getByRole("heading",{name:cards[0][0],exact:true}).waitFor();
-  assert.match(await detail.locator("#cdset").innerText(),/399/);
-  const factsLayout=()=>detail.locator(".cd-meta").evaluate(panel=>{
-    const base=panel.getBoundingClientRect();
-    return [base.width,base.height,...[".card-detail-name-row",".cd-legal-group",".cd-price",
-     ".cd-detail-extras",".card-preview-face-slot"].map(s=>panel.querySelector(s).getBoundingClientRect().top-base.top)].map(Math.round);
-  });
-  const initialLayout=await factsLayout();
-  async function open(){await detail.getByRole("button",{name:"View full screen"}).tap();await dialog.waitFor();await page.waitForFunction(()=>document.querySelector(".lb.in:not(.is-shared-moving) .lb-img")?.naturalWidth>0);}
-  async function select(index,back=false){
+  async function openTile(){
+    await tile.tap();
+    await viewer.waitFor();
+    await page.waitForFunction(()=>document.querySelector(".viewer.browse-card-viewer .slot[aria-hidden='false'] .slide img.hi.on")?.naturalWidth>0);
+  }
+  async function step(index,back=false){
     await page.keyboard.press(back?"ArrowLeft":"ArrowRight");
-    await dialog.getByRole("img",{name:cards[index][0],exact:true}).waitFor();
-    assert.match(await dialog.getByRole("img",{name:cards[index][0],exact:true}).getAttribute("src"),new RegExp(cards[index][3]));
+    await page.waitForFunction(([name,sid])=>{
+      const h=document.querySelector(".viewer.browse-card-viewer #vinfo h2")?.textContent?.trim();
+      const img=document.querySelector(".viewer.browse-card-viewer .slot[aria-hidden='false'] .slide img.hi");
+      return h===name&&(img?.dataset.releaseSid===sid||img?.src?.includes(sid)||img?.currentSrc?.includes(sid));
+    },[cards[index][0],cards[index][3]]);
   }
-  async function checkCard(index,back=false){
-    await dialog.waitFor({state:"detached"});
-    const name=await detail.locator(".cd-meta h3").innerText();
-    assert.deepEqual(await factsLayout(),initialLayout,"fixed summary lanes even when pricing or Flip changes");
-    assert.equal(name,cards[index][0],"Minimize must return to the last eligible exact fullscreen card");
-    assert.match(await detail.locator("#cdset").innerText(),new RegExp(cards[index][1]+" #"+cards[index][2]));
-    assert.match(await detail.locator("#cdimg img").getAttribute("src"),new RegExp(cards[index][3]));
-    assert(await cardsScreen.evaluate((el,scroll)=>el===window.directoryScreen&&Math.abs(el.scrollTop-scroll)<=1,scroll),"Keep Directory grid and exact scroll");
-    if(back)assert.match(await detail.locator("#cdimg img").getAttribute("src"),/\/back\//);
-    assert.equal(await detail.getByRole("button",{name:"View full screen"}).evaluate(el=>el===document.activeElement),true,"Focus returns to the current detail, not removed first art");
-  }
-  await open();
-  await select(1);await select(2);await select(3);await select(4);
-  await dialog.getByRole("button",{name:"Close enlarged card"}).tap();
-  await checkCard(4);
-  await open();
-  await select(3,true);await select(2,true);
-  await page.evaluate(()=>history.back());
-  await checkCard(2);
-  await open();await select(3);
-  await dialog.getByRole("button",{name:"Flip card to back face"}).tap();
-  const reverseArt=dialog.getByRole("img",{name:"Dark Tutor",exact:true});
-  await reverseArt.waitFor();
-  await page.waitForFunction(()=>document.querySelector(".lb .lb-img")?.currentSrc.includes("/back/"));
-  await dialog.evaluate(lb=>{
-   const send=(type,x,y)=>lb.dispatchEvent(new PointerEvent(type,{pointerType:"touch",pointerId:5,isPrimary:true,bubbles:true,cancelable:true,clientX:x,clientY:y}));
-   send("pointerdown",178,390);send("pointermove",178,435);send("pointermove",178,535);send("pointerup",178,560);
-  });
-  await checkCard(3,true);
-  const same=await detail.evaluate(el=>{window.currentDetail=el;return el.isConnected;});assert(same);
-  await open();
-  assert.match(await dialog.locator(".lb-img").getAttribute("src"),/\/back\//);
+  await openTile();
+  assert.match(await viewer.locator("#vinfo").innerText(),/399/);
+  await step(1);await step(2);await step(3);await step(4);
+  await viewer.getByRole("button",{name:"Close and return"}).tap();
+  await viewer.waitFor({state:"detached"});
+  assert(await cardsScreen.evaluate((el,s)=>el===window.directoryScreen&&Math.abs(el.scrollTop-s)<=1,scroll),"Keep Directory grid and exact scroll");
+  await openTile();
+  await step(1);await step(2);await step(3);
+  await viewer.getByRole("button",{name:"Flip card to back face"}).tap();
+  await page.waitForFunction(()=>document.querySelector(".viewer.browse-card-viewer .slot[aria-hidden='false'] .slide img.hi")?.currentSrc.includes("/back/"));
   await page.keyboard.press("Escape");
-  await checkCard(3,true);
-  assert(await detail.evaluate(el=>el===window.currentDetail),"Do not replace an unchanged exact card detail");
-  await detail.getByRole("button",{name:"Close card detail"}).tap();
-  await detail.waitFor({state:"detached"});
+  await viewer.waitFor({state:"detached"});
+  assert(await cardsScreen.evaluate((el,s)=>el===window.directoryScreen&&Math.abs(el.scrollTop-s)<=1,scroll),"Keep Directory grid and exact scroll after Escape");
   assert(await page.getByRole("tab",{name:"Upcoming Cards",selected:true}).count());
   assert.deepEqual(errors,[]);
-  console.log(`${web?"WebKit":"Chromium"} Directory Upcoming exact last-card restore via close/Back/swipe/Escape, continued carousel, same-card sheet, DFC reverse and grid anchor PASS`);
+  console.log(`${web?"WebKit":"Chromium"} Directory Upcoming unified viewer carousel, DFC reverse, Escape & close grid anchor PASS`);
  }finally{await browser.close();await server.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});
