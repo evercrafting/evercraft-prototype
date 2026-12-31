@@ -759,7 +759,16 @@ function exactNativePreviewPNG(url,card,printing,back=false){
     if(back||!card)return "";
     const id=printing?.id||card.sid;
     if(!exactArtworkPrinting(id))return "";
-    const local=url.replace(/^\.\//,"").split(/[?#]/)[0];
+    let local=url.replace(/^\.\//,"").split(/[?#]/)[0];
+    // A decoded DOM image exposes an absolute URL, whereas the bundled
+    // manifest uses a relative one. Admit the exact same origin and scope.
+    if(typeof document!=="undefined"&&/^https?:/i.test(local)){
+      try{
+        const absolute=new URL(local,document.baseURI),scope=new URL(".",document.baseURI);
+        if(absolute.origin===scope.origin&&absolute.pathname.startsWith(scope.pathname))
+          local=absolute.pathname.slice(scope.pathname.length);
+      }catch{}
+    }
     if(local!=="img/upcoming/"+id+".webp"&&
        !(id===card.sid&&["img/"+card.s+".webp","img/"+card.s+"-lg.webp"].includes(local)))return "";
     return "https://cards.scryfall.io/png/front/"+id[0]+"/"+id[1]+"/"+id+".png";
@@ -837,8 +846,31 @@ function sharedPublicDeckPresentation(){
         image.style.objectFit="cover";image.style.objectPosition="center";
         const paint=()=>{
           const cs=getComputedStyle(image);
-          const box=framing.fullArtTransform(image.naturalWidth,image.naturalHeight,parseFloat(cs.width),parseFloat(cs.height));
+          let box=framing.fullArtTransform(image.naturalWidth,image.naturalHeight,parseFloat(cs.width),parseFloat(cs.height));
           if(!box)return;
+          // Raise full-art subjects above captions on mobile Discovery cards.
+          // Public deck and Featured Deck images do not use this journey binding.
+          let fade="";
+          if(image.dataset.journeyBannerArt&&window.matchMedia?.("(max-width:759px)").matches){
+            const frame=image.parentElement;
+            const caption=frame?.querySelector?.(":scope > .journey-art-caption");
+            if(caption&&getComputedStyle(caption).display!=="none"){
+              const height=parseFloat(cs.height);
+              const f=frame.getBoundingClientRect(),c=caption.getBoundingClientRect();
+              const captionTop=(c.top-f.top)/(f.height/height||1);
+              const desired=box.y+.535*box.dh-(captionTop-5);
+              const maximum=Math.max(0,box.y+.30*box.dh);
+              const shift=Math.min(maximum,Math.max(0,desired));
+              if(shift>0){
+                box={...box,ty:box.ty-shift,y:box.y-shift,clip:[...box.clip]};
+                box.clip[0]=Math.min(100,box.clip[0]+shift/box.k/height*100);
+                const end=100-box.clip[2];
+                const start=Math.max(box.clip[0],end-Math.min(28,shift)/box.k/height*100);
+                fade="linear-gradient(to bottom,#000 "+start.toFixed(3)+"%,transparent "+end.toFixed(3)+"%)";
+              }
+            }
+          }
+          if(fade||image.style.maskImage){image.style.maskImage=fade;image.style.webkitMaskImage=fade;}
           Object.assign(image.style,{transformOrigin:"0 0",
             objectPosition:box.ox+"px "+box.oy+"px",
             transform:"translate("+box.tx+"px,"+box.ty+"px) scale("+box.k+")",
@@ -2598,9 +2630,29 @@ function placeFloatingNotice(current){
       if(box&&box.bottom>bottom-110)collect(item);
     }
   }
-  const {y,room}=floatingNoticePlacement({top,bottom,
-    height:node.scrollHeight+node.offsetHeight-node.clientHeight,obstacles,
+  const height=node.scrollHeight+node.offsetHeight-node.clientHeight;
+  let {y,room}=floatingNoticePlacement({top,bottom,height,obstacles,
     modalTop:hostBox||anchor||current.spec.success?null:surfaceBox?.top,chromeBottom});
+  if(!hostBox&&!anchor&&surface?.matches(".viewer")){
+    const panel=visibleNoticeBox(surface.querySelector(".card-detail-panel"));
+    const market=visibleNoticeBox(surface.querySelector(".card-panel-market"));
+    const notice=node.getBoundingClientRect();
+    const overlaps=(box,at)=>!!box&&at<box.bottom&&at+height>box.top&&notice.left<box.right&&notice.right>box.left;
+    if(overlaps(panel,y)||overlaps(market,y)){
+      const upper=Math.max(top+noticeGap,(chromeBottom??top)+noticeGap);
+      const lower=Math.min(bottom,...obstacles)-noticeGap-height;
+      const preferred=panel?panel.top-noticeGap-height:market.top-noticeGap-height;
+      const candidates=[preferred,...(market?[market.bottom+noticeGap,market.top-noticeGap-height]:[]),upper,lower];
+      const fits=at=>at>=upper&&at<=Math.max(upper,lower);
+      const safe=candidates.find(at=>fits(at)&&!overlaps(market,at)&&
+        ![...surface.querySelectorAll(".card-panel-printing,.card-panel-actions")].some(item=>overlaps(visibleNoticeBox(item),at)));
+      const fallback=candidates.find(at=>fits(at)&&!overlaps(market,at));
+      if(safe!==undefined||fallback!==undefined){
+        y=safe??fallback;
+        room=Math.max(room,height);
+      }
+    }
+  }
   node.style.setProperty("--notice-room",Math.floor(room)+"px");
   node.toggleAttribute("data-notice-scrollable",node.scrollHeight>node.clientHeight+1);
   node.style.setProperty("--notice-y",Math.round(y-(hostBox?.top??0)-(hostBox?host.clientTop:0))+"px");
@@ -2626,6 +2678,9 @@ function trackFloatingNotice(current){
   for(const node of [current.node,current.host,current.spec.anchor,document.getElementById("dock"),document.querySelector(".ec-context-save")])
     if(node)observer?.observe(node);
   current.spec.anchor?.closest(".sheet-scroll")?.addEventListener("scroll",current.position,{signal,passive:true});
+  document.addEventListener("scroll",event=>{
+    if(event.target instanceof Element&&event.target.closest?.(".viewer"))current.position();
+  },{signal,capture:true,passive:true});
   const mountObserver=new MutationObserver(current.position);
   mountObserver.observe(document.body,{childList:true,attributes:true,attributeFilter:["class"]});
   for(const event of ["resize","orientationchange"])window.addEventListener(event,current.position,{signal,passive:true});
@@ -9731,11 +9786,12 @@ function directoryPreviewNotice(card,feed){
   const date=feed?(feed.relState==="confirmed"?feed.released:null):card.released;
   const dateLabel=directoryReleaseLabel(date);
   const showToggle=M.base!=="scan"&&feed?.feedId&&dateLabel&&!releaseDatePassed(date);
-  return '<div class="directory-preview-notice card-release-info"><div><b>Upcoming release</b>'+
+  // Keep optional attribution out of the row that positions the exact release reminder.
+  return '<div class="directory-preview-notice card-release-info"><div class="card-release-date-action"><div><b>Upcoming release</b>'+
     (dateLabel?'<span>'+o(dateLabel)+'</span>':'<span>Release date unconfirmed</span>')+
-    (feed?.source?'<a class="link" '+externalHref(feed.source.url)+' target="_blank" rel="noopener noreferrer">'+o(feed.source.label)+'</a>':'')+
     '</div>'+(showToggle?'<button type="button" class="ec-action card-release-toggle" data-a="card-release-toggle" data-v="'+o(feed.feedId)+'" aria-pressed="'+
-    !!h.feed.alerts[feed.feedId]+'">'+notificationBell+'<span>'+cardReminderText(feed.feedId)+'</span></button>':"")+'</div>';
+    !!h.feed.alerts[feed.feedId]+'">'+notificationBell+'<span>'+cardReminderText(feed.feedId)+'</span></button>':"")+'</div>'+
+    (feed?.source?'<a class="link" '+externalHref(feed.source.url)+' target="_blank" rel="noopener noreferrer">'+o(feed.source.label)+'</a>':'')+'</div>';
 }
 function cardReminderText(id){return h.feed.alerts[id]?"Reminder Set":"Remind Me"}
 I["card-release-toggle"]=function({v},button){
@@ -12416,7 +12472,7 @@ function decklistSearchResults(sections=pa(),empty=true){
       '<div class="dsec-hr">'+heading+'</div>'+
       '<div class="decklist-section-mask"><div class="decklist-section-viewport" id="section-cards-'+section+'"'+(closed?' inert':'')+'><div class="decklist-section-face"><div class="grid">'+matches.map(card=>Oi(card,section)).join("")+'</div></div></div></div></section>';
   }).join("");
-  return results||(empty&&query?'<p class="empty">No card in this deck matches “'+o(b.q)+'”.</p>':"");
+  return results||(empty&&query&&!decklistTokenEntries().length?'<p class="empty">No card in this deck matches “'+o(b.q)+'”.</p>':"");
 }
 // A bounded editor-local search; the advanced Add Cards picker remains unchanged.
 let decklistQuickAddState=null;
@@ -12769,6 +12825,7 @@ function updateDecklistSearch(input){
   if(query&&!wasSearching)decklistSearchAnchor={deck:b.id,y:main.scrollTop,tile:bi()};
   b.q=input.value;
   results.innerHTML=decklistSearchResults();
+  if(query||wasSearching)zn();
   Xn(results);
   Qa(results);
   refreshDecklistSelection();
@@ -12783,7 +12840,7 @@ function updateDecklistSearch(input){
   ha();
 }
 function decklistJumpCount(section,lands){
-  if(section==="Tokens")return on().length;
+  if(section==="Tokens")return b.q?.trim()?decklistTokenEntries().length:on().length;
   if(section!=="Land")return Wa(decklistCards(section));
   lands??=decklistLandStats();
   return lands.eff;
@@ -12799,7 +12856,7 @@ function decklistUpdateJumpCount(label,lands){
 }
 function decklistJumpButtons(sections){
   const lands=sections.includes("Land")?decklistLandStats():null;
-  return [...sections,"Tokens"].map((section,index)=>'<button data-jump="'+o(section)+'" aria-current="'+String(index===0)+'"'+(section==="Land"?' aria-label="'+o(decklistJumpLandLabel(lands))+'"':"")+(index===0?' class="on"':"")+'>'+o(decklistSectionLabel(section))+
+  return [...sections,"Tokens"].map((section,index)=>'<button data-jump="'+o(section)+'" aria-current="'+String(index===0)+'"'+(section==="Land"?' aria-label="'+o(decklistJumpLandLabel(lands))+'"':"")+(index===0?' class="on"':"")+(section==="Tokens"&&b.q?.trim()&&!decklistTokenEntries().length?" hidden":"")+'>'+o(decklistSectionLabel(section))+
     ' <span class="n" data-cnt="'+o(section)+'">'+o(decklistJumpCount(section,lands))+'</span></button>').join("");
 }
 let decklistSelection=null;
@@ -13029,11 +13086,12 @@ var decklistUSD=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"})
 function Pi(){
   var count=ke();
   var lands=kn(Ve(b.qty));
-  const summary=deckMarketSummary(E);
+  const summary=decklistMarketSummary(E);
+  const priceLabel=summary?deckMarketAccessibleLabel(summary):"Checking deck market value";
   return '<div><dt>Cards</dt><dd><span id="subtotal" class="'+(count!==100?"neg":"")+'">'+count+'</span><small> / 100</small></dd></div>'+
     '<div><dt>Effective lands</dt><dd class="decklist-land-total"><span class="decklist-effective-count">'+lands.eff+'</span>'+
       (lands.mdfc?'<small class="decklist-mdfc-inline" aria-label="'+o(landCompositionText(lands))+'">'+lands.mdfc+' '+(lands.mdfc===1?"MDFC":"MDFCs")+'</small>':"")+'</dd></div>'+
-    '<div><dt>Est. deck value</dt><dd id="deck-workspace-price" title="'+o(deckMarketAccessibleLabel(summary))+'" aria-label="'+o(deckMarketAccessibleLabel(summary))+'">'+o(deckMarketAmount(summary))+'</dd></div>';
+    '<div><dt>Est. deck value</dt><dd id="deck-workspace-price" title="'+o(priceLabel)+'" aria-label="'+o(priceLabel)+'"'+(summary?'':' aria-busy="true"')+'>'+o(summary?deckMarketAmount(summary):"Loading…")+'</dd></div>';
 }
 function syncDecklistLandHeading(results){
   const land=results.querySelector("#sec-Land");
@@ -13114,7 +13172,7 @@ function updateDecklistMembership(slug,scroll=re()){
   else if(strip)strip.innerHTML=ji(!!strip.querySelector(".decklist-issue-more[open]"));
   else document.getElementById("decklist-head-stack").insertAdjacentHTML("afterend",'<div class="vstrip" id="vstrip">'+ji()+'</div>');
   const tokenSection=document.getElementById("sec-Tokens");
-  if(tokenSection&&Number(tokenSection.querySelector(".c")?.textContent)!==on().length)zn();
+  if(tokenSection&&(b.q.trim()||Number(tokenSection.querySelector(".c")?.textContent)!==on().length))zn();
   const emptyPrompt=main.querySelector(".emptydeck");
   const count=ke();
   if(count>=20)emptyPrompt?.remove();
@@ -13425,7 +13483,7 @@ function ha(){
   // A short final section may stop below the sticky edge at the bottom.
   const atEnd=scrollTop>0&&main.scrollHeight-main.clientHeight-scrollTop<2;
   const tokens=document.getElementById("sec-Tokens");
-  if(tokens&&(atEnd||tokens.getBoundingClientRect().top<=inset)){Ni("Tokens");return}
+  if(tokens&&!tokens.hidden&&(atEnd||tokens.getBoundingClientRect().top<=inset)){Ni("Tokens");return}
   if(atEnd){
     const tail=[...sections].reverse().find(section=>section.id.startsWith("sec-"));
     if(tail){Ni(tail.id.slice(4));return}
@@ -17659,6 +17717,17 @@ function deckPriceSummary(cards,qty,{selected=ge,refresh=true,cover=false}={}){
   const summary={usd:cents/100,count:count+unresolved,priced,foreign,estimated,missing:missing+unresolved,checking};
   return scope?{...summary,refreshing,scope:JSON.stringify([...scope.keys()].sort().map(slug=>scope.get(slug)))}:summary;
 }
+const decklistMarketSnapshots=new WeakMap();
+function decklistMarketSummary(deck){
+  const summary=deckMarketSummary(deck,{cover:true});
+  const previous=decklistMarketSnapshots.get(deck);
+  if(navigator.onLine!==false&&summary.refreshing)
+    return previous?.scope===summary.scope?previous:null;
+  if(summary.count>0&&summary.priced===summary.count)decklistMarketSnapshots.set(deck,summary);
+  else decklistMarketSnapshots.delete(deck);
+  return summary;
+}
+window.addEventListener("offline",()=>{if(document.getElementById("deck-workspace-price"))quoteUI()});
 function deckMarketDraft(deck){
   return deck.id===b.id?b:Ua[deck.id];
 }
@@ -18246,7 +18315,8 @@ function enlargedNeighborSources(view,card,printing){
     // A saved or release printing cannot borrow the base card's artwork.
     const exact=url=>url&&(!id||!url.startsWith("https://cards.scryfall.io/")||
       (url.includes("/front/")&&url.includes("/"+id+".")));
-    return [...new Set([printing.large,id&&We(id,"large"),printing.normal,id&&We(id,"normal")].filter(exact))];
+    return [...new Set([fullCardArtworkSource(printing.large,"large"),id&&We(id,"large"),
+      fullCardArtworkSource(printing.normal),id&&We(id,"normal")].filter(url=>exact(url)&&isReadableCardArtwork(url)))];
   }
   if(view.upgrades)return [...new Set([...synergyArtSources(card,view.deck),fullCardArtworkSource(tile)].filter(isReadableCardArtwork))];
   const normal=Te(card,false,view.deck);
@@ -18284,6 +18354,10 @@ function enlargedNeighbor(view,index){
       sources=enlargedNeighborSources(view,card,null);
     }
     neighbor.preferred=sources[0];
+    // The CDN's JPG can be an undersized preview while the exact PNG is
+    // readable. Try that face before declaring the neighbor unavailable.
+    if(typeof enlargedQualitySources==="function")
+      sources=[...new Set([...sources,...sources.flatMap(url=>enlargedQualitySources(url,card,printing,false))])];
     neighbor.failure=sources.length?"source-load-failed":"no-source";
     if(name&&!printing){
       // Do not settle a full-screen neighbor to a warmed 42px rail image.
@@ -18303,7 +18377,7 @@ function enlargedNeighbor(view,index){
         image.src=url;
         if(image.decode)await image.decode();
         if(!current())return false;
-        if(!image.naturalWidth){neighbor.failure="decode-failed";continue}
+        if(image.naturalWidth<488){neighbor.failure="undersized-scan";continue}
         neighbor.url=url;
         neighbor.decoded=true;
         return true;
@@ -18319,7 +18393,11 @@ function enlargedNeighbor(view,index){
     if(current()&&navigator.onLine!==false&&exactArtworkPrinting(id)){
       const exactSources=async()=>{
         const recovered=await recoverPrintingArtwork(sources[0],id,"large");
-        if(recovered||!current())return recovered;
+        if(!current())return null;
+        if(recovered){
+          try{const bitmap=await bn(recovered,neighbor.urgent);if(!current())return null;
+            if(bitmap?.naturalWidth>=488)return recovered;}catch{}
+        }
         try{
           const raw=await Ee("https://api.scryfall.com/cards/"+id);
           if(!current()||raw.id!==id||card.oid&&raw.oracle_id!==card.oid||nt(raw.name)!==nt(card.n))return null;
@@ -18327,7 +18405,12 @@ function enlargedNeighbor(view,index){
           for(const url of [images.large,images.normal,images.png]){
             if(!current())return null;
             if(!isReadableCardArtwork(url)||!/^https:\/\/cards\.scryfall\.io\//.test(url)||!url.includes("/front/")||!url.includes("/"+id+"."))continue;
-            try{await bn(url,neighbor.urgent);return url;}catch{}
+            try{
+              const bitmap=await bn(url,neighbor.urgent);
+              if(!current())return null;
+              if(bitmap&&bitmap.naturalWidth<488)continue;
+              return url;
+            }catch{}
           }
         }catch{}
         return null;
@@ -18336,7 +18419,7 @@ function enlargedNeighbor(view,index){
       if(current()&&recovered){
         try{
           image.src=recovered;if(image.decode)await image.decode();
-          if(current()&&image.naturalWidth){
+          if(current()&&image.naturalWidth>=488){
             recoveredPrintingArt.set(artworkRecoveryKey(sources[0],id,"large"),recovered);
             if(recoveredPrintingArt.size>200)recoveredPrintingArt.delete(recoveredPrintingArt.keys().next().value);
             neighbor.url=recovered;neighbor.decoded=true;return true;
@@ -18518,6 +18601,7 @@ function showEnlargedNeighbor(view,index,next,direction,animate=true){
   view.ty=0;
   view.back=false;
   prepareEnlargedNativePreview(view);
+  if(image.naturalWidth<672)queueEnlargedResolution(view,next.url);
   view.d.dataset.zoom="1";
   view.d.setAttribute("aria-label","Enlarged card: "+next.card.n);
   var flip=view.d.querySelector(".lb-flip");
@@ -18555,7 +18639,7 @@ function showEnlargedNeighbor(view,index,next,direction,animate=true){
     const settled=()=>{
       if(W!==view||view.slide!==slide)return;
       view.slide=null;
-      drainEnlargedSteps(view);settleEnlargedNativePreview(view);
+      drainEnlargedSteps(view);settleEnlargedResolution(view);settleEnlargedNativePreview(view);
     };
     slide.finished.then(settled,settled);
   }
@@ -18930,7 +19014,7 @@ function promoteSharedReturn(view,restore=true){
     const bitmap=view.img,previous=center.hi;
     bitmap.className="cardimg hi on";
     bitmap.style.cssText="";
-    bitmap.dataset.viewerArt=bitmap.getAttribute("src")||view.lo;
+    bitmap.dataset.viewerArt=enlargedCornerSource(bitmap)||view.lo;
     bitmap.dataset.transitionReturned="1";
     bitmap.removeAttribute("aria-hidden");
     bitmap.alt=view.c.n;
@@ -18943,8 +19027,17 @@ function promoteSharedReturn(view,restore=true){
     if(destination?.isConnected&&(view.directoryDetailSource?q===source.detail:synergyDetailCards.get(source.sheet)===source.detail)&&bitmap.naturalWidth){
       // Move the same decoded bitmap, with the destination's actual
       // semantics/geometry. No second image/rim or decode gap at landing.
+      const cornerSource=bitmap.dataset.ecCornerSource;
+      const cornerBlob=bitmap.dataset.ecCornerBlob;
       for(const attr of [...bitmap.attributes])if(attr.name!=="src")bitmap.removeAttribute(attr.name);
       for(const attr of [...destination.attributes])if(attr.name!=="src")bitmap.setAttribute(attr.name,attr.value);
+      if(cornerSource&&cornerBlob&&bitmap.getAttribute("src")===cornerBlob){
+        bitmap.dataset.ecCornerSource=cornerSource;
+        bitmap.dataset.ecCornerBlob=cornerBlob;
+      }else{
+        delete bitmap.dataset.ecCornerSource;
+        delete bitmap.dataset.ecCornerBlob;
+      }
       destination.replaceWith(bitmap);
       delete bitmap.parentElement.artworkRequest;
     }
@@ -19024,7 +19117,7 @@ function sameEnlargedSource(a,b){
   try{return new URL(a,document.baseURI).href===new URL(b,document.baseURI).href}catch{return a===b}
 }
 function visibleEnlargedSource(image,selection,preferred){
-  if(!image.complete||!image.naturalWidth||!image.naturalHeight||image.hidden)return null;
+  if(!image.complete||image.naturalWidth<488||!image.naturalHeight||image.hidden)return null;
   const source=image.currentSrc||image.getAttribute("src");
   if(!source||/^data:image/i.test(source)&&selection.printing)return null;
   const raw=image.getAttribute("src");
@@ -19049,6 +19142,23 @@ function visibleEnlargedSource(image,selection,preferred){
   if(selection.printing||selection.printingPreview||selection.carousel)return null;
   return sameEnlargedSource(source,raw)?raw:source;
 }
+// Source quality is decided from the actual image dimensions, not a filename
+// or an assumed CDN tier. Only the same card, printing and face may promote.
+function enlargedQualitySources(source,card,printing,back=false){
+  if(!source)return [];
+  const match=source.match(/^https:\/\/cards\.scryfall\.io\/(small|normal|large|png)\/(front|back)\/([a-f0-9])\/([a-f0-9])\/([a-f0-9-]{36})\.(?:jpg|png)([?#].*)?$/i);
+  const selected=printing?.id;
+  if(match&&exactArtworkPrinting(match[5])){
+    if(selected&&selected!==match[5]||match[2]!== (back?"back":"front"))return [];
+    const base=match[2]+"/"+match[3]+"/"+match[4]+"/"+match[5];
+    const png="https://cards.scryfall.io/png/"+base+".png"+(match[6]||"");
+    const big="https://cards.scryfall.io/large/"+base+".jpg"+(match[6]||"");
+    return [...new Set([match[1]==="png"?source:big,png,match[1]!=="small"?source:null].filter(Boolean))];
+  }
+  const png=typeof exactNativePreviewPNG==="function"?exactNativePreviewPNG(source,card,printing,back):"";
+  const large=typeof fullCardArtworkSource==="function"?fullCardArtworkSource(source,"large"):source;
+  return [...new Set([large,png,source].filter(url=>url&&!/^data:image|\/small\/|(?:^|\/)img\/t\/|[?&]version=small(?:&|$)/i.test(url)))];
+}
 function settleEnlargedNativePreview(view){
   const request=view.nativePreviewRequest;
   if(!request?.image||W!==view||view.finished||view.phase!=="open"||view.dragging||view.slide||view.faceTurn||
@@ -19070,7 +19180,192 @@ function settleEnlargedNativePreview(view){
   // and its completed entrance; re-sampling would flash charcoal during save.
   setViewerAtmosphere(view.d.querySelector(".lb-bg"),request.source,next,{sameFace:true});
 }
+// Scryfall JPG/WebP full-card scans bake opaque white (or black) pixels into
+// the square corners outside the printed rounded card. CSS clip-path hides
+// them on screen, but an OS touch-lift/Save snapshot can use the raw bitmap,
+// and clip timing is not reliable on every device. Give the enlarged <img>
+// itself a corner-safe bitmap: the same decoded pixels with only the area
+// outside the printed rounded corner made transparent. The source URL stays
+// in view.lo; original bytes are kept when the corners are already clear.
+const enlargedCornerSafeBitmaps=new Map();
+const enlargedCornerSafeResults=new Map();
+const ENLARGED_CARD_CORNER_RADIUS=0.046;
+const ENLARGED_CORNER_SAFE_LIMIT=6;
+// Corner-safe bitmaps are kept only for a few recently opened cards. An
+// evicted blob URL is revoked unless a mounted enlarged image still shows it.
+function releaseCornerSafeBitmap(url){
+  if(!url||!url.startsWith("blob:"))return;
+  for(const image of document.querySelectorAll(".lb-img"))if(image.getAttribute("src")===url)return;
+  URL.revokeObjectURL(url);
+}
+function rememberCornerSafeBitmap(source,result){
+  enlargedCornerSafeBitmaps.delete(source);
+  enlargedCornerSafeBitmaps.set(source,Promise.resolve(result));
+  enlargedCornerSafeResults.set(source,result);
+  while(enlargedCornerSafeResults.size>ENLARGED_CORNER_SAFE_LIMIT){
+    const oldest=enlargedCornerSafeResults.keys().next().value;
+    releaseCornerSafeBitmap(enlargedCornerSafeResults.get(oldest));
+    enlargedCornerSafeResults.delete(oldest);
+    enlargedCornerSafeBitmaps.delete(oldest);
+  }
+}
+function enlargedCornerSource(image){
+  const src=image?.getAttribute("src")||"";
+  const recorded=image?.dataset?.ecCornerSource;
+  // Trust the recorded original URL only while this element still shows the
+  // blob that was made from it. A later src change must not keep the old card.
+  if(recorded&&image.dataset.ecCornerBlob&&src===image.dataset.ecCornerBlob)return recorded;
+  return src;
+}
+let cornerSafeCRCTable=null;
+function encodeStoredPNG(rgba,w,h){
+  if(!cornerSafeCRCTable){
+    cornerSafeCRCTable=new Uint32Array(256);
+    for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;cornerSafeCRCTable[n]=c>>>0}
+  }
+  const table=cornerSafeCRCTable;
+  const stride=w*4+1,raw=new Uint8Array(stride*h);
+  for(let y=0;y<h;y++)raw.set(rgba.subarray(y*w*4,(y+1)*w*4),y*stride+1);
+  const rawLen=raw.length,blocks=Math.ceil(rawLen/65535),zLen=2+blocks*5+rawLen+4;
+  const out=new Uint8Array(8+25+8+zLen+4+12),dv=new DataView(out.buffer);
+  out.set([137,80,78,71,13,10,26,10]);
+  let o=8;
+  const crc=(start,end)=>{let c=0xffffffff;for(let i=start;i<end;i++)c=table[(c^out[i])&255]^(c>>>8);return (c^0xffffffff)>>>0};
+  dv.setUint32(o,13);out.set([73,72,68,82],o+4);dv.setUint32(o+8,w);dv.setUint32(o+12,h);out[o+16]=8;out[o+17]=6;
+  o+=21;dv.setUint32(o,crc(o-17,o));o+=4;
+  dv.setUint32(o,zLen);out.set([73,68,65,84],o+4);
+  const dataStart=o+4;
+  let zp=o+8;
+  out[zp]=0x78;out[zp+1]=0x01;zp+=2;
+  for(let rp=0;rp<rawLen;){
+    const n=Math.min(65535,rawLen-rp),last=rp+n>=rawLen?1:0;
+    out[zp]=last;out[zp+1]=n&255;out[zp+2]=n>>8;out[zp+3]=(~n)&255;out[zp+4]=(~n>>8)&255;
+    out.set(raw.subarray(rp,rp+n),zp+5);
+    zp+=5+n;rp+=n;
+  }
+  let a=1,b=0;
+  for(let i=0;i<rawLen;i++){a=(a+raw[i])%65521;b=(b+a)%65521}
+  dv.setUint32(zp,((b<<16)|a)>>>0);
+  o=dataStart+4+zLen;dv.setUint32(o,crc(dataStart,o));o+=4;
+  dv.setUint32(o,0);out.set([73,69,78,68],o+4);o+=8;dv.setUint32(o,crc(o-4,o));
+  return out;
+}
+async function cornerSafeCardBitmap(source){
+  if(enlargedCornerSafeBitmaps.has(source)){
+    const known=enlargedCornerSafeBitmaps.get(source);
+    // Refresh recency so the card on screen is the last to be evicted.
+    if(enlargedCornerSafeResults.has(source)){enlargedCornerSafeResults.delete(source);enlargedCornerSafeResults.set(source,await known)}
+    return known;
+  }
+  const job=(async()=>{
+    const response=await fetch(source,{mode:"cors",credentials:"omit"});
+    if(!response.ok)throw new Error("Artwork unavailable");
+    const bitmap=await createImageBitmap(await response.blob());
+    try{
+      const w=bitmap.width,h=bitmap.height;
+      if(w<200||h<280||Math.abs(w/h-63/88)>0.06)return null;
+      const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+      const ctx=canvas.getContext("2d",{willReadFrequently:true});
+      ctx.drawImage(bitmap,0,0);
+      const r=w*ENLARGED_CARD_CORNER_RADIUS,limit=Math.ceil(r)+1;
+      let baked=false;
+      for(const [cx,cy,sx,sy] of [[0,0,1,1],[w-1,0,-1,1],[0,h-1,1,-1],[w-1,h-1,-1,-1]]){
+        const x0=sx>0?0:w-limit,y0=sy>0?0:h-limit;
+        const data=ctx.getImageData(x0,y0,limit,limit);
+        for(let y=0;y<limit&&!baked;y++)for(let x=0;x<limit;x++){
+          const px=sx>0?x:limit-1-x,py=sy>0?y:limit-1-y;
+          if(px+.5<r&&py+.5<r&&Math.hypot(r-px-.5,r-py-.5)>r+1&&data.data[(y*limit+x)*4+3]>200&&Math.min(data.data[(y*limit+x)*4],data.data[(y*limit+x)*4+1],data.data[(y*limit+x)*4+2])>170){baked=true;break}
+        }
+        if(baked)break;
+      }
+      if(!baked)return null;
+      ctx.save();
+      ctx.globalCompositeOperation="destination-in";
+      ctx.beginPath();ctx.roundRect(0,0,w,h,r);ctx.fill();
+      ctx.restore();
+      // Encode the corner-cleared pixels as an uncompressed PNG here instead
+      // of waiting for the browser PNG encoder, which takes about 250 ms on
+      // WebKit. The safe bitmap then replaces the shown scan within a few
+      // frames of opening, before a hold can lift it.
+      const out=encodeStoredPNG(ctx.getImageData(0,0,w,h).data,w,h);
+      return URL.createObjectURL(new Blob([out],{type:"image/png"}));
+    }finally{bitmap.close?.()}
+  })();
+  enlargedCornerSafeBitmaps.set(source,job);
+  // Only a finished result is cached. A failed fetch or decode is forgotten,
+  // so the next time this card is opened or held it is tried again.
+  job.then(result=>{if(enlargedCornerSafeBitmaps.get(source)===job)rememberCornerSafeBitmap(source,result)},
+    error=>{if(enlargedCornerSafeBitmaps.get(source)===job)enlargedCornerSafeBitmaps.delete(source)});
+  return job;
+}
+function cornerSafeLiftActive(view,image){
+  return !!view&&view.nativeLiftImage===image;
+}
+async function applyCornerSafeEnlargedBitmap(view,image){
+  if(!image||image.dataset.ecCornerSafe)return;
+  const source=image.getAttribute("src");
+  if(!source||/^(blob|data):/i.test(source))return;
+  const key=new URL(source,document.baseURI).href;
+  const settle=safe=>{
+    if(!image.isConnected||image.getAttribute("src")!==source)return;
+    if(!safe){image.dataset.ecCornerSafe="original";return}
+    // Never swap the bitmap while the OS owns a touch lift of this image, and
+    // never replace a face that changed while the safe bitmap was prepared.
+    if(cornerSafeLiftActive(view,image)){image.dataset.ecCornerSafe="deferred";return}
+    // Swap synchronously: the browser keeps the current pixels painted until
+    // the new blob has decoded, so there is no blank or white-corner frame,
+    // and the raw bitmap is corner-safe as soon as the swap happens.
+    if(!image.isConnected||image.getAttribute("src")!==source)return;
+    if(cornerSafeLiftActive(view,image)){image.dataset.ecCornerSafe="deferred";return}
+    image.dataset.ecCornerSource=source;
+    image.dataset.ecCornerBlob=safe;
+    image.dataset.ecCornerSafe="safe";
+    image.src=safe;
+  };
+  if(enlargedCornerSafeResults.has(key)){settle(enlargedCornerSafeResults.get(key));return}
+  image.dataset.ecCornerSafe="pending";
+  let safe;
+  try{safe=await cornerSafeCardBitmap(key)}
+  catch{
+    if(image.getAttribute("src")===source&&image.dataset.ecCornerSafe==="pending")image.dataset.ecCornerSafe="failed";
+    return;
+  }
+  settle(safe);
+}
+// Runs only for the enlarged viewer: when it opens, when its shown face or
+// rendition changes, and when a hold on the enlarged card is recognized.
+// Nothing is prepared on pointerdown, scrolling, image loads or sheet mounts.
+function watchEnlargedCornerBitmaps(view){
+  const stage=view?.d?.querySelector(".lb-stage");
+  if(!stage||typeof createImageBitmap!=="function")return;
+  const scan=()=>{
+    const image=view.img;
+    if(!image||!image.isConnected||W!==view||view.finished)return;
+    const state=image.dataset.ecCornerSafe;
+    if(state==="deferred"&&!cornerSafeLiftActive(view,image))delete image.dataset.ecCornerSafe;
+    if(!image.dataset.ecCornerSafe&&image.getAttribute("src"))applyCornerSafeEnlargedBitmap(view,image);
+  };
+  view.cornerSafeScan=scan;
+  if(!stage.__ecCornerWatch&&typeof MutationObserver==="function"){
+    stage.__ecCornerWatch=true;
+    new MutationObserver(scan).observe(stage,{childList:true,subtree:true,attributes:true,attributeFilter:["src"]});
+  }
+  scan();
+}
+// A hold on the enlarged card: retry a failed preparation and apply a bitmap
+// that was deferred because the OS owned an earlier lift.
+function retryEnlargedCornerBitmap(view){
+  const image=view?.img;
+  if(!image)return;
+  const state=image.dataset.ecCornerSafe;
+  // A failed preparation is retried even while the OS owns a lift; the swap
+  // itself still waits until the lift is over. A deferred bitmap is applied
+  // only once the lift has ended.
+  if(state==="failed"||state==="deferred"&&!cornerSafeLiftActive(view,image))delete image.dataset.ecCornerSafe;
+  view.cornerSafeScan?.();
+}
 function prepareEnlargedNativePreview(view,{retry=false}={}){
+  watchEnlargedCornerBitmaps(view);
   if(typeof touchRouteMedia==="undefined"||!touchRouteMedia.matches||W!==view||view.finished)return;
   const source=exactNativePreviewPNG(view.lo,view.c,view.printing,view.back);
   if(!source||source===view.lo)return;
@@ -19095,7 +19390,7 @@ function settleEnlargedResolution(view){
      view.artSettle||view.requestedIndex!=null||view.s!==1||view.nativeLiftImage===view.img||view.img!==request.image||view.c!==request.card||
      view.i!==request.index||view.back!==request.back||next.isConnected)return;
   view.resolutionRequest=null;
-  if(!next.naturalWidth||next.naturalWidth<old.naturalWidth||next.naturalHeight<old.naturalHeight)return;
+  if(next.naturalWidth<488||next.naturalWidth<old.naturalWidth||next.naturalHeight<old.naturalHeight)return;
   // Replace the *decoded* DOM image, not its URL. The frame, matte, rim,
   // transform and focus remain untouched; no crossfade or second animation.
   next.className="lb-img";next.alt=old.alt;next.draggable=false;
@@ -19107,18 +19402,36 @@ function settleEnlargedResolution(view){
   settleEnlargedNativePreview(view);
 }
 function queueEnlargedResolution(view,source){
-  if(!source||sameEnlargedSource(source,view.lo))return;
-  const request={source,image:view.img,card:view.c,index:view.i,back:view.back};
+  const candidates=enlargedQualitySources(source,view.c,view.printing,view.back);
+  // If the preferred PNG is unavailable, try the large scan of the exact
+  // same printing and face. Keep this fallback out of detail-page warming.
+  if(candidates.length&&/^https:\/\/cards\.scryfall\.io\/png\//.test(source)){
+    candidates.push(source.replace("/png/","/large/").replace(/\.png([?#].*)?$/i,".jpg$1"));
+  }
+  const sources=[...new Set(candidates)].filter(url=>!sameEnlargedSource(url,view.lo));
+  if(!sources.length)return;
+  const request={source:null,image:view.img,card:view.c,index:view.i,back:view.back};
   view.resolutionRequest=request;
-  bn(source,true,true).then(async image=>{
-    if(W!==view||view.resolutionRequest!==request||view.img!==request.image)return;
-    if(image.isConnected){
-      image=image.cloneNode(false);image.removeAttribute("srcset");image.removeAttribute("sizes");
-      try{await image.decode?.()}catch{return}
+  const valid=()=>W===view&&view.resolutionRequest===request&&view.img===request.image;
+  (async()=>{
+    for(const url of sources){
+      if(!valid())return;
+      let image;
+      try{
+        image=await bn(url,true,true);
+        if(!valid())return;
+        if(image.isConnected){
+          image=image.cloneNode(false);image.removeAttribute("srcset");image.removeAttribute("sizes");
+          await image.decode?.();
+        }
+      }catch{continue}
+      if(!valid())return;
+      if(image.naturalWidth<Math.max(488,view.img.naturalWidth)||image.naturalHeight<view.img.naturalHeight||
+         image.naturalWidth===view.img.naturalWidth&&image.naturalHeight===view.img.naturalHeight)continue;
+      request.source=url;request.bitmap=image;settleEnlargedResolution(view);
+      return;
     }
-    if(W!==view||view.resolutionRequest!==request||view.img!==request.image)return;
-    request.bitmap=image;settleEnlargedResolution(view);
-  }).catch(()=>{}); // A failed upgrade never obscures the already visible card.
+  })().catch(()=>{}); // Failed high-resolution sources never obscure an admitted exact face.
 }
 function warmCurrentDetailResolution(){
   if(navigator.connection?.saveData)return;
@@ -19129,7 +19442,8 @@ function warmCurrentDetailResolution(){
   const shown=image.getAttribute("src");
   // Only the selected detail, never the entire printings strip or browse grid.
   // The normal image gets its own ready cache entry before the next tap.
-  Zn([shown,preferred,touchRouteMedia.matches?exactNativePreviewPNG(preferred,selection?.card,selection?.printing,selection?.back):""],false);
+  const candidates=enlargedQualitySources(preferred,selection?.card,selection?.printing,selection?.back);
+  Zn([shown,...candidates.slice(0,2)],false);
 }
 function Sa(e,showBack=false,stabilizing=false){
   if(W){
@@ -19167,25 +19481,27 @@ function Sa(e,showBack=false,stabilizing=false){
   const nativeReady=nativeSource&&readyArtwork.get(nativeSource);
   if(nativeReady?.naturalWidth>=Math.max(745,e.naturalWidth||0)&&nativeReady.naturalHeight>=Math.max(1000,e.naturalHeight||0)){open(nativeReady,nativeSource);return}
   const cached=readyArtwork.get(url);
-  if(cached?.naturalWidth){open(cached);return}
+  if(cached?.naturalWidth>=488){open(cached);return}
   // Never await a remote large/PNG request before honoring a tap when the
   // exact face is already decoded on screen (or in the existing cache).
   const shown=visibleEnlargedSource(e,selection,url);
   if(shown){
     const bitmap=readyArtwork.get(shown);
-    open(bitmap?.naturalWidth?bitmap:e,shown);return;
+    open(bitmap?.naturalWidth>=488?bitmap:e,shown);return;
   }
   for(const source of selection.printingPreview||[]){
     const bitmap=readyArtwork.get(source);
-    if(bitmap?.naturalWidth){open(bitmap,source);return}
+    if(bitmap?.naturalWidth>=488){open(bitmap,source);return}
   }
   async function load(){
-    for(const source of selection.printingPreview||[url]){
+    const sources=[...new Set([url,...(selection.printingPreview||[])].flatMap(source=>
+      enlargedQualitySources(source,selection.card,selection.printing,selection.back)))];
+    for(const source of sources){
       if(pendingCardOpen!==intent||!e.isConnected)return;
       const image=await bn(source,true).catch(()=>null);
-      if(image){open(image,source);return}
+      if(image?.naturalWidth>=488){open(image,source);return}
     }
-    throw new Error("Artwork unavailable");
+    throw new Error("Readable artwork unavailable");
   }
   load().catch(()=>{
     if(pendingCardOpen!==intent||!e.isConnected)return;
@@ -19432,6 +19748,7 @@ function ro(e){if(e.s<=1){e.s=1,e.tx=0,e.ty=0;return}var t=(e.f.w*e.s-e.f.w)/2+4
     if(event.target===t.img&&(event.isTrusted||t.dragging)){
       if(s)s.nativeMenu=true;
       t.nativeLiftImage=t.img;t.resolutionRequest=null;
+      if(typeof retryEnlargedCornerBitmap==="function")retryEnlargedCornerBitmap(t);
       t.requestedIndex=null;t.afterDrag=null;t.queuedSteps=[];
     }
   });
@@ -19478,6 +19795,7 @@ draw()}}});function u(d){if(!n[d.pointerId])return;flush();var f=n[d.pointerId],
         (s.nativeMenu||d.type!=="pointerup"||performance.now()-s.t>=300);
       if(nativeHandoff){
         t.nativeLiftImage=t.img;t.resolutionRequest=null;
+        if(typeof retryEnlargedCornerBitmap==="function")retryEnlargedCornerBitmap(t);
         t.requestedIndex=null;t.afterDrag=null;t.queuedSteps=[];
         delete n[d.pointerId];a=null;r=null;s=null;
         // The OS is taking a snapshot. No transform reset, animation,
@@ -19488,6 +19806,7 @@ draw()}}});function u(d){if(!n[d.pointerId])return;flush();var f=n[d.pointerId],
       if(d.type==="pointerup"&&t.nativeLiftImage===t.img&&s&&
         (s.axis||performance.now()-s.t<300)){
         t.nativeLiftImage=null;
+        if(typeof retryEnlargedCornerBitmap==="function")retryEnlargedCornerBitmap(t);
         if(t.nativeResizePending){t.nativeResizePending=false;queueMicrotask(()=>{if(W===t)resizeEnlargedView()});}
       }
       if(t.afterDrag){queueMicrotask(t.afterDrag);t.afterDrag=null}
@@ -19528,8 +19847,20 @@ async function Gd(){
   button?.setAttribute("aria-busy","true");
   try{
     const printing=view.printing;
-    const url=await decodedFaceArtwork(back?reverse:view.front,
-      back?reverseFaceArtwork(card,printing,false):null);
+    const requested=back?reverse:view.front;
+    let url=await decodedFaceArtwork(requested,back?reverseFaceArtwork(card,printing,false):null);
+    const first=cachedArtworkBitmap(url);
+    if(first&&first.naturalWidth<488){
+      let readable=null;
+      for(const candidate of enlargedQualitySources(url,card,printing,back)){
+        if(!current())return;
+        try{const bitmap=await bn(candidate,true,true);
+          if(bitmap?.naturalWidth>=488){readable=candidate;break}
+        }catch{}
+      }
+      if(!readable)throw new Error("Readable face unavailable");
+      url=readable;
+    }
     await animateCardTurn(view.img,current,()=>{
       view.back=back;view.nativeLiftImage=null;view.nativeResizePending=false;
       updateFaceControl(button,reverse,back);
@@ -19556,6 +19887,7 @@ async function Gd(){
     if(view.faceTurn===turn){
       view.faceTurn=null;
       button?.removeAttribute("aria-busy");
+      if(W===view&&view.img.naturalWidth<672)queueEnlargedResolution(view,view.lo);
       settleEnlargedNativePreview(view);
     }
   }
@@ -20366,8 +20698,13 @@ function feedThumbnail(card){
   return visibleCardArt(card);
 }
 function updateHomeCardFeed(){
+  const mounted=accountShellDocument,home=Bt.querySelector("main.home-page");
+  // A transition can keep a retired Home connected with the same IDs.
+  // Only the current route and verified account projection may render fits.
+  if(M.base!=="home"||!home?.isConnected||mounted&&
+    (mounted.state!=="ready"||mounted.primary!=="home"||!mounted.guard()))return;
   for(const [id,render] of [["home-new-cards",Xd],["home-coming-soon",homeComingSoon]]){
-    const region=document.getElementById(id);
+    const region=home.querySelector("#"+id);
     if(!region)continue;
     const markup=render();
     if(region.renderedMarkup===markup)continue;
@@ -27428,7 +27765,18 @@ I["flip-token"]=async function(data,button){
     if(button.isConnected)A("Couldn’t load the other token face. Tap again to retry.",false);
   }finally{button.disabled=false}
 };
-function Ho(){if(!E)return"";var e=on(),t=_.st==="loading"&&!e.length?'<p class="tk-wait" role="status"><span class="spin" aria-hidden="true"></span>Finding the tokens your cards make, from Scryfall and Oracle text\u2026</p>':_.st==="error"&&!e.length?'<p class="tk-wait err" role="alert">'+o(_.err)+'. Your list is safe. Tokens from rules text are shown when we can read them. <button class="btn sm" data-a="tkretry">Retry</button></p>':e.length?'<ul class="tk-grid">'+e.map(xu).join("")+"</ul>"+(_.st==="error"?'<p class="tk-wait err">'+o(_.err)+' Some images may be missing. <button class="btn sm" data-a="tkretry">Retry</button></p>':""):"";return'<section class="dsec tok" id="sec-Tokens"><div class="dsec-hr"><div class="dsec-h static"><h2>Tokens</h2><span class="c n">'+e.length+'</span></div></div>'+t+"</section>"}function zn(){var e=document.getElementById("sec-Tokens");if(e&&M.base==="list"){var t=document.createElement("div");t.innerHTML=Ho(),e.replaceWith(t.firstChild),zo(t.firstChild||document.getElementById("sec-Tokens"));var n=document.querySelector('[data-cnt="Tokens"]');n&&(n.textContent=on().length)}M.base==="play"&&refreshPlaytestTokens()}
+function decklistTokenEntries(entries=on()){
+  const query=b.q.trim().toLowerCase();
+  return query?entries.filter(entry=>String(entry.info.n||"").toLowerCase().includes(query)):entries;
+}
+function syncDecklistTokenJump(count){
+  const button=document.querySelector('#jump [data-jump="Tokens"]');
+  if(!button)return;
+  button.hidden=!!b.q.trim()&&!count;
+  const label=button.querySelector('[data-cnt="Tokens"]');
+  if(label)label.textContent=count;
+}
+function Ho(){if(!E)return"";var e=decklistTokenEntries(),hidden=!!b.q.trim()&&!e.length,t=hidden?"":_.st==="loading"&&!e.length?'<p class="tk-wait" role="status"><span class="spin" aria-hidden="true"></span>Finding the tokens your cards make, from Scryfall and Oracle text\u2026</p>':_.st==="error"&&!e.length?'<p class="tk-wait err" role="alert">'+o(_.err)+'. Your list is safe. Tokens from rules text are shown when we can read them. <button class="btn sm" data-a="tkretry">Retry</button></p>':e.length?'<ul class="tk-grid">'+e.map(xu).join("")+"</ul>"+(_.st==="error"?'<p class="tk-wait err">'+o(_.err)+' Some images may be missing. <button class="btn sm" data-a="tkretry">Retry</button></p>':""):"";return'<section class="dsec tok" id="sec-Tokens"'+(hidden?" hidden":"")+'><div class="dsec-hr"><div class="dsec-h static"><h2>Tokens</h2><span class="c n">'+e.length+'</span></div></div>'+t+"</section>"}function zn(){var e=document.getElementById("sec-Tokens");if(e&&M.base==="list"){var t=document.createElement("div");t.innerHTML=Ho(),e.replaceWith(t.firstChild),zo(t.firstChild||document.getElementById("sec-Tokens"));syncDecklistTokenJump(decklistTokenEntries().length)}M.base==="play"&&refreshPlaytestTokens()}
 let cancelPlaytestTokenSearch;
 function Uo(){
   const input=document.getElementById("tkq");
@@ -28493,8 +28841,165 @@ function appendEverCraftFooter(root,route){
     '<footer class="evercraft-footer" aria-label="EverCraft credits"><div class="evercraft-footer-line"><b>EverCraft™</b>'+
     '<a href="'+homeLegalCreditsHref+'">Legal &amp; Credits</a></div><p class="evercraft-footer-copyright">© 2026 EverCraft</p></footer></div>');
 }
+let mountedAnalysis=null,analysisPress=null;
+const analysisPressSelector='button#ovan[data-a="analyze"],button#analysis-rerun[data-a="analyze"]';
+const discoveryPressSelector='button[data-a="commander-discover-detail"]';
+function analysisScroll(){
+  const main=Bt.querySelector(":scope > main.analysis-screen");
+  return (main?.scrollTop||0)+","+window.scrollY;
+}
+function discoveryPressScrollers(node){
+  const nodes=[];
+  for(let el=node;el;el=el.parentElement)nodes.push(el);
+  return nodes;
+}
+function discoveryPressScroll(node,scrollers){
+  const chain=scrollers||discoveryPressScrollers(node);
+  return [window.scrollY,...chain.map(el=>el.scrollTop||0)].join(",");
+}
+function clearAnalysisPress(){
+  if(analysisPress?.timer)clearTimeout(analysisPress.timer);
+  analysisPress=null;
+}
+function analysisPressButton(press){
+  if(press.kind==="discovery"){
+    if(location.hash!==press.route)return null;
+    const button=[...document.querySelectorAll(discoveryPressSelector)].find(item=>item.dataset.key===press.key);
+    if(!button||button.disabled||button.getAttribute("aria-disabled")==="true"||button.closest("[inert]"))return null;
+    return button;
+  }
+  if(M.base!=="analysis"||location.hash!==press.route||E!==press.deck||ot.running||
+     accountShellDocument!==press.account)return null;
+  if(press.account&&(!accountEditorActive(press.account,press.editor)||press.editor.phase!=="editing"))return null;
+  const button=Bt.querySelector(':scope > main.analysis-screen button#'+press.id+'[data-a="analyze"]');
+  if(!button||button.disabled||button.getAttribute("aria-disabled")==="true"||
+     button.closest("[inert]")||button.textContent!==press.text)return null;
+  return button;
+}
+window.addEventListener("pointerdown",event=>{
+  clearAnalysisPress();
+  if(event.button!==0||event.isPrimary===false)return;
+  const analysis=M.base==="analysis"?event.target?.closest?.(analysisPressSelector):null;
+  const discovery=analysis?null:event.target?.closest?.(discoveryPressSelector);
+  const button=analysis||discovery;
+  if(!button||button.disabled)return;
+  if(analysis&&!Bt.contains(button))return;
+  analysisPress={pointer:event.pointerId,kind:discovery?"discovery":"analysis",node:button,
+    id:button.id,key:discovery?button.dataset.key:"",text:button.textContent,route:location.hash,deck:E,
+    account:accountShellDocument,editor:accountShellDocument?.editor,interrupted:false,released:false,timer:null,
+    startX:event.clientX,startY:event.clientY,scroll:discovery?discoveryPressScroll(button):analysisScroll(),
+    scrollers:discovery?discoveryPressScrollers(button):null};
+},true);
+window.addEventListener("pointerup",event=>{
+  const press=analysisPress;
+  if(!press||event.pointerId!==press.pointer||press.released)return;
+  // A browse redraw replaces the pressed Commander Discovery control. The
+  // detached node never receives the native click, even when the replacement
+  // is the same commander.
+  if(!press.interrupted&&press.node&&!press.node.isConnected)press.interrupted=true;
+  if(!press.interrupted){clearAnalysisPress();return;}
+  const scroll=press.kind==="discovery"?discoveryPressScroll(null,press.scrollers):analysisScroll();
+  if(press.scroll!==scroll||(event.pointerType!=="mouse"&&
+     Math.hypot(event.clientX-press.startX,event.clientY-press.startY)>10)){clearAnalysisPress();return;}
+  const button=analysisPressButton(press);
+  const hit=document.elementFromPoint(event.clientX,event.clientY);
+  const selector=press.kind==="discovery"?discoveryPressSelector:analysisPressSelector;
+  if(!button||!hit||hit.closest(selector)!==button){clearAnalysisPress();return;}
+  press.released=true;press.x=event.clientX;press.y=event.clientY;
+  // Native compatibility clicks follow pointer release. Recover only if the
+  // browser emitted no click, and use the current button's normal handlers.
+  press.timer=setTimeout(()=>{
+    if(analysisPress!==press)return;
+    analysisPress=null;
+    const current=analysisPressButton(press);
+    const scroll=press.kind==="discovery"?discoveryPressScroll(null,press.scrollers):analysisScroll();
+    if(press.scroll!==scroll)return;
+    const target=document.elementFromPoint(press.x,press.y);
+    const selector=press.kind==="discovery"?discoveryPressSelector:analysisPressSelector;
+    if(current&&target&&target.closest(selector)===current)current.click();
+  },0);
+},true);
+window.addEventListener("click",event=>{
+  if(analysisPress?.released)clearAnalysisPress();
+},true);
+window.addEventListener("pointermove",event=>{
+  const press=analysisPress;
+  if(press&&!press.released&&event.pointerId===press.pointer&&event.pointerType!=="mouse"&&
+     Math.hypot(event.clientX-press.startX,event.clientY-press.startY)>10)clearAnalysisPress();
+},{capture:true,passive:true});
+window.addEventListener("wheel",()=>{if(analysisPress)clearAnalysisPress();},{capture:true,passive:true});
+window.addEventListener("blur",event=>{if(event.target===window)clearAnalysisPress();});
+for(const type of ["pointercancel","contextmenu","hashchange","popstate","pagehide"])
+  window.addEventListener(type,clearAnalysisPress,true);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)clearAnalysisPress();});
 // A redraw may preserve an existing scroll position. A route entry already
 // captured the previous screen's offset in Gn and computes its own restore.
+let libraryPress=null;
+const libraryPressSelector="button[data-dmore],button[data-account-deleted]";
+function clearLibraryPress(){
+  if(libraryPress?.timer)clearTimeout(libraryPress.timer);
+  libraryPress=null;
+}
+function libraryPressKey(button){
+  if(!button)return null;
+  if(button.hasAttribute("data-account-deleted"))return "deleted";
+  if(button.hasAttribute("data-dmore"))return "more:"+button.getAttribute("data-dmore");
+  return null;
+}
+function libraryPressButton(press){
+  const selector=press.key==="deleted"?"button[data-account-deleted]":'button[data-dmore="'+CSS.escape(press.key.slice(5))+'"]';
+  const button=document.querySelector(selector);
+  if(!button||button.disabled||button.getAttribute("aria-disabled")==="true"||button.hasAttribute("data-account-sync-disabled")||button.closest("[inert]"))return null;
+  return button;
+}
+function markLibraryPressInterrupted(){
+  if(libraryPress&&!libraryPress.released)libraryPress.interrupted=true;
+}
+if(typeof window!=="undefined"&&typeof document!=="undefined"){
+  window.addEventListener("pointerdown",event=>{
+    clearLibraryPress();
+    if(event.button!==0||event.isPrimary===false)return;
+    const button=event.target?.closest?.(libraryPressSelector);
+    if(!button||button.disabled||button.hasAttribute("data-account-sync-disabled"))return;
+    const key=libraryPressKey(button);
+    if(!key)return;
+    libraryPress={pointer:event.pointerId,key,button,route:location.hash,interrupted:false,released:false,timer:null,startX:event.clientX,startY:event.clientY,scroll:window.scrollY};
+  },true);
+  window.addEventListener("pointerup",event=>{
+    const press=libraryPress;
+    if(!press||event.pointerId!==press.pointer||press.released)return;
+    if(!press.interrupted&&press.button.isConnected){clearLibraryPress();return;}
+    if(press.route!==location.hash||Math.abs(press.scroll-window.scrollY)>4||(event.pointerType!=="mouse"&&Math.hypot(event.clientX-press.startX,event.clientY-press.startY)>10)){clearLibraryPress();return;}
+    const button=libraryPressButton(press);
+    const hit=document.elementFromPoint(event.clientX,event.clientY);
+    const hitButton=hit?.closest?.(libraryPressSelector);
+    if(!button||!hitButton||libraryPressKey(hitButton)!==press.key){clearLibraryPress();return;}
+    press.released=true;press.x=event.clientX;press.y=event.clientY;
+    // A library redraw during the press can move or replace the control, and the
+    // browser then drops the click even when the release is still on that control.
+    // Recover only when the native click did not arrive, through the normal handler.
+    press.timer=setTimeout(()=>{
+      if(libraryPress!==press)return;
+      libraryPress=null;
+      if(press.route!==location.hash||Math.abs(press.scroll-window.scrollY)>4||document.querySelector(".sheet:not([data-dismissing])"))return;
+      const current=libraryPressButton(press),target=document.elementFromPoint(press.x,press.y);
+      const currentHit=target?.closest?.(libraryPressSelector);
+      if(current&&currentHit&&libraryPressKey(currentHit)===press.key)current.click();
+    },0);
+  },true);
+  window.addEventListener("click",event=>{
+    if(libraryPress?.released)clearLibraryPress();
+  },true);
+  window.addEventListener("pointermove",event=>{
+    const press=libraryPress;
+    if(press&&!press.released&&event.pointerId===press.pointer&&event.pointerType!=="mouse"&&Math.hypot(event.clientX-press.startX,event.clientY-press.startY)>10)clearLibraryPress();
+  },{capture:true,passive:true});
+  window.addEventListener("wheel",()=>{if(libraryPress)clearLibraryPress();},{capture:true,passive:true});
+  window.addEventListener("blur",event=>{if(event.target===window)clearLibraryPress();});
+  for(const type of ["pointercancel","contextmenu","hashchange","popstate","pagehide"])
+    window.addEventListener(type,clearLibraryPress,true);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)clearLibraryPress();});
+}
 function readinessDisclosureSnapshot(root, route, preserve){
   if(!preserve||!["analysis","upgrades"].includes(route.base))return null;
   const readiness=root.querySelector(".deck-readiness");
@@ -28539,6 +29044,7 @@ function deferCardUnderlayRefresh(preserve){
 // fence is reapplied by the caller; no control authorization is retained
 // across an account withdrawal or changed route.
 function reconcileMountedLibrary(content,screen,nextScreen,oldHeader,nextHeader,keepHeader){
+  if(typeof markLibraryPressInterrupted==="function")markLibraryPressInterrupted();
   const selectors=[".sortsel",".library-view-row","#dlist","#deck-library-more"];
   const pairs=selectors.map(selector=>[screen.querySelector(selector),nextScreen.querySelector(selector)]);
   const mast=screen.querySelector(".deck-masthead"),field=screen.querySelector("#dq");
@@ -28702,15 +29208,36 @@ function mountClassicMarkup(markup){
   // unchanged Analyze action while updating the surrounding readiness data.
   const previous=!accountShellDocument&&M.base==="analysis"?
     Bt.querySelector(':scope > main.analysis-screen.deck-readiness-screen .deck-readiness'):null;
-  const button=previous?.dataset.readinessDeck===M.id?
+  let button=previous?.dataset.readinessDeck===M.id?
     previous.querySelector('button#ovan[data-a="analyze"]:not([disabled])'):null;
+  if(!button&&!accountShellDocument&&M.base==="analysis"&&
+     mountedAnalysis?.route===location.hash&&mountedAnalysis.deck===E&&!ot.running)
+    button=Bt.querySelector(':scope > main.analysis-screen.analysis-compact button#analysis-rerun[data-a="analyze"]:not([disabled])');
   const original=button?.outerHTML;
+  const active=document.activeElement;
+  const focus=M.base==="analysis"&&active?.matches?.('button#ovan[data-a="analyze"],button#analysis-rerun[data-a="analyze"]')&&
+    Bt.querySelector(":scope > main.analysis-screen")?.contains(active)?
+    {id:active.id,text:active.textContent,route:location.hash,deck:E,account:accountShellDocument,editor:accountShellDocument?.editor}:null;
   mountClassicScreenMarkup(markup);
+  mountedAnalysis=M.base==="analysis"?{route:location.hash,deck:E}:null;
   if(button&&!button.isConnected){
     const current=Bt.querySelector(':scope > main.analysis-screen.deck-readiness-screen .deck-readiness');
-    const next=current?.dataset.readinessDeck===M.id?
+    const next=button.id==="analysis-rerun"?
+      Bt.querySelector(':scope > main.analysis-screen.analysis-compact button#analysis-rerun[data-a="analyze"]:not([disabled])'):
+      current?.dataset.readinessDeck===M.id?
       current.querySelector('button#ovan[data-a="analyze"]:not([disabled])'):null;
     if(next&&next.outerHTML===original)next.replaceWith(button);
+  }
+  if(focus&&(document.activeElement===document.body||document.activeElement===null)&&!document.querySelector("dialog[open]")){
+    const focused=analysisPressButton(focus);
+    if(focused)focused.focus({preventScroll:true});
+  }
+  // Browsers cancel the native click when the pressed button is detached,
+  // even if the same node is put back into the new screen.
+  if(analysisPress){
+    const next=analysisPressButton(analysisPress);
+    if(next)analysisPress.interrupted=true;
+    else clearAnalysisPress();
   }
 }
 function mountClassicScreenMarkup(markup){
@@ -28761,6 +29288,13 @@ function mountClassicScreenMarkup(markup){
     if(newLibrary&&keepHeader)next.replaceWith(old);
     replaceClassicArtworkContent(content,scope);
   }else routeArtworkScope=scope;
+  // The static Home document includes the deck rows, greeting and discovery
+  // region, but not its separately reconciled recommendation/coming shelves.
+  // Remember the exact generated source on this mounted node only.
+  if(route==="home"){
+    const home=Bt.querySelector("main.home-page");
+    if(home)home.renderedHomeSource=markup;
+  }
   if(leadSelector&&!navigator.connection?.saveData){
     const mounted=Bt.querySelector(leadSelector),entry=surfaceArt.get("lead:"+route);
     if(mounted&&entry?.source!==mounted.getAttribute("src"))stageLeadCover(route);
@@ -30558,6 +31092,22 @@ function restoreMountedRouteVisit(visit,keep){
   if(visit)restoreRouteOffset(visit.top);
   return visit?.top??(keep?re():0);
 }
+function retainMountedHomePublication(mounted,primary,background){
+  // Canonical account notifications are not navigation. Reuse only an
+  // identical static Home projection in the very same admitted document.
+  // Always recompute the shelves from the newly published current model,
+  // release feed, policy and saved analysis; never retain stale suggestions.
+  if(!background||primary?.base!=="home"||mounted!==accountShellDocument||
+    mounted.state!=="ready"||mounted.primary!=="home"||M.base!=="home"||
+    mounted.primaryHash!==location.hash||!mounted.guard())return false;
+  const home=Bt.querySelector("main.home-page");
+  if(!home?.isConnected||typeof home.renderedHomeSource!=="string"||
+    home.renderedHomeSource!==gs.home())return false;
+  updateHomeCardFeed();
+  refreshHomeReleases();
+  restrictMountedAccountControls();
+  return true;
+}
 function renderMountedAccountLibrary(keep=false,background=false){
   const mounted=accountShellDocument;
   if(!mounted)return;
@@ -30623,6 +31173,7 @@ function renderMountedAccountLibrary(keep=false,background=false){
   // Restore safe ordinary browsing destinations while maintaining the
   // same verified projection and the capture fence around non-ported actions.
   const primary=mountedAccountPrimaryRoute();
+  if(retainMountedHomePublication(mounted,primary,background))return;
   if(mounted.state==="ready"&&primary&&primary.base!=="decks"){
     const editingProfile=primary.base==="profileedit";
     if(background&&["cards","new","ask","scan"].includes(primary.base)&&mounted.primaryHash===location.hash&&Bt.querySelector("main")){restrictMountedAccountControls();return;}

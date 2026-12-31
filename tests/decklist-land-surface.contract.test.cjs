@@ -26,6 +26,7 @@ function runActualRenderers(appSource) {
     on: () => [],
     deckMarketSummary: () => ({}),
     deckMarketNotes: () => [],
+    decklistMarketSummary: () => ({}),
     deckMarketAccessibleLabel: () => "",
     deckMarketAmount: () => "",
   });
