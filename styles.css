@@ -3926,8 +3926,23 @@ input[type=search]::-webkit-search-decoration{display:none}
   color:var(--text);font-size:var(--ec-type-subhead);font-weight:var(--ec-weight-500);line-height:var(--ec-leading-x1-3);
   font-variant-numeric:tabular-nums;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis
 }
-.home-page .recent-deck-name>[data-commander-cover-caption]{grid-row:4;min-width:0;min-height:var(--ec-leading-caption);margin:0;font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);}
-.home-page .recent-deck-name>[data-commander-cover-caption]:empty{display:block;}
+.home-page .recent-deck-cover{position:relative;display:block;min-width:0;margin:0;}
+.home-page .recent-deck-cover>[data-home-recent-credit]{
+  position:absolute;inset:auto 6px 6px 6px;z-index:1;display:flex;justify-content:flex-end;
+  min-width:0;margin:0;pointer-events:none;
+}
+.home-page .recent-deck-cover>[data-home-recent-credit]>.commander-rights-credit{
+  display:block;box-sizing:border-box;max-width:100%;margin:0;padding:2px 4px;border-radius:5px;
+  color:var(--text);background:rgba(var(--bg-rgb),.82);font-size:var(--ec-type-caption);
+  line-height:var(--ec-leading-caption);font-weight:var(--ec-weight-500);
+  white-space:normal;overflow-wrap:anywhere;text-align:end;
+}
+.home-page .recent-deck:has(.recent-deck-art>img[data-deck-art-failed]) [data-home-recent-credit],
+.home-page .recent-deck:has(.recent-deck-art>img[data-commander-full-card]:not([hidden])) [data-home-recent-credit]{display:none;}
+.home-page .recent-deck-name>[data-commander-cover-caption]{grid-row:4;min-width:0;min-height:0;display:none;margin:0;font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);}
+.home-page .recent-deck-name>[data-commander-cover-caption]:has([data-deck-cover-fallback]),
+.home-page .recent-deck:has(.recent-deck-art>img[data-deck-art-failed]) .recent-deck-name>[data-commander-cover-caption],
+.home-page .recent-deck:has(.recent-deck-art>img[data-commander-full-card][data-full-card-ready]:not([hidden])) .recent-deck-name>[data-commander-cover-caption]{display:block;}
 .home-page .recent-deck-name>[data-commander-cover-caption] :is(.commander-rights-credit,.commander-cover-status){font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;}
 .home-page .recent-deck-next{display:none}
 /* Touch feedback belongs to the complete recent-deck link. A child-only
