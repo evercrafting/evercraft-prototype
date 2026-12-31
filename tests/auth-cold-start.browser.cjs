@@ -8,9 +8,9 @@ const patchedDeck={id:'gandalf',name:'Fixture existing deck',kind:'sample',cmd:[
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 async function guestAppearance(page){
  const read=loc=>loc.evaluate(e=>{const c=getComputedStyle(e),r=e.getBoundingClientRect();return {bg:c.backgroundColor,edge:c.borderTopColor,radius:c.borderTopLeftRadius,h:r.height}});
- assert.deepEqual(await read(page.getByRole("button",{name:"Continue as guest"})),{bg:"rgb(31, 31, 31)",edge:"rgba(0, 0, 0, 0)",radius:"999px",h:50});
- assert.equal((await read(page.getByRole("button",{name:"Continue with Google"}))).bg,"rgb(255, 255, 255)");
- assert.equal((await read(page.getByRole("button",{name:"Continue with Discord"}))).bg,"rgb(88, 101, 242)");
+ assert.deepEqual(await read(page.getByRole("button",{name:"Continue as guest"})),{bg:"rgba(255, 255, 255, 0.055)",edge:"rgb(243, 239, 231)",radius:"16px",h:52});
+ assert.equal((await read(page.getByRole("button",{name:"Continue with Google"}))).bg,"rgb(58, 58, 62)");
+ assert.equal((await read(page.getByRole("button",{name:"Continue with Discord"}))).bg,"rgb(58, 58, 62)");
 }
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
