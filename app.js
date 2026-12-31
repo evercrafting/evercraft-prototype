@@ -6193,16 +6193,6 @@ function layoutAutomaticCommanderCover(framing,key,frame,imageWidth,imageHeight,
   if(y===box.y)return box;
   return {...box,y,py:Math.max(0,Math.min(1,y/(1-box.h)))};
 }
-function desktopFullArtDeckFrame(img,target,box,windowBox){
-  // Adeline FCA #1 has no detected foreground frame. On desktop deck headers,
-  // place this exact full-art portrait higher, keeping the forehead and hair visible.
-  const framing=window.ECCommanderFraming;
-  if(!box||windowBox!==framing.fullArtWindow||!target.matches(".decklist-commander-art")||
-     img.dataset.commanderFrame?.split(":").slice(0,2).join(":")!=="front:0b9579d8-bc8f-4d74-bfc1-dcdd42568f79"||
-     !window.matchMedia?.("(min-width:760px)").matches)return box;
-  const y=Math.max(.47-.405*box.h,1-Math.min(windowBox[3],.65)*box.h);
-  return y<box.y?{...box,y}:box;
-}
 function paintCommanderFrame(img){
   if(!img.isConnected||!img.naturalWidth||!img.commanderFrame)return;
   const surface=img.dataset.commanderSurface,thumbnail=surface==="thumbnail";
@@ -6222,8 +6212,7 @@ function paintCommanderFrame(img){
   const framed=layoutAutomaticCommanderCover(framing,img.dataset.commanderFrame,img.commanderFrame===true?null:img.commanderFrame,
     ...commanderArtSize(img),measured?.width||target.clientWidth,measured?.height||target.clientHeight,
     {thumbnail,surface,nudge,crop,window:windowBox});
-  const originalBox=framing.imageBox(framed,windowBox);
-  const box=desktopFullArtDeckFrame(img,target,originalBox,windowBox);
+  const box=framing.imageBox(framed,windowBox);
   if(!box)return;
   img.dataset.commanderPainted="1";
   if(thumbnail){img.style.objectFit="cover";img.style.objectPosition=framed.px*100+"% "+framed.py*100+"%";return;}

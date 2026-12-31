@@ -12149,8 +12149,11 @@ html body #app [role=tablist].directory-tabs.directory-category-rail:has(>#direc
  }
  #app .directory-set-index .directory-set-button{gap:6px}
  #app .directory-set-index .directory-set-emblem{width:30px}
- #app .directory-set-index .directory-set-button>.ec-icon{margin-inline-start:9px}
  #app .directory-set-index .directory-set-entry[data-set-family]>.directory-set-button{padding-inline-end:0}
+ /* Keep the related-set control at the far end so its number is separate from the card count. */
+ #app .directory-set-index .directory-set-family{justify-content:flex-end;padding-inline-end:2px}
+ #app .directory-set-index .directory-set-entry[data-set-family] .directory-set-count{color:var(--text)}
+ #app .directory-set-index .directory-set-button>.ec-icon{margin-inline-start:9px}
  #app .directory-set-index .directory-set-name b,
  #app .directory-set-detail-title .directory-heading{overflow-wrap:break-word;word-break:normal;text-wrap:balance}
 }

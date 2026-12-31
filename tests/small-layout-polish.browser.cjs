@@ -66,7 +66,8 @@ const widths=(process.env.EVERCRAFT_QA_WIDTHS||(engine==="webkit"?"320,360,390":
      '<option>Most Popular</option><option>Price: High to Low</option></select></label></div></div>'+
      '<ul class="directory-results directory-grid"><li class="fitem-row"><button class="directory-card frow"><span class="directory-card-name"><b>Gandalf, Goblins\' Bane // Flameshape</b></span></button></li></ul>'+
      '<div class="directory-set-panel"><ul class="directory-set-index">'+
-     '<li class="directory-set-entry" data-set-family=""><button class="directory-set-button"><span class="directory-set-emblem"></span><span class="directory-set-name"><b>Marvel: Darkhold Destiny</b><small>MDD</small></span><span class="directory-set-count">12</span></button><button class="directory-set-family">2</button></li>'+
+     '<li class="directory-set-entry" data-set-family=""><button class="directory-set-button"><span class="directory-set-emblem"></span><span class="directory-set-name"><b>Marvel: Darkhold Destiny</b><small>MDD</small></span><span class="directory-set-count">12</span></button><button class="directory-set-family"><span>2</span><svg class="ec-icon"></svg></button></li>'+
+     '<li class="directory-set-entry" data-set-family=""><button class="directory-set-button"><span class="directory-set-emblem"></span><span class="directory-set-name"><b>Large set</b><small>LGE</small></span><span class="directory-set-count">1070</span></button><button class="directory-set-family"><span>12</span><svg class="ec-icon"></svg></button></li>'+
      '<li class="directory-set-entry"><button class="directory-set-button"><span class="directory-set-emblem"></span><span class="directory-set-name"><b>Wizards Play Network 2027</b><small>PW27</small></span><span class="directory-set-count">4</span><svg class="ec-icon"></svg></button></li>'+
      '</ul></div></div>';
     main.append(box);
@@ -83,7 +84,15 @@ const widths=(process.env.EVERCRAFT_QA_WIDTHS||(engine==="webkit"?"320,360,390":
       width:e.querySelector(".directory-set-name").getBoundingClientRect().width,
       countRight:e.querySelector(".directory-set-count").getBoundingClientRect().right,
       wrap:getComputedStyle(e.querySelector("b")).overflowWrap,
-      overflow:e.scrollWidth>e.clientWidth+1
+      overflow:e.scrollWidth>e.clientWidth+1,
+      related:(()=>{const f=e.querySelector(".directory-set-family");if(!f)return null;
+       const count=e.querySelector(".directory-set-count"),n=f.querySelector("span"),icon=f.querySelector(".ec-icon");
+       const c=count.getBoundingClientRect(),r=f.getBoundingClientRect(),i=icon.getBoundingClientRect();
+       return {gap:n.getBoundingClientRect().left-c.right,buttonWidth:r.width,buttonHeight:r.height,
+        contained:i.right<=r.right+.5&&r.right<=e.getBoundingClientRect().right+.5,
+        countFont:getComputedStyle(count).fontSize,font:getComputedStyle(f).fontSize,
+        countColor:getComputedStyle(count).color,color:getComputedStyle(f).color,
+        separated:c.left>=e.querySelector(".directory-set-name").getBoundingClientRect().right};})()
      }));
      return {headingLines:lines(h),font:getComputedStyle(h).fontSize,
       heading:[hr.left,hr.top,hr.right,hr.bottom],sort:[sr.left,sr.top,sr.right,sr.bottom],
@@ -98,6 +107,18 @@ const widths=(process.env.EVERCRAFT_QA_WIDTHS||(engine==="webkit"?"320,360,390":
    assert.equal(layout.cardClamp,"2",label+" card names retain their two-line clamp");
    assert.equal(layout.cardWrap,width<=374?"break-word":"anywhere",label+" card-name word wrapping");
    for(const set of layout.sets)assert(!set.overflow,label+" set row overflow: "+JSON.stringify(layout.sets));
+   for(const set of layout.sets.filter(s=>s.related)){
+    const multi=set.text==="Large set";
+    const minimum=width<=374?(multi?10:18):(multi?16:18);
+    assert(set.related.gap>=minimum,label+" card and related-set counts are distinct: "+JSON.stringify(layout.sets));
+    if(width<=374)assert(set.related.countColor!==set.related.color,label+" related-set count uses the secondary color");
+    assert(set.related.separated&&set.related.contained,label+" set counts remain inside their row");
+    assert(set.related.buttonWidth>=44&&set.related.buttonHeight>=44,label+" related-set control keeps its touch target");
+   }
+   if(width<=374){
+    assert.equal(layout.sets[0].related.countFont,"15px");
+    assert.equal(layout.sets[0].related.font,"13px");
+   }
    assert(Math.abs(layout.sets[0].countRight-layout.sets[1].countRight)<=1,label+" set counts remain aligned: "+JSON.stringify(layout.sets));
    if(width===360){
     assert.equal(layout.sets[0].lines,1,label+" set name fits on one line: "+JSON.stringify(layout.sets));

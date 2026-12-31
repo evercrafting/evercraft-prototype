@@ -20,23 +20,29 @@ function media(width){
 }
 const rect=(top,height,left=0,right=320)=>({top,bottom:top+height,height,left,right,width:right-left});
 
-test("desktop deck header raises only Adeline's automatic full-art cover without changing scale",()=>{
+test("deck header preserves the existing full-art framing on phones and desktop",()=>{
  for(const viewport of [320,360,390,1280,1440]){
-  const ctx={window:{ECCommanderFraming:F,matchMedia:media(viewport)}};
-  vm.runInNewContext(extract("function desktopFullArtDeckFrame(","function paintCommanderFrame("),ctx);
+  const styles=new Map(),layer={style:{},dataset:{commanderSurface:"decklist",commanderFrame:"front:"+adeline},
+   isConnected:true,naturalWidth:625,naturalHeight:682,commanderFrame:{}};
   const height=viewport<760?300:211,width=viewport<760?viewport:720;
-  const box=F.imageBox(F.layout(null,625,682,width,height,{surface:"decklist",window:F.fullArtWindow}),F.fullArtWindow);
-  const img={dataset:{commanderFrame:"front:"+adeline}};
-  const target=name=>({matches:s=>s==="."+name});
-  const next=ctx.desktopFullArtDeckFrame(img,target("decklist-commander-art"),box,F.fullArtWindow);
-  if(viewport<760){assert.equal(next,box);continue;}
-  assert(next.y<box.y);
-  for(const key of ["x","w","h"])assert.equal(next[key],box[key]);
-  assert(next.y+.31*box.h>=-.01,"forehead retains space above it");
-  assert((1-next.y)/next.h<=.65+1e-8,"printed rules remain cropped");
-  assert.equal(ctx.desktopFullArtDeckFrame(img,target("deck-tile-art"),box,F.fullArtWindow),box);
-  assert.equal(ctx.desktopFullArtDeckFrame(img,target("decklist-commander-art"),box,null),box,"manual or ordinary framing");
-  assert.equal(ctx.desktopFullArtDeckFrame({dataset:{commanderFrame:"front:450ec0a6-839b-4a35-a79b-ae358408a17c"}},target("decklist-commander-art"),box,F.fullArtWindow),box);
+  const target={clientWidth:width,clientHeight:height,matches:s=>s===".decklist-commander-art"};
+  layer.parentElement=target;
+  const ctx={window:{ECCommanderFraming:F,matchMedia:media(viewport)},
+   commanderArtSize:img=>[img.naturalWidth,img.naturalHeight],
+   commanderIllustrationWindow:()=>F.fullArtWindow,
+   layoutAutomaticCommanderCover:()=>F.layout(null,625,682,width,height,{surface:"decklist",window:F.fullArtWindow})};
+  vm.runInNewContext(extract("function positionCommanderLayer(","// An incomplete contrast")+
+   extract("function paintCommanderFrame(","function finishCommanderFrame("),ctx);
+  for(const id of [adeline,"450ec0a6-839b-4a35-a79b-ae358408a17c","30e5a778-c7eb-45ae-bb41-26b523e3ff96","63c0e34a-f9f4-4a9f-9462-ea5d19404273"]){
+   layer.dataset.commanderFrame="front:"+id;
+   ctx.paintCommanderFrame(layer);
+   const expected=F.imageBox(ctx.layoutAutomaticCommanderCover(),F.fullArtWindow);
+   const pct=n=>(n*100).toFixed(4)+"%";
+   assert.equal(layer.style.left,pct(expected.x));
+   assert.equal(layer.style.top,pct(expected.y));
+   assert.equal(layer.style.width,pct(expected.w));
+   assert.equal(layer.style.height,pct(expected.h));
+  }
  }
 });
 
