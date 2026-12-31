@@ -6221,7 +6221,9 @@ function paintCommanderFrame(img,knownSize){
       for(const entry of entries){
         const target=entry.target;
         const image=target.querySelector(":scope > img[data-commander-frame]");
-        setTimeout(()=>commanderFrameSizeObserver.unobserve(target),0);
+        // Release before painting. The crop can change the observed box, and a
+        // deferred release let WebKit redeliver and report a loop.
+        commanderFrameSizeObserver.unobserve(target);
         if(!image)continue;
         const box=entry.contentRect;
         // Thumbnail boxes previously used integer clientWidth/clientHeight.
@@ -6346,9 +6348,21 @@ function bindCommanderCoverFraming(root){
   if(!window.ECCommanderFraming)return;
   if(!commanderFrameResize&&globalThis.ResizeObserver){
     commanderFrameResize=new ResizeObserver(entries=>{
-      for(const {target} of entries){
+      for(const entry of entries){
+        const target=entry.target;
         const img=target.tagName==="IMG"?target:target.querySelector(":scope > img[data-commander-frame]");
-        if(img)paintCommanderFrame(img);
+        if(!img)continue;
+        // A cover whose first crop was deferred is already painted by its size
+        // delivery. Repaint it from this delivery's box so a later resize does not
+        // defer and observe again, which redelivered on WebKit and reported a loop.
+        if(img.dataset.commanderPainted==="1"&&img.dataset.commanderSurface!=="thumbnail"&&(
+          (img.dataset.commanderCinematic&&target.matches(".deck-tile-art,.lay-art,.decklist-commander-art"))||
+          target.matches(".recent-deck-art")
+        )){
+          const box=entry.contentRect;
+          const rounded=target.matches(".recent-deck-art")&&!img.dataset.commanderCinematic;
+          paintCommanderFrame(img,rounded?{width:Math.round(box.width),height:Math.round(box.height)}:{width:box.width,height:box.height});
+        }else paintCommanderFrame(img);
       }
     });
   }
@@ -6758,7 +6772,7 @@ function primaryLaunchCovered(){
   if(!launch)return false;
   // The launch status is display:none unless the recovery attribute is set.
   // Checking that attribute avoids a forced style pass on every tab switch.
-  if(!document.documentElement.hasAttribute("data-evercraft-recovery"))return false;
+  if(typeof document.documentElement?.hasAttribute==="function"&&!document.documentElement.hasAttribute("data-evercraft-recovery"))return false;
   return getComputedStyle(launch).display!=="none";
 }
 function primaryPaint(signal){
@@ -7289,7 +7303,7 @@ let surfaceArtWarmKey;
 // mount dirtied style. The warmup key only changes when the viewport does,
 // so keep the last measured size and refresh it from resize events instead.
 let surfaceArtWarmWidth=innerWidth,surfaceArtWarmDpr=devicePixelRatio||1;
-addEventListener("resize",()=>{surfaceArtWarmWidth=innerWidth;surfaceArtWarmDpr=devicePixelRatio||1},{passive:true});
+if(typeof addEventListener==="function")addEventListener("resize",()=>{surfaceArtWarmWidth=innerWidth;surfaceArtWarmDpr=devicePixelRatio||1},{passive:true});
 function queuePrimaryBannerWarmup(){
   if(!primaryBanners[illustratedDestination(M)]||navigator.connection?.saveData)return;
   const key=surfaceArtWarmWidth+":"+surfaceArtWarmDpr;
@@ -8412,7 +8426,7 @@ function bindProgressiveBrowse(root,scroll,advance,onDispose){
   // A freshly mounted screen is still at offset 0 here; its saved position is
   // restored afterwards and fires a scroll event, which firstScroll records.
   // Reading scrollTop now forces style and layout before the tab paints.
-  let hasScrolled=automatic&&scroll!==document.querySelector("#app > main.screen")&&scroll.scrollTop>0,triggered=null,observedTail=null,disposed=false;
+  let hasScrolled=automatic&&scroll!==(typeof document.querySelector==="function"?document.querySelector("#app > main.screen"):null)&&scroll.scrollTop>0,triggered=null,observedTail=null,disposed=false;
   root.toggleAttribute("data-browse-auto",automatic);
   function currentTail(){
     return root.querySelector("[data-browse-tail]:not([hidden]):not([data-browse-manual])");
@@ -28993,7 +29007,7 @@ let restoredRouteScreen=null;
 function restoreRouteOffset(top){
   // A freshly mounted screen already starts at offset 0. Writing scrollTop=0
   // there still forces style and layout before the new tab paints.
-  const mountedScreen=document.querySelector("#app > main.screen");
+  const mountedScreen=typeof document.querySelector==="function"?document.querySelector("#app > main.screen"):null;
   const freshTop=!(top>0)&&mountedScreen&&mountedScreen!==restoredRouteScreen;
   restoredRouteScreen=mountedScreen;
   if(!freshTop)ve(top);
@@ -32629,16 +32643,13 @@ document.addEventListener("visibilitychange",()=>{
   }
   function sync(rail){
     if(!rail.isConnected||!rail.getClientRects().length)return;
-    const btn=activeOf(rail),kind=kindOf(rail);
     let pill=rail.querySelector(":scope > .ec-seg-indicator");
     const fresh=!pill;
-    // Measure before inserting the highlight so that insertion does not
-    // dirty style and force a second layout of the incoming screen.
-    const g=btn?geometry(rail,btn):null;
     if(fresh){pill=document.createElement("span");pill.className="ec-seg-indicator";pill.setAttribute("aria-hidden","true");rail.prepend(pill);}
+    const btn=activeOf(rail),kind=kindOf(rail);
     if(!btn){stopPaint(kind);pill.style.opacity="0";pill.removeAttribute("data-ready");return;}
     if(pill.style.opacity)pill.style.opacity="";
-    const key=items(rail).indexOf(btn);
+    const g=geometry(rail,btn),key=items(rail).indexOf(btn);
     if(fresh){
       let prev=memory.get(kind);
       // Start from wherever the previous pill was last painted, so a second
@@ -32685,7 +32696,7 @@ document.addEventListener("visibilitychange",()=>{
   }
   const syncAll=()=>document.querySelectorAll(RAIL).forEach(sync);
   let queued=false;
-  const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;watch();if(!ro)syncAll();});};
+  const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;syncAll();});};
   // Own observations only for mounted rails and their direct controls. Resize
   // delivery must not resample unrelated rails or retired route elements.
   const watched=new Map();
@@ -32695,11 +32706,7 @@ document.addEventListener("visibilitychange",()=>{
     const changed=new Set();
     for(const {target} of entries){
       const rail=watched.get(target);
-      if(rail?.isConnected&&rail.matches(RAIL)&&(target===rail||target.parentElement===rail)){
-        // Place the highlight from the resize delivery, after layout and before
-        // paint, so the new tab does not force style again after it paints.
-        changed.add(rail);
-      }
+      if(rail?.isConnected&&rail.matches(RAIL)&&(target===rail||target.parentElement===rail))changed.add(rail);
     }
     changed.forEach(sync);
   }):null;
@@ -32860,7 +32867,7 @@ function motionSurfaceChanged(records,previous,current){
     const rail=railNow();
     // The rail selector already excludes a hidden dock. Checking connection
     // avoids getClientRects(), which forces style and layout before paint.
-    if(!rail||!rail.isConnected){cancelMotion();memory=current=context=null;return;}
+    if(!rail||rail.isConnected===false){cancelMotion();memory=current=context=null;return;}
     const btn=activeOf(rail),nextContext=contextOf(rail,btn);
     let pill=rail.querySelector(":scope > .ec-dock-indicator");
     if(!btn){cancelMotion();if(pill)pill.removeAttribute("data-ready");memory=current=context=null;return;}

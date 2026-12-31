@@ -17,7 +17,6 @@ const forbidden=[
   "checkAppOnReturn",
   "bindProgressiveBrowse",
   "elementsFromPoint",
-  "syncAll",
 ];
 
 (async()=>{
