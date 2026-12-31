@@ -120,7 +120,7 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
   await page.goto(origin+'/#/tools');
   await page.getByRole('heading',{name:'Forge',exact:true}).waitFor();
   await page.goto(origin+'/#/cards');
-  await page.getByRole('heading',{name:'Card Directory',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'Sanctuary',exact:true}).waitFor();
   await page.goto(origin+'/#/home');
   await page.locator('nav.tabs button',{hasText:'Explore'}).first().click();
   await page.getByRole('button',{name:'Close Explore'}).waitFor();

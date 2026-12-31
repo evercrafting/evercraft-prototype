@@ -79,7 +79,7 @@ async function run(engine,device){
     await page.goto(base+"#/home");
     await page.getByRole("heading",{name:"Home",exact:true}).waitFor();
     await page.locator('a[href="#/cards"]').first().tap();
-    await page.getByRole("heading",{name:"Card Directory"}).waitFor();
+    await page.getByRole("heading",{name:"Sanctuary"}).waitFor();
     await page.getByRole("tab",{name:"Upcoming Cards"}).tap();
     const grid=page.locator(".directory-grid");
     await grid.locator(".directory-card").first().waitFor();

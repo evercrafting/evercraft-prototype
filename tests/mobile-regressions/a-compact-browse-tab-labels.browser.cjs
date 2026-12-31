@@ -8,7 +8,7 @@ const surfaces = [
   { route: "#/new/previews", name: "New Releases", rail: ".magic-tabs",
     entries: [["Upcoming", "Upcoming Sets", "previews"], ["Reveals", "Reveals — Recently Revealed", "revealed"],
       ["Precons", "Commander Precons", "precons"], ["Secret Lair", "Secret Lair", "sl"]] },
-  { route: "#/cards", name: "Card Directory", rail: ".directory-tabs",
+  { route: "#/cards", name: "Sanctuary", rail: ".directory-tabs",
     entries: [["Recent", "Recently Released", "released"], ["Upcoming", "Upcoming Cards", "upcoming"],
       ["Printings", "New Printings", "printings"], ["Sets", "Sets", "sets"]] }
 ];

@@ -243,7 +243,7 @@ const EXPOSE=true;
     await page.evaluate(connectFixture,{...fixtureArgs,collectionsEnabled:false,showConflict:process.env.MODE==='conflict'||process.env.MODE==='server'});
     await page.locator('.library-cover').first().waitFor({timeout:30000}) .catch(async e=>{console.log('BODY',await page.evaluate(()=>document.body.innerText.slice(0,800)));throw e;});
     await page.evaluate(()=>{location.hash='#/cards';});
-    await page.getByRole('heading',{name:'Card Directory',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'Sanctuary',exact:true}).waitFor();
     await page.waitForTimeout(1500);
     await page.locator('#cq').fill('Court of Ambition');
     const tile=page.locator('[data-cxpick="court-of-ambition"]').first();

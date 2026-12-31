@@ -12369,3 +12369,26 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
 
 .sheet.analysis-composition-sheet ul.directory-results.directory-grid.analysis-card-gallery{background:transparent;background-color:transparent}
 .analysis-composition-sheet .analysis-card-gallery.directory-grid{--ec-card-grid-fill:transparent}
+
+/* Cinematic viewing: an invisible native button over the artwork, below
+   existing controls. Only the caption opacity changes; the text remains
+   semantic and the native scroll/edge gestures remain available. */
+:is(.ec-cinematic-header,.explore-header)>button[data-cinematic-toggle]{
+  position:absolute;inset:0;z-index:1;width:100%;height:100%;
+  background:transparent;border:0;border-radius:inherit;box-shadow:none;
+  opacity:1;transform:none;pointer-events:auto;
+  touch-action:manipulation;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;
+}
+:is(.ec-cinematic-header,.explore-header)>button[data-cinematic-toggle]:focus-visible{
+  outline:2px solid var(--ec-brand-silver-edge,#dedfe1);outline-offset:-4px;
+}
+:is(.ec-cinematic-header,.explore-header)>:is(.primary-banner-caption,.explore-cinematic-caption){
+  pointer-events:none;transition:opacity 200ms cubic-bezier(.25,.55,.3,1);
+}
+:is(.ec-cinematic-header,.explore-header)[data-cinematic-text-hidden]>:is(.primary-banner-caption,.explore-cinematic-caption){opacity:0}
+:is(.ec-cinematic-header,.explore-header)>img{
+  pointer-events:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;
+}
+@media(prefers-reduced-motion:reduce){
+  :is(.ec-cinematic-header,.explore-header)>:is(.primary-banner-caption,.explore-cinematic-caption){transition:none}
+}

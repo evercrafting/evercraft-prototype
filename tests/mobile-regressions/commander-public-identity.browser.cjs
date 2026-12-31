@@ -72,7 +72,7 @@ const exact=card(1,"Identity Fixture Exact",["W","B"]),extra=card(2,"Identity Fi
     assert.equal(await chooser.getByRole("button",{name:"Black",exact:true}).getAttribute("aria-pressed"),"false");
     // Returning to the discovery landing clears narrowing, without changing Card Directory.
     await page.goto(server.base+"#/cards",{waitUntil:"domcontentloaded"});
-    await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
+    await page.getByRole("heading",{name:"Sanctuary",exact:true}).waitFor();
     assert.equal(await chooser.count(),0);
     assert.equal(await page.locator("[data-commander-identity]").count(),0);
     // Fresh DOM reusing a settled cached page must not remain busy or lose its
