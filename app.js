@@ -346,6 +346,7 @@ var D='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="curre
 let accountShellDocument=null;
 let collectionRouteController=null;
 let retainedCollectionsDocument=null;
+let retainedOwnershipDocument=null;
 function requireDeviceLibrary(){if(accountShellDocument)throw deckSaveError("LibraryReadError","Account library uses its own durable storage.");}
 // Heavy, generated suggestion lists can exceed Web Storage on a busy library.
 // Pack them losslessly only when required, retaining the engine summary and all
@@ -2515,6 +2516,7 @@ function Ql(options={}){
   if(accountShellDocument)return saveMountedAccountDeck();
   const {silent=false,preserveHistory=false,skipRender=false}=options;
   if(!E||!Dt())return false;
+  retireRetainedCollectionOwnership();
   const id=E.id;
   let previous,deck,validation,wasRebased;
   try{
@@ -2569,6 +2571,7 @@ function Ql(options={}){
   if(skipRender){
     if(wasRebased)H(true);else Tn(commanderPrintChanged?2:0);
   }else if(!wasRebased&&!listChanged&&M.base==="list")Tn(commanderPrintChanged?2:0);else H(true);
+  mountRetainedCollectionOwnership();
   return true;
 }
 function autoSaveDeck(options={}){
@@ -26511,6 +26514,7 @@ function persistScannedCard(session,card,delta,printing){
   if(quantity<0)return "This card is no longer in the deck.";
   const edited=deck.edited,status=deck.status,savedCard=h.cardDB[card.s],oldPrinting=deck.pr[card.s];
   const oldTimes=deck.newAt,before={...deck.cards};
+  retireRetainedCollectionOwnership();
   if(printing&&!previous)deck.pr[card.s]=printing;
   if(!quantity)delete deck.pr[card.s];
   if(quantity)deck.cards[card.s]=quantity;
@@ -26529,6 +26533,7 @@ function persistScannedCard(session,card,delta,printing){
     deck.edited=edited;
     if(oldTimes===undefined)delete deck.newAt;
     else deck.newAt=oldTimes;
+    mountRetainedCollectionOwnership();
     deck.status=status;
     return "Couldn’t save this card. Check browser storage and try again.";
   }
@@ -26541,6 +26546,7 @@ function persistScannedCard(session,card,delta,printing){
   if(!quantity)delete b.basePr[card.s];
   session.changed=true;
   session.el.querySelector("#scan-deck-count").textContent=ke()+" / 100 cards saved";
+  mountRetainedCollectionOwnership();
 }
 async function persistMountedScannedCard(session,card,delta,printing){
   const mounted=session.accountOwner,editor=mounted?.editor;
@@ -29040,6 +29046,7 @@ function supportedLegacyCompanionRoute(){
 function deckWorkspaceRouteBase(base){return base==="deck"?"list":base;}
 function ju(){supportedLegacyCompanionRoute();var e=location.hash.replace(/\?.*$/,"").replace(/^#\/?/,"").split("/"),t=deckWorkspaceRouteBase(e[0]||"home"),n=null,a=null,r=null;return t==="analyze"&&e[1]==="paste"?(t="import",e.splice(1,1)):t==="analyze"?t="tools":t==="paste"?t="import":t==="rules"?t="ask":t==="tools"&&(e[1]==="ask"||e[1]==="stack"||e[1]==="scan")&&(t=e[1]),t==="profile"&&(e[1]==="edit"||e[1]==="account")&&(t="profileedit",e.splice(1,1)),t==="s"&&(n=e[1]||null),(!Object.hasOwn(gs,t)||t==="collections"&&!mountedCollectionsSurface()||t==="signin"&&window.EvercraftAccount?.snapshot?.().state==="signed-in")&&(t="home"),et[t]?(n=e[1]&&e[1]!=="c"?e[1]:Mn(),e[1]==="c"&&e.splice(1,0,n),(!Object.hasOwn(h.decks,n)||!h.decks[n]||h.decks[n].kind==="showcase")&&(n=Object.keys(h.decks).filter(function(s){return h.decks[s].kind!=="showcase"})[0]),e[2]==="c"?a=e[3]:e[2]&&(r=e[2])):(t==="guide"||t==="new"||t==="s"||t==="settings")&&(n=e[1]||null),t==="cards"&&e[1]==="commanders"&&(n="commanders"),!la()&&t!=="s"&&(t="signin",a=null,r=null,n=null),{base:t,id:n,card:a,anchor:r,q:Du()}}
 function releaseScreenEffects(){
+  retireRetainedCollectionOwnership();
   disposeSynergyPage?.();disposeSynergyPage=null;
   collectionRouteController?.abort();collectionRouteController=null;
   cancelPlaytestTokenSearch?.();
@@ -29933,7 +29940,7 @@ function H(e){cancelSharedTapPress();if(accountShellDocument){renderMountedAccou
    }
  }
 }function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;
- if(M.base==="collections"&&mountedCollectionsRouteActive()&&collectionRouteController&&!collectionRouteController.signal.aborted)return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function recordDeckOpen(deck){
+ if(M.base==="collections"&&mountedCollectionsRouteActive()&&collectionRouteController&&!collectionRouteController.signal.aborted)return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha(),mountRetainedCollectionOwnership())}function recordDeckOpen(deck){
   deck.opened=X();
   if(accountShellDocument)accountShellDocument.actions.saveDeckOpen?.(deck.id,deck.opened);
   else P();
@@ -31506,6 +31513,54 @@ function collectionsRouteOwner(){
   return retainedCollectionsDocument?.collectionSurface.available()===true?retainedCollectionsDocument:null;
 }
 function mountedCollectionsSurface(){return collectionsRouteOwner()?.collectionSurface??null;}
+function retireRetainedCollectionOwnership(){
+  const current=retainedOwnershipDocument;if(!current)return;
+  retainedOwnershipDocument=null;
+  for(const cleanup of [()=>current.observer?.disconnect(),()=>current.controller.abort(),()=>current.port?.close(),()=>current.host.remove()]){try{cleanup()}catch{}}
+}
+function mountRetainedCollectionOwnership(){
+  try{mountRetainedCollectionOwnershipView()}catch{retireRetainedCollectionOwnership()}
+}
+function mountRetainedCollectionOwnershipView(){
+  // Native deck ownership is read-only and never creates a canonical cloud
+  // deck. No private inventory reads until the existing disclosure opens.
+  if(accountShellDocument||M.base!=="list"||!retainedCollectionsDocument)return;
+  const owner=retainedCollectionsDocument,surface=owner.collectionSurface,deck=E,list=Bt.querySelector("#listmain"),browse=list?.querySelector(".decklist-browse");
+  const current=retainedOwnershipDocument;
+  if(current?.port?.isVisible()&&current?.port?.isProjectionCurrent())return;
+  retireRetainedCollectionOwnership();
+  if(!deck||!list||!browse||!surface.available()||typeof surface.createRetainedDeckDocument!=="function")return;
+  const controller=new AbortController(),host=document.createElement("section");
+  host.id="collections-deck-ownership";
+  const visible=()=>!controller.signal.aborted&&!accountShellDocument&&retainedCollectionsDocument===owner&&surface.available()&&
+    host.isConnected&&list.contains(host)&&Bt.querySelector("#listmain")===list&&M.base==="list"&&M.id===deck.id&&
+    E===deck&&b.id===deck.id&&Object.hasOwn(h.decks,deck.id)&&h.decks[deck.id]===deck&&deck.kind!=="showcase"&&
+    !Dt()&&deckSaveEqual(b.base,deck.cards)&&deckSaveEqual(b.basePr,deck.pr)&&deckSaveEqual(b.baseCmd,deck.cmd);
+  try{
+    list.insertBefore(host,browse);
+    if(!visible()){host.remove();return;}
+    const port=surface.createRetainedDeckDocument({readDeck:()=>E,readCard:slug=>$(slug),isVisible:visible});
+    const entry={controller,host,port,observer:null};
+    retainedOwnershipDocument=entry;
+    if(!surface.mountRetainedOwnership(host,{document:port,signal:controller.signal})){
+      retireRetainedCollectionOwnership();return;
+    }
+    // Most edits retire synchronously at the existing save boundary. This
+    // also handles in-place renderer changes and stops any stale disclosure
+    // without polling or observing the rest of the application.
+    entry.observer=new MutationObserver(()=>{
+      if(retainedOwnershipDocument!==entry)return;
+      if(!port.isVisible()||!port.isProjectionCurrent()){
+        retireRetainedCollectionOwnership();
+        if(!Dt())mountRetainedCollectionOwnership();
+      }
+    });
+    entry.observer.observe(list,{childList:true,subtree:true});
+  }catch{
+    if(retainedOwnershipDocument?.host===host)retireRetainedCollectionOwnership();
+    else{controller.abort();host.remove();}
+  }
+}
 function mountedCollectionsRouteActive(){
   const owner=collectionsRouteOwner();
   return !!owner&&(accountShellDocument?owner.primary==="collections":M.base==="collections")&&
@@ -32141,6 +32196,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
     const owner={collectionSurface:surface,collectionOverlay:null};
     retainedCollectionsDocument=owner;
     syncExploreGrimoireAccess();
+    if(M.base==="list")mountRetainedCollectionOwnership();
     // If the user opened the drawer while the verified receipt was pending,
     // insert the same sidebar destination without rebuilding the drawer.
     const drawer=document.querySelector(".drawer");
@@ -32152,6 +32208,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       if(retainedCollectionsDocument!==owner)return;
       const active=M.base==="collections";
       retainedCollectionsDocument=null;
+      retireRetainedCollectionOwnership();
       if(active){collectionRouteController?.abort();collectionRouteController=null;}
       surface.close();owner.collectionOverlay=null;
       syncExploreGrimoireAccess();

@@ -8,6 +8,28 @@ import {matchesOwnershipFilter} from "./collection-deck-coverage.mjs";
 export function mountVerifiedDeckOwnership(host,{account,connect,deckId,resolveIdentity,signal,registerOwnershipControls}){
  if(signal?.aborted)return Object.freeze({refresh:async()=>false,close(){}});
  if(typeof resolveIdentity!=="function")throw TypeError("Verified public identity resolver required");
+ return mountDeckOwnershipView(host,{deckId,signal,registerOwnershipControls,createBridge(workspace){
+  const bridge=createCollectionsScopeBridge({account,workspace,connect});
+  return {refresh:bridge.refresh,read:options=>bridge.readCanonicalDeckCoverage(deckId,resolveIdentity,options),close:bridge.close};
+ }});
+}
+// Classic retained device deck has only the main board. This explicit view
+// cannot obtain the canonical deck port or register canonical shell controls.
+export function mountRetainedDeckOwnership(host,{reader,document,signal}){
+ if(typeof reader?.read!=="function"||typeof reader?.close!=="function"||typeof document?.isVisible!=="function")
+  throw TypeError("Verified retained document required");
+ return mountDeckOwnershipView(host,{signal,boards:[["main","Main deck"]],createBridge(workspace){
+  let closed=false;
+  const current=()=>!closed&&!signal?.aborted&&document.isVisible();
+  return {
+   async refresh(){const active=current();workspace.replaceSession(active?{}:null,{state:"unavailable"});return active;},
+   async read(options){if(!current())return null;return reader.read(options);},
+   close(){if(closed)return;closed=true;reader.close();workspace.close();}
+  };
+ }});
+}
+function mountDeckOwnershipView(host,{deckId,signal,registerOwnershipControls,createBridge,boards=[["main","Main deck"],["side","Sideboard"],["maybe","Maybeboard"]]}){
+ if(signal?.aborted)return Object.freeze({refresh:async()=>false,close(){}});
  const doc=host.ownerDocument;
  const add=(parent,tag,text)=>{const element=doc.createElement(tag);if(text!==undefined)element.textContent=text;return parent.appendChild(element);};
  const details=add(host,"details");details.className="collection-deck-ownership";
@@ -49,7 +71,7 @@ export function mountVerifiedDeckOwnership(host,{account,connect,deckId,resolveI
   },
   close(){invalidate();details.remove();}
  };
- const bridge=createCollectionsScopeBridge({account,workspace,connect});
+ const bridge=createBridge(workspace);
  function select(parent,label,options,value,onChange,role){
   // Native closed selects must have a stable accessible label. Nesting
   // selectable option text inside the label can concatenate every option
@@ -68,7 +90,7 @@ export function mountVerifiedDeckOwnership(host,{account,connect,deckId,resolveI
   const label=add(body,"p");label.setAttribute("role","status");
   const noCards=add(body,"p","No cards on this board.");
   const controls=add(body,"div");controls.className="collection-deck-ownership-controls";
-  const boardControl=select(controls,"Board",[["main","Main deck"],["side","Sideboard"],["maybe","Maybeboard"]],board,value=>{board=value;void load({focusBoard:true});},"board");
+  const boardControl=boards.length>1?select(controls,"Board",boards,board,value=>{board=value;void load({focusBoard:true});},"board"):null;
   const matchControl=select(controls,"Ownership match",[["canonical","Any printing"],["exact","Exact printing & finish"]],mode,value=>{mode=value;draw();},"match");
   const filterControl=select(controls,"Show",[["all","All cards"],["owned","Owned"],["covered","Fully covered"],["missing","Confirmed missing"],["unknown","Unverified"]],filter,value=>{filter=value;draw();},"filter");
   const retry=add(controls,"button","Refresh ownership");retry.type="button";retry.addEventListener("click",()=>void refresh());
@@ -103,8 +125,8 @@ export function mountVerifiedDeckOwnership(host,{account,connect,deckId,resolveI
   // their accessible names, focus and open selection state remain stable.
   // Re-register the actual new refs when the controls are rebuilt; the old
   // refs cannot authorize detached controls. Refusal clears the private rows.
-  if(!register([boardControl,matchControl,filterControl,retry])){close();return false;}
-  draw();if(focusBoard)boardControl.focus({preventScroll:true});return true;
+  if(!register([boardControl,matchControl,filterControl,retry].filter(Boolean))){close();return false;}
+  draw();if(focusBoard&&boardControl)boardControl.focus({preventScroll:true});return true;
  }
  async function load({focusBoard=false}={}){
   if(!current()||!details.open||!connection)return false;
@@ -112,7 +134,7 @@ export function mountVerifiedDeckOwnership(host,{account,connect,deckId,resolveI
   const token=epoch,captured=controller=new AbortController(),selectedBoard=board;
   const valid=()=>current()&&details.open&&epoch===token&&!captured.signal.aborted;
   try{
-   const result=await bridge.readCanonicalDeckCoverage(deckId,resolveIdentity,{board:selectedBoard,signal:captured.signal});
+   const result=await bridge.read({board:selectedBoard,signal:captured.signal});
    if(!valid())return false;
    if(!result){invalidate("Collection ownership unavailable for this deck.");return false;}
    coverage=result;return render({focusBoard})===true;
@@ -152,3 +174,4 @@ export function mountVerifiedDeckOwnership(host,{account,connect,deckId,resolveI
  void bridge.refresh();
  return Object.freeze({refresh,close});
 }
+
