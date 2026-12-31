@@ -32014,8 +32014,8 @@ document.addEventListener("visibilitychange",()=>{
       if(s.bridgeRelease===release)s.bridgeRelease=null;
     };
     s.bridgeRelease=release;
-    const watchDecode=target=>{
-      (target.decode?target.decode():Promise.resolve()).then(()=>{
+    const watchDecode=img=>{
+      (img.decode?img.decode():Promise.resolve()).then(()=>{
         if(s.bridgeRelease!==release)return;
         requestAnimationFrame(()=>requestAnimationFrame(release));
       }).catch(()=>{});

@@ -91,12 +91,16 @@ const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cj
             const flight=document.querySelector(".discovery-shared-flight");
             if(flight){
               const r=flight.getBoundingClientRect();
-              const end=flight.getAnimations().map(a=>a.effect?.getKeyframes?.().at(-1)?.transform).find(Boolean);
-              window.returnSamples.push({t:Math.round(performance.now()-start),w:r.width,h:r.height,x:r.x,y:r.y,end:end||""});
+              // Do not read animation keyframes here. On WebKit, getKeyframes()
+              // holds the return flight at its starting size.
+              window.returnSamples.push({t:Math.round(performance.now()-start),w:r.width,h:r.height,x:r.x,y:r.y});
             }
-            if(performance.now()-start<900)requestAnimationFrame(tick);
+            if(performance.now()-start<900)setTimeout(tick,16);
           };
-          requestAnimationFrame(tick);
+          // WebKit can stop scheduling animation frames while the return
+          // flight is running, which leaves only the opening sample. A timer
+          // keeps sampling until the flight lands on its tile.
+          setTimeout(tick,16);
         });
         await page.locator(".cdsheet .cdx").evaluate(el=>el.click());
         await page.locator(".cdsheet").waitFor({state:"detached"});
