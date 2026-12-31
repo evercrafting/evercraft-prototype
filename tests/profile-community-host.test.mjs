@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {connectProfileCommunityFromSharedLifecycle,connectInstalledProfileCommunity,attachInstalledProfileDecks,bindInstalledProfileDecks,hasInstalledProfileCommunityDemand,observeInstalledProfileCommunityDemand} from '../installed-social/installed-ui/profile-community-host.mjs';
+import {configureInstalledProfileFriendDemand,connectProfileCommunityFromSharedLifecycle,connectInstalledProfileCommunity,attachInstalledProfileDecks,bindInstalledProfileDecks,hasInstalledProfileCommunityDemand,observeInstalledProfileCommunityDemand} from '../installed-social/installed-ui/profile-community-host.mjs';
 const id=n=>'41000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const peer=id(2),subject=id(1);
 const person={id:peer,relationship:'friend',discoverable:true};
@@ -38,7 +38,7 @@ function fixture(){
   };
   const ports={enabled:true,client,currentContext:()=>({state:'member',subject,generation}),openPublication:(id,scope)=>{scopes.push(scope);opens.push(['deck',id,scope.creatorId]);},openCreator:(id,scope)=>{scopes.push(scope);opens.push(['creator',id]);},cardName:()=> 'Fixture commander'};
   return {parent,win,doc,container,options,ports,calls,opens,scopes,buttons:()=>find(e=>e.tagName==='button'),text:()=>find(e=>e.textContent).map(e=>e.textContent).join(' '),
-    private(){profile={...person,discoverable:false}},public(){profile=person},switchAccount(){generation++},revoke(){admitted=false},restore(){admitted=true},
+    private(){profile={...person,discoverable:false}},public(){profile=person},relationship(value){profile={...profile,relationship:value}},switchAccount(){generation++},revoke(){admitted=false},restore(){admitted=true},
     withdraw(){rows=page()},republish(){const updated={...deck(10),revision:2,title:'Updated publication'};rows=page(updated,deck(11),deck(12),deck(13));fetchDetail=async()=>updated;},changePolicy(){policyVersion='updated';},detail(fn){fetchDetail=fn},retire(){current=false}};
 }
 test('default-off and private profile do not mount, request admission, or touch any deck data',()=>{
@@ -324,4 +324,65 @@ test('changed shared authority retires the profile and active scoped destination
   const calls=f.calls.length;await assert.rejects(scope.client.detail(id(10)),{name:'AbortError'});
   assert.equal(f.calls.length,calls);assert.equal(shared.mounts.length,1);
  }finally{route.dispose();connection.dispose();}
+});
+
+
+// The same existing profile route receives the friend projection only when
+// both the shared admission and the freshly verified profile admit it.
+function friendFixture(){
+ const f=fixture(),client=f.ports.client;
+ let allowed=true,list=async()=>({creatorId:peer,items:[{deckId:id(70),title:'Friends deck',cardCount:100,commanders:[card]}],next:null});
+ let detail=async()=>({deckId:id(70),title:'Friends deck',visibility:'friends',cards:[{...card,commander:true}]});
+ const normalAdmission=client.admission.bind(client);
+ client.admission=async opts=>({...await normalAdmission(opts),...allowed?{capabilities:{analyzedPublication:true,disclosedCreation:false}}:{}});
+ client.friendsList=async(creator,opts)=>{f.calls.push(['friendsList',creator,opts.signal]);return list(creator,opts);};
+ client.friendsDetail=async(deck,opts)=>{f.calls.push(['friendsDetail',deck,opts.signal]);return detail(deck,opts);};
+ f.ports.cardName=()=> 'Exact commander';
+ return {...f,pause(){allowed=false},setList(fn){list=fn},setFriendDetail(fn){detail=fn}};
+}
+test('admitted friend profile shows narrow friend shelf separately and opens an exact deck with fresh authorization',async()=>{
+ const f=friendFixture(),c=connectInstalledProfileCommunity(f.ports);
+ try{
+  attachInstalledProfileDecks(f.options);await tick();
+  assert.match(f.text(),/Published 10/);assert.match(f.text(),/Friends-only decks/);assert.match(f.text(),/Friends deck/);
+  const selected=f.buttons().find(b=>b.children.some(x=>x.children?.some(y=>y.textContent==='Friends deck')));
+  assert(selected);selected.click();await tick();await tick();
+  assert.match(f.text(),/1× Exact commander/);
+  assert.deepEqual(f.calls.filter(x=>x[0]==='friendsDetail').map(x=>x[1]),[id(70)]);
+  assert.equal(f.opens.length,0); // no public publication destination
+  const access=f.calls.findIndex(x=>x[0]==='friendsDetail');
+  assert.deepEqual(f.calls.slice(access-2,access).map(x=>x[0]),['profile','admission']);
+  f.relationship('none');f.win.dispatchEvent(new Event('focus'));
+  assert.doesNotMatch(f.text(),/Friends deck|Exact commander/);await tick();
+  assert.doesNotMatch(f.text(),/Friends-only decks/);assert.match(f.text(),/Published 10/);
+  const reads=f.calls.filter(x=>x[0]==='friendsDetail').length;selected.click();await tick();
+  assert.equal(f.calls.filter(x=>x[0]==='friendsDetail').length,reads);
+ }finally{c.dispose();}
+});
+test('friend capability is closed by default; private accepted friend demand is candidate-only and never opens public feed',async()=>{
+ const f=friendFixture();f.private();
+ const privateOptions={...f.options,profile:{...person,discoverable:false}};
+ assert.equal(bindInstalledProfileDecks(privateOptions),null);
+ configureInstalledProfileFriendDemand({enabled:true});
+ const route=bindInstalledProfileDecks(privateOptions);
+ const c=connectInstalledProfileCommunity(f.ports);
+ try{await tick();assert.match(f.text(),/Friends deck/);assert.equal(f.calls.filter(x=>x[0]==='feed').length,0);
+  f.pause();c.invalidate();assert.doesNotMatch(f.text(),/Friends deck/);await tick();
+  assert.equal(f.calls.filter(x=>x[0]==='friendsList').length,1);
+ }finally{route.dispose();c.dispose();configureInstalledProfileFriendDemand({enabled:false});}
+});
+test('late private deck response and cross-creator list never paint after account switch',async()=>{
+ const f=friendFixture(),c=connectInstalledProfileCommunity(f.ports);
+ try{
+  const d=deferred();f.setFriendDetail(()=>d.promise);
+  attachInstalledProfileDecks(f.options);await tick();
+  const selected=f.buttons().find(b=>b.children.some(x=>x.children?.some(y=>y.textContent==='Friends deck')));
+  selected.click();await tick();f.switchAccount();f.win.dispatchEvent(new Event('evercraft:account-changed'));
+  d.resolve({deckId:id(70),title:'Retired private deck',visibility:'friends',cards:[{...card,commander:true}]});
+  await tick();assert.doesNotMatch(f.text(),/Retired private deck|Friends deck/);
+ }finally{c.dispose();}
+ const g=friendFixture(),other=connectInstalledProfileCommunity(g.ports);
+ try{g.setList(async()=>({creatorId:id(4),items:[{deckId:id(70),title:'Wrong creator',cardCount:100,commanders:[]}],next:null}));
+  attachInstalledProfileDecks(g.options);await tick();assert.doesNotMatch(g.text(),/Wrong creator/);
+ }finally{other.dispose();}
 });

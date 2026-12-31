@@ -10384,6 +10384,8 @@ img.ec-card-scan-extra-clip{
  line-height:var(--ec-leading-x1-2);
 }
 .decks-screen[data-library-layout=gallery] #dlist>.library-cover:not(:has(>.deck-tile-art>img[data-commander-full-card]:not([hidden]))) .dt-meta{min-height:24px;}
+#app .decks-screen[data-library-layout=gallery] #dlist>.library-cover .dt-meta>.chip:has(>[data-deck-cover-value]){border-color:transparent;}
+#app .decks-screen[data-library-layout=gallery] #dlist>.library-cover .dt-meta>.chip:has(>[data-deck-cover-value][data-cover-price-missing]){visibility:hidden;}
 .decks-screen[data-library-layout=gallery] #dlist>.library-cover:not(:has(>.deck-tile-art>img[data-commander-full-card]:not([hidden])))>.dt-cr{
  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
  font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);min-height:var(--ec-leading-caption);
@@ -12160,6 +12162,27 @@ html body #app [role=tablist].directory-tabs.directory-category-rail:has(>#direc
 .directory-set-tools .ec-instant-picker-directory{flex:1;min-width:0}
 .directory-set-tools .directory-inline-sort{flex:1;min-width:0}
 .directory-set-tools .directory-layout{flex:none}
+/* Narrow Sets and Card Directory: keep words intact and balance wrapped names. */
+@media(max-width:374px){
+ #app .directory-page .directory-heading-row.directory-search-heading{display:flex;flex-wrap:wrap;gap:4px 8px}
+ #app .directory-page .directory-search-heading>.directory-heading{flex:1 0 auto;max-width:100%;overflow-wrap:break-word;text-wrap:balance}
+ #app .directory-page .directory-search-heading>.ec-instant-picker-directory,
+ #app .directory-page .directory-search-heading :is(.directory-inline-sort,.directory-sort-select){max-width:100%;min-width:0}
+ #app .directory-page .directory-search-heading .directory-sort-select{field-sizing:content}
+ #app .directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-card-name,
+ #app .directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-card-name>b{
+  overflow-wrap:break-word;word-break:normal;text-wrap:pretty;
+ }
+ #app .directory-set-index .directory-set-button{gap:6px}
+ #app .directory-set-index .directory-set-emblem{width:30px}
+ #app .directory-set-index .directory-set-entry[data-set-family]>.directory-set-button{padding-inline-end:0}
+ /* Keep the related-set control at the far end so its number is separate from the card count. */
+ #app .directory-set-index .directory-set-family{justify-content:flex-end;padding-inline-end:2px}
+ #app .directory-set-index .directory-set-entry[data-set-family] .directory-set-count{color:var(--text)}
+ #app .directory-set-index .directory-set-button>.ec-icon{margin-inline-start:9px}
+ #app .directory-set-index .directory-set-name b,
+ #app .directory-set-detail-title .directory-heading{overflow-wrap:break-word;word-break:normal;text-wrap:balance}
+}
 .ec-card-print-meta{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%;font-size:var(--ec-type-caption);line-height:var(--ec-leading-x1-25);color:var(--muted);font-variant-numeric:tabular-nums}
 .ec-card-print-meta>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #app .directory-grid .directory-card>.ec-card-print-meta{display:flex;margin-block-start:3px;align-self:stretch;min-height:1.25em}
@@ -12204,6 +12227,109 @@ html body #app [role=tablist].seg.magic-tabs>a{
 @media(max-height:660px){.explore-field:has(.explore-options>.explore-choice-origin:nth-child(5):last-child){gap:14px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child){row-gap:6px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child) .explore-choice{min-height:0}}
 @media(max-height:410px) and (min-width:540px){.explore-field:has(.explore-options>.explore-choice-origin:nth-child(5):last-child){gap:9px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr));column-gap:12px;max-width:540px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child)>.explore-choice-origin{grid-column:span 1}}
 
+/* #1125 deck visibility UI: three-choice sheet and Library multi-select.
+   Fill and depth only; orange marks the current choice. */
+.sheet.deck-options-sheet.ec-visibility-sheet{--ec-glass-opacity:var(--ec-glass-readable,.94)}
+.ec-visibility-sheet .ec-visibility-deck{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;font-size:var(--ec-type-subhead);color:var(--muted)}
+.ec-visibility-sheet .pk-head>div{min-width:0}
+.ec-visibility-sheet .ec-visibility-state{margin:10px 0 12px;font-size:var(--ec-type-body);line-height:var(--ec-leading-body)}
+.ec-visibility-sheet .ec-visibility-note{margin:12px 2px 0;font-size:var(--ec-type-footnote);color:var(--muted)}
+.ec-visibility-sheet .ec-visibility-choices{grid-template-columns:minmax(0,1fr)}
+.sheet.deck-options-sheet.ec-visibility-sheet .ec-visibility-choice{grid-template-columns:20px minmax(0,1fr) 24px}
+.sheet.deck-options-sheet.ec-visibility-sheet .ec-visibility-choice>.ec-visibility-mark{grid-column:3;grid-row:1;align-self:center}
+.sheet.deck-options-sheet.ec-visibility-sheet .ec-visibility-choice>.ec-visibility-mark svg{width:18px;height:18px;color:var(--ec-visibility-accent);stroke:var(--ec-visibility-accent)}
+.ec-visibility-sheet,.decks-screen.ec-library-selecting{--ec-visibility-accent:#eeb06d}
+.ec-visibility-sheet .ec-visibility-choice .ec-visibility-mark{display:grid;place-items:center;width:24px;height:24px;flex:none;color:var(--ec-visibility-accent);opacity:0}
+.ec-visibility-sheet .ec-visibility-choice[aria-checked="true"] .ec-visibility-mark{opacity:1}
+.ec-visibility-sheet .ec-visibility-choice[aria-checked="true"]{background:rgba(255,255,255,.08)}
+.ec-visibility-sheet .ec-visibility-choice:disabled{opacity:.55}
+.ec-visibility-sheet .ec-visibility-confirm{margin-top:14px;padding:14px;border-radius:16px;background:rgba(255,255,255,.06)}
+.ec-visibility-sheet .ec-visibility-confirm p{margin:0 0 12px;font-size:var(--ec-type-body);line-height:var(--ec-leading-body)}
+.ec-visibility-sheet .ec-visibility-failures{margin:8px 0 0;padding-left:20px;font-size:var(--ec-type-subhead);color:var(--muted)}
+.decks-screen .library-view-row:has(.ec-library-select){display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px}
+.decks-screen .ec-library-select{margin-left:auto;min-height:44px}
+.decks-screen .ec-library-selection-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0 4px;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.06)}
+.decks-screen .ec-library-selection-count{flex:1 1 auto;font-size:var(--ec-type-body);font-weight:var(--ec-weight-600)}
+.decks-screen .ec-library-selection-bar .btn{min-height:44px}
+.decks-screen .ec-library-selection-bar [data-library-selection-visibility]{border-color:transparent;background:var(--ec-visibility-accent);color:#101214}
+.decks-screen .ec-library-selection-bar [data-library-selection-visibility]:disabled{background:rgba(255,255,255,.08);color:var(--muted);opacity:.55}
+.decks-screen.ec-library-selecting #dlist .library-cover .dt-more{visibility:hidden}
+.decks-screen #dlist .library-cover.ec-library-selected{box-shadow:inset 0 0 0 2px var(--ec-visibility-accent)}
+.decks-screen #dlist .library-cover[data-library-selectable]::after{content:"";position:absolute;top:8px;right:8px;z-index:4;width:26px;height:26px;border-radius:50%;background:rgba(18,18,18,.55);pointer-events:none}
+.decks-screen #dlist .library-cover.ec-library-selected::after{background:var(--ec-visibility-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23101214' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-8.5'/%3E%3C/svg%3E") center/18px no-repeat}
+.decks-screen .ec-library-select,.decks-screen .ec-library-selection-bar .btn:not(.ec-action--primary){border-color:transparent;background:rgba(255,255,255,.08)}
+.sheet.ec-visibility-sheet .btn[data-visibility-apply],.sheet.ec-visibility-sheet .acts .btn[data-visibility-close]{border-color:transparent;background:var(--ec-visibility-accent);color:#101214}
+.sheet.ec-visibility-sheet .btn:is([data-visibility-back],[data-visibility-retry]){border-color:transparent;background:rgba(255,255,255,.08);color:var(--text)}
+/* Text size and spacing review (#1119 / #558): match each text to its on-screen role. */
+/* Forge deck chooser rows: 17 semibold deck title, 15 commander description, 13 art credit. */
+.forge-analysis-decks .recent-deck-name>b{font-size:var(--ec-type-headline);font-weight:var(--ec-weight-600);line-height:var(--ec-leading-body)}
+.forge-analysis-decks .recent-deck-name .dt-commander,
+.forge-analysis-decks .recent-deck-name .dt-commander-name,
+.forge-analysis-decks .recent-deck-name .dt-commander-name>span{font-size:var(--ec-type-subhead);line-height:var(--ec-leading-subhead)}
+.forge-analysis-decks .recent-deck-name [data-commander-cover-caption] :is(.commander-rights-credit,.commander-cover-status){font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption)}
+
+/* Card Directory and New Releases category tabs match the 15px Commander Discovery tabs at every width. */
+@media(min-width:360px) and (max-width:479px){
+ html body #app [role=tablist]:has(>#directory-tab-released)>button{font-size:var(--ec-type-subhead);line-height:var(--ec-leading-subhead)}
+}
+@media(max-width:480px){
+ html body #app [role=tablist].directory-tabs.directory-category-rail:has(>#directory-tab-sets)>button{font-size:var(--ec-type-subhead);letter-spacing:-.012em}
+}
+html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
+
+/* Grid tile captions: 15px card name over 13px printing and price metadata. */
+.directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-card-name,
+.directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-card-name>b{font-size:var(--ec-type-subhead);line-height:var(--ec-leading-subhead)}
+#app .magic-screen .magic-preview-results.directory-grid .directory-card-name,
+#app .magic-screen .magic-preview-results.directory-caption-grid .directory-card-name{
+ font-size:var(--ec-type-subhead);line-height:var(--ec-leading-subhead);
+}
+/* Phones: 15px names need a third line so words that fit at 13px stay visible. Desktop tiles stay two lines. */
+@media(max-width:649px){
+#app .magic-screen .magic-preview-results.directory-grid .directory-card-name,
+#app .magic-screen .magic-preview-results.directory-caption-grid .directory-card-name{
+ height:calc(3 * var(--ec-leading-subhead));block-size:calc(3 * var(--ec-leading-subhead));
+ min-height:calc(3 * var(--ec-leading-subhead));min-block-size:calc(3 * var(--ec-leading-subhead));
+}
+}
+@media(min-width:650px){
+#app .magic-screen .magic-preview-results.directory-grid .directory-card-name,
+#app .magic-screen .magic-preview-results.directory-caption-grid .directory-card-name{
+ height:calc(2 * var(--ec-leading-subhead));block-size:calc(2 * var(--ec-leading-subhead));
+ min-height:calc(2 * var(--ec-leading-subhead));min-block-size:calc(2 * var(--ec-leading-subhead));
+}
+}
+
+/* Color identity filter sheets: Reset and the match-mode choices are compact controls, 15px. */
+.directory-card-mana-dial .commander-mana-heading button,
+.public-commander-filter .commander-mana-heading button,
+.public-commander-filter .commander-mana-mode button{font-size:var(--ec-type-subhead)}
+/* Narrow phones: give the 15px tab labels room so "Secret Lair" and "Upcoming" stay on one line. */
+@media(max-width:349px){
+ html body #app [role=tablist].seg.magic-tabs,
+ html body #app [role=tablist].directory-tabs.directory-category-rail:has(>#directory-tab-sets){padding-inline:1px}
+ html body #app [role=tablist].seg.magic-tabs>a,
+ html body #app [role=tablist].directory-tabs.directory-category-rail:has(>#directory-tab-sets)>button{padding-inline:0;white-space:nowrap;overflow-wrap:normal;text-wrap:nowrap;letter-spacing:-.03em}
+}
+
+/* Phones: let 15px Directory grid names use a third line so names that fit at 13px stay visible. */
+@media(max-width:649px){
+.directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-card-name{
+ -webkit-line-clamp:3;line-clamp:3;
+}
+}
+
+/* Forge deck chooser: same dark glass and low-contrast hairline as Deck Edit groups. */
+.forge-analysis-decks .row-deck.recent-deck{border-color:var(--ec-hairline)}
+.forge-analysis-decks .row-deck.recent-deck:not(:active){background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-dense))}
+
+/* Card Directory grid: printing text starts at the same left edge as the name and price.
+   Keep the set symbol beside the printing, after the text. */
+.directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-print-id{
+ justify-content:flex-start;text-align:left;
+}
+.directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-print-id>:is(.ec-set-symbol,.ec-set-symbol-space){order:1}
+.directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-print-id>.ec-set-symbol-space{display:none}
 /* One real strategy/bracket pill; override shared utility paint, not keyboard focus. */
 #app .analysis-screen.analysis-compact .analysis-summary button.analysis-bracket.analysis-compact-pill{
   background:var(--ec-tonal-control);border:0;box-shadow:none;border-radius:999px;

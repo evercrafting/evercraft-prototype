@@ -31,7 +31,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://joinevercraft.com/invite/social-v2.jpg">
 <meta name="evercraft-release-date" content="2026-12-20">
-<meta name="evercraft-shell-version" content="ec5.0.release-fd9ea35a39ad-4d1b4f1c8359-cfc387b70e733e42-integrated1">
+<meta name="evercraft-shell-version" content="ec5.0.release-cfec98097384-a074b5e09ce2-f0c0753cb7725559-integrated1">
 <meta name="theme-color" content="#101010">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -123,7 +123,7 @@
   "vendor/lz-string-1.5.0.min.js?v=1",
   "commander-framing.js?v=10",
   "data/commander-artwork-entry.js?v=c8a986462c26e84515ecc300a2ea1363d983a5b034844f328e1775fbbfc1b1ed",
-  "app.js?v=5.0.release-4c347a8ff0654bb54a85db6118c329557c27ed2221944630f17f929ec82600f6-diagnostics1-integrated1"
+  "app.js?v=5.0.release-f0c0753cb77255590dffe8591989f30e5e7ff78d29257918514b3a1e76646aa7-diagnostics1-integrated1"
 ]
 </script>
 <script>
@@ -235,7 +235,7 @@ const ec5ClassicScripts = JSON.parse(document.getElementById("ec5-classic-script
 <link rel="preload" href="fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low">
 <link rel="preload" href="fonts/InterVariable-Italic.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low">
 <link rel="stylesheet" href="fonts/inter.css">
-<link rel="stylesheet" href="styles.css?v=release-6e940ba48b87e8f57159">
+<link rel="stylesheet" href="styles.css?v=release-a3f5a7e3f0d6f46130d3">
 <link rel="stylesheet" href="installed-dock-viewport.css?v=4">
 <link rel="stylesheet" href="status-sampler-v1.css">
 <link rel="stylesheet" href="deck-stat-chips.css">
@@ -262,8 +262,8 @@ html[data-evercraft-auth=unavailable] .signin .si-or { display:none; }
 .signin .gbtn[data-verified-auth]:not([hidden]) {
   display:grid; grid-template-columns:20px minmax(0,1fr) 20px; align-items:center;
   gap:10px; padding:0 16px; min-height:48px; border-radius:999px;
-  border-color:#747775; background:#fff; color:#1f1f1f;
-  font:500 var(--ec-type-headline)/20px "Google Sans",Roboto,Arial,sans-serif;
+  border:0; background:#3a3a3e; color:#f3efe7;
+  font:500 var(--ec-type-headline)/20px Inter,system-ui,sans-serif;
 }
 .signin .gbtn[data-verified-auth] > svg { display:none; }
 .signin .gbtn[data-verified-auth]::before,
@@ -274,12 +274,94 @@ html[data-evercraft-auth=unavailable] .signin .si-or { display:none; }
   background-image: url("data:image/png;base64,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");
 }
 .signin .gbtn[data-oauth-provider=discord]:not([hidden]) {
-  background:#5865f2; color:#fff; border-color:transparent; font-weight:var(--ec-weight-600);
+  background:#3a3a3e; color:#fff; border:0; font-weight:var(--ec-weight-600);
 }
 .signin .gbtn[data-oauth-provider=discord]::before { background-image:url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNDgiIHZpZXdCb3g9IjAgMCA2NCA0OCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTQwLjkwNTEgMEM0MC4yODYzIDEuMDk4NjYgMzkuNzMwNiAyLjIzNTIgMzkuMjI1NSAzLjM5N0MzNC40MjY4IDIuNjc3MTkgMjkuNTM5NiAyLjY3NzE5IDI0LjcyODMgMy4zOTdDMjQuMjM1OCAyLjIzNTIgMjMuNjY3NSAxLjA5ODY2IDIzLjA0ODcgMEMxOC41NDA0IDAuNzcwMzI0IDE0LjE0NTggMi4xMjE1NSA5Ljk3ODQ3IDQuMDI4NDFDMS43MTk1OSAxNi4yNjUyIC0wLjUxNTYxIDI4LjE4NjMgMC41OTU2NzcgMzkuOTQzMkM1LjQzMjMgNDMuNTE3IDEwLjg0OTggNDYuMjQ0NyAxNi42MjA5IDQ3Ljk4NzRDMTcuOTIxNiA0Ni4yNDQ3IDE5LjA3MDggNDQuMzg4MyAyMC4wNTU4IDQyLjQ1NjJDMTguMTg2OCA0MS43NjE2IDE2LjM4MSA0MC44OTAzIDE0LjY1MDkgMzkuODhDMTUuMTA1NSAzOS41NTE3IDE1LjU0NzUgMzkuMjEwNyAxNS45NzY5IDM4Ljg4MjRDMjYuMTE3NCA0My42NTU5IDM3Ljg2MTcgNDMuNjU1OSA0OC4wMTQ4IDM4Ljg4MjRDNDguNDQ0MSAzOS4yMzYgNDguODg2MSAzOS41NzcgNDkuMzQwNyAzOS44OEM0Ny42MTA3IDQwLjkwMjkgNDUuODA0OCA0MS43NjE2IDQzLjkyMzIgNDIuNDY4OEM0NC45MDgyIDQ0LjQwMDkgNDYuMDU3NCA0Ni4yNTczIDQ3LjM1ODEgNDhDNTMuMTI5MiA0Ni4yNTczIDU4LjU0NjcgNDMuNTQyMiA2My4zODM0IDM5Ljk2ODRDNjQuNjk2NyAyNi4zMjk5IDYxLjEzNTUgMTQuNTA5OSA1My45NzUzIDQuMDQxMDRDNDkuODIwNiAyLjEzNDE4IDQ1LjQyNiAwLjc4Mjk1MiA0MC45MTc3IDAuMDI1MjU2NUw0MC45MDUxIDBaTTIxLjQ3MDIgMzIuNzA3MkMxOC4zNTEgMzIuNzA3MiAxNS43NjIyIDI5Ljg3ODUgMTUuNzYyMiAyNi4zODA0QzE1Ljc2MjIgMjIuODgyNCAxOC4yNSAyMC4wNDEgMjEuNDU3NiAyMC4wNDFDMjQuNjY1MSAyMC4wNDEgMjcuMjE2IDIyLjg5NSAyNy4xNjU1IDI2LjM4MDRDMjcuMTE1IDI5Ljg2NTggMjQuNjUyNSAzMi43MDcyIDIxLjQ3MDIgMzIuNzA3MlpNNDIuNTA4OSAzMi43MDcyQzM5LjM3NzEgMzIuNzA3MiAzNi44MTM1IDI5Ljg3ODUgMzYuODEzNSAyNi4zODA0QzM2LjgxMzUgMjIuODgyNCAzOS4zMDEzIDIwLjA0MSA0Mi41MDg5IDIwLjA0MUM0NS43MTY0IDIwLjA0MSA0OC4yNTQ3IDIyLjg5NSA0OC4yMDQyIDI2LjM4MDRDNDguMTUzNyAyOS44NjU4IDQ1LjY5MTIgMzIuNzA3MiA0Mi41MDg5IDMyLjcwNzJaIiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4KCg=="); }
-.signin .gbtn[data-verified-auth]:focus-visible { outline:2px solid #f3efe7; outline-offset:4px; }
-.signin .gbtn[data-verified-auth]:not([data-oauth-provider]):active { background:#e9edf1; }
-.signin .gbtn[data-oauth-provider=discord]:active { background:#414dc7; }
+.signin .gbtn[data-verified-auth]:focus-visible { outline:2px solid #f45b24; outline-offset:4px; }
+.signin .gbtn[data-verified-auth]:not([data-oauth-provider]):active { background:#48484d; }
+.signin .gbtn[data-oauth-provider=discord]:active { background:#48484d; }
+
+main.signin {
+  box-sizing:border-box; padding-left:16px; padding-right:16px;
+  font-family:Inter,system-ui,sans-serif;
+  background:radial-gradient(ellipse 90% 55% at 50% 24%,rgba(244,91,36,.20),transparent 72%),
+    radial-gradient(ellipse 70% 45% at 15% 100%,rgba(244,91,36,.07),transparent 72%),#101010;
+}
+main.signin .si-col {
+  box-sizing:border-box; width:100%; max-width:406px; margin:0;
+  padding:32px 20px 20px; border:0; border-radius:28px;
+  background:linear-gradient(180deg,rgba(43,43,46,.82),rgba(27,27,29,.90));
+  -webkit-backdrop-filter:blur(28px) saturate(140%); backdrop-filter:blur(28px) saturate(140%);
+  box-shadow:0 24px 64px rgba(0,0,0,.48),0 2px 8px rgba(0,0,0,.24);
+}
+main.signin .si-col::after {
+  content:"joinevercraft.com"; margin-top:20px; color:#b8babe;
+  font-family:Inter,system-ui,sans-serif; font-size:var(--ec-type-caption);
+  line-height:var(--ec-leading-caption,var(--ec-leading-x1-4)); font-weight:var(--ec-weight-400);
+}
+main.signin .si-w { margin:20px 0 28px; font-family:Inter,system-ui,sans-serif; font-size:var(--ec-type-body); color:#f3efe7; }
+main.signin .si-or {
+  margin:16px 0; color:#b8babe; font-family:Inter,system-ui,sans-serif;
+  font-size:var(--ec-type-subhead);
+}
+main.signin .si-or::before,main.signin .si-or::after { background:rgba(255,255,255,.08); }
+main.signin .si-guest {
+  min-height:52px; border:0; border-radius:16px; color:#f3efe7;
+  background:rgba(255,255,255,.055);
+  font-family:Inter,system-ui,sans-serif; font-size:var(--ec-type-body);
+  font-weight:var(--ec-weight-600); transition:background-color .12s;
+}
+main.signin .si-guest:active { background:#38393b; }
+main.signin .gbtn[data-verified-auth]:not([hidden]),
+main.signin .gbtn[data-oauth-provider=discord]:not([hidden]) {
+  display:grid; grid-template-columns:20px minmax(0,1fr) 20px; align-items:center;
+  gap:10px; padding:0 16px; height:52px; min-height:52px; margin-top:12px;
+  border:0; border-radius:16px; background:#3a3a3e; color:#f3efe7;
+  box-shadow:0 4px 12px rgba(0,0,0,.20);
+  font:var(--ec-weight-600) var(--ec-type-headline)/var(--ec-leading-body,var(--ec-leading-x1-4)) Inter,system-ui,sans-serif;
+  transition:background-color .12s;
+}
+main.signin .si-w + .gbtn[data-verified-auth] { margin-top:0; }
+main.signin .gbtn[data-verified-auth]:not([hidden]):active,
+main.signin .gbtn[data-oauth-provider=discord]:not([hidden]):active { background:#48484d; }
+main.signin :is(.gbtn[data-verified-auth],.si-guest,[data-evercraft-retry]):focus-visible {
+  outline:2px solid #f45b24; outline-offset:3px;
+}
+main.signin > .si-note {
+  position:static; width:100%; max-width:406px; margin:12px 0 0; padding:0 8px;
+  font-family:Inter,system-ui,sans-serif; font-size:var(--ec-type-body);
+  line-height:var(--ec-leading-body,var(--ec-leading-x1-4)); color:#c4cbd2;
+}
+html:not([data-evercraft-auth=unavailable]) main.signin > .si-note:has([data-evercraft-retry]) { display:none; }
+html[data-evercraft-auth=unavailable] main.signin [data-evercraft-retry] {
+  min-height:48px; padding:10px 24px; border:0; border-radius:16px;
+  background:#3a3a3e; color:#f3efe7; box-shadow:none;
+  font-family:Inter,system-ui,sans-serif; font-size:var(--ec-type-body); font-weight:var(--ec-weight-600);
+}
+main.signin > [data-auth-status] { min-height:44px; }
+@media (hover:hover) {
+  main.signin .gbtn[data-verified-auth]:not([hidden]):not(:disabled):hover,
+  main.signin .gbtn[data-oauth-provider=discord]:not([hidden]):not(:disabled):hover { background:#45454a; }
+  main.signin .si-guest:not(:disabled):hover { background:rgba(255,255,255,.10); }
+}
+@media (max-height:600px) {
+  main.signin .si-col { padding:20px 16px 16px; }
+  main.signin .si-w { margin:8px 0 16px; }
+  main.signin .si-or { margin:10px 0; }
+  main.signin .si-col::after { margin-top:12px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  main.signin .gbtn,main.signin .si-guest { transition:none; }
+}
+@media (max-width:359px) {
+  main.signin { padding-left:12px; padding-right:12px; }
+  main.signin .si-col { padding-left:14px; padding-right:14px; }
+  main.signin .gbtn[data-verified-auth]:not([hidden]),
+  main.signin .gbtn[data-oauth-provider=discord]:not([hidden]) {
+    display:flex; justify-content:center; gap:10px; padding:0 12px; white-space:nowrap;
+  }
+  main.signin .gbtn[data-verified-auth]::after { display:none; }
+}
 </style><link rel="stylesheet" href="./installed-social/installed-ui/group-dm-pane.css?v=groups6-silver-white1"><link rel="stylesheet" href="./installed-social/installed-ui/chat.css">
 <link rel="stylesheet" href="./installed-social/installed-ui/hold.css">
 <link rel="stylesheet" href="./installed-social/installed-ui/emoji.css">
