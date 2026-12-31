@@ -94,7 +94,7 @@ export function chatTools({heading,name,scroll,signal,group=false}){
     if(!el?.isConnected)return;
     el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      el.animate([{background:'var(--ec-brand-blue-highlight, #3e6ae147)'},{background:'transparent'}],{duration:1100});
+      el.animate([{background:'var(--ec-brand-silver-highlight, #adb1b547)'},{background:'transparent'}],{duration:1100});
   }
   function flip(id){
     saved=saved.includes(id)?saved.filter(x=>x!==id):[id,...saved].slice(0,30);

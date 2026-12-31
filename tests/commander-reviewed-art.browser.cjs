@@ -189,9 +189,9 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
    await cover.evaluate(i=>i.decode());
    assert.match(await tile.locator("[data-commander-rights]").textContent(),new RegExp(artist));
   }
-  await goto("deck/missing-exact"); await p.locator(".lay-art[data-overview-full-card]").waitFor({state:"attached"});
-  await p.locator("#herocredit [data-deck-cover-fallback]").waitFor();
-  assert(await p.locator(".lay-art").evaluate(el=>getComputedStyle(el).backgroundImage!=="none"));
+  await goto("deck/missing-exact"); await p.locator(".decklist-commander-art").waitFor({state:"attached"});
+  await p.locator("#decklist-cover-rights [data-deck-cover-fallback]").waitFor({state:"attached"});
+  assert(await p.locator(".decklist-commander-art").evaluate(el=>getComputedStyle(el).backgroundImage!=="none"));
   await goto("decks");
   assert.equal(await p.locator(".deck-cover-full-card,.deck-cover-unavailable").count(),0);
   const restored=p.locator("#dt-foundations .deck-tile-art img");
@@ -200,12 +200,12 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   assert.equal(await p.locator("#dt-foundations [data-commander-rights]").textContent(),"Art by Miguel Mercado");
   assert.equal(await p.locator("#dt-foundations [data-commander-rights]").getAttribute("data-full-attribution"),"Art by Miguel Mercado · © Wizards of the Coast LLC");
   await goto("deck/foundations");
-  assert.equal(await p.locator(".lay-art img").getAttribute("src"),uri("art_crop",fdc));
+  assert.equal(await p.locator(".decklist-commander-art img[data-deck-decoration]").getAttribute("src"),uri("art_crop",fdc));
   await goto("list/foundations");
   assert.equal(await p.locator("#sec-Commander .open img").getAttribute("src"),uri("normal",fdc));
   await goto("deck/reviewed");
-  await exact(p.locator(".lay-art img"));await credited(p.locator(".lay-head"));
-  assert.equal(await p.locator(".lay-card img").getAttribute("src"),uri("normal",id));
+  await exact(p.locator(".decklist-commander-art img[data-deck-decoration]"));await credited(p.locator("#decklist-cover-rights"));
+  assert.equal(await p.locator("#listmain #sec-Commander [data-card] img").getAttribute("src"),uri("normal",id));
   await p.getByRole("button",{name:"Open Ghoulcaller Gisa",exact:true}).tap();
   await p.getByRole("dialog",{name:"Card viewer"}).waitFor();
   assert(await p.locator(".viewer img").evaluateAll(images=>images.some(i=>/\/(large|normal)\/front\//.test(i.src)&&i.src.includes("bbd9aba4"))));
@@ -241,10 +241,10 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   assert.equal(await p.locator("#sec-Commander .open img").getAttribute("src"),uri("normal",id));
   assert.match(await p.locator("#sec-Commander .grid-finish").textContent(),/foil/i);
   await goto("deck/custom");
-  await temporary(p.locator(".lay-head"),crossover,"Kieran Yanner");
-  assert.equal(await p.locator(".lay-art img[data-commander-full-card]").count(),0);
-  assert.equal(await p.locator(".overview-commander-cards .lay-card:first-child img").getAttribute("src"),uri("normal",crossover));
-  await p.locator("#herocredit [data-commander-rights]").waitFor();
+  await temporary(p.locator("#decklist-cover-rights"),crossover,"Kieran Yanner");
+  assert.equal(await p.locator(".decklist-commander-art img[data-commander-full-card]").count(),0);
+  assert.equal(await p.locator("#listmain #sec-Commander [data-card] img").getAttribute("src"),uri("normal",crossover));
+  await p.locator("#decklist-cover-rights [data-commander-rights]").waitFor({state:"attached"});
   assert.equal(await p.locator('header.bar [data-a="cover"], .cover-art-sheet').count(),0,
     "no manual background picture button or Commander artwork sheet");
   const savedCover=()=>p.evaluate(()=>JSON.parse(localStorage.ec5).decks.custom.cover);
@@ -266,14 +266,14 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
    assert.equal(await scope.locator("[data-full-card-caption]:visible,[data-deck-load-status]:visible").count(),0);
   };
   await goto("deck/reviewed");
-  await changed(p.locator(".lay-art"));
-  assert.equal(await p.locator(".lay-card img").getAttribute("src"),uri("normal",fdc));
+  await changed(p.locator(".decklist-commander-art"));
+  assert.equal(await p.locator("#listmain #sec-Commander [data-card] img").getAttribute("src"),uri("normal",fdc));
   await goto("decks");
   await changed(p.locator("#dt-reviewed"));
   await goto("home");
   await changed(p.getByRole("region",{name:"Last Opened"}).locator("#dt-reviewed"));
   await goto("deck/recentqa");
-  await p.locator(".deck-overview .decklist-title-text").filter({hasText:/^recentqa$/}).waitFor();
+  await p.locator("#listmain .decklist-title-text").filter({hasText:/^recentqa$/}).waitFor();
   await goto("home");
   await changed(p.locator("#recent-reviewed"));
   assert.equal(await p.evaluate(()=>window.__strictArtSwitchToken),"same-shell");
@@ -307,7 +307,7 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   await p.locator("#sec-Commander .open img").waitFor();
   await goto("decks");await p.locator("#dt-"+fresh.id).waitFor();
   await goto("deck/"+fresh.id);
-  await p.locator(".lay-card img.cardimg").waitFor();
+  await p.locator("#listmain #sec-Commander [data-card] img.cardimg").waitFor();
 
   // The owner's exact FCA printing now shows its own licensed crop across
   // every decorative surface, retaining its complete playable card in Overview.
@@ -322,8 +322,8 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   };
   await nextScene("home");await temporary(p.locator("#dt-crossover-cover.home-resume-tile"),fca,"Yoshitaka Amano");
   await nextScene("decks");await temporary(p.locator("#dt-crossover-cover.library-cover"),fca,"Yoshitaka Amano");
-  await nextScene("deck/crossover-cover");await temporary(p.locator(".lay-head"),fca,"Yoshitaka Amano");
-  const heroFull=p.locator(".overview-commander-cards .lay-card:first-child img");
+  await nextScene("deck/crossover-cover");await temporary(p.locator("#decklist-cover-rights"),fca,"Yoshitaka Amano");
+  const heroFull=p.locator("#listmain #sec-Commander [data-card] img");
   await heroFull.waitFor();
   assert.equal(await heroFull.getAttribute("src"),uri("normal",fca));
   if(process.env.EC_ART_OBSERVATIONS)await p.screenshot({path:process.env.EC_ART_OBSERVATIONS+"/restored-fca-overview-"+(wk?"webkit":"chromium")+"-"+width+".png"});
@@ -331,20 +331,20 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   broken=true;retryWorks=true;
   await goto("deck/reviewed");await p.getByRole("button",{name:"Open Ghoulcaller Gisa",exact:true}).waitFor();
   await p.reload({waitUntil:"domcontentloaded"});
-  const hero=p.locator(".lay-art img[data-deck-decoration]");
+  const hero=p.locator(".decklist-commander-art img[data-deck-decoration]");
   await hero.waitFor({state:"attached"});
-  await p.waitForFunction(()=>document.querySelector(".lay-art img")?.complete&&document.querySelector(".lay-art img")?.naturalWidth>0).catch(async err=>{
+  await p.waitForFunction(()=>document.querySelector(".decklist-commander-art img[data-deck-decoration]")?.complete&&document.querySelector(".decklist-commander-art img[data-deck-decoration]")?.naturalWidth>0).catch(async err=>{
    console.error("Hero retry observation",await hero.evaluate(i=>({src:i.getAttribute("src"),w:i.naturalWidth,c:i.complete,d:{...i.dataset},online:navigator.onLine})),seen.filter(u=>u.includes(id)).slice(-12));throw err;
   });
   assert.equal(await hero.getAttribute("src"),approved+"?ec_art_retry=1");
   assert.equal(await hero.getAttribute("data-deck-art-failed"),null);
-  await credited(p.locator(".lay-head"));
+  await credited(p.locator("#decklist-cover-rights"));
   retryWorks=false;
   await p.reload({waitUntil:"domcontentloaded"});
-  await p.locator(".lay-art img[data-deck-art-failed][data-deck-retried]").waitFor({state:"attached"}).catch(async e=>{console.error(await hero.evaluate(i=>[i.src,i.complete,i.naturalWidth,{...i.dataset}]),seen.filter(x=>x.includes(id)).slice(-18));throw e});
+  await p.locator(".decklist-commander-art img[data-deck-decoration][data-deck-art-failed][data-deck-retried]").waitFor({state:"attached"}).catch(async e=>{console.error(await hero.evaluate(i=>[i.src,i.complete,i.naturalWidth,{...i.dataset}]),seen.filter(x=>x.includes(id)).slice(-18));throw e});
   assert.equal(await hero.evaluate(img=>getComputedStyle(img).visibility),"hidden");
-  assert(await p.locator(".lay-art").evaluate(el=>getComputedStyle(el).backgroundImage!=="none"));
-  assert.equal(await p.locator(".lay-card img").getAttribute("src"),uri("normal",id));
+  assert(await p.locator(".decklist-commander-art").evaluate(el=>getComputedStyle(el).backgroundImage!=="none"));
+  assert.equal(await p.locator("#listmain #sec-Commander [data-card] img").getAttribute("src"),uri("normal",id));
   const reconnectSource=approved+"?ec_art_retry=2";
   const retryCount=()=>seen.filter(source=>source===reconnectSource).length;
   async function reconnect(){
@@ -353,8 +353,8 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
     await ctx.setOffline(false);
     await p.waitForFunction(()=>navigator.onLine);
   }
-  await p.locator(".lay-art img[data-deck-art-retry-settled]").waitFor({state:"attached"});
-  await p.evaluate(()=>{window.__reconnectProof={hero:document.querySelector(".lay-art img")};window.dispatchEvent(new Event("online"));document.dispatchEvent(new Event("visibilitychange"));});
+  await p.locator(".decklist-commander-art img[data-deck-decoration][data-deck-art-retry-settled]").waitFor({state:"attached"});
+  await p.evaluate(()=>{window.__reconnectProof={hero:document.querySelector(".decklist-commander-art img[data-deck-decoration]")};window.dispatchEvent(new Event("online"));document.dispatchEvent(new Event("visibilitychange"));});
   assert.equal(await hero.getAttribute("data-deck-retried"),"1","ordinary callbacks cannot retry when the connection never dropped");
   assert.equal(retryCount(),0);
   reconnectWorks=true;
@@ -362,20 +362,20 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   await reconnect();
   assert.equal(await hero.getAttribute("data-deck-retried"),"1","background reconnect waits until the app is visible");
   await p.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event("visibilitychange"));});
-  await p.waitForFunction(()=>document.querySelector(".lay-art img[data-deck-retried='2']")?.naturalWidth>0);
+  await p.waitForFunction(()=>document.querySelector(".decklist-commander-art img[data-deck-decoration][data-deck-retried='2']")?.naturalWidth>0);
   assert.equal(await hero.getAttribute("src"),reconnectSource);
   assert.equal(await hero.getAttribute("data-deck-art-failed"),null);
-  assert(await p.evaluate(()=>window.__reconnectProof.hero===document.querySelector(".lay-art img")),"no shell reload or redraw");
+  assert(await p.evaluate(()=>window.__reconnectProof.hero===document.querySelector(".decklist-commander-art img[data-deck-decoration]")),"no shell reload or redraw");
   assert.equal(retryCount(),1);
-  await credited(p.locator(".lay-head"));
-  assert.equal(await p.locator(".lay-card img").getAttribute("src"),uri("normal",id));
+  await credited(p.locator("#decklist-cover-rights"));
+  assert.equal(await p.locator("#listmain #sec-Commander [data-card] img").getAttribute("src"),uri("normal",id));
   reconnectWorks=false;
   await p.reload({waitUntil:"domcontentloaded"});
-  await p.locator(".lay-art img[data-deck-art-retry-settled][data-deck-retried='1']").waitFor({state:"attached"});
+  await p.locator(".decklist-commander-art img[data-deck-decoration][data-deck-art-retry-settled][data-deck-retried='1']").waitFor({state:"attached"});
   await reconnect();
-  await p.locator(".lay-art img[data-deck-art-retry-settled][data-deck-retried='2']").waitFor({state:"attached"});
+  await p.locator(".decklist-commander-art img[data-deck-decoration][data-deck-art-retry-settled][data-deck-retried='2']").waitFor({state:"attached"});
   assert.equal(await hero.evaluate(img=>getComputedStyle(img).visibility),"hidden");
-  assert(await p.locator(".lay-art").evaluate(el=>getComputedStyle(el).backgroundImage!=="none"));
+  assert(await p.locator(".decklist-commander-art").evaluate(el=>getComputedStyle(el).backgroundImage!=="none"));
   const exhausted=retryCount();
   await reconnect();
   await p.evaluate(()=>{window.dispatchEvent(new Event("online"));document.dispatchEvent(new Event("visibilitychange"));});

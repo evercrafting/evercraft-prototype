@@ -33,7 +33,7 @@ const assert = require('node:assert/strict');
     assert(run.engine.synergyCandidates.length>0);
     const prices=new Map([...run.engine.synergyFits,...run.engine.synergyCandidates].map(c=>[c.name,c.price]));
     assert.equal((await appState()).prefs.budget,20);
-    await page.getByRole('link',{name:'Overview',exact:true}).last().click();
+    await page.getByRole('link',{name:'Deck',exact:true}).last().click();
     await page.locator('.overview-details').waitFor();
     assert.equal(await page.locator('.overview-upgrades').count(),0);
     assert.equal(await page.getByRole('heading',{name:'Suggested swap',exact:true}).count(),0);
@@ -69,7 +69,7 @@ const assert = require('node:assert/strict');
     const headerFits=await scoreHeading.evaluate(heading=>heading.getBoundingClientRect().right<
       heading.parentElement.querySelector('.analysis-method').getBoundingClientRect().left);
     assert.equal(headerFits,true);
-    await page.getByRole('link',{name:'Explore Synergy'}).click();
+    await page.locator('#capin').getByRole('link',{name:'Synergy',exact:true}).click();
     await page.waitForURL('**/#/synergy/'+deckId);
     await page.evaluate(id=>{location.hash='#/upgrades/'+id},deckId);
     assert.equal(await page.locator('#upbudget b').innerText(),'Up to $20');

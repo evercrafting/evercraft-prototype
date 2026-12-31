@@ -27,7 +27,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         const selected=await read(".magic-tabs [aria-selected=true]");
         await page.locator('.magic-screen [data-release-group="previews"]').first().waitFor();
         // Approved Option 1 unified sub-navigation: a recessed #151515 track with a 1px
-        // rgba(255,255,255,.08) border and one raised #3e6ae1 sliding pill behind the
+        // rgba(255,255,255,.08) border and one raised #adb1b5 sliding pill behind the
         // active tab (which replaces the retired open rail with an underline).
         const segTrack=async selector=>{
           const {background,sheen,border,shadow}=await read(selector);
@@ -37,7 +37,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
             return p?{bg:getComputedStyle(p).backgroundColor,shadow:getComputedStyle(p).boxShadow,hidden:p.getAttribute("aria-hidden")}:null;
           });
           assert.ok(pill,"sliding pill exists on "+selector);
-          assert.equal(pill.bg,"rgb(62, 106, 225)",selector+" pill is EverCraft Blue");
+          assert.equal(pill.bg,"rgb(173, 177, 181)",selector+" pill is EverCraft Silver White");
           assert.match(pill.shadow,/inset/,selector+" pill keeps its top-edge highlight");
           assert.equal(pill.hidden,"true",selector+" pill is decorative");
           await page.waitForTimeout(450);
@@ -92,7 +92,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         for(const name of ["New Printings","Recently Released","Upcoming Cards","Recently Released","Upcoming Cards"]){
           const tab=page.getByRole("tab",{name,exact:true});
           await tab.tap();
-          await page.waitForFunction(label=>[...document.querySelectorAll('.directory-tabs [aria-selected="true"]')].some(n=>n.textContent===label),name);
+          await page.waitForFunction(label=>[...document.querySelectorAll('.directory-tabs [aria-selected="true"]')].some(n=>n.getAttribute("aria-label")===label),name);
           await stable();
         }
         assert.equal((await read(".directory-section .directory-grid")).background,"rgba(0, 0, 0, 0)");
@@ -109,7 +109,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         await page.getByRole("button",{name:"Apply filters"}).tap();
         await page.locator(".directory-filter-form").waitFor({state:"hidden"});
         if(process.env.EVERCRAFT_QA_SCREENSHOTS) await page.screenshot({path:"/tmp/ec-discovery-cards-"+engine.name()+"-"+width+".png"});
-        await page.evaluate(()=>{location.hash="#/cards/commanders"});
+        await page.evaluate(()=>{location.hash="#/cards/commanders?view=catalog"});
         await page.getByRole("heading",{name:"Explore by strategy"}).waitFor();
         assert.equal(await page.locator(".commander-tabs").count(),0,"commander landing does not have category tabs");
         await page.locator("[data-commander-tab=all]").click();

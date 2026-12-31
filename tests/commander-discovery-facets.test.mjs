@@ -85,15 +85,18 @@ test("existing shared release signature tracks independent evidence updates, rou
   const vm=await import("node:vm");
   const app=readFileSync("app.js","utf8");
   for(const name of ["feed","next"]){
-    const match=app.match(new RegExp("JSON\\.stringify\\(\\["+name+"\\.previews,"+name+"\\.prints,"+name+"\\.firstPaperReleases\\?\\?null\\]\\)"));
+    const match=app.match(new RegExp("JSON\\.stringify\\(\\["+name+"\\.previews,"+name+"\\.prints,"+name+"\\.previewPrints\\?\\?null,"+name+"\\.firstPaperReleases\\?\\?null\\]\\)"));
     assert.ok(match,"Missing first-paper change signature for "+name);
-    const feed={previews:[],prints:[],firstPaperReleases:{asOf:"2026-12-25T00:00:00Z",rows:[]}};
+    const feed={previews:[],prints:[],previewPrints:[],firstPaperReleases:{asOf:"2026-12-25T00:00:00Z",rows:[]}};
     const context=vm.createContext({[name]:feed});
     const before=vm.runInContext(match[0],context);
     feed.firstPaperReleases.asOf="2026-12-26T00:00:00Z";
     assert.notEqual(vm.runInContext(match[0],context),before);
     delete feed.firstPaperReleases;
     assert.notEqual(vm.runInContext(match[0],context),before);
+    const withoutEvidence=vm.runInContext(match[0],context);
+    feed.previewPrints.push(["another exact artwork"]);
+    assert.notEqual(vm.runInContext(match[0],context),withoutEvidence);
   }
   const loader=app.slice(app.indexOf("async function loadCommanderFacetExplorer("),app.indexOf("function openCommanderFacetExplorer("));
   assert.match(loader,/firstPaperReleases:sharedReleaseFeed\?\.firstPaperReleases\?\?null/);

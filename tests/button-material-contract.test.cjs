@@ -61,7 +61,7 @@ test("every installed stylesheet uses explicit safe transition properties",()=>{
 });
 test("shared primary buttons cannot swap out their material during contact",()=>{
  const css=read("styles.css").replace(/\/\*[\s\S]*?\*\//g,"");
- assert.match(css,/\.deck-overview \.overview-actions \.btn\.ec-action--primary\s*\{\s*background:\s*linear-gradient\(180deg,#ececee,#adb1b5\);\s*color:\s*#131313;/);
+ assert.match(css,/\.deck-overview \.overview-actions \.btn\.ec-action--primary\s*\{\s*background:\s*var\(--ec-brand-silver-gradient\);\s*color:\s*var\(--ec-brand-silver-ink\);/);
  for(const [,selector,body] of css.matchAll(/([^{}]+)\{([^{}]+)\}/g)){
   if(/\.btn(?:\.pri|\.ec-action--primary).*?:active/.test(selector)){
    assert.doesNotMatch(body,/(?:^|;)\s*(?:background(?:-image|-color)?|color|border-color)\s*:/,"primary contact cannot recolor its resting material: "+selector.trim());

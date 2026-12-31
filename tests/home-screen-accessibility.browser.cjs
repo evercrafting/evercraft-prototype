@@ -43,9 +43,10 @@ async function main() {
     };
 
     await page.goto(base + "#/deck/gisa");
-    // Overview has no picture button or menu; the shared menu remains accessible from Decks.
-    await page.locator(".deck-overview").waitFor();
-    assert.equal(await page.locator('header.bar [data-a="cover"],header.bar [data-a="drawer"]').count(), 0);
+    // The legacy link enters Deck directly without restoring the obsolete standalone cover page.
+    await page.locator("#listmain").waitFor();
+    assert.equal(await page.locator("main.deck-overview").count(),0);
+    assert.equal(await page.locator('header.bar [data-a="cover"]').count(),0);
     await page.goto(base + "#/decks");
     const cover = page.locator("header.bar").getByRole("button", { name: "Open menu" });
     await cover.focus();

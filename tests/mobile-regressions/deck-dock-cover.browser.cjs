@@ -17,7 +17,8 @@ const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cj
     page.on("pageerror",error=>errors.push(error.message));
     page.setDefaultTimeout(60000);
     await page.goto(host.base+"#/deck/gisa",{waitUntil:"domcontentloaded"});
-    await page.locator(".deck-overview").getByRole("link",{name:"Edit deck",exact:true}).waitFor();
+    await page.locator("#listmain").waitFor();
+    assert.deepEqual(await page.locator("#capin a").evaluateAll(links=>links.map(link=>link.textContent.trim()).filter(Boolean)),["Deck","Analysis","Synergy"]);
     const link=page.getByRole("link",{name:"Back to Decks",exact:true}),img=link.locator("#dockthumb"),fallback=link.locator(".dock-cover-fallback");
     await fallback.waitFor({state:"attached"});
     const geometry=()=>img.evaluate(node=>{const r=node.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]});

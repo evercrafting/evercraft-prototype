@@ -1267,6 +1267,7 @@ def main():
     args = parser.parse_args()
     previous = json.loads(args.output.read_text()) if args.output.exists() else {}
     current = sync(previous)
+    current["checkedAt"] = dt.datetime.now(dt.timezone.utc).isoformat()
     if not current["precons"] and not current["sl"] and not current["expansions"]:
         raise SystemExit("No validated official products were available.")
     args.output.parent.mkdir(parents=True, exist_ok=True)

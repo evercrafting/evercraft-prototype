@@ -69,11 +69,11 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
     assert.equal(await locator.getAttribute("src"),row.sourceUrl);
     await p.waitForFunction(src=>Array.from(document.images).some(img=>img.src===src&&img.complete&&img.naturalWidth>0),row.sourceUrl);
   }
-  async function verifyCredit(locator,row){
+  async function verifyCredit(locator,row,hidden=false){
     const credit=locator.locator("[data-commander-rights]").first();
-    await credit.waitFor({state:"visible"});
+    await credit.waitFor({state:hidden?"attached":"visible"});
     const full="Art by "+row.artist+" · © Wizards of the Coast LLC";
-    assert.equal(await credit.innerText(),"Art by "+row.artist);
+    assert.equal(await credit.textContent(),"Art by "+row.artist);
     assert.equal(await credit.getAttribute("title"),null);
     assert.equal(await credit.getAttribute("aria-label"),"Art by "+row.artist);
     assert.equal(await credit.getAttribute("data-full-attribution"),full);
@@ -97,10 +97,10 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
   await verifyArt(held.locator("img[data-deck-decoration]"),hero);
   assert.match(await held.locator("[data-commander-rights]").getAttribute("data-full-attribution"),/Yoshitaka Amano.*respective rights holders/);
   await goto("deck/"+firstDeck);
-  await verifyArt(p.locator(".lay-art img"),sample[0]);
-  await verifyCredit(p.locator(".lay-head"),sample[0]);
+  await verifyArt(p.locator(".decklist-commander-art img[data-deck-decoration]"),sample[0]);
+  await verifyCredit(p.locator("#decklist-cover-rights"),sample[0],true);
   assert.equal(await p.locator('header.bar [data-a="cover"]').count(),0,"no manual background picture button");
-  assert.equal(await p.locator("#herocredit [data-commander-rights]").getAttribute("data-full-attribution"),
+  assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").getAttribute("data-full-attribution"),
     "Art by "+sample[0].artist+" · © Wizards of the Coast LLC · Rights");
   await goto("list/"+firstDeck);
   await verifyArt(p.locator(".decklist-commander-art img[data-commander-rights-image]"),sample[0]);

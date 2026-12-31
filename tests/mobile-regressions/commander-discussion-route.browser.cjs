@@ -27,7 +27,7 @@ const card={name:'Fixture White',id:id(101),oracle_id:id(1),type_line:'Legendary
      return route.fulfill({headers,status:404,json:{}});
     });
     const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
-    await page.goto(server.base+'#/cards/commanders',{waitUntil:'domcontentloaded'});
+    await page.goto(server.base+'#/cards/commanders?view=catalog',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>document.querySelector('#cres')?.getAttribute('aria-busy')==='false'&&document.querySelector('[data-commander-community-slot]')?.communitySelection);
     await page.evaluate(async()=>{
      const {createCommunityDeckClient}=await import('/installed-social/community-decks-client.mjs');

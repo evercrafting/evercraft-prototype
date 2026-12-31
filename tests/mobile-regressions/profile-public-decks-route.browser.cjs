@@ -127,7 +127,7 @@ const printingRows=[[commander,'Fixture commander'],[partner,'Fixture partner'],
     assert(pair[0].box.right<=pair[1].box.left+1,'exact pair artwork does not overlap');
     await row.getByText('Fixture commander · Fixture partner',{exact:true}).waitFor();
     const all=profile.getByRole('button',{name:'View all'});
-    assert.equal(await all.evaluate(el=>getComputedStyle(el).color),'rgb(143, 169, 243)');
+    assert.equal(await all.evaluate(el=>getComputedStyle(el).color),'rgb(236, 236, 238)');
     const boxes=await profile.locator('.ec-profile-public-decks button').evaluateAll(rows=>rows.map(r=>r.getBoundingClientRect().toJSON()));
     assert(boxes.every(b=>b.width>=44&&b.height>=44&&b.left>=0&&b.right<=width+1));
     const feeds=()=>requests.filter(r=>r.action==='communityDecks.feed');

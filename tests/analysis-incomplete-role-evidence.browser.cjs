@@ -16,7 +16,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
     await page.goto(server.base+"#/analysis/gisa");
     await page.getByRole("button",{name:"Analyze deck",exact:true}).click();
     const panel=page.locator("#analysis-plan");
-    await panel.locator(".analysis-metrics").first().waitFor();
+    await panel.locator(".analysis-compact-role-grid").first().waitFor();
     const full=await page.evaluate(()=>{
       const state=JSON.parse(localStorage.ec5);
       const deck=state.decks.gisa;
@@ -33,7 +33,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
         localStorage.ec5=JSON.stringify(state);
       },{empty,names:full.names});
       await page.reload({waitUntil:"domcontentloaded"});
-      await panel.locator(".analysis-metrics").first().waitFor();
+      await panel.locator(".analysis-compact-role-grid").first().waitFor();
     }
     const saved=()=>page.evaluate(()=>{
       // Visiting Deck Overview legitimately records opened-at independently of evidence.
@@ -66,6 +66,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
       assert.deepEqual(await saved(),before);
       assert.equal(await page.locator("#analysis-score-title").innerText(),visibleScore);
       assert.equal(await page.locator("#anbracket").innerText(),visibleBracket);
+      await page.getByRole("button",{name:"All roles",exact:true}).tap();
       const view=page.locator("#analysis-roles");
       await view.locator(":scope > summary").tap();
       const resource=view.locator(".analysis-role-group").filter({hasText:"Resources"});

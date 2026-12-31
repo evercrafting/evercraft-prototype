@@ -89,7 +89,7 @@ function rasterCard(width,transparent=false){
   await page.goto(host.base+'#/analysis/gisa',{waitUntil:'domcontentloaded'});
   await page.getByRole('button',{name:'Analyze deck',exact:true}).tap();
   await page.getByText('Analysis ready',{exact:false}).first().waitFor({timeout:60000});
-  await page.getByRole('link',{name:'Explore Synergy'}).tap();
+  await page.locator('#capin').getByRole('link',{name:'Synergy',exact:true}).tap();
   const tiles=page.locator('.synergy-results [data-synergy-name]');
   await page.getByRole("heading",{name:"Best Synergies",exact:true}).waitFor();
   await tiles.first().waitFor({timeout:60000});

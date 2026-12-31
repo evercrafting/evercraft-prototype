@@ -1,6 +1,8 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
 const css=fs.readFileSync("styles.css","utf8");
-const cornerRule=css.slice(css.indexOf("/* Complete card scans can have white JPEG/WebP pixels"));
+const cornerStart=css.indexOf("/* Complete card scans can have white JPEG/WebP pixels");
+const cornerEnd=css.indexOf("/* Selected browsing pills need dark keyboard ink against the silver face. */",cornerStart);
+const cornerRule=css.slice(cornerStart,cornerEnd<0?undefined:cornerEnd);
 test("exact full-card images share the existing proportional clip beneath the independent rim",()=>{
  assert.match(css,/--cr:4\.6%\/3\.4%/);
  for(const selector of [".directory-card-art > img",".ec-card-grid-frame > img",".tk-img > img",".sheet.picker .pk-grid .pim > img",".scan-print-choice img","img[data-commander-full-card]"])

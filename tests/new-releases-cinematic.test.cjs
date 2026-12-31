@@ -46,26 +46,18 @@ test("Upcoming Expansions is a always-visible cinematic row, not a disclosure li
   assert.match(css, /\.magic-screen \.magic-expansion-card::after\{/);
 });
 
-test("Card Previews revealed sets use live cinematic tabs and banners, and New Printings stays off that tab", () => {
-  assert.match(app, /function magicPreviewSetTabs\(groups\)/);
-  assert.match(app, /function magicPreviewSetBanner\(group\)/);
-  assert.match(app, /NEW CARDS/);
-  assert.match(app, /magicPreviewSetArtwork\(group\)/);
+test("Upcoming Sets uses selected family and Recently Revealed is a flat peer gallery; New Printings stays off both", () => {
+  assert.match(app, /var fo=\{previews:"Upcoming Sets",revealed:"Recently Revealed",precons:"Commander Precons",sl:"Secret Lair"\}/);
+  assert.match(app, /magicPreviewGallery\(all,"Recently Revealed","all"\)/);
+  assert.match(app, /magicPreviewGallery\(magicCardsForExpansion\(all,selected\),"Revealed Cards","expansion"\)/);
+  const render = app.slice(app.indexOf("function magicPreviewGallery("), app.indexOf('I["magic-preview-set"]'));
+  assert.doesNotMatch(render, /magicPreviewSetTabs|magicPreviewSetBanner|data-magic-feed-group/);
+  assert.match(render, /data-release-group="previews"/);
+  assert.match(render, /magicFeedPager\(page\)/);
   assert.match(app, /if\(route==="printings"\)\{/);
   assert.doesNotMatch(app, /if\(!route\|\|route==="printings"\)\{/);
-  assert.match(css, /\.magic-screen \.magic-preview-set-tabs\{[^}]*position:sticky/);
-  assert.match(css, /\.magic-screen \.magic-preview-set-tabs\{[^}]*background:var\(--bg\)/);
-  assert.match(app, /function magicPreviewAnimateScroll\(screen,target\)/);
-  assert.match(app, /tab\.focus\(\{preventScroll:true\}\)/);
   assert.match(css, /body\.chrome main\.magic-screen\{[^}]*overflow-anchor:none/);
-  assert.match(css, /prefers-reduced-motion:no-preference\)\{\s*\.magic-screen \.magic-preview-set-tab/);
   assert.match(css, /#app:has\(>main\.magic-screen\)>\.primary-header-frost/);
-  assert.match(app, /code==="mdd"/);
-  assert.match(app, /img\/releases\/mdd-gargantos\.webp/);
-  assert.match(app, /img\/releases\/nau-salinae-1920\.webp/);
-  const cardArt = app.slice(app.indexOf("function magicPreviewCardArtwork"), app.indexOf("function magicPreviewSetArtwork"));
-  assert.doesNotMatch(cardArt, /bundledPreviewThumbnail|img\/upcoming/);
-  assert.match(css, /\.magic-screen \.magic-preview-set-banner\{[^}]*border-radius:16px/);
   assert.match(css, /\.magic-screen \.magic-preview-results\.directory-caption-grid \.directory-card-name>b\{[^}]*white-space:nowrap/);
 });
 

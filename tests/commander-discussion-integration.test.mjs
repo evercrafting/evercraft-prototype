@@ -33,9 +33,9 @@ test('admitted installed route uses the canonical outlet and same scrollport, ca
   assert.match(host,/discussion\?\.close\(\);/);
   assert.match(host,/onInvalidate:.*view\.invalidate\(\).*apply\(true\)/);
   const sw=read('sw.js'),html=read('index.html');
-  for(const asset of ['community-discussion-outlet.mjs','community-decks-ui.mjs','community-decks-state.mjs','community-decks.css?v=community-discussion1']){
+  for(const asset of ['community-discussion-outlet.mjs','community-decks-ui.mjs','community-decks-state.mjs','community-decks.css?v=community-discussion1-silver-white1']){
     assert(sw.includes("'installed-social/"+asset+"'"),asset);
     assert(sw.includes('"installed-social/'+asset+'": "sha256-'),asset);
   }
-  assert(html.includes('href="installed-social/community-decks.css?v=community-discussion1"'));
+  assert(html.includes('href="installed-social/community-decks.css?v=community-discussion1-silver-white1"'));
 });

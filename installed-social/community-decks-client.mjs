@@ -15,7 +15,7 @@ const GUEST=new Set(['admission','feed','detail','comments']);
 const safeErrors=new Set(['invalid_request','not_found','not_allowed','profile_not_public','confirmation_required','invalid_text','invalid_parent','incomplete_deck','stale_or_unsupported','stale_publication','invalid_card','sign_in_required','try_again_later','unavailable']);
 const error=(status,code='unavailable')=>Object.assign(Error('Community deck request unavailable'),{status,code});
 const need=ok=>{if(!ok)throw error(502);};
-function creator(x){need(object(x)&&id(x.id)&&text(x.name,80,1));return {id:x.id,name:x.name};}
+function creator(x){need(object(x)&&id(x.id)&&text(x.name,80,1));const out={id:x.id,name:x.name};if(x.username!=null){need(typeof x.username==='string'&&/^[a-z0-9_]{3,24}$/.test(x.username));out.username=x.username;}return out;}
 function card(x){need(object(x)&&id(x.printingId)&&id(x.oracleId)&&Number.isInteger(x.quantity)&&x.quantity>=1&&x.quantity<=100&&['nonfoil','foil','etched'].includes(x.finish));return {printingId:x.printingId,oracleId:x.oracleId,quantity:x.quantity,finish:x.finish};}
 function deck(x,member,detail){
   need(object(x)&&id(x.id)&&integer(x.revision)&&x.revision>0&&x.format==='commander'&&text(x.title,160,1)&&text(x.description,4000)&&time(x.updatedAt)&&time(x.publishedAt)&&Array.isArray(x.commanders)&&x.commanders.length>=1&&x.commanders.length<=2&&Array.isArray(x.colorIdentity)&&x.colorIdentity.length<=5&&new Set(x.colorIdentity).size===x.colorIdentity.length&&x.colorIdentity.every(c=>['W','U','B','R','G'].includes(c)));
@@ -23,7 +23,9 @@ function deck(x,member,detail){
   if(x.analysis!=null){
     const a=x.analysis;need(object(a)&&text(a.policyVersion,128,1)&&(a.bracket===null||integer(a.bracket)&&a.bracket>=1&&a.bracket<=5)&&Array.isArray(a.strategyIds)&&a.strategyIds.length<=24&&a.strategyIds.every(t=>typeof t==='string'&&TAG.test(t)));
     out.analysis={policyVersion:a.policyVersion,bracket:a.bracket,strategyIds:[...a.strategyIds]};
+    if(a.score!=null){need(Number.isFinite(a.score)&&a.score>0&&a.score<=100&&a.scoreSource==='saved-analysis'&&text(a.scoreModel,64,1)&&typeof a.scoreEngine==='string'&&/^[a-f0-9]{40}$/.test(a.scoreEngine));Object.assign(out.analysis,{score:a.score,scoreSource:a.scoreSource,scoreModel:a.scoreModel,scoreEngine:a.scoreEngine});}
   }
+  if(x.trendingThisWeek!=null){need(typeof x.trendingThisWeek==='boolean');out.trendingThisWeek=x.trendingThisWeek;}
   if(x.budget!=null){need(exact(x.budget,['cents','asOf'])&&integer(x.budget.cents)&&x.budget.cents>0&&/^\d{4}-\d{2}-\d{2}$/.test(x.budget.asOf)&&time(x.budget.asOf));out.budget={...x.budget};}
   if(detail){need(Array.isArray(x.cards)&&x.cards.length<=99);out.cards=x.cards.map(card);}
   if(x.counts!=null){need(integer(x.counts.likes)&&integer(x.counts.comments));out.counts={likes:x.counts.likes,comments:x.counts.comments};}
@@ -54,7 +56,7 @@ function result(action,x,member){
 }
 const fields={
   admission:[[],[]],
-  feed:[[],['query','commanderId','creatorId','colors','strategy','bracket','sort','cursor','budgetMaxCents']],
+  feed:[[],['query','commanderId','creatorId','colors','strategy','bracket','sort','cursor','budgetMaxCents','colorMode']],
   detail:[['publicationId'],[]],comments:[['publicationId'],['parentId','sort','cursor']],
   ownerState:[['deckId'],[]],
   publish:[['deckId','confirmedRevision','expectedVersion','requestId','visibility'],['description']],
@@ -70,10 +72,11 @@ function validate(action,p){
   for(const k of ['publicationId','commanderId','creatorId','parentId','deckId','commentId','requestId','cursor'])if(Object.hasOwn(p,k)&&!id(p[k]))return false;
   if(Object.hasOwn(p,'query')&&!text(p.query,160))return false;
   if(Object.hasOwn(p,'colors')&&(!Array.isArray(p.colors)||p.colors.length>5||new Set(p.colors).size!==p.colors.length||!p.colors.every(c=>['W','U','B','R','G'].includes(c))))return false;
+  if(Object.hasOwn(p,'colorMode')&&!['contains','exact'].includes(p.colorMode))return false;
   if(Object.hasOwn(p,'budgetMaxCents')&&(!integer(p.budgetMaxCents)||p.budgetMaxCents<1||p.budgetMaxCents>100000000))return false;
   if(Object.hasOwn(p,'strategy')&&!(typeof p.strategy==='string'&&TAG.test(p.strategy)))return false;
   if(Object.hasOwn(p,'bracket')&&!(integer(p.bracket)&&p.bracket>=1&&p.bracket<=5))return false;
-  if(Object.hasOwn(p,'sort')&&!['newest','top'].includes(p.sort))return false;
+  if(Object.hasOwn(p,'sort')&&!(action==='feed'?['newest','top','weekly','saved']:['newest','top']).includes(p.sort))return false;
   if(Object.hasOwn(p,'text')&&!text(p.text,2000,1)||Object.hasOwn(p,'description')&&!text(p.description,4000)||Object.hasOwn(p,'details')&&!text(p.details,1000))return false;
   if(action==='publish'&&(!revision(p.confirmedRevision)||!integer(p.expectedVersion)||p.visibility!=='public'))return false;
   if(action==='withdraw'&&(!integer(p.expectedVersion)||p.expectedVersion===0))return false;
@@ -104,7 +107,7 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
     const body=JSON.stringify({action:'communityDecks.'+action,...structuredClone(p)});
     if(new TextEncoder().encode(body).length>12288)throw error(413,'invalid_request');
     fence(s,signal);const member=s.state==='member';
-    if(!member&&!GUEST.has(action))throw error(401,'sign_in_required');
+    if(!member&&(!GUEST.has(action)||action==='feed'&&p.sort==='saved'))throw error(401,'sign_in_required');
     let active=null,headers={'Content-Type':'application/json'};
     if(member){
       if(typeof verifiedSession!=='function'||typeof sameSession!=='function')throw error(503);
