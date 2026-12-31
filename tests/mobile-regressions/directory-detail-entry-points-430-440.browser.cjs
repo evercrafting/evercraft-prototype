@@ -68,7 +68,15 @@ const detailGeometry=()=>{
       ];
       for(const entry of shared){
         await page.goto(server.base+entry.route,{waitUntil:"domcontentloaded"});
-        const tile=page.locator(entry.sel).first();
+        // Hash navigation can leave the previous Home commander tiles mounted.
+        // Those tiles match this selector, and a click on the outgoing Home tile
+        // does not open the shared detail once Commander Discovery replaces it.
+        if(entry.name==="Commander Discovery"){
+          try{
+            await page.waitForFunction(()=>location.hash.startsWith("#/cards/commanders")&&!document.querySelector(".home-commander-grid")&&!!document.querySelector("#cres [data-a='commander-discover-detail']"),null,{timeout:20000});
+          }catch{failures.push(engine+" "+width+": "+entry.name+" card tile unavailable");continue;}
+        }
+        const tile=entry.name==="Commander Discovery"?page.locator("#cres [data-a='commander-discover-detail']").first():page.locator(entry.sel).first();
         try{await tile.waitFor({timeout:20000});}catch{failures.push(engine+" "+width+": "+entry.name+" card tile unavailable");continue;}
         await tile.click();
         try{await page.locator(".directory-card-detail").waitFor({timeout:15000});}catch{failures.push(engine+" "+width+": "+entry.name+" did not open the shared card detail");continue;}
