@@ -429,6 +429,11 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     // A confirmed tombstone yields verified history. Recover to a new UUID
     // and never claim the offline request has already restored cloud data.
     await page.waitForTimeout(800);
+    // Earlier Library steps can leave this screen scrolled so Deleted decks sits
+    // higher than the position a refresh restores. Scroll-into-view then makes it
+    // visible without returning to that settled offset, and the refresh during the
+    // press moves the control out from under the stationary pointer.
+    await page.evaluate(async()=>{await fixture.mount.refresh();});
     const deleted=page.getByRole('button',{name:'Deleted decks',exact:true});
     await deleted.scrollIntoViewIfNeeded();
     const dbox=await deleted.boundingBox();

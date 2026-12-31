@@ -25372,7 +25372,7 @@ function ds(mode,photo){
   dialog.setAttribute("role","dialog");
   dialog.setAttribute("aria-modal","true");
   dialog.setAttribute("aria-label","Scan a card");
-  dialog.innerHTML='<div class="sc-top">'+(creationScan?sheetGripMarkup():"")+'<button class="ec-floating-control ib'+(creationScan?" ec-sheet-close":"")+'" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(mode==="stack"?"Scan to the stack":mode==="deck"||mode==="adder"?"Scan cards":mode==="commander"?"Scan commander":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">'+(mode==="deck"?"Review deck":"Done")+'</button></div><div class="sc-cam"><video id="scvid" playsinline webkit-playsinline muted autoplay disablepictureinpicture disableremoteplayback aria-hidden="true"></video><canvas class="sc-surface" aria-hidden="true"></canvas><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel">'+(mode==="deck"?'<div class="deck-scan-progress"><p class="deck-scan-count" id="scan-deck-count">'+ke()+' / 100 cards saved</p><button class="btn sm" type="button" data-a="scan-undo" hidden>Undo last add</button></div>':"")+'<p class="sc-st" id="scst" aria-live="polite">Opening camera\u2026</p><span id="sc-price-success" class="vh" role="status" aria-atomic="true"></span><div id="sccand"></div><p class="sc-hint">'+(mode==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts"><button class="btn sm" data-a="scan-torch" aria-pressed="false" hidden>Turn light on</button>'+'<label class="btn sm scan-upload-label sc-native-photo" hidden>Take a photo<input type="file" accept="image/*" capture="environment" data-scan-upload aria-label="Take a card photo"></label><label class="btn sm scan-upload-label">Upload Photo<input type="file" accept="image/*" data-scan-upload aria-label="Upload a card photo"></label>'+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>';
+  dialog.innerHTML='<div class="sc-top">'+(creationScan?sheetGripMarkup():"")+'<button class="ec-floating-control ib'+(creationScan?" ec-sheet-close":"")+'" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(mode==="stack"?"Scan to the stack":mode==="deck"||mode==="adder"?"Scan cards":mode==="commander"?"Scan commander":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">'+(mode==="deck"?"Review deck":"Done")+'</button></div><div class="sc-cam"><video id="scvid" playsinline webkit-playsinline muted autoplay disablepictureinpicture disableremoteplayback aria-hidden="true"></video><canvas class="sc-surface" aria-hidden="true"></canvas><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel">'+(mode==="deck"?'<div class="deck-scan-progress"><p class="deck-scan-count" id="scan-deck-count">'+ke()+' / 100 cards saved</p><button class="btn sm" type="button" data-a="scan-undo" hidden>Undo last add</button></div>':"")+'<p class="sc-st" id="scst" tabindex="-1" aria-live="polite">Opening camera\u2026</p><span id="sc-price-success" class="vh" role="status" aria-atomic="true"></span><div id="sccand"></div><p class="sc-hint">'+(mode==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts"><button class="btn sm" data-a="scan-torch" aria-pressed="false" hidden>Turn light on</button>'+'<label class="btn sm scan-upload-label sc-native-photo" hidden>Take a photo<input type="file" accept="image/*" capture="environment" data-scan-upload aria-label="Take a card photo"></label><label class="btn sm scan-upload-label">Upload Photo<input type="file" accept="image/*" data-scan-upload aria-label="Upload a card photo"></label>'+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>';
   const session={mode,el:dialog,trigger,deck:mode==="deck"||mode==="adder"?E:null,route:location.hash,overflow:document.documentElement.style.overflow,cropIndex:0};
   mountShellOverlay(dialog);
   document.documentElement.style.overflow="hidden";
@@ -25570,8 +25570,13 @@ function startCardScanner(session){
   session.pendingPrinting=null;
   session.matchedPrinting=null;
   session.cropIndex=0;
-  dialog.querySelector("#sccand").replaceChildren();
+  const candidates=dialog.querySelector("#sccand");
+  const retry=candidates.querySelector('[data-a="scan-retry"]');
+  // A focused retry is about to disappear. Keep keyboard focus inside this
+  // scanner on its existing live status until recovery or another user action.
   status.textContent="Opening camera…";
+  if(retry&&document.activeElement===retry)status.focus({preventScroll:true});
+  candidates.replaceChildren();
   const current=()=>j===session&&session.cameraAttempt===attempt&&!session.photoMode;
   if(!camera?.getUserMedia){
     showCameraRetry(session,"Camera access is unavailable in this browser.","api-unavailable");
@@ -25814,9 +25819,14 @@ function showCameraRetry(session,message,reason,permissionBlocked=false){
   session.el.querySelector('[data-a="scan-torch"]').hidden=true;
   session.el.classList.add("scan-camera-unavailable");
   session.el.querySelector(".sc-native-photo").hidden=false;
-  session.el.querySelector("#scst").textContent=message;
-  session.el.querySelector("#sccand").innerHTML='<button class="btn sm ec-action ec-action--primary" data-a="scan-retry">Retry camera</button>'+
+  const status=session.el.querySelector("#scst"),candidates=session.el.querySelector("#sccand");
+  const restoreRetry=document.activeElement===status;
+  status.textContent=message;
+  candidates.innerHTML='<button class="btn sm ec-action ec-action--primary" data-a="scan-retry">Retry camera</button>'+
     (permissionBlocked?'<details class="scan-permission-help"><summary>How to allow camera access</summary><p>'+o(scanRecoveryMessage())+'</p></details>':"");
+  // Never move focus away from a photo/search/close control the user chose
+  // while a camera request was outstanding.
+  if(restoreRetry&&j===session)candidates.querySelector('[data-a="scan-retry"]')?.focus();
 }
 I["scan-retry"]=function(){if(j)startCardScanner(j)};
 I["scan-torch"]=async function(_,button){
