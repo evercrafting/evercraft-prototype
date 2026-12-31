@@ -4696,6 +4696,11 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
    main Decklist pane. The native scroller owns momentum, sizing and fade. */
 #staging-friends .social-group-pane .social-group-log{scrollbar-width:auto}
 .drawer>.dr-scroll>:is(.dr-acct,.dr-nav){flex:none}
+/* Profile names may be up to 80 characters (including an unbroken word).
+   Keep the avatar at its approved size and let only the copy column wrap,
+   rather than widening the drawer's native scroll area. */
+.drawer .dr-acct>.avatar{flex:none}
+.drawer .dr-acct>div{flex:1 1 auto;min-inline-size:0;overflow-wrap:anywhere}
 body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}
 
 /* One centered, independent pull row for body sheets and top-layer sheets.
