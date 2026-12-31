@@ -47,9 +47,50 @@ function expectSize(rows,want,label){
    const credits=await sizeOf(page,".forge-analysis-decks .recent-deck-name :is(.commander-rights-credit,.commander-cover-status)");
    if(credits.length) expectSize(credits,"13px",where+" Forge art credit");
 
+   const forgeRows=await page.locator(".forge-analysis-decks .row-deck.recent-deck").evaluateAll(rows=>rows.map(e=>{
+    const s=getComputedStyle(e);
+    return {borders:[s.borderTopColor,s.borderRightColor,s.borderBottomColor,s.borderLeftColor],background:s.backgroundColor,image:s.backgroundImage,shadow:s.boxShadow};
+   }));
+   assert.ok(forgeRows.length>0,where+" Forge deck rows were not rendered");
+   for(const row of forgeRows){
+    assert.deepEqual(row.borders,Array(4).fill("rgba(255, 255, 255, 0.06)"),where+" Forge deck row border "+JSON.stringify(row));
+    assert.notEqual(row.background,"rgba(0, 0, 0, 0)",where+" Forge deck row has no filled surface");
+    assert.equal(row.shadow,"none",where+" Forge deck row has an extra shadow or outline");
+   }
+   const forgeFirst=page.locator(".forge-analysis-decks .row-deck.recent-deck").first();
+   await forgeFirst.focus();
+   await page.keyboard.press("Tab");
+   await page.keyboard.press("Shift+Tab");
+   const focus=await forgeFirst.evaluate(e=>({visible:e.matches(":focus-visible"),outline:getComputedStyle(e).outlineStyle,width:parseFloat(getComputedStyle(e).outlineWidth)}));
+   assert.ok(focus.visible&&focus.outline!=="none"&&focus.width>0,where+" Forge keyboard focus is not visible "+JSON.stringify(focus));
+
    await go("#/cards");
    expectSize(await sizeOf(page,"[role=tablist]:has(>#directory-tab-released)>button"),"15px",where+" Card Directory tab");
    expectSize(await sizeOf(page,".directory-archive .directory-results.directory-grid .directory-card-name"),"15px",where+" Card Directory grid name");
+
+   const alignment=await page.evaluate(()=>[...document.querySelectorAll(".directory-archive .directory-results.directory-grid .directory-card")].filter(c=>c.getBoundingClientRect().width>0).map(c=>{
+    const left=selector=>{
+     const el=c.querySelector(":scope>"+selector);
+     if(!el)return null;
+     const walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+     const rects=[];
+     while(walk.nextNode()){
+      const n=walk.currentNode;
+      if(!n.textContent.trim())continue;
+      const range=document.createRange();range.selectNodeContents(n);
+      for(const r of range.getClientRects())if(r.width>0&&r.height>0)rects.push(r.left);
+     }
+     return rects.length?Math.min(...rects):null;
+    };
+    return {name:left(".directory-card-name"),printing:left(".directory-print-id"),price:left(".directory-price"),text:c.querySelector(".directory-card-name")?.textContent.trim()};
+   }));
+   assert.ok(alignment.length>0,where+" Card Directory captions were not rendered");
+   for(const row of alignment){
+    assert.ok([row.name,row.printing,row.price].every(Number.isFinite),where+" Card Directory caption missing "+JSON.stringify(row));
+    assert.ok(Math.abs(row.name-row.printing)<=1&&Math.abs(row.name-row.price)<=1,where+" Card Directory captions are not left-aligned "+JSON.stringify(row));
+   }
+   expectSize(await sizeOf(page,".directory-archive .directory-results.directory-grid .directory-print-id"),"13px",where+" Card Directory printing");
+   expectSize(await sizeOf(page,".directory-archive .directory-results.directory-grid .directory-price"),"13px",where+" Card Directory price");
 
    await go("#/new");
    expectSize(await sizeOf(page,"[role=tablist].seg.magic-tabs>a"),"15px",where+" New Releases tab");

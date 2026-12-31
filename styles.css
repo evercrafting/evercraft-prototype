@@ -12236,3 +12236,15 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
  -webkit-line-clamp:3;line-clamp:3;
 }
 }
+
+/* Forge deck chooser: same dark glass and low-contrast hairline as Deck Edit groups. */
+.forge-analysis-decks .row-deck.recent-deck{border-color:var(--ec-hairline)}
+.forge-analysis-decks .row-deck.recent-deck:not(:active){background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-dense))}
+
+/* Card Directory grid: printing text starts at the same left edge as the name and price.
+   Keep the set symbol beside the printing, after the text. */
+.directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-print-id{
+ justify-content:flex-start;text-align:left;
+}
+.directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-print-id>:is(.ec-set-symbol,.ec-set-symbol-space){order:1}
+.directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-print-id>.ec-set-symbol-space{display:none}
