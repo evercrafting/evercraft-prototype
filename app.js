@@ -14347,7 +14347,7 @@ function analysisInsights(run){
   return insight+'<section class="sec" id="analysis-scores">'+analysisSectionTitle("Score breakdown",'<span>Points earned</span>',true)+
     '<div class="analysis-compact-card analysis-breakdown"><div class="analysis-component-grid">'+parts.map(part=>
     '<button type="button" class="analysis-compact-score-row'+(showFocus&&part===lowest?' analysis-attention':'')+'" data-a="composition-open" data-metric="component-'+o(part.id)+'" aria-haspopup="dialog"><span>'+o(analysisScoreReview[part.id]?.label||part.title)+'</span>'+
-    '<meter aria-hidden="true" min="0" max="'+part.max+'" value="'+part.points+'"></meter><strong class="n">'+(showFocus&&part===lowest?'<span class="analysis-fix-first">Fix first</span>':"")+points(part)+'</strong></button>').join("")+'</div>'+
+    '<meter aria-hidden="true" min="0" max="'+part.max+'" value="'+part.points+'"></meter><strong class="n">'+(showFocus&&part===lowest?'<span class="analysis-fix-first">Fix first</span>':"")+points(part)+'</strong>'+m.next+'</button>').join("")+'</div>'+
     (Number.isFinite(proof.tensionPenalty)&&proof.tensionPenalty>0?'<button type="button" class="analysis-compact-row analysis-tensions" data-a="analysis-tension" aria-haspopup="dialog"><span>Deck tension</span><strong class="n">−'+compactAnalysisPoints({points:proof.tensionPenalty})+'</strong>'+m.next+'</button>':"")+
     (Number.isFinite(run.score)&&parts.length===order.length?'<div class="analysis-compact-row deck-workspace-score-total"><span>Final score</span><strong class="n">'+o(run.score.toFixed(1))+'</strong></div>':"")+'</div></section>';
 }
@@ -14572,6 +14572,7 @@ function analysisComponentMetric(state,id){
   const detail=typeof part.detail==="string"?part.detail.trim():"";
   return {label:analysisScoreReview[id].label||part.title,
     count:rows.length?String(rows.reduce((total,row)=>total+row.q,0)):"—",
+    examples:true,
     explanation:detail||"This run did not save an explanation for this component.",
     groups:[{rows}],
     coverage:"",
@@ -14603,7 +14604,9 @@ I["composition-open"]=function(data,trigger){
   if(accountShellDocument)restrictMountedAccountControls();
 };
 function compositionSheetBody(metric,id,prime){
-  const count=metric.count==="—"?"Count unavailable":metric.count+" "+(metric.count==="1"?"card":"cards");
+  const shownCount=metric.groups.reduce((total,group)=>total+group.rows.reduce((n,row)=>n+row.q,0),0);
+  const examples=metric.examples||(metric.count!=="—"&&Number(metric.count)!==shownCount);
+  const count=metric.count==="—"?"Count unavailable":metric.count+" "+(examples?(metric.count==="1"?"example card":"example cards"):(metric.count==="1"?"card":"cards"));
   const shown=metric.groups.filter(group=>group.rows.length);
   const groupControl=shown.length?'<div class="analysis-artwork-group composition-gallery"><div class="directory-layout" role="group" aria-label="Card layout">'+
     ["list","grid"].map(mode=>'<button type="button" class="ec-action ec-action--icon" data-a="analysisartlayout" data-layout="'+mode+
@@ -28980,7 +28983,7 @@ function appendEverCraftFooter(root,route){
     '<a href="'+homeLegalCreditsHref+'">Legal &amp; Credits</a></div><p class="evercraft-footer-copyright">© 2026 EverCraft</p></footer></div>');
 }
 let mountedAnalysis=null,analysisPress=null;
-const analysisPressSelector='button#ovan[data-a="analyze"],button#analysis-rerun[data-a="analyze"]';
+const analysisPressSelector='button#ovan[data-a="analyze"],button#analysis-rerun[data-a="analyze"],button.analysis-compact-role[data-a="composition-open"],button.analysis-compact-score-row[data-a="composition-open"]';
 const discoveryPressSelector='button[data-a="commander-discover-detail"]';
 function analysisScroll(){
   const main=Bt.querySelector(":scope > main.analysis-screen");
@@ -29009,6 +29012,12 @@ function analysisPressButton(press){
   if(M.base!=="analysis"||location.hash!==press.route||E!==press.deck||ot.running||
      accountShellDocument!==press.account)return null;
   if(press.account&&(!accountEditorActive(press.account,press.editor)||press.editor.phase!=="editing"))return null;
+  if(press.metric){
+    const button=Bt.querySelector(':scope > main.analysis-screen button[data-a="composition-open"][data-metric="'+CSS.escape(press.metric)+'"]');
+    if(!button||button.disabled||button.getAttribute("aria-disabled")==="true"||
+       button.closest("[inert]")||button.textContent!==press.text)return null;
+    return button;
+  }
   const button=Bt.querySelector(':scope > main.analysis-screen button#'+press.id+'[data-a="analyze"]');
   if(!button||button.disabled||button.getAttribute("aria-disabled")==="true"||
      button.closest("[inert]")||button.textContent!==press.text)return null;
@@ -29023,7 +29032,7 @@ window.addEventListener("pointerdown",event=>{
   if(!button||button.disabled)return;
   if(analysis&&!Bt.contains(button))return;
   analysisPress={pointer:event.pointerId,kind:discovery?"discovery":"analysis",node:button,
-    id:button.id,key:discovery?button.dataset.key:"",text:button.textContent,route:location.hash,deck:E,
+    id:button.id,metric:analysis&&button.dataset.a==="composition-open"?button.dataset.metric:"",key:discovery?button.dataset.key:"",text:button.textContent,route:location.hash,deck:E,
     account:accountShellDocument,editor:accountShellDocument?.editor,interrupted:false,released:false,timer:null,
     startX:event.clientX,startY:event.clientY,scroll:discovery?discoveryPressScroll(button):analysisScroll(),
     scrollers:discovery?discoveryPressScrollers(button):null};

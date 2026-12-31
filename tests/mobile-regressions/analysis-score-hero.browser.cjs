@@ -65,12 +65,14 @@ assert(["chromium","webkit"].includes(engine));
    assert.equal(await roles.count(),10,"all ten roles stay inline under the mana curve");
    assert.deepEqual(await roles.locator("span").allTextContents(),["Ramp","Card draw","Targeted interaction","Board wipes","Disruption & Stax","Protection","Token makers","Recovery & resilience","Other strategy support","Ways to finish"]);
    assert.equal(await main.getByRole("button",{name:"All roles",exact:true}).count(),0,"the All roles sheet is removed");
+   assert.equal(await main.locator(".analysis-compact-role-grid").evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length),2,"roles use two columns");
+
    const role=roles.filter({hasText:"Ways to finish"});
    await role.scrollIntoViewIfNeeded();
    await role.tap();
    const roleSheet=page.getByRole("dialog",{name:"Ways to finish",exact:true});
    await roleSheet.waitFor();
-   assert.match(await roleSheet.locator(".composition-explainer").innerText(),/\d+ cards?/);
+   assert.match(await roleSheet.locator(".composition-explainer").innerText(),/\d+ (?:example )?cards?/);
    const roleCards=roleSheet.locator(".analysis-card-gallery button[data-card]");
    await roleCards.first().waitFor();
    assert((await roleCards.count())>0,"role sheet shows the deck cards for that role");
@@ -90,6 +92,8 @@ assert(["chromium","webkit"].includes(engine));
 
    const rows=main.locator("button.analysis-compact-score-row");
    assert.equal(await rows.count(),6,"each score breakdown row is tappable");
+   assert.equal(await rows.locator(":scope > svg").count(),6,"each breakdown row has one chevron");
+
    assert.equal(await main.locator(".analysis-fix-first").count(),await main.locator(".analysis-compact-score-row.analysis-attention").count());
    if(await main.locator(".analysis-fix-first").count())assert.equal(await main.locator(".analysis-compact-score-row.analysis-attention .analysis-fix-first").innerText(),"Fix first");
    const details=run.engine.scoreEvidence.parts;

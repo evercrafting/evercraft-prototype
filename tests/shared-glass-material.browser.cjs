@@ -17,7 +17,7 @@ const roles=[
   ["Deck export","<div class='sheet-bg'></div><section id='material' class='sheet deck-export-sheet' data-shell-overlay></section>",.78],
   ["Decklist options","<div class='sheet-bg'></div><section id='material' class='sheet decklist-option-sheet' data-shell-overlay></section>",.83],
   ["Upgrades","<div class='sheet-bg'></div><section id='material' class='sheet upgrade-workspace-sheet' data-shell-overlay></section>",.78],
-  ["Analysis composition","<div class='sheet-bg'></div><section id='material' class='sheet analysis-composition-sheet' data-shell-overlay></section>",.78],
+  ["Analysis composition","<div class='sheet-bg'></div><section id='material' class='sheet analysis-composition-sheet' data-shell-overlay></section>",.94],
   ["Drawer","<div class='dr-bg'></div><aside id='material' class='drawer on' data-shell-overlay></aside>",.78],
   ["Discovery selector","<div class='sheet-bg'></div><section id='material' class='discovery-deck-selector' data-shell-overlay></section>",.94],
   ["Card details","<div class='viewer'><div class='scrim'></div><section id='material' class='card-detail-panel'></section></div>",.68],
@@ -88,7 +88,7 @@ const pixel=png=>{
     await page.locator("#qa-underlay").evaluate(e=>e.style.background="#3066cc");
     const cool=pixel(PNG.sync.read(await material.screenshot({scale:"css"})));
     const delta=Math.max(...warm.map((v,i)=>Math.abs(v-cool[i])));
-    if(["Discovery selector","Floating notice"].includes(name)){
+    if(["Discovery selector","Floating notice","Analysis composition"].includes(name)){
       assert(delta>0&&delta<=16,name+" rendered dense glass must keep a trace of backdrop while suppressing underlying detail: "+delta.toFixed(2));
     }else assert(delta>=6&&delta<=85,name+" rendered material must sample backdrop without becoming a transparent hole: "+delta.toFixed(2));
     if(["Notifications","Decklist card details","Drawer","Global dock"].includes(name)){

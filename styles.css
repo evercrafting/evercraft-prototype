@@ -4984,7 +4984,7 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .analysis-metric:focus-visible{outline-offset:-2px}
 .composition-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;border-top:1px solid var(--composition-edge);font-weight:var(--ec-weight-620);text-align:left}
 .composition-nav svg{width:16px;height:16px;color:var(--muted)}
-.analysis-composition-sheet{--ec-glass-opacity:var(--ec-glass-dense)}
+.analysis-composition-sheet{--ec-glass-opacity:var(--ec-glass-readable)}
 .analysis-composition-sheet .sheet-scroll{padding-block-end:max(12px,var(--sab));overflow-anchor:none}
 .analysis-composition-sheet .pk-head h3{font-size:var(--ec-type-title3);letter-spacing:-.02em}
 .composition-explainer{margin-block:6px 12px}
@@ -7622,7 +7622,13 @@ body:not(:has(#listmain)) .notification-sheet .notify-actions>button[aria-presse
 .forge-stack-steps li:first-child{background:var(--ec-control-selected)}
 .forge-stack-steps li span,.forge-stack-steps li small{color:var(--mut);color:var(--muted);font-size:var(--ec-type-caption)}
 .forge-stack-steps li strong{overflow-wrap:anywhere}
-.forge-interactions .rchip-x{width:auto;min-width:44px;padding-inline:8px;font-size:var(--ec-type-subhead)}
+/* Attached question cards keep the full action target even with long names. */
+.forge-interactions .rchip{min-inline-size:0}
+.forge-interactions .rchip-n{flex:1 1 auto;min-inline-size:0}
+.forge-interactions .rchip-x{
+  width:auto;height:auto;min-inline-size:var(--ec-control-touch,44px);min-block-size:var(--ec-control-touch,44px);
+  flex:0 0 auto;white-space:nowrap;padding-inline:8px;font-size:var(--ec-type-subhead);
+}
 
 /* EverCraft Discovery worlds. Editorial landing only; browse grids and
    exact-printing detail geometry remain owned by the shared card system. */
@@ -9827,11 +9833,11 @@ body .ec-notice[data-discovery-add] .ec-notice-actions :is(button,a){
 .analysis-screen.analysis-compact .analysis-curve-bars .analysis-curve-fill{position:relative;width:min(100%,28px);height:var(--curve-height);min-height:0;display:block;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#ece9e1,#777674);box-shadow:inset 0 1px 0 #fff4}
 .analysis-screen.analysis-compact .analysis-curve-bars .analysis-attention .analysis-curve-fill{background:linear-gradient(180deg,#efb66f,#91602d)}
 .analysis-compact .analysis-curve-fill b{position:absolute;bottom:calc(100% + 3px);left:0;right:0;font-size:var(--ec-type-caption);font-weight:var(--ec-weight-500);text-align:center;color:var(--analysis-ivory)}
-.analysis-compact .analysis-compact-role-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--analysis-rule)}
+.analysis-compact .analysis-compact-role-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--analysis-rule)}
 .analysis-compact .analysis-compact-role{position:relative;display:grid;align-content:center;justify-items:center;text-align:center;gap:4px;padding:12px 3px;min-height:64px;min-width:0;line-height:var(--ec-leading-x1-15);color:var(--analysis-muted);font-size:var(--ec-type-body);overflow-wrap:normal}
 .analysis-compact .analysis-compact-role>b{color:var(--analysis-ivory);font-size:var(--ec-type-title3);font-weight:var(--ec-weight-650);line-height:var(--ec-leading-x1)}
-.analysis-compact .analysis-compact-role:nth-child(n+4){border-top:1px solid var(--analysis-rule)}
-.analysis-compact .analysis-compact-role:not(:nth-child(3n))::after{content:"";height:27px;width:1px;background:var(--analysis-rule);position:absolute;right:0;top:50%;transform:translateY(-50%);pointer-events:none}
+.analysis-compact .analysis-compact-role:nth-child(n+3){border-top:1px solid var(--analysis-rule)}
+.analysis-compact .analysis-compact-role:nth-child(odd)::after{content:"";height:27px;width:1px;background:var(--analysis-rule);position:absolute;right:0;top:50%;transform:translateY(-50%);pointer-events:none}
 .analysis-compact .analysis-compact-actions .analysis-compact-card{padding-block:0}
 .analysis-compact .analysis-compact-action{min-height:53px;padding:9px 0}
 .analysis-compact .analysis-compact-action+.analysis-compact-action{border-top:1px solid var(--analysis-rule)}
@@ -12207,3 +12213,16 @@ html body #app [role=tablist].seg.magic-tabs>a{
 .analysis-compact .analysis-compact-score-row>strong{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
 .analysis-compact .analysis-fix-first{display:inline-flex;align-items:center;height:22px;padding:0 6px;border-radius:6px;background:#ffffff17;color:var(--analysis-ivory);font-size:var(--ec-type-caption);font-weight:var(--ec-weight-500);line-height:1;white-space:nowrap}
 .analysis-compact .analysis-compact-pill.analysis-pill-wrapped>.analysis-pill-divider{display:none}
+
+/* Date line spacing, two-column roles, breakdown chevrons, sheet card surface. */
+.analysis-compact .analysis-compact-meta{margin:12px 0 0}
+.analysis-screen.analysis-compact .analysis-component-grid{grid-template-columns:max-content minmax(24px,1fr) max-content 12px}
+.analysis-compact button.analysis-compact-score-row>svg{width:12px;height:12px;color:var(--analysis-muted);justify-self:end}
+.analysis-composition-sheet .composition-gallery,
+.analysis-composition-sheet .composition-gallery .analysis-artwork-group,
+.analysis-composition-sheet .analysis-card-gallery,
+.analysis-composition-sheet .analysis-card-gallery>li,
+.analysis-composition-sheet .analysis-card-gallery button{background:transparent;box-shadow:none}
+
+.sheet.analysis-composition-sheet ul.directory-results.directory-grid.analysis-card-gallery{background:transparent;background-color:transparent}
+.analysis-composition-sheet .analysis-card-gallery.directory-grid{--ec-card-grid-fill:transparent}
