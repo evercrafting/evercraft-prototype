@@ -20804,10 +20804,15 @@ async function readSharedReleases(checkBundled,onlyBundled=false){
       sharedReleaseStale=late;sharedReleaseRetryAttempt=0;
       clearTimeout(sharedReleaseRetry);sharedReleaseRetry=null;
       const signature=JSON.stringify([next.previews,next.prints,next.previewPrints??null,next.firstPaperReleases??null]);
+      const contentChanged=signature!==sharedReleaseSignature;
+      const newerDay=!sharedReleaseFeed||releaseDay(next.asOf)>releaseDay(sharedReleaseFeed.asOf);
       sharedReleaseFeed=next;
-      if(signature!==sharedReleaseSignature){
+      // The offline restore admits a bounded asOf window. Renew the admitted
+      // receipt on a later UTC day even if all card bytes are unchanged, without
+      // remounting artwork or writing on every same-day publisher heartbeat.
+      if(contentChanged||newerDay)storeSharedPrintings(next);
+      if(contentChanged){
         sharedReleaseSignature=signature;
-        storeSharedPrintings(next);
         if(mt)appendScanNames(mt,liveScanNames());
         changed=true;
       }
