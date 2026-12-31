@@ -345,6 +345,7 @@ var D='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="curre
 // A private account document never writes or falls back to the device library.
 let accountShellDocument=null;
 let collectionRouteController=null;
+let retainedCollectionsDocument=null;
 function requireDeviceLibrary(){if(accountShellDocument)throw deckSaveError("LibraryReadError","Account library uses its own durable storage.");}
 // Heavy, generated suggestion lists can exceed Web Storage on a busy library.
 // Pack them losslessly only when required, retaining the engine summary and all
@@ -5132,6 +5133,17 @@ function exploreEnter(panel){
   }
 }
 let pendingExplorePaint=null;
+function syncExploreGrimoireAccess(){
+  const link=explorePanel?.node.querySelector("[data-explore-grimoire]");
+  if(!link)return;
+  if(mountedCollectionsSurface()){
+    link.setAttribute("href",grimoireExploreDestination.href);
+    link.removeAttribute("role");link.removeAttribute("aria-disabled");link.removeAttribute("title");
+  }else{
+    link.removeAttribute("href");link.setAttribute("role","link");link.setAttribute("aria-disabled","true");
+    link.setAttribute("title","Collections access unavailable");
+  }
+}
 function exploreReveal(track=true){
   if(!exploreCanOpen())return;
   if(!explorePanel){
@@ -5161,7 +5173,7 @@ function exploreReveal(track=true){
   }
   if(explorePanel){
     clearTimeout(explorePanel.timer);explorePanel.phase="open";
-    exploreEnter(explorePanel);
+    syncExploreGrimoireAccess();exploreEnter(explorePanel);
     explorePanel.node.querySelector(".explore-exit").setAttribute("aria-label","Close Explore");
     exploreOpener()?.setAttribute("aria-expanded","true");
     return;
@@ -5178,7 +5190,7 @@ function exploreReveal(track=true){
     'srcset="img/primary-3x2/uncharted-seas-888.webp 888w, img/primary-3x2/uncharted-seas-1290.webp 1290w, img/primary-3x2/uncharted-seas-1674.webp 1674w" '+
     'sizes="(max-height: 520px) 200px, (max-width: 540px) calc(100vw - 32px), 474px" '+
     'width="888" height="592" alt="" decoding="async"><h2 id="explore-title">Explore</h2></header><div class="explore-options">'+destinations.map(({href,title,icon})=>
-      '<div class="explore-choice-origin"><a class="explore-choice" draggable="false"'+(href?' href="'+href+'"':' role="link" aria-disabled="true" title="Coming soon"')+'>'+
+      '<div class="explore-choice-origin"><a class="explore-choice" draggable="false"'+(title==="Grimoire"?' data-explore-grimoire':'')+(href?' href="'+href+'"':' role="link" aria-disabled="true" title="Coming soon"')+'>'+
       '<span class="explore-destination-icon" aria-hidden="true">'+icon+'</span><b>'+title+'</b></a></div>').join("")+
     '</div></section><button type="button" class="explore-exit" aria-label="Close Explore">'+exploreGlyph()+'<span>Explore</span></button>';
   const exit=node.querySelector(".explore-exit");
@@ -5254,6 +5266,8 @@ function exploreReveal(track=true){
     if(link&&(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)){
       event.preventDefault();return;
     }
+    // Recheck the verified capability if the receipt settled after Explore opened.
+    if(link?.hasAttribute("data-explore-grimoire"))syncExploreGrimoireAccess();
     // A preview has no URL and must not mutate history, dismiss Explore, or start inventory loading.
     if(link&&(link.getAttribute("aria-disabled")==="true"||link.getAttribute("href")==="#/collections"&&!mountedCollectionsSurface())){event.preventDefault();return;}
     if(link&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){
@@ -25704,16 +25718,17 @@ function installedCollectionsPublicCatalog(){
   }
   return Object.freeze({
     scanExactPrinting({signal}={}){
-      if(!signal||signal.aborted||!mountedCollectionsRouteActive()||j||document.querySelector(".sheet,.lb"))return Promise.resolve({status:"canceled"});
+      const owner=collectionsRouteOwner();
+      if(!owner||!signal||signal.aborted||!mountedCollectionsRouteActive()||j||document.querySelector(".sheet,.lb"))return Promise.resolve({status:"canceled"});
       return new Promise((resolve,reject)=>{
         try{ds("collection-inventory")}catch(error){reject(error);return}
         const active=j;
         if(!active){resolve({status:"canceled"});return}
         const record={kind:"scanner",session:active,signal};
-        accountShellDocument.collectionOverlay=record;
+        owner.collectionOverlay=record;
         const abort=()=>{if(j===active)Ba(false);};
         const settle=result=>{
-          if(accountShellDocument?.collectionOverlay===record)accountShellDocument.collectionOverlay=null;
+          if(owner.collectionOverlay===record)owner.collectionOverlay=null;
           active.collectionSettle=null;
           signal?.removeEventListener("abort",abort);
           resolve(result);
@@ -25768,11 +25783,11 @@ function installedCollectionsPublicCatalog(){
       return rows.filter(row=>row.oracle_id===oracle&&paperCardIdentity(row)).map(row=>({...row,image:Ke(row).normal}));
     },
     async openExactCard(identity,{signal}={}){
-      const canceled={status:"canceled"},unavailable={status:"unavailable"};
-      if(!signal||signal.aborted||!mountedCollectionsRouteActive()||j||document.querySelector(".sheet,.lb"))return canceled;
+      const canceled={status:"canceled"},unavailable={status:"unavailable"},owner=collectionsRouteOwner();
+      if(!owner||!signal||signal.aborted||!mountedCollectionsRouteActive()||j||document.querySelector(".sheet,.lb"))return canceled;
       if(!exactArtworkPrinting(identity?.printing)||!Object.hasOwn(Ne,identity.finish))return unavailable;
       const raw=await collectionExactRequest(identity.printing,signal);
-      if(signal.aborted||!mountedCollectionsRouteActive())return canceled;
+      if(signal.aborted||collectionsRouteOwner()!==owner||!mountedCollectionsRouteActive())return canceled;
       if(raw?.id!==identity.printing||!paperCardIdentity(raw)||!raw.finishes.includes(identity.finish)||
          raw.set!==identity.set||String(raw.collector_number)!==identity.collector||
          typeof raw.lang!=="string"||!raw.lang||identity.language!=null&&raw.lang!==identity.language||
@@ -25785,13 +25800,13 @@ function installedCollectionsPublicCatalog(){
       const sheet=document.querySelector(".cdsheet"),opened=q;
       if(!sheet||opened?.p?.id!==raw.id)return unavailable;
       const record={kind:"detail",sheet,detail:opened,signal};
-      accountShellDocument.collectionOverlay=record;
+      owner.collectionOverlay=record;
       return new Promise(resolve=>{
         let done=false;
         const observer=new MutationObserver(()=>{if(!sheet.isConnected)settle("closed");});
         function settle(status){
           if(done)return;done=true;observer.disconnect();signal.removeEventListener("abort",abort);
-          if(accountShellDocument?.collectionOverlay===record)accountShellDocument.collectionOverlay=null;
+          if(owner.collectionOverlay===record)owner.collectionOverlay=null;
           // Withdraw a child full-card overlay and any queued decode before
           // withdrawing the underlying sheet. Never restore old account focus
           // or scroll, or touch a newly opened unrelated card.
@@ -29638,7 +29653,8 @@ function H(e){cancelSharedTapPress();if(accountShellDocument){renderMountedAccou
      if(search.start!==null&&search.end!==null)next.setSelectionRange(search.start,search.end,search.direction||"none");
    }
  }
-}function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function recordDeckOpen(deck){
+}function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;
+ if(M.base==="collections"&&mountedCollectionsRouteActive()&&collectionRouteController&&!collectionRouteController.signal.aborted)return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function recordDeckOpen(deck){
   deck.opened=X();
   if(accountShellDocument)accountShellDocument.actions.saveDeckOpen?.(deck.id,deck.opened);
   else P();
@@ -31203,18 +31219,20 @@ function mountedBrowseAllows(mounted,node){
   if(["ask","scan"].includes(route)&&j?.el?.contains(node)&&["attach","detail"].includes(j.mode)&&node.matches?.("button[data-a='scanclose'],button[data-a='scan-torch'],button[data-a='scan-retry'],button[data-a='scanresume'],button[data-a='scanpick'],button[data-a='scan-name-search'],button[data-a='scan-price-printings'],button[data-a='scan-price-more'],button[data-a='scan-price-back'],button[data-a='scan-price-edition'],button[data-a='scan-price-save'],input[type=file],label"))return true;
   return false;
 }
-function mountedCollectionsSurface(){
-  const mounted=accountShellDocument,surface=mounted?.collectionSurface;
-  return mounted?.state==="ready"&&mounted.guard()&&surface?.available()===true?surface:null;
-}
-function mountedCollectionsRouteActive(){
+function collectionsRouteOwner(){
   const mounted=accountShellDocument;
-  return mounted?.primary==="collections"&&location.hash==="#/collections"&&
-    !!document.getElementById("collections-preview")&&!!mountedCollectionsSurface();
+  if(mounted)return mounted.state==="ready"&&mounted.guard()&&mounted.collectionSurface?.available()===true?mounted:null;
+  return retainedCollectionsDocument?.collectionSurface.available()===true?retainedCollectionsDocument:null;
+}
+function mountedCollectionsSurface(){return collectionsRouteOwner()?.collectionSurface??null;}
+function mountedCollectionsRouteActive(){
+  const owner=collectionsRouteOwner();
+  return !!owner&&(accountShellDocument?owner.primary==="collections":M.base==="collections")&&
+    location.hash==="#/collections"&&!!document.getElementById("collections-preview");
 }
 function mountedCollectionOverlayAllows(node){
   if(!node||!mountedCollectionsRouteActive())return false;
-  const record=accountShellDocument.collectionOverlay;
+  const record=collectionsRouteOwner()?.collectionOverlay;
   if(!record||record.signal.aborted)return false;
   if(record.kind==="scanner"){
     const session=record.session,root=session.el;
@@ -31831,8 +31849,40 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       });
     }finally{clearTimeout(timer);signal?.removeEventListener("abort",abort);}
   },
+  // A verified retained-device receipt may admit the existing inventory
+  // independently. No canonical deck actions, ownership controls or deck
+  // document are made available through this port.
+  retainedCollectionsCatalog:()=>installedCollectionsPublicCatalog(),
+  attachRetainedCollections(surface){
+    if(accountShellDocument||retainedCollectionsDocument||
+       typeof surface?.available!=="function"||typeof surface?.mountRoute!=="function"||
+       typeof surface?.close!=="function"||surface.available()!==true)throw Error("Retained Collections unavailable");
+    const owner={collectionSurface:surface,collectionOverlay:null};
+    retainedCollectionsDocument=owner;
+    syncExploreGrimoireAccess();
+    // If the user opened the drawer while the verified receipt was pending,
+    // insert the same sidebar destination without rebuilding the drawer.
+    const drawer=document.querySelector(".drawer");
+    const releaseLink=drawer?.querySelector('a[href="#/new"]');
+    if(releaseLink&&!drawer.querySelector('a[href="#/collections"]'))
+      releaseLink.insertAdjacentHTML("afterend",'<a href="#/collections" data-a="closedrawer">'+m.cards+'<span>Collections</span>'+m.next+'</a>');
+    if(location.hash==="#/collections"&&M.base!=="collections")Gn();
+    return ()=>{
+      if(retainedCollectionsDocument!==owner)return;
+      const active=M.base==="collections";
+      retainedCollectionsDocument=null;
+      if(active){collectionRouteController?.abort();collectionRouteController=null;}
+      surface.close();owner.collectionOverlay=null;
+      syncExploreGrimoireAccess();
+      document.querySelector('.drawer a[href="#/collections"]')?.remove();
+      if(active||location.hash==="#/collections"){
+        history.replaceState(history.state,"",location.pathname+location.search+"#/home");
+        Gn();
+      }
+    };
+  },
   createView(guard,actions){
-    if(accountShellDocument)throw Error("Account document already mounted");
+    if(accountShellDocument||retainedCollectionsDocument)throw Error("Account document already mounted");
     const block=event=>{
       const mounted=accountShellDocument;
       if(!mounted)return;
@@ -31994,7 +32044,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
         const opens=mounted.actions.readDeckOpens?.();
         if(opens)for(const [id,at] of opens)if(Object.hasOwn(h.decks,id))h.decks[id].opened=at;
         if(mounted.preferences){h.prefs={...h.prefs,...mounted.preferences};Y.budget=h.prefs.budget;}mounted.states=states;mounted.state="ready";
-        renderMountedAccountLibrary(false,true);return true;
+        renderMountedAccountLibrary(false,true);syncExploreGrimoireAccess();return true;
       },
       publishProfile(profile,media){
         const mounted=accountShellDocument;

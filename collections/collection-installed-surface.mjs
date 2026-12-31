@@ -1,7 +1,7 @@
 // Installed #119 route/lifetime composition. The existing protected bootstrap
 // is the only caller that may enable it. No URL, user storage, global fixture
 // flag, parallel event subscription, or client-supplied owner can admit it.
-import {createInstalledCollectionPorts,mountVerifiedCollectionsWorkspace} from "./collection-account-bridge.mjs";
+import {createInstalledCollectionPorts,createVerifiedCollectionConnection,mountVerifiedCollectionsWorkspace} from "./collection-account-bridge.mjs";
 import {mountVerifiedDeckOwnership} from "./collection-deck-ownership-preview.mjs";
 
 const same=(a,b)=>!!a&&!!b&&a.subject===b.subject&&a.generation===b.generation;
@@ -11,10 +11,10 @@ const validScope=s=>typeof s?.subject==="string"&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){
 // withdraw notifications. It never registers competing global listeners.
 // The two mount functions are the existing owner-scoped workspace and
 // registered canonical deck ownership components, not separate inventories.
-export function bindInstalledCollectionsRoutes({ports,mountCollection,mountOwnership,resolveIdentity}){
+export function bindInstalledCollectionsRoutes({ports,mountCollection,mountOwnership,resolveIdentity,collectionOnly=false}){
  if(typeof ports?.account?.syncScope!=="function"||typeof ports?.connect!=="function"||
-    typeof ports?.registerOwnershipControls!=="function"||typeof mountCollection!=="function"||
-    typeof mountOwnership!=="function"||typeof resolveIdentity!=="function")
+    typeof mountCollection!=="function"||(!collectionOnly&&(typeof ports?.registerOwnershipControls!=="function"||
+    typeof mountOwnership!=="function"||typeof resolveIdentity!=="function")))
   throw TypeError("Verified installed Collections route ports required");
  let closed=false,lease=null,active=null;
  function retire(entry=active){
@@ -92,7 +92,7 @@ export function bindInstalledCollectionsRoutes({ports,mountCollection,mountOwner
    return check()&&active===entry&&allowed;
   },
   mountRoute:(host,options)=>open("collection",host,options),
-  mountOwnership:(host,options)=>open("ownership",host,options),
+  mountOwnership:(host,options)=>!collectionOnly&&open("ownership",host,options),
   refresh,
   close(){closed=true;retire();}
  });
@@ -103,4 +103,29 @@ export function createInstalledCollectionsSurface(options={}){
  const ports=createInstalledCollectionPorts(options);
  return bindInstalledCollectionsRoutes({ports,mountCollection:mountVerifiedCollectionsWorkspace,
   mountOwnership:mountVerifiedDeckOwnership,resolveIdentity:options.resolveIdentity});
+}
+
+// A retained device deck library is not the owner of the authenticated card
+// inventory. Reuse the existing canonical inventory reader/commands and scope
+// guards, without creating a deck document, canonical-deck or ownership port.
+// The ordinary bootstrap supplies a renewable, verified canonical-mode scope.
+export function createRetainedCollectionsSurface({enabled=false,account,client,createInventoryReader,catalog}={}){
+ if(enabled!==true)return null;
+ if(typeof account?.syncScope!=="function"||typeof client?.accountDeckSender!=="function"||
+    typeof createInventoryReader!=="function"||typeof catalog?.describeExactPrinting!=="function")
+  throw TypeError("Verified retained Collections ports required");
+ const lease=account.syncScope();
+ if(!validScope(lease))throw Error("Verified retained account unavailable");
+ const currentScope=()=>{
+  const scope=account.syncScope();
+  return same(scope,lease)?scope:null;
+ };
+ const scopedAccount=Object.freeze({syncScope:currentScope});
+ const readInventory=createInventoryReader({enabled:true,client,currentScope});
+ const sender=client.accountDeckSender({enabled:true,currentScope});
+ const ports=Object.freeze({account:scopedAccount,connect(scope,{signal}={}){
+  return createVerifiedCollectionConnection({account:scopedAccount,scope,readInventory,sender,
+   describe:catalog.describeExactPrinting.bind(catalog),catalog,signal});
+ }});
+ return bindInstalledCollectionsRoutes({ports,mountCollection:mountVerifiedCollectionsWorkspace,collectionOnly:true});
 }
