@@ -90,6 +90,14 @@ export function createVerifiedDeckTransport({enabled=false,brokerURL,appOrigin,v
     // Capture immutable metadata before awaiting renewal, just as the
     // outbox captures its intent. No changes by a caller mid-flight.
     const intent=structuredClone(mutation?.intent),idempotency=mutation?.id,baseRevision=mutation?.baseRevision;
+    if(Object.hasOwn(intent??{},"creationVisibility"))throw requestError(400);
+    if(mutation?.creationVisibility!==undefined){
+      const creation=structuredClone(mutation.creationVisibility);
+      if(baseRevision!==null||intent?.kind!=='save'||!Array.isArray(intent.snapshot?.versions)||intent.snapshot.versions.length!==0||
+        !creation||Object.keys(creation).length!==2||!['public','friends','private'].includes(creation.visibility)||
+        creation.disclosure!=='public-after-analysis-v1')throw requestError(400);
+      intent.creationVisibility=creation;
+    }
     const {result,verified}=await dispatch({...input,session,mutation:{id:idempotency,baseRevision}},()=>({subject:session.subject,deckId,mutationId:idempotency,baseRevision,intent}));
     if(!verified())throw requestError(401);
     if(!result||Object.keys(result).length!==5||result.subject!==session.subject||result.deckId!==deckId||
