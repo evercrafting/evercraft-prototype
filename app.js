@@ -21146,7 +21146,8 @@ function Qr({forDecks=false}={}){
       const sameEdition=String(current.set).toLowerCase()+"/"+(current.cn??current.collector_number)===printKey&&(current.lang||"en")===lang;
       if(!sameId&&!sameEdition)targets.set(id,target);
     }
-    if(forDecks&&!targets.size)continue;
+    // Keep the exact current printing in the language/art comparison even
+    // when it is not a new-printing target for the selected decks.
     // Catalog metadata is optional, never eligibility or a substitute art/price.
     const card=matches?.values().next().value?.card||{s:sid||identity,n:name,oid,set,cn,sid,lang,fin:finishes||[],usd:null};
     const hasUuid=v=>typeof exactArtworkPrinting==="function"?exactArtworkPrinting(v):typeof v==="string"&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(v);
@@ -21154,7 +21155,7 @@ function Qr({forDecks=false}={}){
     rows.set(identity,{card,set,cn,released,finishes:finishes||[],promo:promo||[],uri,sl:linked?.drop,sid,illustration,lang,identity,targets,artKey,artQuality:"highres_scan"});
   }
   const admitted=typeof englishFirstBrowsePrintings==="function"?englishFirstBrowsePrintings([...rows.values()]):[...rows.values()];
-  rows.clear();for(const item of admitted)rows.set(item.identity,item);
+  rows.clear();for(const item of admitted)if(!forDecks||item.targets.size)rows.set(item.identity,item);
   return [...rows.values()].sort((a,b)=>releaseDay(b.released)-releaseDay(a.released)||
     a.card.n.localeCompare(b.card.n)||newPrintingOrder(a,b)||a.identity.localeCompare(b.identity));
 }
