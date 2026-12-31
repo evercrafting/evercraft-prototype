@@ -154,6 +154,9 @@ jobs:
       matrix:
         device: ['iPhone 13', 'Pixel 7']
         shard: [0, 1, 2]
+        include:
+          - device: 'Pixel 7'
+            shard: 3
     steps:
       - uses: actions/checkout@v4
         with:
@@ -195,7 +198,12 @@ jobs:
           # The Chromium cap, per-case limits, deterministic ordering, inventory
           # checks, failure exit and 18-minute job deadline are unchanged.
           # A missing or failed matrix member fails the existing mobile join.
-          test "$EVERCRAFT_REGISTRY_SHARD" = 0 || test "$EVERCRAFT_REGISTRY_SHARD" = 1 || test "$EVERCRAFT_REGISTRY_SHARD" = 2
+          if [[ "$EVERCRAFT_QA_ENGINE" == chromium ]]; then
+            export EVERCRAFT_CHROMIUM_REGISTRY_SHARDS=4
+            test "$EVERCRAFT_REGISTRY_SHARD" = 0 || test "$EVERCRAFT_REGISTRY_SHARD" = 1 || test "$EVERCRAFT_REGISTRY_SHARD" = 2 || test "$EVERCRAFT_REGISTRY_SHARD" = 3
+          else
+            test "$EVERCRAFT_REGISTRY_SHARD" = 0 || test "$EVERCRAFT_REGISTRY_SHARD" = 1 || test "$EVERCRAFT_REGISTRY_SHARD" = 2
+          fi
           timeout --signal=TERM --kill-after=5s "$registry_budget" node .github/release/run-mobile-regressions.mjs --shard="$EVERCRAFT_REGISTRY_SHARD"
 
   # Keep both existing required mobile check identities. A failed, cancelled or

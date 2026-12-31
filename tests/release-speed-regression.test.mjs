@@ -38,13 +38,50 @@ test('three immutable shards cover all cases exactly once on both engines; local
     writeFileSync(join(path,names[1]),'// modified outside active shard');return {status:0};
   }}),/registry changed/);
 });
+
+test('fourth Chromium shard covers every case once, and stays off unless the workflow asks for it',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'ec-shards4-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const path=join(dir,MOBILE_REGRESSION_DIR);mkdirSync(path,{recursive:true});
+  const names=Array.from({length:41},(_,i)=>'case-'+String(i).padStart(2,'0')+'.browser.cjs');
+  for(const name of names)writeFileSync(join(path,name),'// fixture');
+  const previous=process.env.EVERCRAFT_CHROMIUM_REGISTRY_SHARDS;
+  try{
+    delete process.env.EVERCRAFT_CHROMIUM_REGISTRY_SHARDS;
+    assert.throws(()=>runMobileRegressions(dir,{engine:'chromium',shard:3,log:quiet,spawn:()=>({status:0})}),/Invalid/);
+    process.env.EVERCRAFT_CHROMIUM_REGISTRY_SHARDS='4';
+    assert.throws(()=>runMobileRegressions(dir,{engine:'webkit',shard:3,log:quiet,spawn:()=>({status:0})}),/Invalid/);
+    const seen=[];
+    for(let shard=0;shard<4;shard++){
+      const assigned=[];
+      const count=runMobileRegressions(dir,{engine:'chromium',shard,log:quiet,spawn:(_exe,[file])=>{
+        assigned.push(basename(file));return {status:0};
+      }});
+      assert.deepEqual(assigned,names.filter((_,i)=>i%4===shard));assert.equal(count,assigned.length);
+      seen.push(...assigned);
+    }
+    assert.equal(new Set(seen).size,41);assert.deepEqual(seen.sort(),names);
+    const webkit=[];
+    for(let shard=0;shard<3;shard++){
+      runMobileRegressions(dir,{engine:'webkit',shard,log:quiet,spawn:(_exe,[file])=>{
+        webkit.push(basename(file));return {status:0};
+      }});
+    }
+    assert.equal(new Set(webkit).size,41);
+  }finally{
+    if(previous===undefined)delete process.env.EVERCRAFT_CHROMIUM_REGISTRY_SHARDS;
+    else process.env.EVERCRAFT_CHROMIUM_REGISTRY_SHARDS=previous;
+  }
+});
 test('CLI accepts only fixed shard IDs and no-argument full registry',()=>{
   assert.equal(registryShardArgument([]),undefined);
   for(let i=0;i<3;i++)assert.equal(registryShardArgument(['--shard='+i]),i);
-  for(const args of [['--shard=3'],['--shard=-1'],['--shard=01'],['--shard=0','--shard=1'],['--skip']])assert.throws(()=>registryShardArgument(args),/Invalid/);
+  assert.equal(registryShardArgument(['--shard=3']),3);
+  for(const args of [['--shard=4'],['--shard=-1'],['--shard=01'],['--shard=0','--shard=1'],['--skip']])assert.throws(()=>registryShardArgument(args),/Invalid/);
   const yaml=readFileSync('.github/workflows/installed-username-onboarding.yml','utf8');
   const matrix=yaml.split('  additive-browser-regressions:\n')[1].split('  mobile:\n')[0];
   assert.match(matrix,/device: \['iPhone 13', 'Pixel 7'\]\s+shard: \[0, 1, 2\]/);
+  assert.match(matrix,/include:\s+- device: 'Pixel 7'\s+shard: 3/);
+  assert.match(matrix,/EVERCRAFT_CHROMIUM_REGISTRY_SHARDS=4/);
   assert.match(matrix,/EVERCRAFT_REGISTRY_SHARD: \$\{\{ matrix\.shard \}\}/);
   assert.match(matrix,/run-mobile-regressions\.mjs --shard="\$EVERCRAFT_REGISTRY_SHARD"/);
   assert.doesNotMatch(matrix,/continue-on-error|^\s*if:/m);
