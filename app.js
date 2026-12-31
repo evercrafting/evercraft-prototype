@@ -7125,6 +7125,13 @@ function parseBackupDecks(backup){
     !isRecord(backup.data?.decks)||!isRecord(backup.data?.cards)){
     throw new Error("Choose a version 1 EverCraft backup.");
   }
+  // Newer account exports deliberately retain the v1 device envelope, but
+  // carry canonical revisions and history in a separate recovery extension.
+  // This legacy private-copy picker cannot restore that account history or
+  // verify its scope. Do not silently downgrade it to a device-only copy.
+  if(Object.hasOwn(backup,"accountRecovery")){
+    throw new Error("This is an account recovery backup, not a device deck backup. Keep the original file for account recovery. No deck was restored.");
+  }
   const pinned=new Set(Array.isArray(backup.data.pins)?backup.data.pins:[]);
   const decks=[];
   let skipped=0;

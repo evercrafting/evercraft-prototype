@@ -22,6 +22,21 @@ test('legacy exact position is verified and canonical ID is restored',async()=>{
  assert.deepEqual(fetched,[{identifiers:[{set:"cmm",collector_number:"367"}]}]);
  assert.deepEqual(out.printings["arcane-signet"],{id:card.id,cn:"367",finish:"foil"});
 });
+test('account recovery archives cannot silently downgrade to device deck copies',()=>{
+ const {scan,fetched}=harness();
+ // The current account export retains the v1 browser envelope and adds this
+ // own property. Neither its canonical history nor its scope can be restored
+ // by the older device-only picker, even with otherwise valid legacy fields.
+ const account={version:1,scope:'cached-account-decks',decks:[{deckId:'old',revision:'a'.repeat(64),history:[]}]};
+ for(const extension of [account,null,{}, {version:99,scope:'unknown'}]){
+  const archive={...input(),accountRecovery:extension};
+  const before=JSON.stringify(archive);
+  assert.throws(()=>scan(archive),/account recovery backup, not a device deck backup/);
+  assert.equal(JSON.stringify(archive),before,'original archive remains unchanged');
+ }
+ assert.equal(fetched.length,0,'no card lookup or restore work starts');
+ assert.equal(scan(input()).decks.length,1,'ordinary device backup remains supported');
+});
 test('canonical UUID is accepted without older coordinates',async()=>{
  const {parse,prepare,fetched}=harness(), obj=input();
  obj.data.decks.old.pr["arcane-signet"]={id:card.id,finish:"nonfoil"};
