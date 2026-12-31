@@ -26,7 +26,7 @@ assert(["chromium","webkit"].includes(engine));
      const image=node.querySelector("img"),caption=node.querySelector(".primary-banner-caption,.explore-cinematic-caption");
      const r=element=>{const b=element.getBoundingClientRect();return [b.x,b.y,b.width,b.height]};
      return {image:r(image),source:image.currentSrc||image.src,position:getComputedStyle(image).objectPosition,artOpacity:getComputedStyle(image).opacity,
-      header:r(node),caption:r(caption),captionOpacity:Number(getComputedStyle(caption).opacity),history:history.length,hash:location.hash,scroll:scrollY,viewport:[innerWidth,innerHeight]};
+      header:r(node),caption:r(caption),captionOpacity:Number(getComputedStyle(caption).opacity),history:history.length,hash:location.hash,scroll:[scrollY,node.closest("main.screen,.explore-field")?.scrollTop??0],viewport:[innerWidth,innerHeight]};
     });
     async function assertToggle(header,full=true){
      const toggle=header.getByRole("button",{name:"Hide header text",exact:true});
