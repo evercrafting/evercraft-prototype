@@ -114,6 +114,19 @@ function raster(width){
   const previous=page.getByRole("button",{name:direction===1?"Previous card":"Next card",exact:true});
   const next=page.getByRole("button",{name:direction===1?"Next card":"Previous card",exact:true});
   await previous.tap();await page.waitForTimeout(220);await next.tap();await page.waitForTimeout(220);
+  // The arrow navigation slides the track for 185ms. While that slide is
+  // still running, the center card can extend past the viewport edge, and
+  // Playwright's tap scrolls the overflow-hidden carousel sideways to reveal
+  // it. That scroll drags the Next arrow under the tap point, so the tap
+  // pages forward instead of reopening the card. Wait for the slide to finish
+  // and the center card to sit fully inside the unscrolled carousel first.
+  await page.waitForFunction(()=>{
+   const car=document.getElementById("car"),track=document.getElementById("track"),slot=document.querySelector(".viewer .slot:not(.side) .slide");
+   if(!car||!track||!slot||car.scrollLeft!==0||window.__ec.V.slide)return false;
+   if(track.getAnimations().some(animation=>animation.playState==="running"||animation.playState==="pending"))return false;
+   const rect=slot.getBoundingClientRect();
+   return rect.width>0&&rect.left>=0&&rect.right<=innerWidth;
+  },{},{timeout:20000});
   await center.tap({force:true});await full.waitFor();await settle();
   await check(initial+direction);
   await page.getByRole("button",{name:"Close enlarged card"}).tap();await full.waitFor({state:"detached"});

@@ -32,11 +32,12 @@ test("index refreshes after 30 minutes and preserves verified snapshot on provid
  x.advance(30*60*1000+1);x.fail();await assert.rejects(x.fetchDirectorySetIndex(),/offline/);
  assert.equal(x.cachedDirectorySetIndex().rows.length,input.length);
 });
-test("exact set query keeps all printings, language variations and extras, not only paper Commander cards",()=>{
+test("exact set query keeps all English printings, language-exclusive art, variations and extras without multilingual duplicates",()=>{
  const x=build(),u=new URL(x.directorySetSearchURL("FCA","Tifa","price-desc",2,"EUR"));
  assert.equal(u.origin+u.pathname,"https://api.scryfall.com/cards/search");
  assert.equal(u.searchParams.get("q"),'set:fca name:"Tifa"');
- for(const k of ["include_extras","include_variations","include_multilingual"])assert.equal(u.searchParams.get(k),"true");
+ for(const k of ["include_extras","include_variations"])assert.equal(u.searchParams.get(k),"true");
+ assert.equal(u.searchParams.get("include_multilingual"),null);
  assert.equal(u.searchParams.get("unique"),"prints");assert.equal(u.searchParams.get("page"),"2");
  assert.equal(u.searchParams.get("order"),"eur");assert.equal(u.searchParams.get("dir"),"desc");
  assert.equal(new URL(x.directorySetSearchURL("fca","","number",1)).searchParams.get("order"),"set");
