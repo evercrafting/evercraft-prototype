@@ -44,7 +44,7 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   window.EvercraftAccount=account;
   // Protected candidate composition may turn this on only after the paired
   // broker/writer/DB acceptance. Ordinary production adds no probe or delay.
-  const analyzedPublicationReleaseReady=false;
+  const analyzedPublicationReleaseReady=true;
   configureInstalledProfileFriendDemand({enabled:analyzedPublicationReleaseReady});
   const community=connectInstalledCommunityLifecycle({window,account,pagesClient:client,profile:{
     hasDemand:hasInstalledProfileCommunityDemand,

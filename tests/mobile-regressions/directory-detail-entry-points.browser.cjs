@@ -50,7 +50,7 @@ const detailGeometry=()=>{
   const browser=await (engine==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
   const failures=[];
   try{
-    for(const width of widths){
+    async function runWidth(width){
       const context=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:width<600?844:936},serviceWorkers:"block",reducedMotion:"reduce"});
       await useLocalLibrary(context,"Detail QA",{decks:{test:deck}});
       await installDirectoryDetailFixture(context,server.base);
@@ -177,6 +177,10 @@ const detailGeometry=()=>{
       check(errors.length===0,"page errors "+errors.join(" | "));
       await context.close();
     }
+    // Every width runs in its own isolated browser context.
+    const results=await Promise.allSettled(widths.map(runWidth));
+    const rejected=results.filter(result=>result.status==="rejected");
+    if(rejected.length)throw rejected[0].reason;
   } finally { await browser.close(); await server.close(); }
   if(failures.length){console.error(failures.join("\n"));process.exit(1);}
   console.log(engine+" Card detail entry points PASS at "+widths.join("/"));

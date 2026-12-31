@@ -4,6 +4,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cjs");
+const {visitTestRoute,assertSameDocumentVisits}=require('../support/same-document-route.cjs');
 const engine=process.env.EVERCRAFT_QA_ENGINE;
 assert(["chromium","webkit"].includes(engine));
 const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,"../fixtures/mme221-library-state.json"),"utf8"));
@@ -49,7 +50,7 @@ const profiles=engine==="webkit"?[
     const errors=[];page.on("pageerror",e=>errors.push(e.message));
     const label=engine+" "+profile.name+": ";
     async function open(route,selector){
-     await page.goto(host.base+route,{waitUntil:"domcontentloaded"});
+     await visitTestRoute(page,host.base+route,{waitUntil:"domcontentloaded"});
      await page.locator(selector).first().waitFor({state:"visible"});
      for(const name of ["Continue as guest","Not now"]){
       const b=page.getByRole("button",{name,exact:true});
@@ -274,6 +275,7 @@ const profiles=engine==="webkit"?[
         assert.ok(Math.abs(b.top-other.top)<=1&&Math.abs(b.height-other.height)<=1,label+"binder buttons aligned "+JSON.stringify(collection.binders));
     }
     await contained();
+    await assertSameDocumentVisits(page,1,label);
     assert.deepEqual(errors,[],label+"page errors");
     console.log(label+"settings and positioning passed");
    }finally{await context.close();}

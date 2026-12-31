@@ -69,6 +69,14 @@ function midwordBreaks(el){
             await page.goto(host.base+"#/analysis/gandalf",{waitUntil:"domcontentloaded"});
       await guest();
       const readinessAction=page.locator(".deck-readiness-action").first();
+      // A same-document route change returns before the router renders Analysis.
+      try{
+        await page.locator(".analysis-screen button#ovan.deck-readiness-action").waitFor({state:"visible"});
+        await readinessAction.waitFor({state:"visible"});
+      }catch(error){
+        if(error.name!=="TimeoutError")throw error;
+        assert.fail(engine+" "+width+" Analyze deck button missing");
+      }
       assert.ok(await readinessAction.isVisible().catch(()=>false), engine+" "+width+" Analyze deck button missing");
       // Analysis can redraw while commander policy data loads. Always read the current mounted button.
       const readBorder=async selector=>{
@@ -137,6 +145,7 @@ function midwordBreaks(el){
 
       if(width===320){
         await page.goto(host.base+"#/synergy/gandalf",{waitUntil:"domcontentloaded"});
+        await page.locator('main.synergy-screen, .deck-readiness[data-readiness-view="synergy"]').first().waitFor({state:"attached"});
         const synAnalyze=page.getByRole("button",{name:/Analyze deck/i}).first();
         if(await synAnalyze.isVisible().catch(()=>false)){await synAnalyze.click().catch(()=>{}); await page.waitForTimeout(3000);}
         await page.locator("#synergy-role-filter").waitFor({state:"attached"});
