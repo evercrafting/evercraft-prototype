@@ -22937,7 +22937,9 @@ function Xd(){
   homeExactCards.clear();
   if(!decks.length)return "";
   const recent=new Map();
-  for(const card of [...lo(),...getHomeReleaseCache().cards,...Ma()]){
+  // Keep both classes from the retained verified feed ahead of the legacy
+  // outage cache. A cached Oracle alias must not mask a confirmed preview.
+  for(const card of [...lo(),...Ma(),...getHomeReleaseCache().cards]){
     if(card.reprint||!(card.preview?card.relState==="confirmed"&&releaseDay(card.released)>todayReleaseDay():
       card.legal==="legal"&&recentlyReleased(card.released,releaseWindows.cards)))continue;
     const key=card.oid||card.s;
