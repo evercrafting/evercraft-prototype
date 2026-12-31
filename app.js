@@ -28579,7 +28579,19 @@ I.ptcommander=function(data){
   S.pick={};
   me();
 };
-I.pttok=function(e){S.toks.push(e.id);var t=_.info[e.id];Ct("Created "+(t?t.n:"a")+" token."),me()},I.ptmdfc=function(){S.mdfc=!S.mdfc;const odds=document.getElementById("ptodds");S.expanded.add("odds");odds.outerHTML=Jo();document.querySelector("#ptodds input").focus({preventScroll:true})};
+I.pttok=function(e){S.toks.push(e.id);var t=_.info[e.id];Ct("Created "+(t?t.n:"a")+" token."),me()},I.ptmdfc=function(){
+  const odds=document.getElementById("ptodds");
+  if(!odds)return;
+  S.mdfc=!S.mdfc;
+  S.expanded.add("odds");
+  // Refresh the calculated content without retiring the mounted native details
+  // element and its toggle listener. Preserve the expanded state and focus.
+  const updated=document.createElement("template");
+  updated.innerHTML=Jo();
+  odds.replaceChildren(...updated.content.firstElementChild.childNodes);
+  odds.open=true;
+  odds.querySelector("input").focus({preventScroll:true});
+};
 function playtestUnpaired(){
   const seen=new Set();
   return (E.tests||[]).flatMap(row=>{
