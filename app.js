@@ -10200,6 +10200,14 @@ function collectBrowseViewerList(slug,card,opts){
   }
   const list=[];
   const seen=new Set();
+  const identities=new Map();
+  const browseIdentityKeys=["data-directory-exact","data-magic-preview-exact","data-magic-printing-exact","data-home-exact","data-key","data-cxpick","data-card","data-s"];
+  const readTileIdentity=el=>{
+    if(!el?.getAttribute)return null;
+    const key=browseIdentityKeys.find(attr=>el.hasAttribute(attr));
+    if(!key)return null;
+    return {key,value:el.getAttribute(key),group:el.closest?.("[data-release-group]")?.dataset.releaseGroup||"",homeGrid:!!el.closest?.(".home-commander-grid")};
+  };
   const addItem=(item,el)=>{
     if(!item||!item.s)return;
     const key=item.sid?item.s+"|"+item.sid:item.s;
@@ -10209,6 +10217,8 @@ function collectBrowseViewerList(slug,card,opts){
     list.push(item);
     if(el?.isConnected){
       triggers.set(idx,el);
+      const ident=readTileIdentity(el);
+      if(ident)identities.set(idx,ident);
       const art=displayedCardArt(el);
       if(art&&!tileArt.has(item.s))tileArt.set(item.s,art);
     }
@@ -10236,9 +10246,13 @@ function collectBrowseViewerList(slug,card,opts){
   if(index<0){
     index=0;
     list.unshift(card);
-    if(trigger?.isConnected)triggers.set(0,trigger);
+    if(trigger?.isConnected){
+      triggers.set(0,trigger);
+      const ident=readTileIdentity(trigger);
+      if(ident)identities.set(0,ident);
+    }
   }
-  return {list,index,trigger,tileArt,triggers};
+  return {list,index,trigger,tileArt,triggers,identities};
 }
 function initBrowseCardContext(e,n,t){
   t=t||{};
@@ -10298,7 +10312,7 @@ function ut(e,t){
   initBrowseCardContext(e,n,t);
   const token="browse-"+(++browseViewerSequence);
   L.ctx={browse:true,browseStandalone:token,browseCard:n,browseList:collected.list,browseInitialIndex:collected.index,
-    browseTrigger:collected.trigger,browseTriggers:collected.triggers,browseOpts:t};
+    browseTrigger:collected.trigger,browseTriggers:collected.triggers,browseIdentities:collected.identities,browseIdentity:collected.identities.get(collected.index)||null,browseOpts:t};
   L.fromApp=false;
   b.scroll[M.base]=re();
   L.tileArt=collected.tileArt;
@@ -16834,7 +16848,7 @@ function prepareViewerSidePreview(slot,card,key,sources){
   slot.sidePreview=bitmap;
   slide.dataset.viewerSideReady="1";
 }
-function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);if(back)return back}return ["upgrades","synergy"].includes(M.base)?upgradeImage(e):Te(e,!0)}function Ki(){
+function Od(e,t){const browsePrinting=L.ctx?.browse&&t===0&&q?.c?.s===e.s&&q.p?q.p:null;if(L.back&&t===0){const back=reverseFaceArtwork(e,browsePrinting?Wr(browsePrinting,q.fin):ge(e),true);if(back)return back}if(browsePrinting){const imgs=Ke(browsePrinting);const exact=no(imgs.large||imgs.normal);if(exact)return exact}return ["upgrades","synergy"].includes(M.base)?upgradeImage(e):Te(e,!0)}function Ki(){
   for(let offset=-3;offset<=3;offset++){
     if(L.list.length<2&&offset)continue;
     const card=$i(offset);
@@ -16868,7 +16882,7 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
   }
   const browse=!!L.ctx?.browse;
   const browsePrinting=browse&&e.k===0&&q?.c?.s===a.s?q.p:null;
-  const browseFront=browse?(browsePrinting?(ya(browsePrinting).large||ya(browsePrinting).normal||detailPrintingArtwork(browsePrinting)):(e.k===0&&q?.c?.s===a.s?(q.cameraMatch&&!q.cameraPrintingChosen?(q.scanPrinting?detailPrintingArtwork(q.scanPrinting):q.scanReference):q.tileFull||q.tileArt):null)||feedThumbnail(a)||commanderCardArt(a)||Te(a,false)):null;
+  const browseFront=browse?(browsePrinting?(detailPrintingArtwork(browsePrinting)):(e.k===0&&q?.c?.s===a.s?(q.cameraMatch&&!q.cameraPrintingChosen?(q.scanPrinting?detailPrintingArtwork(q.scanPrinting):q.scanReference):q.tileFull||q.tileArt):null)||feedThumbnail(a)||commanderCardArt(a)||Te(a,false)):null;
   const r=browse?(browseFront||Od(a,e.k)):Od(a,e.k);
   const s=a.s+"|"+(browsePrinting?.id||"")+"|"+r+(L.back&&e.k===0?"|back":"");
   e.el.style.visibility=n<2&&e.k!==0||n===2&&Math.abs(e.k)>1?"hidden":"";
@@ -17567,9 +17581,12 @@ function renderBrowseViewerPanel(host,card){
   host.dataset.s=n.s;
   const i=Se[n.s],gameChanger=isDeckGameChanger(n,E);
   const showMenu=!q.collectionInspect;
+  const rawIdentity=detailOracleIdentity(n,p);
+  const identity=(!changedCard&&q.freezeDetailIdentity&&q.frozenDetailIdentity)?q.frozenDetailIdentity:rawIdentity;
+  if(q.freezeDetailIdentity&&(changedCard||!q.frozenDetailIdentity))q.frozenDetailIdentity=identity;
   setViewerDetailPart(parts,"identity",'<div class="v-h"><h2 class="card-panel-name" id="vname" title="'+o(n.n)+'">'+o(n.n)+'</h2>'+
-    (showMenu?cardQuickTrigger(n,"viewer"):"")+'</div><p class="tl2"><span class="card-panel-type" title="'+o(n.tl||"")+'">'+o(p?.type_line||n.tl||"")+'</span>'+
-    '<span class="card-panel-mana">'+un(p?.mana_cost||n.mc)+'</span></p><p class="v-leg" id="cdleg">'+Zs(n,true)+
+    (showMenu?cardQuickTrigger(n,"viewer"):"")+'</div><p class="tl2"><span class="card-panel-type" title="'+o(identity.tl)+'">'+o(identity.tl)+'</span>'+
+    (identity.mc?'<span class="card-panel-mana">'+un(identity.mc)+'</span>':"")+'</p><p class="v-leg" id="cdleg">'+Zs(n,true)+
     (gameChanger?' <span class="gcword">Game Changer</span>':"")+'</p>');
 
   const canAdd=!q.collectionInspect&&M.base!=="scan"&&!Xl(n);
@@ -19212,7 +19229,8 @@ function enlargedSelection(image){
   if(slot){
     const card=L.list[L.i];
     if(!card||slot.classList.contains("side")||slot.dataset.s!==card.s)return null;
-    return {card,printing:ge(card),back:L.back,carousel:true};
+    const browsePrinting=L.ctx?.browse&&q?.c?.s===card.s&&q.p?Wr(q.p,q.fin):null;
+    return {card,printing:browsePrinting||ge(card),back:L.back,carousel:true};
   }
   if(image.closest("#pkprev")){
     const card=$(O.s);
@@ -20270,7 +20288,7 @@ function ro(e){if(e.s<=1){e.s=1,e.tx=0,e.ty=0;return}var t=(e.f.w*e.s-e.f.w)/2+4
       // The vertical stage/matte and horizontal card flight are independent
       // transforms. Follow the finger now, even while a committed slide lands.
       if(s?.axis==="y"&&(t.s===1||s.zoomedGrip)&&
-          (t.directoryDetailSource||!t.slide&&t.requestedIndex==null)){
+          (t.directoryDetailSource||t.sourceSurface||!t.slide&&t.requestedIndex==null)){
         if(!reduced.matches)paintEnlargedPull(cardPullFrame((s.pullOrigin||0)+(s.zoomedGrip?s.down:t.ty),s.height,true,sharedReveal));
         return;
       }
@@ -20310,6 +20328,9 @@ function ro(e){if(e.s<=1){e.s=1,e.tx=0,e.ty=0;return}var t=(e.f.w*e.s-e.f.w)/2+4
       // animation finish within the finger-tracked stage.
       t.requestedIndex=null;t.afterDrag=null;t.queuedSteps=[];
       restoreDirectoryFullscreenDetail(t);
+    }else if(t.sourceSurface){
+      t.requestedIndex=null;t.afterDrag=null;t.queuedSteps=[];
+      syncSharedReturn(t);
     }
     e.classList.add("is-card-pulling");
   }
@@ -20321,7 +20342,7 @@ function ro(e){if(e.s<=1){e.s=1,e.tx=0,e.ty=0;return}var t=(e.f.w*e.s-e.f.w)/2+4
   }
   if(s.axis==="x")try{e.setPointerCapture(d.pointerId)}catch(error){}
 }
-if((t.slide||t.requestedIndex!=null)&&!(s.axis==="y"&&t.directoryDetailSource)){
+if((t.slide||t.requestedIndex!=null)&&!(s.axis==="y"&&(t.directoryDetailSource||t.sourceSurface))){
   // Resume from the finger’s last position during the preceding slide.
   s.handoffX=w;s.handoffY=k;return
 }
@@ -32410,7 +32431,20 @@ document.addEventListener("visibilitychange",()=>{
   // Synergy and Browse use the identical Deck Edit presentation, not a second viewer.
   const sourceFor=(slug,preferred)=>{
     if(L.ctx?.browse){
-      const tile=preferred?.isConnected?preferred:L.ctx.browseTriggers?.get(L.i)||L.ctx.browseTrigger;
+      let tile=preferred?.isConnected?preferred:L.ctx.browseTriggers?.get(L.i)||L.ctx.browseTrigger;
+      if(!tile?.isConnected){
+        const ident=L.ctx.browseIdentities?.get(L.i)||L.ctx.browseIdentity;
+        if(ident?.key&&ident.value){
+          const matches=[...document.querySelectorAll("["+ident.key+"="+CSS.escape(ident.value)+"]")].filter(el=>
+            (el.closest("[data-release-group]")?.dataset.releaseGroup||"")===ident.group&&
+            (!ident.homeGrid||!!el.closest(".home-commander-grid")));
+          if(matches.length===1){
+            tile=matches[0];
+            L.ctx.browseTriggers?.set(L.i,tile);
+            if(L.i===L.ctx.browseInitialIndex)L.ctx.browseTrigger=tile;
+          }
+        }
+      }
       if(tile?.isConnected&&tile.getClientRects().length){
         const el=tile.querySelector("img.cardimg, .directory-card-art img, img")||tile;
         if(el)return {gc:tile,el};
