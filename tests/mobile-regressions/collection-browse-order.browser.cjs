@@ -27,10 +27,14 @@ const mime = { ".mjs": "text/javascript", ".js": "text/javascript", ".html": "te
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const origin = "http://127.0.0.1:" + server.address().port;
+  // Each release shard installs only its own engine, so run the engine the
+  // shard assigns (EVERCRAFT_QA_ENGINE); run both when invoked locally.
+  const shardEngine = process.env.EVERCRAFT_QA_ENGINE;
   const engines = [
     ["chromium", () => chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox", "--disable-background-networking"] })],
     ["webkit", () => webkit.launch()],
-  ];
+  ].filter(([name]) => !shardEngine || name === shardEngine);
+  if (!engines.length) throw Error("Unknown EVERCRAFT_QA_ENGINE: " + shardEngine);
   try {
     for (const [name, launch] of engines) {
       const browser = await launch();
