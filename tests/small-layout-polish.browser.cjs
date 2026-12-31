@@ -1,0 +1,111 @@
+const assert=require("node:assert/strict");
+const fs=require("node:fs"),path=require("node:path");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const root=path.resolve(__dirname,"..");
+const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
+assert(["chromium","webkit"].includes(engine));
+const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,"fixtures/mme221-library-state.json"),"utf8"));
+const widths=(process.env.EVERCRAFT_QA_WIDTHS||(engine==="webkit"?"320,360,390":"320,360,390,1280")).split(",").map(Number);
+
+(async()=>{
+ const server=await serveHomeScreen(()=>root);
+ let browser;
+ try{
+  browser=await(engine==="webkit"?webkit.launch():chromium.launch());
+  for(const width of widths){
+   const mobile=width<760;
+   const context=await browser.newContext({...(mobile?devices[engine==="webkit"?"iPhone 13":"Pixel 7"]:{}),
+    deviceScaleFactor:1,viewport:{width,height:mobile?844:900},serviceWorkers:"block",reducedMotion:"reduce"});
+   await useLocalLibrary(context,"Polish QA",fixture);
+   await context.route(url=>url.origin!==new URL(server.base).origin,route=>route.abort());
+   const page=await context.newPage(),errors=[];
+   page.on("pageerror",e=>errors.push(e.message));
+   page.setDefaultTimeout(15000);
+   const label=engine+" "+width;
+   await page.goto(server.base+"#/decks");
+   await page.locator("#dt-kaalia .dt-meta").waitFor({state:"attached"});
+   await page.evaluate(()=>document.fonts.ready);
+   if(await page.locator(".decks-screen").getAttribute("data-library-layout")!=="gallery"){
+    await page.getByRole("button",{name:"Gallery view",exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector(".decks-screen")?.dataset.libraryLayout==="gallery");
+   }
+   const price=await page.evaluate(()=>{
+    const meta=document.querySelector("#dt-kaalia .dt-meta"),saved=meta.innerHTML;
+    const screen=meta.closest(".decks-screen");
+    try{
+     meta.innerHTML='<span class="chip"><b class="n" data-deck-cover-value="qa" data-cover-price-missing>—</b></span>';
+     const chip=meta.firstElementChild,node=chip.firstElementChild;
+     const get=()=>{const s=getComputedStyle(chip);return {visibility:s.visibility,border:s.borderTopColor,display:s.display};};
+     const missing=get();
+     node.textContent="$12.00";node.removeAttribute("data-cover-price-missing");
+     const loaded=get();
+     screen.dataset.libraryLayout="list";
+     const list=get();
+     screen.dataset.libraryLayout="gallery";
+     return {missing,loaded,list};
+    }finally{screen.dataset.libraryLayout="gallery";meta.innerHTML=saved;}
+   });
+   assert.equal(price.missing.visibility,"hidden",label+" missing Gallery price is hidden");
+   assert.notEqual(price.missing.display,"none",label+" missing price stays observable");
+   assert.equal(price.loaded.visibility,"visible",label+" loaded Gallery price is visible");
+   assert(["transparent","rgba(0, 0, 0, 0)"].includes(price.loaded.border),label+" Gallery price has no outline: "+price.loaded.border);
+   assert(price.list.visibility==="hidden"||price.list.display==="none",label+" List price remains hidden: "+JSON.stringify(price.list));
+
+   await page.evaluate(()=>location.hash="#/cards");
+   await page.locator("#app main.directory-archive").waitFor();
+   await page.evaluate(()=>document.fonts.ready);
+   const layout=await page.evaluate(async()=>{
+    await new Promise(r=>setTimeout(r,300));
+    const main=document.querySelector("#app main.directory-archive");
+    const box=document.createElement("section");
+    box.className="directory-section";
+    box.style.cssText="position:fixed;top:100px;left:16px;right:16px;z-index:10000;background:#111;";
+    box.innerHTML='<div class="qa-results"><div class="directory-heading-row directory-search-heading"><h2 class="directory-heading">Search results</h2>'+
+     '<div class="ec-instant-picker ec-instant-picker-directory"><label class="directory-inline-sort"><select class="directory-sort-select" aria-label="Sort results">'+
+     '<option>Most Popular</option><option>Price: High to Low</option></select></label></div></div>'+
+     '<ul class="directory-results directory-grid"><li class="fitem-row"><button class="directory-card frow"><span class="directory-card-name"><b>Gandalf, Goblins\' Bane // Flameshape</b></span></button></li></ul>'+
+     '<div class="directory-set-panel"><ul class="directory-set-index">'+
+     '<li class="directory-set-entry" data-set-family=""><button class="directory-set-button"><span class="directory-set-emblem"></span><span class="directory-set-name"><b>Marvel: Darkhold Destiny</b><small>MDD</small></span><span class="directory-set-count">12</span></button><button class="directory-set-family">2</button></li>'+
+     '<li class="directory-set-entry"><button class="directory-set-button"><span class="directory-set-emblem"></span><span class="directory-set-name"><b>Wizards Play Network 2027</b><small>PW27</small></span><span class="directory-set-count">4</span><svg class="ec-icon"></svg></button></li>'+
+     '</ul></div></div>';
+    main.append(box);
+    const existingResults=document.getElementById("cres");
+    if(existingResults)existingResults.id="cres-saved-for-polish-test";
+    box.firstElementChild.id="cres";
+    try{
+     const lines=e=>{const r=document.createRange();r.selectNodeContents(e);return new Set([...r.getClientRects()].filter(x=>x.width>1).map(x=>Math.round(x.top))).size;};
+     const h=box.querySelector(".directory-heading"),select=box.querySelector("select");
+     const hr=h.getBoundingClientRect(),sr=select.getBoundingClientRect(),br=box.getBoundingClientRect();
+     const name=box.querySelector(".directory-card-name"),ns=getComputedStyle(name);
+     const sets=[...box.querySelectorAll(".directory-set-entry")].map(e=>({
+      text:e.querySelector("b").textContent,lines:lines(e.querySelector("b")),
+      width:e.querySelector(".directory-set-name").getBoundingClientRect().width,
+      countRight:e.querySelector(".directory-set-count").getBoundingClientRect().right,
+      wrap:getComputedStyle(e.querySelector("b")).overflowWrap,
+      overflow:e.scrollWidth>e.clientWidth+1
+     }));
+     return {headingLines:lines(h),font:getComputedStyle(h).fontSize,
+      heading:[hr.left,hr.top,hr.right,hr.bottom],sort:[sr.left,sr.top,sr.right,sr.bottom],
+      within:sr.left>=br.left-1&&sr.right<=br.right+1&&hr.right<=br.right+1,
+      cardDisplay:ns.display,cardClamp:ns.webkitLineClamp,cardWrap:ns.overflowWrap,sets};
+    }finally{box.remove();if(existingResults)existingResults.id="cres";}
+   });
+   const [hl,ht,hr,hb]=layout.heading,[sl,st,sr,sb]=layout.sort;
+   assert(layout.within,label+" search controls stay inside the directory: "+JSON.stringify(layout));
+   assert(!(hl<sr-1&&sl<hr-1&&ht<sb-1&&st<hb-1),label+" heading and sort do not overlap");
+   if(width>=360)assert.equal(layout.headingLines,1,label+" Search results stays on one line: "+JSON.stringify(layout));
+   assert.equal(layout.cardClamp,"2",label+" card names retain their two-line clamp");
+   assert.equal(layout.cardWrap,width<=374?"break-word":"anywhere",label+" card-name word wrapping");
+   for(const set of layout.sets)assert(!set.overflow,label+" set row overflow: "+JSON.stringify(layout.sets));
+   assert(Math.abs(layout.sets[0].countRight-layout.sets[1].countRight)<=1,label+" set counts remain aligned: "+JSON.stringify(layout.sets));
+   if(width===360){
+    assert.equal(layout.sets[0].lines,1,label+" set name fits on one line: "+JSON.stringify(layout.sets));
+    assert.equal(layout.sets[1].lines,1,label+" set name fits on one line: "+JSON.stringify(layout.sets));
+   }
+   assert.deepEqual(errors,[],label+" page errors");
+   console.log(label,"PASS",JSON.stringify(layout));
+   await context.close();
+  }
+ }finally{await browser?.close();await server.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

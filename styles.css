@@ -10358,6 +10358,8 @@ img.ec-card-scan-extra-clip{
  line-height:var(--ec-leading-x1-2);
 }
 .decks-screen[data-library-layout=gallery] #dlist>.library-cover:not(:has(>.deck-tile-art>img[data-commander-full-card]:not([hidden]))) .dt-meta{min-height:24px;}
+#app .decks-screen[data-library-layout=gallery] #dlist>.library-cover .dt-meta>.chip:has(>[data-deck-cover-value]){border-color:transparent;}
+#app .decks-screen[data-library-layout=gallery] #dlist>.library-cover .dt-meta>.chip:has(>[data-deck-cover-value][data-cover-price-missing]){visibility:hidden;}
 .decks-screen[data-library-layout=gallery] #dlist>.library-cover:not(:has(>.deck-tile-art>img[data-commander-full-card]:not([hidden])))>.dt-cr{
  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
  font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);min-height:var(--ec-leading-caption);
@@ -12134,6 +12136,24 @@ html body #app [role=tablist].directory-tabs.directory-category-rail:has(>#direc
 .directory-set-tools .ec-instant-picker-directory{flex:1;min-width:0}
 .directory-set-tools .directory-inline-sort{flex:1;min-width:0}
 .directory-set-tools .directory-layout{flex:none}
+/* Narrow Sets and Card Directory: keep words intact and balance wrapped names. */
+@media(max-width:374px){
+ #app .directory-page .directory-heading-row.directory-search-heading{display:flex;flex-wrap:wrap;gap:4px 8px}
+ #app .directory-page .directory-search-heading>.directory-heading{flex:1 0 auto;max-width:100%;overflow-wrap:break-word;text-wrap:balance}
+ #app .directory-page .directory-search-heading>.ec-instant-picker-directory,
+ #app .directory-page .directory-search-heading :is(.directory-inline-sort,.directory-sort-select){max-width:100%;min-width:0}
+ #app .directory-page .directory-search-heading .directory-sort-select{field-sizing:content}
+ #app .directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-card-name,
+ #app .directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-card-name>b{
+  overflow-wrap:break-word;word-break:normal;text-wrap:pretty;
+ }
+ #app .directory-set-index .directory-set-button{gap:6px}
+ #app .directory-set-index .directory-set-emblem{width:30px}
+ #app .directory-set-index .directory-set-button>.ec-icon{margin-inline-start:9px}
+ #app .directory-set-index .directory-set-entry[data-set-family]>.directory-set-button{padding-inline-end:0}
+ #app .directory-set-index .directory-set-name b,
+ #app .directory-set-detail-title .directory-heading{overflow-wrap:break-word;word-break:normal;text-wrap:balance}
+}
 .ec-card-print-meta{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%;font-size:var(--ec-type-caption);line-height:var(--ec-leading-x1-25);color:var(--muted);font-variant-numeric:tabular-nums}
 .ec-card-print-meta>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #app .directory-grid .directory-card>.ec-card-print-meta{display:flex;margin-block-start:3px;align-self:stretch;min-height:1.25em}
