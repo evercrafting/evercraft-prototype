@@ -12177,3 +12177,62 @@ html body #app [role=tablist].seg.magic-tabs>a{
 @media(max-width:350px){.explore-options:has(>.explore-choice-origin:nth-child(5):last-child){column-gap:8px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child) .explore-choice b{overflow-wrap:normal}}
 @media(max-height:660px){.explore-field:has(.explore-options>.explore-choice-origin:nth-child(5):last-child){gap:14px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child){row-gap:6px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child) .explore-choice{min-height:0}}
 @media(max-height:410px) and (min-width:540px){.explore-field:has(.explore-options>.explore-choice-origin:nth-child(5):last-child){gap:9px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr));column-gap:12px;max-width:540px}.explore-options:has(>.explore-choice-origin:nth-child(5):last-child)>.explore-choice-origin{grid-column:span 1}}
+
+/* Text size and spacing review (#1119 / #558): match each text to its on-screen role. */
+/* Forge deck chooser rows: 17 semibold deck title, 15 commander description, 13 art credit. */
+.forge-analysis-decks .recent-deck-name>b{font-size:var(--ec-type-headline);font-weight:var(--ec-weight-600);line-height:var(--ec-leading-body)}
+.forge-analysis-decks .recent-deck-name .dt-commander,
+.forge-analysis-decks .recent-deck-name .dt-commander-name,
+.forge-analysis-decks .recent-deck-name .dt-commander-name>span{font-size:var(--ec-type-subhead);line-height:var(--ec-leading-subhead)}
+.forge-analysis-decks .recent-deck-name [data-commander-cover-caption] :is(.commander-rights-credit,.commander-cover-status){font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption)}
+
+/* Card Directory and New Releases category tabs match the 15px Commander Discovery tabs at every width. */
+@media(min-width:360px) and (max-width:479px){
+ html body #app [role=tablist]:has(>#directory-tab-released)>button{font-size:var(--ec-type-subhead);line-height:var(--ec-leading-subhead)}
+}
+@media(max-width:480px){
+ html body #app [role=tablist].directory-tabs.directory-category-rail:has(>#directory-tab-sets)>button{font-size:var(--ec-type-subhead);letter-spacing:-.012em}
+}
+html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
+
+/* Grid tile captions: 15px card name over 13px printing and price metadata. */
+.directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-card-name,
+.directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-card-name>b{font-size:var(--ec-type-subhead);line-height:var(--ec-leading-subhead)}
+#app .magic-screen .magic-preview-results.directory-grid .directory-card-name,
+#app .magic-screen .magic-preview-results.directory-caption-grid .directory-card-name{
+ font-size:var(--ec-type-subhead);line-height:var(--ec-leading-subhead);
+}
+/* Phones: 15px names need a third line so words that fit at 13px stay visible. Desktop tiles stay two lines. */
+@media(max-width:649px){
+#app .magic-screen .magic-preview-results.directory-grid .directory-card-name,
+#app .magic-screen .magic-preview-results.directory-caption-grid .directory-card-name{
+ height:calc(3 * var(--ec-leading-subhead));block-size:calc(3 * var(--ec-leading-subhead));
+ min-height:calc(3 * var(--ec-leading-subhead));min-block-size:calc(3 * var(--ec-leading-subhead));
+}
+}
+@media(min-width:650px){
+#app .magic-screen .magic-preview-results.directory-grid .directory-card-name,
+#app .magic-screen .magic-preview-results.directory-caption-grid .directory-card-name{
+ height:calc(2 * var(--ec-leading-subhead));block-size:calc(2 * var(--ec-leading-subhead));
+ min-height:calc(2 * var(--ec-leading-subhead));min-block-size:calc(2 * var(--ec-leading-subhead));
+}
+}
+
+/* Color identity filter sheets: Reset and the match-mode choices are compact controls, 15px. */
+.directory-card-mana-dial .commander-mana-heading button,
+.public-commander-filter .commander-mana-heading button,
+.public-commander-filter .commander-mana-mode button{font-size:var(--ec-type-subhead)}
+/* Narrow phones: give the 15px tab labels room so "Secret Lair" and "Upcoming" stay on one line. */
+@media(max-width:349px){
+ html body #app [role=tablist].seg.magic-tabs,
+ html body #app [role=tablist].directory-tabs.directory-category-rail:has(>#directory-tab-sets){padding-inline:1px}
+ html body #app [role=tablist].seg.magic-tabs>a,
+ html body #app [role=tablist].directory-tabs.directory-category-rail:has(>#directory-tab-sets)>button{padding-inline:0;white-space:nowrap;overflow-wrap:normal;text-wrap:nowrap;letter-spacing:-.03em}
+}
+
+/* Phones: let 15px Directory grid names use a third line so names that fit at 13px stay visible. */
+@media(max-width:649px){
+.directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-card-name{
+ -webkit-line-clamp:3;line-clamp:3;
+}
+}
