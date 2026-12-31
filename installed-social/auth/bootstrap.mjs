@@ -52,7 +52,7 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   Object.defineProperty(window,'EvercraftCommunityDeckVisibility',{value:community.prepareOwner,writable:false,configurable:false});
   // The ordinary verified account receipt is the only activation authority.
   // Collections has separate protected acceptance, independent of deck mode.
-  const collectionsReleaseReady=false;
+  const collectionsReleaseReady=true;
   async function awaitClassicPorts(){
     if(window.EvercraftAccountSyncPorts)return;
     await new Promise((resolve,reject)=>{
