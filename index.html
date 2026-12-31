@@ -31,7 +31,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://joinevercraft.com/invite/social-v2.jpg">
 <meta name="evercraft-release-date" content="2026-12-20">
-<meta name="evercraft-shell-version" content="ec5.0.release-0c0ae524de70-1c1ae216affe-f0c0753cb7725559-integrated1">
+<meta name="evercraft-shell-version" content="ec5.0.release-25972e28f61a-e1e1a49c5de3-6346836e474c6c1b-integrated1">
 <meta name="theme-color" content="#101010">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -123,7 +123,7 @@
   "vendor/lz-string-1.5.0.min.js?v=1",
   "commander-framing.js?v=10",
   "data/commander-artwork-entry.js?v=c8a986462c26e84515ecc300a2ea1363d983a5b034844f328e1775fbbfc1b1ed",
-  "app.js?v=5.0.release-7ff648d38612dab36dc5d6620d7bb9837bacf68a2879155cb9435c707c76d880-diagnostics1-integrated1"
+  "app.js?v=5.0.release-f5113645530ddf3632c169080b896cb55a7f1744a3880a5fae6a76b8b645ba79-diagnostics1-integrated1"
 ]
 </script>
 <script>
@@ -512,7 +512,9 @@ html[data-evercraft-recovery] #evercraft-launch-check button{display:block}
   launch.querySelector("button").addEventListener("click",function(){location.reload();});
   window.addEventListener("pageshow",checkAppOnReturn);
   document.addEventListener("visibilitychange",checkAppOnReturn);
-  new MutationObserver(checkAppOnReturn).observe(document.getElementById("app"),{childList:true});
+  // Route mounts replace #app children. Checking the launch status then reads
+  // layout before the new tab paints, so run that check after the next paint.
+  new MutationObserver(function(){requestAnimationFrame(function(){setTimeout(checkAppOnReturn,0);});}).observe(document.getElementById("app"),{childList:true});
   checkAppOnReturn();
   var fallback=setTimeout(function(){
     if(root.dataset.evercraftAuth!=="checking"||window.EvercraftAccount)return;

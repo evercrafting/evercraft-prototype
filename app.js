@@ -6296,8 +6296,41 @@ function layoutDefaultCommanderCover(framing,key,frame,imageWidth,imageHeight,wi
   if(y===box.y)return box;
   return {...box,y,py:Math.max(0,Math.min(1,y/(1-box.h)))};
 }
-function paintCommanderFrame(img){
+let commanderFrameSizeObserver=null;
+function paintCommanderFrame(img,knownSize){
   if(!img.isConnected||!img.naturalWidth||!img.commanderFrame)return;
+  // Measuring a freshly mounted cinematic cover forces style and layout of
+  // the whole incoming screen. Wait for the resize delivery, which reports
+  // the same box after layout and before paint, then apply the identical crop.
+  const deferCoverSize=!knownSize&&typeof ResizeObserver==="function"&&img.dataset.commanderSurface!=="thumbnail"&&(
+    (img.dataset.commanderCinematic&&img.parentElement?.matches(".deck-tile-art,.lay-art,.decklist-commander-art"))||
+    img.parentElement?.matches(".recent-deck-art")
+  );
+  if(deferCoverSize){
+    if(!commanderFrameSizeObserver)commanderFrameSizeObserver=new ResizeObserver(entries=>{
+      for(const entry of entries){
+        const target=entry.target;
+        const image=target.querySelector(":scope > img[data-commander-frame]");
+        // Release before painting. The crop can change the observed box, and a
+        // deferred release let WebKit redeliver and report a loop.
+        commanderFrameSizeObserver.unobserve(target);
+        if(!image)continue;
+        const box=entry.contentRect;
+        // Thumbnail boxes previously used integer clientWidth/clientHeight.
+        const rounded=image.parentElement?.matches(".recent-deck-art")&&!image.dataset.commanderCinematic;
+        const size=rounded?{width:Math.round(box.width),height:Math.round(box.height)}:{width:box.width,height:box.height};
+        paintCommanderFrame(image,size);
+      }
+    });
+    // Apply the cinematic aspect ratio before observing. Setting it during
+    // the resize delivery changes the observed box and trips a WebKit loop.
+    if(img.dataset.commanderCinematic&&img.parentElement?.matches(".deck-tile-art,.lay-art,.decklist-commander-art")){
+      const ratio=String(cinematicCoverRatio(img,img.dataset.commanderSurface));
+      if(img.parentElement.style.getPropertyValue("--ec-art-ratio")!==ratio)img.parentElement.style.setProperty("--ec-art-ratio",ratio);
+    }
+    commanderFrameSizeObserver.observe(img.parentElement);
+    return;
+  }
   const surface=img.dataset.commanderSurface,thumbnail=surface==="thumbnail";
   const target=thumbnail?img:img.parentElement;
   const nudge=img.dataset.commanderNudge?.split(",").map(Number);
@@ -6310,8 +6343,8 @@ function paintCommanderFrame(img){
   }
   // Use fractional CSS dimensions for the new art planes. Integer rounding
   // can otherwise leave a one-pixel gap in an exact-aspect viewport.
-  const measured=img.dataset.commanderCinematic&&target.matches(".deck-tile-art,.lay-art,.decklist-commander-art")
-    ?target.getBoundingClientRect():null;
+  const measured=knownSize||(img.dataset.commanderCinematic&&target.matches(".deck-tile-art,.lay-art,.decklist-commander-art")
+    ?target.getBoundingClientRect():null);
   const framed=layoutAutomaticCommanderCover(framing,img.dataset.commanderFrame,img.commanderFrame===true?null:img.commanderFrame,
     ...commanderArtSize(img),measured?.width||target.clientWidth,measured?.height||target.clientHeight,
     {thumbnail,surface,nudge,crop,window:windowBox,
@@ -6407,9 +6440,21 @@ function bindCommanderCoverFraming(root){
   if(!window.ECCommanderFraming)return;
   if(!commanderFrameResize&&globalThis.ResizeObserver){
     commanderFrameResize=new ResizeObserver(entries=>{
-      for(const {target} of entries){
+      for(const entry of entries){
+        const target=entry.target;
         const img=target.tagName==="IMG"?target:target.querySelector(":scope > img[data-commander-frame]");
-        if(img)paintCommanderFrame(img);
+        if(!img)continue;
+        // A cover whose first crop was deferred is already painted by its size
+        // delivery. Repaint it from this delivery's box so a later resize does not
+        // defer and observe again, which redelivered on WebKit and reported a loop.
+        if(img.dataset.commanderPainted==="1"&&img.dataset.commanderSurface!=="thumbnail"&&(
+          (img.dataset.commanderCinematic&&target.matches(".deck-tile-art,.lay-art,.decklist-commander-art"))||
+          target.matches(".recent-deck-art")
+        )){
+          const box=entry.contentRect;
+          const rounded=target.matches(".recent-deck-art")&&!img.dataset.commanderCinematic;
+          paintCommanderFrame(img,rounded?{width:Math.round(box.width),height:Math.round(box.height)}:{width:box.width,height:box.height});
+        }else paintCommanderFrame(img);
       }
     });
   }
@@ -6816,7 +6861,11 @@ function cancelPrimaryEntrance(){
 // transition or any unrelated picture/font/data request.
 function primaryLaunchCovered(){
   const launch=document.getElementById("evercraft-launch-check");
-  return !!launch&&getComputedStyle(launch).display!=="none";
+  if(!launch)return false;
+  // The launch status is display:none unless the recovery attribute is set.
+  // Checking that attribute avoids a forced style pass on every tab switch.
+  if(typeof document.documentElement?.hasAttribute==="function"&&!document.documentElement.hasAttribute("data-evercraft-recovery"))return false;
+  return getComputedStyle(launch).display!=="none";
 }
 function primaryPaint(signal){
   if(signal.aborted)return Promise.resolve(false);
@@ -7311,7 +7360,7 @@ function stageSurfaceArt(key,source,{fallback=null,priority="low",cors=false,onD
   return entry;
 }
 function primaryRendition(route){
-  const cssWidth=route==="explore"?Math.min(innerWidth,474):innerWidth>=900?720:Math.min(innerWidth,480);
+  const cssWidth=route==="explore"?Math.min(surfaceArtWarmWidth,474):surfaceArtWarmWidth>=900?720:Math.min(surfaceArtWarmWidth,480);
   const pixels=cssWidth*(devicePixelRatio||1);
   return [888,1290,1674].find(width=>width>=pixels)||1674;
 }
@@ -7342,9 +7391,14 @@ function stageExploreArt(priority="low"){
   return [stagePrimaryBanner("explore",priority),...exploreArtPaths.map((src,i)=>stageSurfaceArt("explore-icon:"+i,src,{priority}))];
 }
 let surfaceArtWarmKey;
+// Reading innerWidth forces a synchronous style pass right after the route
+// mount dirtied style. The warmup key only changes when the viewport does,
+// so keep the last measured size and refresh it from resize events instead.
+let surfaceArtWarmWidth=innerWidth,surfaceArtWarmDpr=devicePixelRatio||1;
+if(typeof addEventListener==="function")addEventListener("resize",()=>{surfaceArtWarmWidth=innerWidth;surfaceArtWarmDpr=devicePixelRatio||1},{passive:true});
 function queuePrimaryBannerWarmup(){
   if(!primaryBanners[illustratedDestination(M)]||navigator.connection?.saveData)return;
-  const key=innerWidth+":"+(devicePixelRatio||1);
+  const key=surfaceArtWarmWidth+":"+surfaceArtWarmDpr;
   if(surfaceArtWarmKey===key)return;surfaceArtWarmKey=key;
   // Only the six known local pictures, the separate Explore picture/icons
   // and two exact visible lead covers. Start concurrently after the first
@@ -8461,7 +8515,10 @@ function bindProgressiveBrowse(root,scroll,advance,onDispose){
   const automatic=typeof IntersectionObserver==="function"&&!navigator.connection?.saveData;
   const actions=new AbortController();
   const options={signal:actions.signal,passive:true};
-  let hasScrolled=automatic&&scroll.scrollTop>0,triggered=null,observedTail=null,disposed=false;
+  // A freshly mounted screen is still at offset 0 here; its saved position is
+  // restored afterwards and fires a scroll event, which firstScroll records.
+  // Reading scrollTop now forces style and layout before the tab paints.
+  let hasScrolled=automatic&&scroll!==(typeof document.querySelector==="function"?document.querySelector("#app > main.screen"):null)&&scroll.scrollTop>0,triggered=null,observedTail=null,disposed=false;
   root.toggleAttribute("data-browse-auto",automatic);
   function currentTail(){
     return root.querySelector("[data-browse-tail]:not([hidden]):not([data-browse-manual])");
@@ -29052,14 +29109,22 @@ function guardLibraryRouteReturn(screen,top,route){
   screen.addEventListener("scroll",correct,{passive:true,signal:scope.signal});
   requestAnimationFrame(correct);
 }
+let restoredRouteScreen=null;
 function restoreRouteOffset(top){
-  ve(top);
+  // A freshly mounted screen already starts at offset 0. Writing scrollTop=0
+  // there still forces style and layout before the new tab paints.
+  const mountedScreen=typeof document.querySelector==="function"?document.querySelector("#app > main.screen"):null;
+  const freshTop=!(top>0)&&mountedScreen&&mountedScreen!==restoredRouteScreen;
+  restoredRouteScreen=mountedScreen;
+  if(!freshTop)ve(top);
   // A returned Overview may already be scrolled under the opaque header.
   // Set its chrome before the first restored paint, not one scroll rAF later.
   if(M.base==="deck")bs();
   const screen=document.querySelector("#app > main.screen");
   if(screen&&M.base==="decks"&&top>0)guardLibraryRouteReturn(screen,top,location.hash);
-  if(!screen||top<=screen.scrollTop+1)return;
+  // A zero offset is already satisfied by any screen; reading scrollTop
+  // here would force style and layout before the new tab paints.
+  if(!screen||!(top>0)||top<=screen.scrollTop+1)return;
   // Async catalogs can momentarily be shorter than the saved offset. Wait
   // only while it cannot be applied; a real user gesture always wins.
   const scope=new AbortController(),route=location.hash;
@@ -29392,7 +29457,12 @@ function replaceClassicArtworkContent(content,scope){
     const images=Bt.querySelectorAll(routeArtworkSelector),visible=new Set();
     // A bounded hit-test sample favors the actual restored scroll viewport
     // rather than synchronously measuring every card in a long catalog.
-    if(document.elementsFromPoint){
+    // Hit-testing forces layout of the outgoing screen. When every decoded
+    // image already fits the retention limit, sample order cannot change
+    // which nodes are kept, so skip the hit test on those tab switches.
+    const retainable=[...images].filter(image=>routeArtworkDecoded(image)&&routeArtworkKey(image,routeArtworkScope));
+    const retainPixels=retainable.reduce((sum,image)=>sum+image.naturalWidth*image.naturalHeight,0);
+    if(document.elementsFromPoint&&(retainable.length>routeArtworkVisitLimit||retainPixels>routeArtworkVisitPixels)){
       for(const y of [.22,.45,.68,.85])for(const x of [.18,.50,.82]){
         for(const node of document.elementsFromPoint(innerWidth*x,innerHeight*y)){
           if(node.matches?.(routeArtworkSelector)&&Bt.contains(node))visible.add(node);
@@ -29762,7 +29832,15 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
   else window.addEventListener("load",onWake,{once:true});
 }
 var headerScrollFrame=0,headerScrollBinding=null;
+let headerBoundScreen=null;
 function headerIsScrolled(binding){
+  // A screen that was just mounted is still at offset 0 until the route
+  // restores its saved position, and that restore runs after this binding.
+  // Reading scrollTop now would force style and layout before the tab paints.
+  if(binding.screen&&binding.screen!==headerBoundScreen){
+    headerBoundScreen=binding.screen;
+    return false;
+  }
   return (binding.screen?binding.screen.scrollTop:window.scrollY)>4;
 }
 function bs(){
@@ -33120,6 +33198,32 @@ function motionSurfaceChanged(records,previous,current){
     const rr=rail.getBoundingClientRect(),br=btn.getBoundingClientRect();
     return {x:br.left-rr.left-rail.clientLeft+rail.scrollLeft,y:br.top-rr.top-rail.clientTop+rail.scrollTop,w:br.width,h:br.height,railW:rr.width};
   }
+  // Primary dock items stay mounted and keep the same boxes across tab
+  // switches. Reuse the last measured box so the highlight can move without
+  // forcing style and layout while the incoming screen is still unpainted.
+  const dockGeometryCache=new WeakMap();
+  let dockGeometryRail=null;
+  function cachedGeometry(rail,btn){
+    if(!rail.parentElement.classList.contains("tabs"))return geometry(rail,btn);
+    const hit=dockGeometryCache.get(btn);
+    if(hit&&dockGeometryRail===rail&&hit.rail===rail)return hit.g;
+    const g=geometry(rail,btn);
+    dockGeometryRail=rail;
+    dockGeometryCache.set(btn,{rail,g});
+    return g;
+  }
+  function clearDockGeometry(){dockGeometryRail=null;}
+  function warmPrimaryDockGeometry(){
+    const rail=railNow();
+    if(!rail||!rail.isConnected||!rail.parentElement.classList.contains("tabs"))return;
+    for(const btn of items(rail)){
+      const hit=dockGeometryCache.get(btn);
+      if(hit&&dockGeometryRail===rail&&hit.rail===rail)continue;
+      const g=geometry(rail,btn);
+      dockGeometryRail=rail;
+      dockGeometryCache.set(btn,{rail,g});
+    }
+  }
   function apply(pill,g){pill.style.width=g.w+"px";pill.style.height=g.h+"px";pill.style.transform="translate3d("+g.x+"px,"+g.y+"px,0)";}
   // Match CSS ease exactly: cubic-bezier(.25,.1,.25,1).
   // Advance the actual transform in a bounded frame loop because WebKit can
@@ -33166,13 +33270,15 @@ function motionSurfaceChanged(records,previous,current){
   }
   function sync(){
     const rail=railNow();
-    if(!rail||!rail.getClientRects().length){cancelMotion();memory=current=context=null;return;}
+    // The rail selector already excludes a hidden dock. Checking connection
+    // avoids getClientRects(), which forces style and layout before paint.
+    if(!rail||rail.isConnected===false){cancelMotion();memory=current=context=null;return;}
     const btn=activeOf(rail),nextContext=contextOf(rail,btn);
     let pill=rail.querySelector(":scope > .ec-dock-indicator");
     if(!btn){cancelMotion();if(pill)pill.removeAttribute("data-ready");memory=current=context=null;return;}
     const fresh=!pill;
     if(fresh){pill=document.createElement("span");pill.className="ec-dock-indicator";pill.setAttribute("aria-hidden","true");rail.prepend(pill);}
-    const g=geometry(rail,btn);
+    const g=cachedGeometry(rail,btn);
     // Entering a deck, switching deck identity or resizing uses its own geometry.
     // Within a workspace the persisted pill transitions from its current
     // painted position, including interrupted transitions; no idle frame loop.
@@ -33182,7 +33288,7 @@ function motionSurfaceChanged(records,previous,current){
     memory=g;context=nextContext;
   }
   let queued=false;
-  const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync();});};
+  const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync();warmPrimaryDockGeometry();});};
   const ro=typeof ResizeObserver==="function"?new ResizeObserver(()=>sync()):null;
   let observed=null;
   function watch(){const rail=railNow();if(!ro||rail===observed)return;if(observed)ro.unobserve(observed);observed=rail;if(rail)ro.observe(rail);}
@@ -33192,10 +33298,10 @@ function motionSurfaceChanged(records,previous,current){
     observedDock=dock;
     if(changed){watch();schedule();}
   }).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-current","hidden"]});
-  addEventListener("resize",sync,{passive:true});
+  addEventListener("resize",()=>{clearDockGeometry();sync();warmPrimaryDockGeometry();},{passive:true});
   addEventListener("pageshow",sync);
-  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(sync);
-  const start=()=>{watch();sync();};
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{clearDockGeometry();sync();warmPrimaryDockGeometry();});
+  const start=()=>{watch();sync();warmPrimaryDockGeometry();};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })();
 
