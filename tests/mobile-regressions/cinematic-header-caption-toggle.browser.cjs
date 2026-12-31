@@ -52,6 +52,13 @@ assert(["chromium","webkit"].includes(engine));
       if(flags.calloutSupported)assert.equal(flags.callout,"none","iOS callout CSS suppresses native menu");
       assert.deepEqual(flags.blocked,[true,true,true]);
      }
+     // Safari's native selectstart may originate on a Text node. Ensure the
+     // actual event route is cancelled and does not throw in Explore.
+     assert.equal(await heading.evaluate(el=>{
+      const text=document.createTreeWalker(el,NodeFilter.SHOW_TEXT).nextNode();
+      const event=new Event("selectstart",{bubbles:true,cancelable:true});
+      text.dispatchEvent(event);return event.defaultPrevented;
+     }),true,"Text-node-originated selection is blocked");
      const original=await state(header);assert.equal(original.captionOpacity,1);
      const rect=await header.boundingBox(),x=Math.round(rect.x+rect.width/2),y=Math.round(rect.y+rect.height/3);
      const h=await heading.evaluate(el=>{const range=document.createRange();range.selectNodeContents(el);const r=range.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}}),tx=Math.round(h.x+h.width/2),ty=Math.round(h.y+h.height/2);

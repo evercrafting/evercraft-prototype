@@ -60,15 +60,15 @@ async function openDetail(page,host){
   const tile=page.locator('[data-cxpick="sol-ring"]').first();
   await tile.waitFor();
   await tile.tap();
-  const detail=page.locator(".cdsheet");
-  const quick=detail.locator(".browse-card-quick-add");
+  const detail=page.locator(".viewer.browse-card-viewer");
+  const quick=detail.locator(".ec-add-to-deck-icon");
   await quick.waitFor({state:"visible"});
   return {detail,quick};
 }
 
 async function assertNoScrollRing(page){
   const ringState=await page.evaluate(()=>{
-    const scroll=document.querySelector(".cdsheet .sheet-scroll");
+    const scroll=document.querySelector(".viewer.browse-card-viewer .v-body");
     if(!scroll)return {missing:true};
     const previous=document.activeElement;
     scroll.focus({preventScroll:true,focusVisible:true});
@@ -125,10 +125,10 @@ async function assertNoScrollRing(page){
 async function assertKeyboardFocus(page){
   await page.keyboard.press("Tab");
   const state=await page.evaluate(()=>{
-    const scroll=document.querySelector(".cdsheet .sheet-scroll");
+    const scroll=document.querySelector(".viewer.browse-card-viewer .v-body");
     scroll.focus({preventScroll:true,focusVisible:true});
     const scrollStyle=getComputedStyle(scroll).outlineStyle;
-    const control=document.querySelector(".cdsheet .browse-card-quick-add");
+    const control=document.querySelector(".viewer.browse-card-viewer .ec-add-to-deck-icon");
     control.focus({preventScroll:true,focusVisible:true});
     return {pointer:document.documentElement.hasAttribute("data-ec-input-pointer"),scrollStyle,controlStyle:getComputedStyle(control).outlineStyle};
   });
@@ -169,7 +169,7 @@ async function assertKeyboardFocus(page){
     const tile=failed.page.locator('[data-cxpick="sol-ring"]').first();
     await tile.waitFor();
     await tile.tap();
-    const quickFail=failed.page.locator(".cdsheet .browse-card-quick-add");
+    const quickFail=failed.page.locator(".viewer.browse-card-viewer .ec-add-to-deck-icon");
     await quickFail.waitFor({state:"visible"});
     await failed.page.evaluate(()=>{const set=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key==="ec5")throw new DOMException("quota","QuotaExceededError");return set.call(this,key,value);};});
     await quickFail.tap();
@@ -182,7 +182,7 @@ async function assertKeyboardFocus(page){
     assert.equal(after,0,"failed add must not change the deck");
     assert.match(status,/out of storage/);
     const outline=await failed.page.evaluate(()=>{
-      const scroll=document.querySelector(".cdsheet .sheet-scroll");
+      const scroll=document.querySelector(".viewer.browse-card-viewer .v-body");
       scroll.focus({focusVisible:true});
       return getComputedStyle(scroll).outlineStyle;
     });

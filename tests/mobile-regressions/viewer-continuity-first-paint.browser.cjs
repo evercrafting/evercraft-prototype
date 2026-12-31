@@ -85,7 +85,7 @@ const feed={...bundled,prints:[[oracle.name,oracle.oracle_id,"qa","1","2026-12-1
    await page.evaluate(()=>{
     window.firstDetailIdentity=null;
     const observer=new MutationObserver(()=>{
-     const panel=document.querySelector(".cdsheet .card-detail-panel");
+     const panel=document.querySelector(".viewer.browse-card-viewer .card-detail-panel");
      if(!panel)return;
      const line=panel.querySelector(".tl2");
      window.firstDetailIdentity={text:line?.textContent||"",mana:line?.querySelector(".mana")?.getAttribute("aria-label")||""};
@@ -94,13 +94,13 @@ const feed={...bundled,prints:[[oracle.name,oracle.oracle_id,"qa","1","2026-12-1
     observer.observe(document.body,{subtree:true,childList:true});
    });
    await tile.tap();
-   const detail=page.locator(".cdsheet.directory-card-detail");await detail.waitFor();
+   const detail=page.locator(".viewer.browse-card-viewer");await detail.waitFor();
    const first=await page.evaluate(()=>window.firstDetailIdentity);assert.equal(first.mana,mana||"","mana symbols exist in the first mounted detail frame");
    assert.match(first.text,new RegExp(type.replace(/[.*+?^$()|[\]\\]/g,"\\$&")),"type must exist in the first mounted detail frame");
    const initial=await detail.locator(".tl2").textContent();
    await page.waitForTimeout(750);
    assert.equal(await detail.locator(".tl2").textContent(),initial,"printing lookup never adds or displaces white identity text");
-   await detail.getByRole("button",{name:"Close card detail"}).tap();await detail.waitFor({state:"detached"});
+   await detail.locator(".v-close").tap();await detail.waitFor({state:"detached"});
   }
   assert.deepEqual(errors,[]);
   await ctx.close();

@@ -54,11 +54,11 @@ const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cj
           window.face=[];
           const start=performance.now();
           const tick=()=>{
-            const card=document.querySelector(".cdsheet #cdimg");
+            const card=document.querySelector(".viewer.browse-card-viewer #track .slot:nth-child(3) .slide");
             if(card){
-              const img=card.querySelector("img");
-              const bridge=card.querySelector(".discovery-artwork-bridge");
-              const flight=document.querySelector(".discovery-shared-flight");
+              const img=card.querySelector("img.hi.on,img.lo.on,img");
+              const bridge=card.querySelector(".decklist-artwork-bridge");
+              const flight=document.querySelector(".decklist-shared-flight");
               const imgReady=!!img&&img.complete&&img.naturalWidth>0&&getComputedStyle(img).opacity!=="0";
               const covered=!!bridge||!!flight;
               window.face.push({t:Math.round(performance.now()-start),shown:imgReady||covered,bridge:!!bridge,nw:img?.naturalWidth||0});
@@ -68,7 +68,7 @@ const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cj
           requestAnimationFrame(tick);
         });
         await tile.evaluate(el=>el.click());
-        await page.locator(".cdsheet #cdimg").waitFor();
+        await page.locator(".viewer.browse-card-viewer #track .slot:nth-child(3) .slide").first().waitFor();
         await page.waitForTimeout(1400);
         const face=await page.evaluate(()=>window.face);
         const settled=face.filter(row=>row.t>180);
@@ -77,8 +77,8 @@ const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cj
         assert.equal(blank.length,0,device+" "+surface.name+" opened with a blank artwork area: "+JSON.stringify(blank.slice(0,4)));
         if(surface.home){
           const held=await page.evaluate(()=>{
-            const img=document.querySelector("#cdimg img");
-            return {nw:img?.naturalWidth||0,bridge:!!document.querySelector(".discovery-artwork-bridge")};
+            const img=document.querySelector(".viewer.browse-card-viewer #track .slot:nth-child(3) .slide img.hi.on, .viewer.browse-card-viewer #track .slot:nth-child(3) .slide img.lo.on");
+            return {nw:img?.naturalWidth||0,bridge:!!document.querySelector(".decklist-artwork-bridge")};
           });
           assert(held.bridge||held.nw>0,device+" Home commander detail lost the loaded thumbnail");
         }
@@ -88,12 +88,12 @@ const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cj
           const start=performance.now();
           new MutationObserver(records=>{
             for(const record of records)for(const node of record.addedNodes){
-              if(node.nodeType===1&&node.classList?.contains("discovery-shared-flight"))window.returns.push({added:Math.round(performance.now()-start)});
+              if(node.nodeType===1&&node.classList?.contains("decklist-shared-flight"))window.returns.push({added:Math.round(performance.now()-start)});
             }
           }).observe(document.documentElement,{childList:true,subtree:true});
           window.returnSamples=[];
           const tick=()=>{
-            const flight=document.querySelector(".discovery-shared-flight");
+            const flight=document.querySelector(".decklist-shared-flight");
             if(flight){
               const r=flight.getBoundingClientRect();
               // Do not read animation keyframes here. On WebKit, getKeyframes()
@@ -107,8 +107,8 @@ const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cj
           // keeps sampling until the flight lands on its tile.
           setTimeout(tick,16);
         });
-        await page.locator(".cdsheet .cdx").evaluate(el=>el.click());
-        await page.locator(".cdsheet").waitFor({state:"detached"});
+        await page.locator(".viewer.browse-card-viewer .v-close").evaluate(el=>el.click());
+        await page.locator(".viewer.browse-card-viewer").waitFor({state:"detached"});
         const flight=await page.evaluate(()=>({returns:window.returns,samples:window.returnSamples}));
         assert(flight.returns.length>0,device+" "+surface.name+" X close did not shrink back into its tile");
         const landed=flight.samples.at(-1);
@@ -118,7 +118,7 @@ const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cj
         }
         hold=false;
         await page.waitForTimeout(300);
-        assert.equal(await page.locator(".discovery-shared-flight,.discovery-artwork-bridge,.discovery-source-hidden").count(),0,device+" "+surface.name+" left flight artwork behind");
+        assert.equal(await page.locator(".decklist-shared-flight,.decklist-artwork-bridge,.discovery-source-hidden").count(),0,device+" "+surface.name+" left flight artwork behind");
         console.log(device,"PASS:",surface.name,"keeps the loaded thumbnail and the X close shrinks back");
       }
       assert.deepEqual(errors,[]);

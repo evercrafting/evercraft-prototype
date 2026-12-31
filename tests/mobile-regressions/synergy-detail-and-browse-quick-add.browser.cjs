@@ -105,31 +105,20 @@ assert(["chromium","webkit"].includes(engine));
   await tiles.first().tap();
   const viewer=page.getByRole("dialog",{name:"Card viewer"});
   await viewer.waitFor();
-  await viewer.getByText("Why It Fits",{exact:true}).waitFor();
-  const evidence=await viewer.evaluate(v=>{
-   const market=v.querySelector(".card-panel-market"),why=v.querySelector(".card-panel-role .why"),rule=v.querySelector(".synergy-evidence-rule"),
-      source=v.querySelector(".card-panel-attribution"),extra=v.querySelector(".card-panel-extras");
-   return {gap:why.getBoundingClientRect().top-market.getBoundingClientRect().bottom,
-    printing:getComputedStyle(v.querySelector(".card-panel-printing")).display,
-    actions:getComputedStyle(v.querySelector(".card-panel-actions")).display,
-    title:getComputedStyle(rule.querySelector("b")).color,body:getComputedStyle(rule.querySelector("p")).color,
-    after:!!(extra.compareDocumentPosition(source)&Node.DOCUMENT_POSITION_FOLLOWING)};
-  });
-  assert(evidence.gap>=-1&&evidence.gap<36,"Why It Fits begins immediately after actual facts: "+JSON.stringify(evidence));
-  assert.equal(evidence.printing,"none");assert.equal(evidence.actions,"none");
-  assert.notEqual(evidence.title,evidence.body);assert(evidence.after);
+  assert.equal(await viewer.getByText("Why It Fits",{exact:true}).count(),0);
+  assert.equal(await viewer.locator(".card-panel-role .why,.synergy-evidence-list").count(),0);
   await page.goBack();
   await viewer.waitFor({state:"detached"});
   await page.evaluate(()=>location.hash="#/cards");
   await page.locator("#cq").fill("Sol Ring");
   const ringTile=page.locator('[data-cxpick="sol-ring"]').first();
   await ringTile.waitFor();await ringTile.tap();
-  const detail=page.locator(".cdsheet");
+  const detail=page.locator(".viewer.browse-card-viewer");
   await detail.waitFor();
-  const quick=detail.locator(".browse-card-quick-add");
+  const quick=detail.locator(".ec-add-to-deck-icon");
   await quick.waitFor({state:"visible"});await quick.scrollIntoViewIfNeeded();
   assert.equal(await detail.locator(".directory-card-strategy,[data-a=askcard]").count(),0);
-  assert.equal(await detail.locator("#cd-scryfall").innerText(),"View on Scryfall");
+  assert.equal(await detail.locator("#cd-scryfall").innerText(),"Scryfall");
   const title=detail.locator(".card-panel-name");
   const before=await title.boundingBox();
   const beforeSave=await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.ec5).decks));
