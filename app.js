@@ -32149,11 +32149,23 @@ document.addEventListener("visibilitychange",()=>{
       if(app)s.sourceWatch.observe(app,{childList:true,subtree:true});
     }
   }
+  function artworkPrintingId(image){
+    const tagged=image?.dataset?.releaseSid||image?.dataset?.sid||"";
+    if(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(tagged))return tagged.toLowerCase();
+    const url=image?.currentSrc||image?.getAttribute?.("src")||"";
+    const match=String(url).match(/cards\.scryfall\.io\/(?:small|normal|large|png)\/(?:front|back)\/[a-f0-9]\/[a-f0-9]\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\./i);
+    return match?match[1].toLowerCase():"";
+  }
+  function sameArtworkPrinting(source,img){
+    const a=artworkPrintingId(source),b=artworkPrintingId(img);
+    return !!a&&a===b;
+  }
   function bridge(s,art,source){
     const card=s.sheet.querySelector("#cdimg"),img=card?.querySelector("img");
     if(!img||!source||art.width/art.height<.60||art.width/art.height>.82)return;
     const identical=source.currentSrc===img.currentSrc||source.src===img.src||
-      !!source.dataset.releaseSid&&source.dataset.releaseSid===img.dataset.releaseSid;
+      !!source.dataset.releaseSid&&source.dataset.releaseSid===img.dataset.releaseSid||
+      sameArtworkPrinting(source,img);
     if(!identical)return;
     const still=snapshot(art);if(!still)return;
     still.className="discovery-artwork-bridge";card.append(still);
@@ -32164,15 +32176,28 @@ document.addEventListener("visibilitychange",()=>{
       if(s.bridgeRelease===release)s.bridgeRelease=null;
     };
     s.bridgeRelease=release;
+    const watchDecode=img=>{
+      (img.decode?img.decode():Promise.resolve()).then(()=>{
+        if(s.bridgeRelease!==release)return;
+        requestAnimationFrame(()=>requestAnimationFrame(release));
+      }).catch(()=>{});
+    };
     observer=new MutationObserver(()=>{
-      if(!img.isConnected||img.getAttribute("src")!==src||img.dataset.releaseSid!==printing)release();
+      if(!img.isConnected){release();return;}
+      const current=card.querySelector("img");
+      if(!current){release();return;}
+      if(current.getAttribute("src")===src&&current.dataset.releaseSid===printing)return;
+      // A same-printing size swap must not uncover a blank face before the
+      // replacement has decoded. A different printing releases immediately.
+      if(sameArtworkPrinting(source,current)&&!ready(current)){
+        watchDecode(current);
+        return;
+      }
+      release();
     });
     observer.observe(card,{childList:true,subtree:true,attributes:true,attributeFilter:["src","data-release-sid"]});
     img.addEventListener("error",release,{once:true});
-    (img.decode?img.decode():Promise.resolve()).then(()=>{
-      if(s.bridgeRelease!==release)return;
-      requestAnimationFrame(()=>requestAnimationFrame(release));
-    }).catch(()=>{});
+    watchDecode(img);
   }
   function stop(s){
     const motion=s?.motion;
@@ -32234,6 +32259,25 @@ document.addEventListener("visibilitychange",()=>{
     if(bg){bg.style.animation="none";bg.style.transition="none";bg.getAnimations().forEach(a=>a.cancel());bg.classList.add("discovery-motion-scrim");bg.style.opacity=String(shadeFrom);}
     sheet.style.opacity=String(opening?panelFrom:0);
     const move=art?.animate([{transform:matrix(from,frame),...(fadeArt?{opacity:1}:{})},{transform:matrix(to,frame),...(fadeArt?{opacity:0}:{})}],timing);
+    if(move){
+      setTimeout(()=>{
+        if(!art.isConnected||!move.pending)return;
+        try{move.cancel()}catch{}
+        const born=performance.now();
+        const paint=()=>{
+          if(!art.isConnected)return;
+          const p=Math.min(1,(performance.now()-born)/Math.max(1,duration));
+          const e=1-Math.pow(1-p,3);
+          const dx=(from.left-frame.left)+((to.left-frame.left)-(from.left-frame.left))*e;
+          const dy=(from.top-frame.top)+((to.top-frame.top)-(from.top-frame.top))*e;
+          const sx=from.width/frame.width+((to.width/frame.width)-(from.width/frame.width))*e;
+          const sy=from.height/frame.height+((to.height/frame.height)-(from.height/frame.height))*e;
+          art.style.transform="translate3d("+dx+"px,"+dy+"px,0) scale("+sx+","+sy+")";
+          if(p<1)setTimeout(paint,16);
+        };
+        paint();
+      },32);
+    }
     const shade=bg?.animate(cardFlightOpacityFrames(shadeFrom,opening?1:0,"matte",opening,handoff),revealTiming);
     const panel=sheet.animate(cardFlightOpacityFrames(panelFrom,opening?1:0,opening?"matte":"content",opening,handoff),revealTiming);
     const content=front.map((el,i)=>el.animate(cardFlightOpacityFrames(initial[i]??0,opening?1:0,"content",opening,handoff),revealTiming));
@@ -32444,7 +32488,11 @@ document.addEventListener("visibilitychange",()=>{
       const card=current.querySelector("#cdimg"),source=findSource(s);
       const target=source&&rectOf(source.querySelector("img")||source);
       const previous=s.motion,pull=s.pull,from=rectOf(pull?.art||previous?.art||card);
-      const bitmap=pull?.art||previous?.art||card?.querySelector(".discovery-artwork-bridge")||card?.querySelector("img");
+      const detailArt=card?.querySelector(".discovery-artwork-bridge")||card?.querySelector("img");
+      const sourceImg=source?.querySelector("img");
+      const detailReady=detailArt&&(detailArt.tagName==="CANVAS"||ready(detailArt));
+      const bitmap=pull?.art||previous?.art||(detailReady?detailArt:null)||
+        (sourceImg&&ready(sourceImg)&&(sameArtworkPrinting(sourceImg,card?.querySelector("img"))||!card?.querySelector("img"))?sourceImg:null)||detailArt;
       const fadeArt=!!pull?.art&&!visible(target);
       const art=visible(from)&&(visible(target)||fadeArt)&&(!pull||pull.art)?pull?.art||snapshot(bitmap):null;
       const bg=current.previousElementSibling;
