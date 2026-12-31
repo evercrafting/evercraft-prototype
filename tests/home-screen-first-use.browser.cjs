@@ -63,7 +63,8 @@ async function main() {
       assert(await input.evaluate(element => element === document.activeElement));
       await page.getByRole("button", { name: "Import Deck", exact: true }).tap();
       await page.waitForURL(/#\/list\/i/);
-      await page.getByRole("button", { name: "Add Cards", exact: true }).tap();
+      await page.getByRole("button",{name:"Decklist options",exact:true}).tap();
+    await page.getByRole("button",{name:"Advanced Search",exact:true}).tap();
       const adder=page.getByRole("dialog", { name: "Add cards" });
       await adder.getByRole("searchbox").fill("Swamp");
       await adder.locator('[data-addpick="swamp"]').waitFor();
@@ -74,7 +75,7 @@ async function main() {
       assert.equal(await starter.count(), 0, "the first-deck action disappears after saving a deck");
       await page.evaluate(() => { location.hash = "#/decks"; });
       await page.getByRole("heading", { name: /^(?:Your )?Library$/i }).waitFor();
-      await page.evaluate(() => { location.hash = "#/tools"; });
+      await page.evaluate(() => { location.hash = "#/utilities"; });
       await page.getByRole("link", { name: /Card Price Scanner/ }).tap();
       await page.getByRole("button", { name: "Open camera" }).tap();
       await page.getByText("Camera access was blocked.", { exact: true }).waitFor();

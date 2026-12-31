@@ -1,7 +1,24 @@
 /* Browser fixtures can only receive synthetic routes; never forward a request. */
 const http=require("node:http");
-async function localDenyProxy(){
-  const server=http.createServer((_,res)=>res.writeHead(403,{"Connection":"close"}).end());
+async function localDenyProxy(fixtureBase){
+  const allowed=fixtureBase?new URL(fixtureBase):null;
+  if(allowed&&(allowed.protocol!=="http:"||allowed.hostname!=="127.0.0.1"||!allowed.port))
+    throw Error("Only an exact HTTP loopback fixture may use the deny proxy");
+  const server=http.createServer((req,res)=>{
+    let url;
+    try{url=new URL(req.url)}catch{}
+    if(!allowed||url?.origin!==allowed.origin||req.method!=="GET"){
+      res.writeHead(403,{"Connection":"close"}).end();
+      return;
+    }
+    const upstream=http.get({hostname:"127.0.0.1",port:allowed.port,path:url.pathname+url.search,
+      headers:{...req.headers,host:allowed.host}},response=>{
+      res.writeHead(response.statusCode,response.headers);
+      response.pipe(res);
+    });
+    upstream.on("error",()=>{if(!res.headersSent)res.writeHead(502);res.end()});
+    res.on("close",()=>upstream.destroy());
+  });
   server.on("connect",(_,socket)=>{
     // A browser may abort a denied preflight before reading the response.
     // Treat that reset as a closed tunnel, never as permission to forward.

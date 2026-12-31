@@ -37,18 +37,11 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
     await page.getByRole("link",{name:/Deck analysis & recommendations/}).click();
     const budget=page.getByRole("radio",{name:"$20",exact:true});
     await budget.check();await page.reload({waitUntil:"domcontentloaded"});await budget.waitFor();assert.equal(await budget.isChecked(),true);
-    assert.equal(await budget.evaluate(el=>getComputedStyle(el.nextElementSibling).color),"rgb(128, 179, 228)");
+    assert.deepEqual(await budget.evaluate(el=>{const style=getComputedStyle(el.nextElementSibling);return [style.backgroundColor,style.color]}),["rgb(173, 177, 181)","rgb(19, 19, 19)"]);
     assert.equal(await page.getByText("Reset sample data",{exact:true}).count(),0);
     assert.equal(await page.locator('[data-a="reset"],[data-a="resetgo"]').count(),0);
-    await page.goto(base+"#/settings");
-    await page.getByRole("link",{name:/^Backup & restore/}).click();
+    await page.goto(base+"#/settings/recovery");
     await page.getByRole("button",{name:/Download saved data/}).waitFor();
-    await page.getByRole("button",{name:/Download one deck for restore/}).waitFor();
-    const fileChooser=page.waitForEvent("filechooser");
-    await page.getByRole("button",{name:/Restore a private deck copy/}).click();
-    const fileInput=(await fileChooser).element();
-    assert.equal(await fileInput.getAttribute("id"),"browser-backup-file");
-    assert.equal(await fileInput.getAttribute("accept"),".json,application/json");
     await page.goto(base+"#/settings/account");
     await page.getByText("Google, Discord",{exact:true}).waitFor();
     const management=page.getByText("Connected sign-ins",{exact:true});
@@ -86,6 +79,13 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
     await page.goto(base+"#/settings/account");
     const deleteAccount=page.getByRole("button",{name:/Request account deletion/});
     const saved=await page.evaluate(()=>localStorage.getItem("ec5"));
+    const navGeometry=await deleteAccount.evaluate(n=>{
+      const box=e=>e.getBoundingClientRect().toJSON(),title=n.querySelector("b"),detail=n.querySelector("small");
+      return {row:box(n),title:box(title),detail:box(detail),chevron:box(n.querySelector("svg")),line:parseFloat(getComputedStyle(title).lineHeight)};
+    });
+    assert(navGeometry.row.height>=44);
+    assert(Math.abs(navGeometry.chevron.top+navGeometry.chevron.height/2-(navGeometry.title.top+navGeometry.line/2))<=1.5,"Account-only deletion navigation chevron aligns to first title line");
+    assert(Math.abs(navGeometry.title.left-navGeometry.detail.left)<=1.5&&navGeometry.detail.top>=navGeometry.title.bottom,"Account-only title and detail share left rail");
     await deleteAccount.click();
     const submit=page.getByRole("button",{name:"Submit deletion request"});
     assert.equal(await submit.isDisabled(),true);

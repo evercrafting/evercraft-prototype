@@ -62,8 +62,8 @@ async function shell(page,dir){
     const startup=context.pages();
     let page=await visit();
     await Promise.all(startup.map(p=>p.close()));
-    await page.goto(server.base+"#/settings");
-    await page.locator('[data-pref="budget"]').selectOption("50");
+    await page.goto(server.base+"#/settings/deck");
+    await page.locator('[data-pref="budget"][value="50"]').check();
     await page.waitForFunction(()=>JSON.parse(localStorage.ec5).decks?.gisa?.name);
     await page.goto(server.base+"#/home");
     const readState=()=>page.evaluate(()=>{

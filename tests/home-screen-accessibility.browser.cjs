@@ -43,10 +43,15 @@ async function main() {
     };
 
     await page.goto(base + "#/deck/gisa");
-    const cover = page.getByRole("button", { name: /^(Commander artwork|Choose deck artwork)$/ });
+    // The legacy link enters Deck directly without restoring the obsolete standalone cover page.
+    await page.locator("#listmain").waitFor();
+    assert.equal(await page.locator("main.deck-overview").count(),0);
+    assert.equal(await page.locator('header.bar [data-a="cover"]').count(),0);
+    await page.goto(base + "#/decks");
+    const cover = page.locator("header.bar").getByRole("button", { name: "Open menu" });
     await cover.focus();
     await page.keyboard.press("Enter");
-    const sheet = page.locator(".sheet");
+    const sheet = page.locator(".drawer");
     await sheet.waitFor();
     observation.coverNamed = !!(await sheet.getAttribute("aria-labelledby"));
     observation.coverFocused = await activeInside(sheet);
@@ -101,7 +106,7 @@ async function main() {
         document.activeElement === document.querySelector(".magic-tabs [role=tab]:last-child"));
       assert.equal(await page.getByRole("tabpanel").count(), 1);
       await page.goto(base + "#/tools/stack");
-      const stackTitle = page.getByRole("heading", { name: "Build the Stack", level: 1 });
+      const stackTitle = page.getByRole("heading", { name: "Rules & Interactions", level: 1 });
       await stackTitle.waitFor();
       assert.equal(await stackTitle.count(), 1);
       await page.goto(base + "#/scan");

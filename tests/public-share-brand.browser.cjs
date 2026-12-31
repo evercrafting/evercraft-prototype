@@ -23,6 +23,11 @@ const fixture={id:"private-fixture",name:"Private fixture must not enter metadat
    await page.getByRole("button",{name:"Share EverCraft",exact:true}).click();
    if(mode==="manual"){
     const input=page.locator("#evercraft-invite-url");await input.waitFor();assert.equal(await input.inputValue(),join);
+    const done=page.getByRole("button",{name:"Done",exact:true});
+    const paint=await done.evaluate(el=>{const c=getComputedStyle(el);return [c.backgroundColor,c.borderTopColor,el.getBoundingClientRect().height]});
+    assert.deepEqual(paint,["rgb(31, 31, 31)","rgba(0, 0, 0, 0)",48]);
+    await done.focus();assert.equal(await done.evaluate(el=>document.activeElement===el),true);
+    await done.click();await input.waitFor({state:"detached"});
    }else{
     await page.waitForFunction(()=>window.sent.length===1);
     const actual=await page.evaluate(()=>window.sent[0]);
@@ -30,7 +35,7 @@ const fixture={id:"private-fixture",name:"Private fixture must not enter metadat
     assert(!JSON.stringify(actual).includes("Private fixture"));
    }
    await page.goto(server.base+"#/deck/private-fixture");
-   await page.locator("main.deck-overview").waitFor();
+   await page.locator("#listmain").waitFor();
    const meta=await page.locator("head").evaluate(el=>[...el.querySelectorAll("meta")].filter(n=>/^(og:|twitter:)/.test(n.getAttribute("property")||n.name)).map(n=>n.content));
    assert(meta.includes("https://joinevercraft.com/"));
    assert(meta.includes("https://joinevercraft.com/invite/social-v2.jpg"));

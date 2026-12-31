@@ -1,0 +1,41 @@
+/* A profile preview uses EverCraft's shared graphite material, Inter and the
+   existing blue functional token. No root palette or Deck Edit changes.
+   Load with the existing Social stylesheet only after service admission. */
+#staging-friends .ec-profile-public-decks-host{grid-column:1/-1;min-width:0}
+#staging-friends .ec-profile-public-decks-host[hidden]{display:none}
+#staging-friends .ec-profile-public-decks{display:grid;gap:8px;min-width:0;padding-block:12px 0;font-family:var(--font)}
+#staging-friends .ec-profile-public-decks-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#staging-friends .ec-profile-public-decks-head h3{margin:0;font-size:var(--ec-type-headline);line-height:var(--ec-leading-x1-25);font-weight:var(--ec-weight-650);letter-spacing:-.02em}
+#staging-friends .social-shell .social-profile .ec-profile-public-decks .ec-profile-public-decks-all,
+#staging-friends .social-shell .social-profile .ec-profile-public-decks .ec-profile-public-decks-retry{
+  background:transparent;border:0;min-height:44px;padding:0 9px;border-radius:var(--ec-control-radius);
+  color:var(--ec-state-info-text);font-size:var(--ec-type-body);font-weight:var(--ec-weight-600);box-shadow:none;
+}
+#staging-friends .ec-profile-public-decks-list{display:grid;gap:4px;margin:0;padding:0;list-style:none;min-width:0}
+#staging-friends .ec-profile-public-decks-list li{display:block;border:0;padding:0;min-width:0}
+#staging-friends .social-shell .social-profile .ec-profile-public-decks .ec-profile-public-deck{
+  display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-width:0;min-height:60px;
+  color:var(--text);background:transparent;border:0;box-shadow:none;
+  padding:8px 4px;border-radius:var(--ec-control-radius);text-align:start;white-space:normal;
+}
+#staging-friends .social-shell .social-profile .ec-profile-public-decks .ec-profile-public-deck:active{background:var(--ec-tonal-control-active)}
+#staging-friends .ec-profile-public-deck-art{
+  display:flex;align-items:center;justify-content:center;overflow:hidden;flex:0 0 64px;
+  width:64px;height:44px;border-radius:9px;background:var(--ec-tonal-control);
+}
+#staging-friends .ec-profile-public-deck-art-content{display:grid;grid-template-columns:minmax(0,1fr);width:100%;height:100%;min-width:0}
+#staging-friends .ec-profile-public-deck-art-content[data-ec-profile-art-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+#staging-friends .ec-profile-public-deck-art-content[data-ec-profile-art-pending]{visibility:hidden}
+#staging-friends .ec-profile-public-deck-art img{width:100%;height:100%;min-width:0;object-fit:cover;display:block}
+#staging-friends .ec-profile-public-deck-copy{display:grid;gap:3px;flex:1;min-width:0}
+#staging-friends .ec-profile-public-deck-title{font-size:var(--ec-type-body);font-weight:var(--ec-weight-600);line-height:var(--ec-leading-x1-2);overflow-wrap:anywhere}
+#staging-friends .ec-profile-public-deck-copy small{color:var(--muted);font-size:var(--ec-type-caption);font-weight:var(--ec-weight-400);line-height:var(--ec-leading-x1-3);overflow-wrap:anywhere}
+#staging-friends .ec-profile-public-deck-commander{display:block;min-height:1.05625rem;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#staging-friends .ec-profile-public-deck-arrow{color:var(--muted);font-size:var(--ec-type-body);flex:none}
+#staging-friends .ec-profile-public-decks-status{color:var(--muted);font-size:var(--ec-type-body);line-height:var(--ec-leading-x1-35);padding:5px 0}
+:root:not([data-ec-input-pointer]) #staging-friends .social-shell .social-profile .ec-profile-public-decks .btn:focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:-2px}
+
+/* Only the current profile's admitted common deck destination uses this slot.
+   Keep the existing Social header and scrollport; never nest a scrolling sheet. */
+#staging-friends .social-player-profile[hidden]{display:none!important}
+#staging-friends .ec-profile-community-destination{min-width:0;width:100%;box-sizing:border-box;padding:0;overflow-wrap:anywhere}

@@ -19,8 +19,8 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     });
     const page=await context.newPage();
     await page.clock.setFixedTime(new Date("2026-12-15T14:00:00Z"));
-    await page.goto(host.base+"#/new/previews",{waitUntil:"domcontentloaded"});
-    const group=page.locator(".magic-preview-group").filter({hasText:"Marvel: Darkhold Destiny"}).first();
+    await page.goto(host.base+"#/new/previews?release=expansion%3Amdd",{waitUntil:"domcontentloaded"});
+    const group=page.locator("#cres");
     const grid=group.locator("[data-release-group=previews]");
     await grid.waitFor();
     const measure=()=>group.evaluate(el=>{
@@ -28,14 +28,20 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
       const gridRect=ul.getBoundingClientRect();
       const rect=node=>{const {x,y,width,height}=node.getBoundingClientRect();return [x-gridRect.x,y-gridRect.y,width,height]};
       return {
-        grid:[gridRect.x,gridRect.width,gridRect.height], heading:rect(el.querySelector(".magic-preview-group-heading")),
+        grid:[gridRect.x,gridRect.width,gridRect.height], heading:rect(el.querySelector(".magic-preview-heading")),
         tiles:[...ul.querySelectorAll(".directory-card-art")].map(rect),
-        previousGap:el.getBoundingClientRect().top-el.previousElementSibling.getBoundingClientRect().bottom,
-        nextGap:el.nextElementSibling.getBoundingClientRect().top-el.getBoundingClientRect().bottom
+        previousGap:el.previousElementSibling?el.getBoundingClientRect().top-el.previousElementSibling.getBoundingClientRect().bottom:0,
+        nextGap:el.nextElementSibling?el.nextElementSibling.getBoundingClientRect().top-el.getBoundingClientRect().bottom:0
       };
     });
     const after=await measure();
-    assert.equal(after.tiles.length,4,"real Marvel reveal group has a partial second row");
+    assert.equal(after.tiles.length,4,"real Marvel reveal group has four cards");
+    if(width===320){
+      assert.equal(await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length),2,"narrow screen has two legible columns");
+      assert.equal(await grid.evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(0, 0, 0, 0)");
+      assert.equal(after.tiles[0][1],after.tiles[1][1]);assert.equal(after.tiles[2][1],after.tiles[3][1]);
+      console.log(wk?"WebKit":"Chromium",width,"verified two complete card rows and transparent underlying surface PASS");continue;
+    }
     assert.equal(await grid.evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(0, 0, 0, 0)");
     const screenshot=await grid.screenshot({scale:"css"});
     await grid.evaluate(el=>el.style.setProperty("--ec-card-grid-fill","var(--ec-card-browse-surface)"));

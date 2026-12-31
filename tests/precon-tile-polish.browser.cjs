@@ -26,14 +26,16 @@ async function verify(engine,device,width){
       const rect=img.getBoundingClientRect();
       return {url:img.currentSrc,source:[img.naturalWidth,img.naturalHeight],
         frameHeight:rect.height,fit:getComputedStyle(img).objectFit,
-        gradient:getComputedStyle(img.closest("article")).backgroundImage};
+        gradient:getComputedStyle(img.closest(".release-art").querySelector(".precon-stage-backdrop")).backgroundImage};
     });
     assert.match(decoded.url,/precon-nac-blood-in-the-water\.webp/);
     assert.deepEqual(decoded.source,[253,360]);
     assert.ok(decoded.frameHeight>=width*.54);
     assert.equal(decoded.fit,"contain");
-    assert.match(decoded.gradient,/radial-gradient/);
-    assert.notEqual(decoded.gradient,await merfolk.evaluate(tile=>getComputedStyle(tile).backgroundImage));
+    // Approved Cinematic precon stage: darkened, blurred copy of the same box art behind the box.
+    assert.match(decoded.gradient,/precon-nac-blood-in-the-water\.webp/);
+    assert.match(await blood.locator(".precon-stage-backdrop").evaluate(el=>getComputedStyle(el).filter),/blur/);
+    assert.notEqual(decoded.gradient,await merfolk.locator(".precon-stage-backdrop").evaluate(el=>getComputedStyle(el).backgroundImage));
     assert.match(await blood.textContent(),/Blood in the Water.*Feb.*55 days away.*49\.99 MSRP.*Decklist pending/);
     const details=blood.locator("details");
     assert.equal(await details.evaluate(node=>node.open),false);
@@ -47,7 +49,7 @@ async function verify(engine,device,width){
     await confirmed.locator("summary").tap();
     await confirmed.getByRole("button",{name:"Import as new deck"}).waitFor();
     await confirmed.getByRole("button",{name:"Analyze"}).waitFor();
-    await confirmed.getByRole("button",{name:"Find upgrades"}).waitFor();
+    await confirmed.getByRole("button",{name:"Find synergies"}).waitFor();
     await blood.locator("h3 a").tap();
     await page.waitForFunction(()=>document.activeElement?.dataset.releaseId==="precon:nac:blood-in-the-water");
     assert.equal(await details.evaluate(node=>node.open),false);

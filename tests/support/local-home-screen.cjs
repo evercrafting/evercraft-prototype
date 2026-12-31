@@ -30,7 +30,7 @@ async function serveHomeScreen(selectRoot, { connection, transform } = {}) {
         return;
       }
       const bytes = await fs.readFile(file);
-      const body = transform ? await transform(name, bytes) : bytes;
+      const body = transform ? await transform(name, bytes, url) : bytes;
       response.writeHead(200, {
         "Content-Type": types[path.extname(file)] || "application/octet-stream",
         "Cache-Control": "no-cache",

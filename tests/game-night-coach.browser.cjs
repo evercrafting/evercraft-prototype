@@ -36,7 +36,7 @@ const fixture={id:"fixture",name:"Private deck fixture",kind:"personal",cmd:["ga
     assert.equal(await page.evaluate(()=>typeof window.EvercraftGameNight),"undefined");
    };
    await go("#/deck/fixture");
-   await page.locator(".deck-overview .decklist-title-text").filter({hasText:"Private deck fixture"}).waitFor();
+   await page.locator("#listmain .decklist-title-text").filter({hasText:"Private deck fixture"}).waitFor();
    await noCompanion();
    const saved=page.getByRole("region",{name:"Saved game night notes"});
    await saved.getByText("Saved game night notes (1)",{exact:true}).click();
@@ -58,16 +58,16 @@ const fixture={id:"fixture",name:"Private deck fixture",kind:"personal",cmd:["ga
     await go(legacy);
     await page.waitForURL("**/"+expected);
     if(headline==="Forge")await page.getByRole("heading",{name:headline,exact:true}).waitFor();
-    else await page.locator(".deck-overview .decklist-title-text").filter({hasText:headline}).waitFor();
+    else await page.locator("#listmain .decklist-title-text").filter({hasText:headline}).waitFor();
     await noCompanion();
    }
    await go("#/deck/empty");
-   await page.locator(".deck-overview .decklist-title-text").filter({hasText:"Other deck"}).waitFor();
+   await page.locator("#listmain .decklist-title-text").filter({hasText:"Other deck"}).waitFor();
    assert.equal(await page.locator("#notes").count(),0,"no empty placeholder");
    await go("#/tools/ask");await page.locator("#rqq").fill("CR 704.5f");
    await page.getByRole("button",{name:"Ask",exact:true}).click();
    await page.locator("#rans").getByText("Official rule 704.5f",{exact:true}).waitFor();
-   await go("#/tools/stack");await page.getByRole("heading",{name:"Build the Stack",exact:true}).first().waitFor();
+   await go("#/tools/stack");await page.getByRole("heading",{name:"Rules & Interactions",exact:true}).first().waitFor();
    await noCompanion();
    const stored=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.fixture.notes);
    assert.deepEqual(stored,[note]);

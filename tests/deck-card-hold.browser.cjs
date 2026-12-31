@@ -37,7 +37,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
         assert.equal(await region.evaluate(node=>node.dispatchEvent(new Event("selectstart",{bubbles:true,cancelable:true}))),false);
         assert.equal(await region.evaluate(node=>node.dispatchEvent(new Event("dragstart",{bubbles:true,cancelable:true}))),false);
       }
-      const search=main.getByRole("searchbox",{name:"Find in Deck"});
+      const search=main.getByRole("searchbox",{name:"Quick add cards"});
       assert(await search.evaluate(node=>node.dispatchEvent(new Event("selectstart",{bubbles:true,cancelable:true}))));
       assert(await search.evaluate(node=>node.dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true,button:2}))));
       // Native contextmenu may precede our hold deadline: it must not open

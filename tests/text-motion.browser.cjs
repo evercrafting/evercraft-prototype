@@ -17,7 +17,6 @@ async function check(base,engine,width){
     await useLocalLibrary(context,'Motion QA');
     await context.addInitScript(()=>{
       window.EvercraftAccount={localAccess:()=>true};
-      localStorage.setItem("evercraft:move:v1:notice-dismissed",String(Date.now()));
       if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:"QA"},decks:{}});
       window.textReveals=[];
       const animate=Element.prototype.animate;

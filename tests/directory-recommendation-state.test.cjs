@@ -7,6 +7,9 @@ const source=fs.readFileSync(path.join(__dirname,"..","app.js"),"utf8");
 const start=source.indexOf("function directoryReplaceResults(");
 const end=source.indexOf("function directoryPrintingArtwork(",start);
 assert(start>=0&&end>start);
+const densityStart=source.indexOf("function directoryIcon(");
+const densityEnd=source.indexOf("function normalizeDirectoryColors(",densityStart);
+assert(densityStart>=0&&densityEnd>densityStart);
 
 test("rerender preserves an exact open printing and its focused summary, not its old position",()=>{
   const selector=".directory-rec-why[data-rec-printing]";
@@ -31,6 +34,8 @@ test("rerender preserves an exact open printing and its focused summary, not its
   const context=vm.createContext({document:doc,Qa:(root)=>{assert.equal(root,results);assetQueue++}});
   const results={
     contains(el){return el===old.summary},
+    closest(query){assert.equal(query,".directory-page");return results},
+    querySelector(query){assert.equal(query,"[data-directory-grid-density]");return null},
     querySelectorAll(query){
       if(query===selector+"[open]")return rows.filter(details=>details.open);
       if(query===selector)return rows;
@@ -39,7 +44,9 @@ test("rerender preserves an exact open printing and its focused summary, not its
     directoryMarkup:"old",
     set innerHTML(value){assert.equal(value,"replacement");rows=[noMatch.details,matching.details];doc.activeElement=null},
   };
-  vm.runInContext(source.slice(start,end),context);
+  // Run the actual new renderer dependency; this recommendations-only
+  // fixture has no layout selector, so density initialization is a no-op.
+  vm.runInContext(source.slice(densityStart,densityEnd)+source.slice(start,end),context);
   context.directoryReplaceResults(results,"replacement");
   assert.equal(matching.details.open,true);
   assert.equal(noMatch.details.open,false);

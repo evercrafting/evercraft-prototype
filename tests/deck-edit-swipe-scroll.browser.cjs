@@ -104,7 +104,7 @@ const nativeReplay=process.env.EC_DECK_EDIT_REAL_HISTORY_ONLY!=="1";
    // search field to a button. Model the native deferred reveal produced
    // when the app attempts to focus that stale input again after dismissal.
    await p.evaluate(()=>{
-     const list=document.querySelector("#listmain"),search=list.querySelector("#q");
+     const list=document.querySelector("#listmain"),search=list.querySelector("#deck-quick-query");
      search.focus({preventScroll:true});
      window.qaSearchRefocused=0;
      const nativeFocus=search.focus.bind(search);
@@ -120,7 +120,7 @@ const nativeReplay=process.env.EC_DECK_EDIT_REAL_HISTORY_ONLY!=="1";
      list.scrollTop+=node.getBoundingClientRect().top-list.getBoundingClientRect().top-190;
    });
    const focusBefore=await arm(()=>priest.evaluate(node=>{
-     if(document.activeElement?.id!=="q")throw Error("Search focus prerequisite");
+     if(document.activeElement!==document.querySelector("#deck-quick-query"))throw Error("Search focus prerequisite");
      node.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,detail:1}));
    }),priest);
    await swipe(picture,0,155);await stable(focusBefore,"Suture Priest touch with stale search focus, then art swipe",priest);

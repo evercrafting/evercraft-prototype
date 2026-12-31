@@ -1,10 +1,13 @@
 // Isolated refresh contract for the shared reaction dialog. No external requests.
+const {localDenyProxy}=require("./support/local-deny-proxy.cjs");
 const assert=require('node:assert/strict');
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 (async()=>{
  for(const engine of [chromium,webkit]){
   const mobile=engine===webkit;
-  const browser=await engine.launch(mobile?{}:{executablePath:process.env.EVERCRAFT_QA_CHROMIUM});
+  const closed=await localDenyProxy(); let browser;
+  try{browser=await engine.launch(mobile?{proxy:closed.proxy}:{proxy:closed.proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disable-background-networking"]});}
+  catch(error){await closed.close();throw error;}
   try{
    const page=await browser.newPage(devices[mobile?'iPhone 13':'Pixel 7']);
    await page.route('**/*',route=>{
@@ -20,10 +23,11 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playw
       const root=document.querySelector('main'),row=root.firstChild;
       const controller=new AbortController();
       const own={target:'1',actor:'self',symbol:'🔥'},peer={...own,actor:'other'};
-      let data=[own,peer],write;
+      let data=[own,peer],write,holdNextRead;
       const request=async(action,params)=>{
         if(action==='reactions.set'){write=params.symbol;return;}
-        if(!data)throw Error('Access revoked');
+        if(holdNextRead){const hold=holdNextRead;holdNextRead=null;return hold;}
+        if(!data)throw Object.assign(Error('Access revoked'),{status:403});
         return data;
       };
       const api=reactions({host:root,group,request,scroll:root,menu:root,picker:{remember(){}},signal:controller.signal});
@@ -46,7 +50,12 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playw
       open();remove().focus();
       data=[peer];await api.refresh();
       const fallback=document.activeElement===dialog.querySelector('[aria-label="Done"]');
+      // An older authorized response must not repaint reactions after revocation.
+      let releaseStale;
+      holdNextRead=new Promise(resolve=>{releaseStale=resolve;});
+      const stale=api.refresh();
       data=null;await api.refresh();
+      releaseStale([own,peer]);await stale;
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
       const cleared=!dialog.open&&!dialog.querySelector('.reaction-person')&&!row.querySelector('.reaction-counts');
       controller.abort();api.dispose();
@@ -55,6 +64,6 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playw
     console.log(engine.name(),group?'group':'direct',JSON.stringify(result));
     assert.deepEqual(result,{changes:0,retained:true,write:'',fallback:true,cleared:true});
    }
-  }finally{await browser.close();}
+  }finally{await browser.close();await closed.close();}
  }
 })().catch(e=>{console.error(e);process.exitCode=1;});

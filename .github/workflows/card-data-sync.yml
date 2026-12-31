@@ -5,6 +5,12 @@ on:
     - cron: '7,37 * * * *'
     - cron: '51 12 * * *'
   workflow_dispatch:
+    inputs:
+      catch_up:
+        description: Recover a missed release-feed refresh without forcing a full manual audit
+        required: false
+        default: false
+        type: boolean
   push:
     branches: [main]
     paths:
@@ -32,6 +38,19 @@ jobs:
         id: checkout
       - name: Check exact-printing publisher safeguards
         run: python3 tests/new-printings-publisher.test.py
+      - name: Prepare and verify the bounded artwork decoder
+        # The existing public-card publisher must still succeed independently.
+        run: |
+          set -euo pipefail
+          if (command -v magick >/dev/null || command -v convert >/dev/null ||
+              (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends imagemagick)) &&
+              command -v node &&
+              python3 tests/commander-artwork-framing-publisher.test.py --require-decoder; then
+            echo "EVERCRAFT_FRAMING_DECODER_READY=1" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Artwork decoder preparation failed; retaining last-good framing and publishing card data independently"
+            echo "EVERCRAFT_FRAMING_DECODER_READY=0" >> "$GITHUB_ENV"
+          fi
       - name: Configure dedicated card-data publisher SSH identity
         env:
           PUBLISHER_SSH_KEY: ${{ secrets.PUBLISHER_SSH_KEY }}
@@ -53,6 +72,7 @@ jobs:
         env:
           SCHEDULE: ${{ github.event.schedule }}
           EVENT: ${{ github.event_name }}
+          CATCH_UP: ${{ inputs.catch_up == true }}
         run: |
           set -euo pipefail
           publish="$(mktemp -d)"
@@ -67,7 +87,7 @@ jobs:
             git archive "$previous" | tar -x -C "$publish"
           fi
           args=()
-          if [ "$EVENT" = workflow_dispatch ] || [ "$SCHEDULE" = '51 12 * * *' ] || [ ! -f "$publish/catalog.json" ]; then
+          if { [ "$EVENT" = workflow_dispatch ] && [ "$CATCH_UP" != true ]; } || [ "$SCHEDULE" = '51 12 * * *' ] || [ ! -f "$publish/catalog.json" ] || python3 scripts/catalog-publisher-freshness.py --bulk-due "$publish/catalog.json"; then
             args+=(--daily)
           fi
           python3 scripts/sync-card-data.py "$publish" "${args[@]}"
@@ -94,7 +114,7 @@ jobs:
           }
           printf 'verified=%s\n' "$commit" >> "$GITHUB_OUTPUT"
       - name: Observe independently announced drops without changing published data
-        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '51 12 * * *') }}
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && ((github.event_name == 'workflow_dispatch' && inputs.catch_up != true) || github.event.schedule == '51 12 * * *') }}
         env:
           PUBLISH_OUTCOME: ${{ steps.publisher.outcome }}
           PREVIOUS_CARD_REVISION: ${{ steps.publisher.outputs.previous }}

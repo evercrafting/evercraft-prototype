@@ -37,7 +37,7 @@ async function main() {
     await page.goto(base + "#/constructor");
     await page.getByRole("heading", { name: "Home", exact: true }).waitFor();
     await page.goto(base + "#/list/constructor");
-    await page.getByRole("button", { name: "Add Cards", exact: true }).waitFor();
+    await page.getByRole("button",{name:"Decklist options",exact:true}).waitFor();
 
     await page.goto(base + "#/new/precons");
     const nonSecure = page.locator(".release-card").filter({ hasText: "Fixture <em>markup</em>" });

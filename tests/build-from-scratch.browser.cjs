@@ -42,7 +42,7 @@ async function main() {
         await sheet.getByRole("button", { name: /Ghoulcaller Gisa/ }).tap();
         await create.tap();
         await page.waitForURL(/#\/list\/d/);
-        await page.getByRole("button", { name: "Add Cards", exact: true }).waitFor();
+        await page.getByRole("button",{name:"Decklist options",exact:true}).waitFor();
         const deck = await page.evaluate(() => JSON.parse(localStorage.getItem("ec5")).decks[location.hash.split("/")[2]]);
         assert.equal(deck.name, name || "Ghoulcaller Gisa Deck");
         assert.deepEqual(deck.cards, { "ghoulcaller-gisa": 1 });
@@ -51,7 +51,8 @@ async function main() {
         await scanner.getByText("1 / 100 cards saved",{exact:true}).waitFor();
         await scanner.getByRole("button",{name:"Close scanner"}).tap();
         await scanner.waitFor({state:"detached"});
-        await page.getByRole("button", { name:"Add Cards", exact:true }).tap();
+        await page.getByRole("button",{name:"Decklist options",exact:true}).tap();
+    await page.getByRole("button",{name:"Advanced Search",exact:true}).tap();
         const adder=page.getByRole("dialog",{name:"Add cards"});
         const addSearch=adder.getByRole("searchbox");
         const done=adder.getByRole("button",{name:"Back to decklist"});

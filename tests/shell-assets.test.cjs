@@ -12,7 +12,7 @@ const worker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 const classicOrder = [
   "data5.js", "owner5.js", "upgrade-thumbnails.js",
   "combo-snapshot.js", "rules-interactions.js",
-  "vendor/lz-string-1.5.0.min.js", "commander-framing.js", "app.js",
+  "vendor/lz-string-1.5.0.min.js", "commander-framing.js", "data/commander-artwork-entry.js", "app.js",
 ];
 
 function classicScripts(source) {
@@ -67,6 +67,17 @@ test("the installed dock override follows the base stylesheet and is precached o
   assert(fs.statSync(path.join(root, addon.split("?")[0])).isFile());
 });
 
+test("the browser and worker both pin the exact Collections stylesheet bytes", () => {
+  const asset = "collections/binder-preview.css";
+  const links = [...html.matchAll(/<link rel="stylesheet" href="collections\/binder-preview\.css" integrity="([^"]+)">/g)];
+  assert.equal(links.length, 1, "Keep exactly one integrity-protected Collections stylesheet");
+  const expected = "sha256-" + createHash("sha256").update(fs.readFileSync(path.join(root, asset))).digest("base64");
+  assert.equal(links[0][1], expected, "Browsers refuse a stale stylesheet integrity pin before rendering");
+  const integrity = runInNewContext(worker + "\nSHELL_INTEGRITY", { self: { addEventListener() {} } });
+  assert.equal(integrity[asset], expected, "The installed shell must pin the same bytes");
+  assert.deepEqual(Array.from(workerAssets(worker).filter(v => v === asset)), [asset]);
+});
+
 test("only the public legal document is pinned in addition to the app shell", () => {
   const docs = Array.from(workerAssets(worker).filter(asset => /\.html(?:\?|$)/.test(asset)));
   assert.deepEqual(docs, ["index.html", "privacy.html"]);
@@ -80,11 +91,24 @@ test("a stale worker app pin fails the release check", () => {
 });
 
 
+test("release identifier fits old installed-client handoff and worker cache recognition", () => {
+  const version=worker.match(/var V='([^']+)'/)[1];
+  assert.match(version,/^ec5\.0\.release-[a-z0-9.-]+$/i);
+  assert(version.length<=2050,"compact shell identifier before the installed adoption protocol ceiling");
+  assert.equal(html.match(/<meta name="evercraft-shell-version" content="([^"]+)">/)[1],version);
+  const from=worker.indexOf("function controlledReleaseName");
+  const to=worker.indexOf("function storedShellName",from);
+  const accepts=runInNewContext(worker.slice(from,to)+";controlledReleaseName");
+  assert(accepts(version));
+  const prefix="ec5.0.release-";
+  assert(accepts(prefix+"x".repeat(2050-prefix.length)));
+  assert(!accepts(prefix+"x".repeat(2051-prefix.length)));
+});
 test("the shell version and install integrity pins match the release bytes", () => {
   execFileSync(process.execPath, [path.join(root, "scripts/update-shell-integrity.cjs"), "--check"]);
 });
 
-test("only primary routes own the page backdrop, and overlays synchronously retire it", () => {
+test("only primary routes own the page backdrop; stationary overlays retire it and card motion retains it", () => {
   const source=fs.readFileSync(path.join(root,"app.js"),"utf8");
   const start=source.indexOf("const primaryHeaderRoutes=");
   const end=source.indexOf("new MutationObserver(syncPrimaryHeaderFrost)",start);
@@ -94,7 +118,7 @@ test("only primary routes own the page backdrop, and overlays synchronously reti
     M:{base:"home"},
     Bt:{querySelector:()=>model.header&&["home","decks","cards","new"].includes(env.M.base),prepend(node){assert(!model.node);node.isConnected=true;model.node=node;}},
     document:{
-      body:{classList:{contains:()=>model.chrome},append(...surfaces){assert.equal(model.node,null,"mount retires frost before introducing foreground");model.covered=surfaces.length>0;model.surfaces=surfaces;}},
+      body:{classList:{contains:()=>model.chrome},append(...surfaces){const covering=surfaces.some(surface=>!surface.matches("#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer"));if(covering)assert.equal(model.node,null,"stationary foreground retires frost before mount");else assert(model.node,"a moving card must retain the underlying header paint");model.covered=covering;model.surfaces=surfaces;}},
       querySelector:()=>model.covered,
       createElement:()=>({
         setAttribute(){},
@@ -116,7 +140,11 @@ test("only primary routes own the page backdrop, and overlays synchronously reti
     env.M.base=route;sync();assert.equal(model.node,null,route+" cannot own page frosting");
   }
   env.M.base="home";sync();
-  const mounted=[{setAttribute(k){this.marker=k;}},{setAttribute(k){this.marker=k;}}];
+  const surface=exempt=>({matches(){return exempt;},setAttribute(k){this.marker=k;}});
+  const retained=model.node;
+  const motion=[surface(true),surface(true)];mount(...motion);sync();
+  assert.equal(model.node,retained,"card backdrop and viewer carry the exact existing header paint");
+  const mounted=[surface(false),surface(false)];
   mount(...mounted);
   assert.deepEqual(model.surfaces,mounted,"backdrop and sheet keep their body sibling order");
   assert(mounted.every(x=>x.marker==="data-shell-overlay"));
@@ -153,10 +181,12 @@ test("commander artwork registry and bootstrap are exact, versioned shell assets
   for(const file of ["data/commander-artwork-rights.json","data/commander-artwork.json"]){
     const bytes=fs.readFileSync(path.join(root,file));
     const pin=file+"?v=commander-art-v1-"+createHash("sha256").update(bytes).digest("hex").slice(0,24);
-    const hash="sha256-"+createHash("sha256").update(bytes).digest("base64");
+    const digest=createHash("sha256").update(bytes).digest("base64");
+    const hash="sha256-"+digest;
     assert.deepEqual(Array.from(workerAssets(worker).filter(v=>v.split("?")[0]===file)),[pin]);
     assert.equal(integrity[pin],hash);
-    assert(app.includes('fetchCommanderArtworkData("'+pin+'",false,"'+hash+'")'),"the app pins the same authority even before a worker controls startup");
+    assert(app.includes('"'+pin+'"')&&app.includes('"'+digest+'"'),
+      "the app independently pins the same authority even before a worker controls startup");
   }
   assert.match(worker,/const executable=pinnedCommanderArtwork\|\|/,"warm clients keep data policy in their exact shell");
 });

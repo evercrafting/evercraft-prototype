@@ -110,7 +110,7 @@ async function main(){
     const gisa=fixtures.find(f=>f.key==="gisa-karla");
     await page.goto(server.base+"?framing=1#/home");
     const home=page.locator("#dt-framing-gisa-karla > .deck-tile-art > img.bg");
-    const credit=/Art by Karla Ortiz · © Wizards of the Coast LLC/;
+    const credit=/Art by Karla Ortiz/;
     const readFrame=async node=>{
       await node.waitFor({state:"attached"});await node.evaluate(img=>img.decode());
       const image=await node.elementHandle();
@@ -128,6 +128,7 @@ async function main(){
     };
     await readFrame(home);
     assert.match(await page.locator("#dt-framing-gisa-karla .dt-cr").textContent(),credit);
+    assert.equal(await page.locator("#dt-framing-gisa-karla [data-commander-rights]").getAttribute("data-full-attribution"),"Art by Karla Ortiz · © Wizards of the Coast LLC");
     assert.equal(await page.locator(".commander-art-blend").count(),0,"never clone reviewed art for fill");
     await page.goto(server.base+"#/decks");
     await page.locator("#dt-framing-gisa-karla").waitFor();
@@ -141,13 +142,13 @@ async function main(){
       assert.equal(await tile.locator(".deck-tile-art img,.dt-card img").count(),0,f.key+" must not show an unreviewed cover");
       assert.equal(await tile.getByRole("link",{name:"Open "+f.name,exact:true}).count(),1);
     }
-    const overview=page.locator("#heroart");
+    const overview=page.locator(".decklist-commander-art > img[data-deck-decoration]");
     await page.goto(server.base+"#/deck/framing-gisa-karla");
     await readFrame(overview);
-    assert.match(await page.locator("#herocredit").textContent(),credit);
+    assert.match(await page.locator("#decklist-cover-rights").textContent(),credit);
     if(process.env.EVERCRAFT_FRAME_OUTPUT){
       mkdirSync(process.env.EVERCRAFT_FRAME_OUTPUT,{recursive:true});
-      await capture(page.locator(".deck-overview > .lay"),"overview-reviewed-gisa");
+      await capture(page.locator("#listchrome"),"overview-reviewed-gisa");
     }
     const art=page.locator(".decklist-commander-art > img");
     await page.goto(server.base+"#/list/framing-gisa-karla");
