@@ -75,8 +75,14 @@ const viewports=[[320,844],[375,844],[390,844],[430,932],[440,932],[844,390],[12
    assert.equal(await chips.count(),1);assert.equal(await question.inputValue(),typed);
    await edgeTap(remove("Sol Ring"));await remove("Sol Ring").waitFor({state:"detached"});assert.equal(await chips.count(),0);
    // Existing exact deep link uses a real bundled long two-face card.
+   // Enter from Tools without reloading: the Rules screen reads the card query
+   // when it opens. Changing only that query while already on Rules does not
+   // rerender it; no current in-app control produces this card-specific route.
+   // Direct cold opens and entries from another screen both attach the card.
+   await page.setViewportSize({width:390,height:844});
+   await page.locator(".bar").getByRole("link",{name:"Tools",exact:true}).tap();
+   await page.getByRole("link",{name:"Rules & Interactions",exact:true}).waitFor();
    await page.evaluate(slug=>{location.hash="#/tools/ask?card="+encodeURIComponent(slug)},longSlug);
-   await page.reload();
    await remove(longName).waitFor();
    const draft="Preserve my question when removing the attached card.";
    await question.fill(draft);

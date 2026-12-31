@@ -2193,7 +2193,11 @@ html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
 .combo-setup,.combo-steps{margin:14px 0 0;border-top:1px solid #3e3e3e;padding-top:10px}
 .combo-setup h5{margin:0;font-size:var(--ec-type-body)}
 .combo-setup p,.combo-steps li{margin:4px 0 0;color:#cbd0d6;font-size:var(--ec-type-body);line-height:var(--ec-leading-x1-5)}
-.combo-steps summary{width:fit-content;min-height:36px;padding:6px 0;color:#f0ebe2;font-size:var(--ec-type-headline);font-weight:var(--ec-weight-700);cursor:pointer}
+/* Native combo disclosure: reserve the whole row, not just its label. */
+.combo-steps summary{
+  box-sizing:border-box;inline-size:100%;min-block-size:var(--ec-control-touch,44px);
+  padding:10px 0;align-content:center;overflow-wrap:anywhere;color:#f0ebe2;font-size:var(--ec-type-headline);font-weight:var(--ec-weight-700);cursor:pointer;
+}
 .combo-steps ol{margin:0;padding:0 0 0 22px}
 .combo-steps li+li{margin-top:8px}
 
