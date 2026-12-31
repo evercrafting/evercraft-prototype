@@ -7195,14 +7195,9 @@ function stageExploreArt(priority="low"){
   return [stagePrimaryBanner("explore",priority),...exploreArtPaths.map((src,i)=>stageSurfaceArt("explore-icon:"+i,src,{priority}))];
 }
 let surfaceArtWarmKey;
-// Reading innerWidth forces a synchronous style/layout pass when the route
-// mount just dirtied layout. The warmup key only changes on viewport resize,
-// so keep the last measured size and refresh it from resize events instead.
-let surfaceArtWarmWidth=innerWidth,surfaceArtWarmDpr=devicePixelRatio||1;
-addEventListener("resize",()=>{surfaceArtWarmWidth=innerWidth;surfaceArtWarmDpr=devicePixelRatio||1},{passive:true});
 function queuePrimaryBannerWarmup(){
   if(!primaryBanners[illustratedDestination(M)]||navigator.connection?.saveData)return;
-  const key=surfaceArtWarmWidth+":"+surfaceArtWarmDpr;
+  const key=innerWidth+":"+(devicePixelRatio||1);
   if(surfaceArtWarmKey===key)return;surfaceArtWarmKey=key;
   // Only the six known local pictures, the separate Explore picture/icons
   // and two exact visible lead covers. Start concurrently after the first
@@ -31881,15 +31876,12 @@ document.addEventListener("visibilitychange",()=>{
   // Own observations only for mounted rails and their direct controls. Resize
   // delivery must not resample unrelated rails or retired route elements.
   const watched=new Map();
-  const initialRailSizes=new Set();
   // Partial observer implementations without a retirement method must use
   // the existing mutation/viewport sync path rather than retain retired nodes.
   const ro=typeof ResizeObserver==="function"&&typeof ResizeObserver.prototype?.unobserve==="function"?new ResizeObserver(entries=>{
     const changed=new Set();
     for(const {target} of entries){
       const rail=watched.get(target);
-      const initial=initialRailSizes.delete(target);
-      if(initial&&rail?.isConnected&&rail.querySelector(':scope > .ec-seg-indicator[data-ready="1"]'))continue;
       if(rail?.isConnected&&rail.matches(RAIL)&&(target===rail||target.parentElement===rail))changed.add(rail);
     }
     changed.forEach(sync);
@@ -31906,7 +31898,7 @@ document.addEventListener("visibilitychange",()=>{
     for(const [node,rail] of live){
       const existing=watched.has(node);
       watched.set(node,rail);
-      if(!existing){initialRailSizes.add(node);ro.observe(node);}
+      if(!existing)ro.observe(node);
     }
   }
   // The app mutates thousands of unrelated rows, counters, images and sheet
