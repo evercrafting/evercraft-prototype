@@ -876,6 +876,7 @@ function sharedPublicDeckPresentation(){
             transform:"translate("+box.tx+"px,"+box.ty+"px) scale("+box.k+")",
             clipPath:"inset("+box.clip.map(n=>n.toFixed(4)+"%").join(" ")+")"});
           image.dataset.fullArtCrop="1";
+          paintDesktopDiscoveryFullArt(image,box,parseFloat(cs.width),parseFloat(cs.height));
         };
         paint();
         if(typeof ResizeObserver==="function"){
@@ -918,6 +919,43 @@ function sharedPublicDeckPresentation(){
   bindJourneyFullArtCrop=bindFullArtCrop;
   return communityPublicDeckPresentation=Object.freeze({cardName,resolveCard,renderArtwork});
 }
+function paintDesktopDiscoveryFullArt(image,box,width,height){
+  const desktopFade=image.dataset.desktopDiscoveryFrame;
+  if(desktopFade){
+    if(desktopFade!=="1"&&image.style.maskImage===desktopFade){
+      image.style.maskImage="";image.style.webkitMaskImage="";
+    }
+    delete image.dataset.desktopDiscoveryFrame;
+  }
+  if(image.dataset.journeyBannerArt!=="0b9579d8-bc8f-4d74-bfc1-dcdd42568f79"||
+     !window.matchMedia?.("(min-width:760px)").matches)return;
+  const frame=image.parentElement,caption=frame?.querySelector?.(":scope > .journey-art-caption");
+  if(!caption||getComputedStyle(caption).display==="none")return;
+  const f=frame.getBoundingClientRect(),c=caption.getBoundingClientRect();
+  if(!f.height||!height)return;
+  const captionTop=(c.top-f.top)/(f.height/height);
+  const desired=box.y+.505*box.dh-(captionTop-8);
+  const base=Math.max(width/image.naturalWidth,height/image.naturalHeight);
+  // Move the bitmap inside the image element so the element still covers the frame.
+  const bitmapRoom=Math.max(0,(box.oy-(height-image.naturalHeight*base))*box.k);
+  const maximum=Math.max(0,Math.min(bitmapRoom,box.y+.74*box.dh-height,box.y+.34*box.dh-8));
+  const shift=Math.min(maximum,Math.max(0,desired));
+  if(shift<=0)return;
+  const y=box.y-shift,clip=[...box.clip];
+  const safeEnd=y+window.ECCommanderFraming.fullArtWindow[3]*box.dh;
+  if(safeEnd<height){
+    const local=at=>(at-box.ty)/box.k/height*100;
+    const end=Math.max(clip[0],Math.min(100-clip[2],local(safeEnd)));
+    const start=Math.max(clip[0],end-28/box.k/height*100);
+    clip[2]=100-end;
+    const fade="linear-gradient(to bottom,#000 "+start.toFixed(3)+"%,transparent "+end.toFixed(3)+"%)";
+    image.style.maskImage=fade;image.style.webkitMaskImage=fade;
+  }
+  image.style.objectPosition=box.ox+"px "+(box.oy-shift/box.k)+"px";
+  image.style.clipPath="inset("+clip.map(n=>n.toFixed(4)+"%").join(" ")+")";
+  image.dataset.desktopDiscoveryFrame=(safeEnd<height&&image.style.maskImage)||"1";
+}
+
 function exactArtworkPrinting(id){
   return /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id||"");
 }
@@ -2659,6 +2697,35 @@ function placeFloatingNotice(current){
   node.setAttribute("data-notice-positioned","");
   return surface;
 }
+function keepReminderNoticeClearOfPrice(current){
+ const {node,host,spec}=current;
+ if(!spec.success||spec.message!=="Release reminder saved"||!window.matchMedia?.("(max-width:359px)").matches)return;
+ if(!node.hasAttribute("data-notice-positioned"))return;
+ const sheet=[...document.querySelectorAll(".cdsheet")].reverse().find(visibleNoticeBox);
+ const price=visibleNoticeBox(sheet?.querySelector(".cd-price"));
+ if(!price)return;
+ const hostBox=host===document.body?null:host.getBoundingClientRect();
+ const offset=hostBox?hostBox.top+host.clientTop:0;
+ const y=parseFloat(node.style.getPropertyValue("--notice-y"))+offset;
+ if(!Number.isFinite(y))return;
+ const height=node.offsetHeight,rect=node.getBoundingClientRect();
+ // The entrance animation begins slightly below the final position.
+ const entrance=matchMedia("(prefers-reduced-motion: reduce)").matches?0:9;
+ const hit=(box,at)=>!!box&&at<box.bottom&&at+height+entrance>box.top&&rect.left<box.right&&rect.right>box.left;
+ if(!hit(price,y))return;
+ const viewport=window.visualViewport;
+ const top=Math.max(viewport?.offsetTop||0,hostBox?.top||0)+noticeGap;
+ const bottom=Math.min((viewport?.offsetTop||0)+(viewport?.height||innerHeight),hostBox?.bottom??Infinity)-noticeGap;
+ const close=visibleNoticeBox(sheet.querySelector('[aria-label="Close card detail"]'));
+ const info=visibleNoticeBox(sheet.querySelector("#card-release-info"));
+ const candidates=[price.top-noticeGap-height-entrance,price.bottom+noticeGap];
+ if(info)candidates.push(info.top-noticeGap-height-entrance);
+ if(close)candidates.push(close.bottom+noticeGap);
+ candidates.push(top);
+ const clear=candidates.filter(at=>at>=top&&at+height<=bottom&&!hit(price,at)&&!hit(close,at));
+ const chosen=clear.find(at=>!hit(info,at))??clear[0];
+ if(chosen!==undefined)node.style.setProperty("--notice-y",Math.round(chosen-offset)+"px");
+}
 function trackFloatingNotice(current){
   const events=new AbortController();
   const {signal}=events,viewport=window.visualViewport;
@@ -2671,6 +2738,7 @@ function trackFloatingNotice(current){
       return;
     }
     const modal=placeFloatingNotice(current);
+    keepReminderNoticeClearOfPrice(current);
     if(modal?.getAnimations?.().some(a=>a.playState==="running"&&a.effect?.target===modal&&Number.isFinite(a.effect?.getComputedTiming().endTime)))current.position();
   };
   current.position=()=>{if(!frame&&!signal.aborted)frame=requestAnimationFrame(tick)};
@@ -2686,6 +2754,8 @@ function trackFloatingNotice(current){
   for(const event of ["resize","orientationchange"])window.addEventListener(event,current.position,{signal,passive:true});
   for(const event of ["resize","scroll"])viewport?.addEventListener(event,current.position,{signal,passive:true});
   for(const event of ["transitionend","animationend"])document.addEventListener(event,current.position,{signal,capture:true});
+  if(current.spec.success&&current.spec.message==="Release reminder saved"&&window.matchMedia?.("(max-width:359px)").matches)
+    document.addEventListener("scroll",current.position,{signal,capture:true,passive:true});
   current.stopPosition=()=>{events.abort();cancelAnimationFrame(frame);observer?.disconnect();mountObserver.disconnect()};
   tick();
 }

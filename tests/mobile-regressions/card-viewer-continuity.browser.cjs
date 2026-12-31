@@ -37,7 +37,12 @@ const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cj
         await page.waitForFunction(sel=>[...document.querySelectorAll(sel+" img")].some(img=>img.naturalWidth>0),surface.tile);
         await page.waitForTimeout(1200);
         const tile=page.locator(surface.tile).first();
-        await tile.scrollIntoViewIfNeeded();
+        await page.waitForFunction(sel=>{
+          const el=document.querySelector(sel);
+          if(!el||!el.isConnected)return false;
+          el.scrollIntoView({block:"center",inline:"nearest"});
+          return el.isConnected;
+        },surface.tile);
         const source=await tile.locator("img").first().evaluate(img=>{
           const r=img.getBoundingClientRect();
           return {ready:img.complete&&img.naturalWidth>0,x:r.x,y:r.y,w:r.width,h:r.height};
