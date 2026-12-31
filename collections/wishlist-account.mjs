@@ -31,9 +31,14 @@ export function validateWishSnapshot(data){
 // It must first resolve the public card identity. A name or default art is
 // never enough to claim an exact printing. Broker MUST independently verify
 // the catalog target before accepting an add; this is not authorization.
-export function prepareWishMutation({mutationId,baseVersion,target,saved}){
- if(!uuid(mutationId)||!version(baseVersion)||!validWishTarget(target)||typeof saved!=="boolean")throw fail("invalid-wishlist-mutation");
- return Object.freeze({mutationId,baseVersion,target:Object.freeze({...target}),saved});
+const validWitness=w=>exact(w,["printing","finish"])&&uuid(w.printing)&&["nonfoil","foil","etched"].includes(w.finish);
+export function prepareWishMutation({mutationId,baseVersion,target,saved,witness=null}){
+ if(!uuid(mutationId)||!version(baseVersion)||!validWishTarget(target)||typeof saved!=="boolean"||
+    (saved&&target.printing===null?!validWitness(witness):witness!==null))throw fail("invalid-wishlist-mutation");
+ // Any-printing intent still needs an actual paper printing as evidence of
+ // the oracle's identity. The witness is never stored as the desired print.
+ return Object.freeze({mutationId,baseVersion,target:Object.freeze({...target}),saved,
+   witness:witness===null?null:Object.freeze({...witness})});
 }
 export function createWishlistAccount({account,client,signal:lifetime}={}){
  if(typeof account?.syncScope!=="function"||typeof client?.action!=="function")throw TypeError("Verified Wish List ports required");
@@ -63,7 +68,7 @@ export function createWishlistAccount({account,client,signal:lifetime}={}){
   async apply(command,{signal}={}){
    // Keep the identical mutation UUID and payload for ambiguous retries;
    // conflict is explicit and requires a fresh read and explicit intention.
-   if(!exact(command,["mutationId","baseVersion","target","saved"]))throw fail("invalid-wishlist-mutation");
+   if(!exact(command,["mutationId","baseVersion","target","saved","witness"]))throw fail("invalid-wishlist-mutation");
    const op=prepareWishMutation(command);
    const receipt=await action("accountDecks.wishlistMutate",op,signal);
    if(!exact(receipt,["mutationId","status","version"])||receipt.mutationId!==op.mutationId||

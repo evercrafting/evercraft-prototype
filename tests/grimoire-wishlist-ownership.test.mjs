@@ -87,3 +87,15 @@ test("Retained deck passes only public identity to resolver and detached view is
  assert.deepEqual(Object.keys(observed).sort(),["collectorNumber","finish","name","printingId","setCode"]);
  fixture.exit();assert.equal(await fixture.reader.read(),null);
 });
+test("Any-printing Wish List add requires a paper-print witness but does not change saved target",async()=>{
+ const witness={printing,finish:"foil"};
+ assert.throws(()=>prepareWishMutation({mutationId,baseVersion:1,target:any,saved:true}));
+ assert.throws(()=>prepareWishMutation({mutationId,baseVersion:1,target:any,saved:true,witness:{...witness,owner}}));
+ assert.throws(()=>prepareWishMutation({mutationId,baseVersion:1,target,saved:true,witness}));
+ const prepared=prepareWishMutation({mutationId,baseVersion:1,target:any,saved:true,witness});
+ let sent;
+ const wishlist=createWishlistAccount({account:{syncScope:scope},client:{action:async(_,body)=>{sent=body;return reply({mutationId,status:"applied",version:2});}}});
+ await wishlist.apply(prepared);
+ assert.deepEqual(sent.target,any);assert.deepEqual(sent.witness,witness);assert(Object.isFrozen(sent.witness));
+ assert.equal(prepareWishMutation({mutationId,baseVersion:1,target:any,saved:false}).witness,null);
+});
