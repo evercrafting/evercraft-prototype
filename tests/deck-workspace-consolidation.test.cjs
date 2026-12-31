@@ -32,7 +32,7 @@ test("Deck Edit restores compact native header without Overview extras",()=>{
  assert.doesNotMatch(s,/function deckWorkspaceIdentity\(/);
 });
 test("Deck Edit keeps the original three live stats and no duplicate legality or strategy",()=>{
- const ctx=scope({ke:()=>100,kn:()=>({eff:35,mdfc:3}),Ve:()=>({}),b:{qty:{}},E:{},deckMarketSummary:()=>({}),deckMarketAccessibleLabel:()=>"$1,772.35",deckMarketAmount:()=>"$1,772.35",landCompositionText:()=> "35 effective lands including 3 MDFCs",o:String},section("function Pi(","function syncDecklistLandHeading("));
+ const ctx=scope({ke:()=>100,kn:()=>({eff:35,mdfc:3}),Ve:()=>({}),b:{qty:{}},E:{},deckMarketSummary:()=>({}),decklistMarketSummary:()=>({}),deckMarketAccessibleLabel:()=>"$1,772.35",deckMarketAmount:()=>"$1,772.35",landCompositionText:()=> "35 effective lands including 3 MDFCs",o:String},section("function Pi(","function syncDecklistLandHeading("));
  const markup=ctx.Pi();
  assert.deepEqual([...markup.matchAll(/<dt>(.*?)<\/dt>/g)].map(m=>m[1]),["Cards","Effective lands","Est. deck value"]);
  assert.match(markup,/>100<\/span><small> \/ 100/);
