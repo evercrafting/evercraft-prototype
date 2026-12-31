@@ -4927,6 +4927,28 @@ function ensureMountedAccountSaveBar(dock){
   bar.querySelector("[data-a=save]").setAttribute("id","ubsave");dock.prepend(bar);
 }
 function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib ec-floating-control" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","synergy","settings","profileedit","utilities"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+(e.hideMenu?"":ai(e.menuIcon)):inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'"'+(M.base==="synergy"?' data-shell-material="shared"':"")+'>'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["list","Deck",m.grid],["analysis","Analysis",m.bars],["synergy","Synergy",m.swap]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr){ensureMountedAccountSaveBar(gr);return gr;}var e=document.createElement("div");return e.id="dock",e.innerHTML='<nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),ensureMountedAccountSaveBar(e),e}// Keep the single highlight mounted while rebuilding navigation destinations.
+function updatePrimaryDockItems(rail,html){
+  if(!rail)return false;
+  const template=document.createElement("template");
+  template.innerHTML=html;
+  const next=[...template.content.children];
+  const current=[...rail.children].filter(child=>!child.classList.contains("ec-dock-indicator"));
+  if(!next.length||next.length!==current.length)return false;
+  const same=(a,b)=>a.tagName===b.tagName&&a.getAttribute("href")===b.getAttribute("href")&&
+    a.getAttribute("data-a")===b.getAttribute("data-a")&&a.children.length===b.children.length;
+  if(!next.every((node,index)=>same(node,current[index])))return false;
+  next.forEach((node,index)=>{
+    const item=current[index];
+    const cls=node.getAttribute("class")||"";
+    if((item.getAttribute("class")||"")!==cls){if(cls)item.setAttribute("class",cls);else item.removeAttribute("class");}
+    for(const attr of ["aria-current","aria-expanded"]){
+      const value=node.getAttribute(attr);
+      if(value===null){if(item.hasAttribute(attr))item.removeAttribute(attr);}
+      else if(item.getAttribute(attr)!==value)item.setAttribute(attr,value);
+    }
+  });
+  return true;
+}
 function replaceDockItems(rail,html){
   for(const child of [...rail.children])if(!child.classList.contains("ec-dock-indicator"))child.remove();
   rail.insertAdjacentHTML("beforeend",html);
@@ -4942,11 +4964,17 @@ function bindDeckDockCover(root){
   image.addEventListener("error",update);
   update();
 }
-var ri="";function Tn(e){if(accountShellDocument&&(!accountShellDocument.editor||!["editing","saving"].includes(accountShellDocument.editor.phase))&&!(accountShellDocument.state==="ready"&&accountShellDocument.primary===M.base)){hideMountedAccountDock();return}if(M.base==="import"&&importUnderlay?.screen?.isConnected)return;var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();replaceDockItems(i,'<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"><span class="dock-cover-fallback" aria-hidden="true">'+m.decks+'</span></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]||n==="upgrades"&&v[0]==="synergy"?"on":"")+'"'+(n===v[0]||n==="upgrades"&&v[0]==="synergy"?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join("")),bindDeckDockCover(i),document.getElementById("capnav").className="cap"}else if(r){replaceDockItems(i,ac.map(function(v){
+var ri="";function Tn(e){if(accountShellDocument&&(!accountShellDocument.editor||!["editing","saving"].includes(accountShellDocument.editor.phase))&&!(accountShellDocument.state==="ready"&&accountShellDocument.primary===M.base)){hideMountedAccountDock();return}if(M.base==="import"&&importUnderlay?.screen?.isConnected)return;var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();replaceDockItems(i,'<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"><span class="dock-cover-fallback" aria-hidden="true">'+m.decks+'</span></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]||n==="upgrades"&&v[0]==="synergy"?"on":"")+'"'+(n===v[0]||n==="upgrades"&&v[0]==="synergy"?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join("")),bindDeckDockCover(i),document.getElementById("capnav").className="cap"}else if(r){const dockMarkup=ac.map(function(v){
   var current=c===v[0];
   return v[0]==="explore"?'<button type="button" class="explore-toggle'+(current?' on':'')+'" data-a="explore" aria-label="Explore" aria-haspopup="dialog" aria-expanded="'+(explorePanel?.phase==="open")+'"'+(current?' aria-current="page"':'')+'>'+exploreGlyph()+'<span>Explore</span></button>':
     '<a href="#/'+v[0]+'" class="'+(current?"on":"")+'"'+(current?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>";
-}).join("")),document.getElementById("capnav").className="cap tabs"}document.getElementById("capnav").hidden=!(a||r)}if(accountShellDocument){var u=a&&E?Dt():0,d=document.getElementById("ub"),show=!!u||M.base==="list"&&!!accountShellDocument.undo;if(show){var f=ke();document.getElementById("ubn").textContent=u?u+" unsaved change"+(u>1?"s":""):"No unsaved changes";var y=document.getElementById("ubc");y.textContent=Ut(f),y.className=f===100?"":"neg"}const save=document.getElementById("ubsave");save.disabled=!u;save.classList.toggle("ec-action--consequential",n==="upgrades");d.hidden=!show;document.body.classList.toggle("has-ub",show);}else document.body.classList.remove("has-ub");document.body.classList.toggle("has-dock",a||r);syncFloatingNotice();if(document.documentElement.classList.contains("ios-home-screen"))scheduleSearchViewport()}var menuPods=D+'<circle cx="12" cy="6" r="2.3"/><circle cx="5.5" cy="16" r="2.3"/><circle cx="18.5" cy="16" r="2.3"/><path d="m8 12 2-3m6 3-2-3m-5 9h6"/></svg>';
+}).join("");
+  // Switching between primary tabs only changes which dock item is current.
+  // When the mounted dock already has the same items, update those states in
+  // place instead of removing and reparsing every dock item (and its icons)
+  // before the new route paints. Any structural difference rebuilds as before.
+  if(!updatePrimaryDockItems(i,dockMarkup))replaceDockItems(i,dockMarkup);
+  document.getElementById("capnav").className="cap tabs"}document.getElementById("capnav").hidden=!(a||r)}if(accountShellDocument){var u=a&&E?Dt():0,d=document.getElementById("ub"),show=!!u||M.base==="list"&&!!accountShellDocument.undo;if(show){var f=ke();document.getElementById("ubn").textContent=u?u+" unsaved change"+(u>1?"s":""):"No unsaved changes";var y=document.getElementById("ubc");y.textContent=Ut(f),y.className=f===100?"":"neg"}const save=document.getElementById("ubsave");save.disabled=!u;save.classList.toggle("ec-action--consequential",n==="upgrades");d.hidden=!show;document.body.classList.toggle("has-ub",show);}else document.body.classList.remove("has-ub");document.body.classList.toggle("has-dock",a||r);syncFloatingNotice();if(document.documentElement.classList.contains("ios-home-screen"))scheduleSearchViewport()}var menuPods=D+'<circle cx="12" cy="6" r="2.3"/><circle cx="5.5" cy="16" r="2.3"/><circle cx="18.5" cy="16" r="2.3"/><path d="m8 12 2-3m6 3-2-3m-5 9h6"/></svg>';
 // The installed Explore layer is local navigation only. It does not load a
 // catalog or signed-in data until a real destination is selected.
 const exploreRoots=new Set(["home","decks","new","tools","utilities","cards"]);
@@ -25436,7 +25464,7 @@ function ds(mode,photo){
   dialog.setAttribute("role","dialog");
   dialog.setAttribute("aria-modal","true");
   dialog.setAttribute("aria-label","Scan a card");
-  dialog.innerHTML='<div class="sc-top">'+(creationScan?sheetGripMarkup():"")+'<button class="ec-floating-control ib'+(creationScan?" ec-sheet-close":"")+'" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(mode==="stack"?"Scan to the stack":mode==="deck"||mode==="adder"?"Scan cards":mode==="commander"?"Scan commander":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">'+(mode==="deck"?"Review deck":"Done")+'</button></div><div class="sc-cam"><video id="scvid" playsinline webkit-playsinline muted autoplay disablepictureinpicture disableremoteplayback aria-hidden="true"></video><canvas class="sc-surface" aria-hidden="true"></canvas><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel">'+(mode==="deck"?'<div class="deck-scan-progress"><p class="deck-scan-count" id="scan-deck-count">'+ke()+' / 100 cards saved</p><button class="btn sm" type="button" data-a="scan-undo" hidden>Undo last add</button></div>':"")+'<p class="sc-st" id="scst" aria-live="polite">Opening camera\u2026</p><span id="sc-price-success" class="vh" role="status" aria-atomic="true"></span><div id="sccand"></div><p class="sc-hint">'+(mode==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts"><button class="btn sm" data-a="scan-torch" aria-pressed="false" hidden>Turn light on</button>'+'<label class="btn sm scan-upload-label sc-native-photo" hidden>Take a photo<input type="file" accept="image/*" capture="environment" data-scan-upload aria-label="Take a card photo"></label><label class="btn sm scan-upload-label">Upload Photo<input type="file" accept="image/*" data-scan-upload aria-label="Upload a card photo"></label>'+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>';
+  dialog.innerHTML='<div class="sc-top">'+(creationScan?sheetGripMarkup():"")+'<button class="ec-floating-control ib'+(creationScan?" ec-sheet-close":"")+'" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(mode==="stack"?"Scan to the stack":mode==="deck"||mode==="adder"?"Scan cards":mode==="commander"?"Scan commander":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">'+(mode==="deck"?"Review deck":"Done")+'</button></div><div class="sc-cam"><video id="scvid" playsinline webkit-playsinline muted autoplay disablepictureinpicture disableremoteplayback aria-hidden="true"></video><canvas class="sc-surface" aria-hidden="true"></canvas><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel">'+(mode==="deck"?'<div class="deck-scan-progress"><p class="deck-scan-count" id="scan-deck-count">'+ke()+' / 100 cards saved</p><button class="btn sm" type="button" data-a="scan-undo" hidden>Undo last add</button></div>':"")+'<p class="sc-st" id="scst" tabindex="-1" aria-live="polite">Opening camera\u2026</p><span id="sc-price-success" class="vh" role="status" aria-atomic="true"></span><div id="sccand"></div><p class="sc-hint">'+(mode==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts"><button class="btn sm" data-a="scan-torch" aria-pressed="false" hidden>Turn light on</button>'+'<label class="btn sm scan-upload-label sc-native-photo" hidden>Take a photo<input type="file" accept="image/*" capture="environment" data-scan-upload aria-label="Take a card photo"></label><label class="btn sm scan-upload-label">Upload Photo<input type="file" accept="image/*" data-scan-upload aria-label="Upload a card photo"></label>'+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>';
   const session={mode,el:dialog,trigger,deck:mode==="deck"||mode==="adder"?E:null,route:location.hash,overflow:document.documentElement.style.overflow,cropIndex:0};
   mountShellOverlay(dialog);
   document.documentElement.style.overflow="hidden";
@@ -25634,8 +25662,13 @@ function startCardScanner(session){
   session.pendingPrinting=null;
   session.matchedPrinting=null;
   session.cropIndex=0;
-  dialog.querySelector("#sccand").replaceChildren();
+  const candidates=dialog.querySelector("#sccand");
+  const retry=candidates.querySelector('[data-a="scan-retry"]');
+  // A focused retry is about to disappear. Keep keyboard focus inside this
+  // scanner on its existing live status until recovery or another user action.
   status.textContent="Opening camera…";
+  if(retry&&document.activeElement===retry)status.focus({preventScroll:true});
+  candidates.replaceChildren();
   const current=()=>j===session&&session.cameraAttempt===attempt&&!session.photoMode;
   if(!camera?.getUserMedia){
     showCameraRetry(session,"Camera access is unavailable in this browser.","api-unavailable");
@@ -25878,9 +25911,14 @@ function showCameraRetry(session,message,reason,permissionBlocked=false){
   session.el.querySelector('[data-a="scan-torch"]').hidden=true;
   session.el.classList.add("scan-camera-unavailable");
   session.el.querySelector(".sc-native-photo").hidden=false;
-  session.el.querySelector("#scst").textContent=message;
-  session.el.querySelector("#sccand").innerHTML='<button class="btn sm ec-action ec-action--primary" data-a="scan-retry">Retry camera</button>'+
+  const status=session.el.querySelector("#scst"),candidates=session.el.querySelector("#sccand");
+  const restoreRetry=document.activeElement===status;
+  status.textContent=message;
+  candidates.innerHTML='<button class="btn sm ec-action ec-action--primary" data-a="scan-retry">Retry camera</button>'+
     (permissionBlocked?'<details class="scan-permission-help"><summary>How to allow camera access</summary><p>'+o(scanRecoveryMessage())+'</p></details>':"");
+  // Never move focus away from a photo/search/close control the user chose
+  // while a camera request was outstanding.
+  if(restoreRetry&&j===session)candidates.querySelector('[data-a="scan-retry"]')?.focus();
 }
 I["scan-retry"]=function(){if(j)startCardScanner(j)};
 I["scan-torch"]=async function(_,button){
@@ -28998,6 +29036,72 @@ for(const type of ["pointercancel","contextmenu","hashchange","popstate","pagehi
 document.addEventListener("visibilitychange",()=>{if(document.hidden)clearAnalysisPress();});
 // A redraw may preserve an existing scroll position. A route entry already
 // captured the previous screen's offset in Gn and computes its own restore.
+let libraryPress=null;
+const libraryPressSelector="button[data-dmore],button[data-account-deleted]";
+function clearLibraryPress(){
+  if(libraryPress?.timer)clearTimeout(libraryPress.timer);
+  libraryPress=null;
+}
+function libraryPressKey(button){
+  if(!button)return null;
+  if(button.hasAttribute("data-account-deleted"))return "deleted";
+  if(button.hasAttribute("data-dmore"))return "more:"+button.getAttribute("data-dmore");
+  return null;
+}
+function libraryPressButton(press){
+  const selector=press.key==="deleted"?"button[data-account-deleted]":'button[data-dmore="'+CSS.escape(press.key.slice(5))+'"]';
+  const button=document.querySelector(selector);
+  if(!button||button.disabled||button.getAttribute("aria-disabled")==="true"||button.hasAttribute("data-account-sync-disabled")||button.closest("[inert]"))return null;
+  return button;
+}
+function markLibraryPressInterrupted(){
+  if(libraryPress&&!libraryPress.released)libraryPress.interrupted=true;
+}
+if(typeof window!=="undefined"&&typeof document!=="undefined"){
+  window.addEventListener("pointerdown",event=>{
+    clearLibraryPress();
+    if(event.button!==0||event.isPrimary===false)return;
+    const button=event.target?.closest?.(libraryPressSelector);
+    if(!button||button.disabled||button.hasAttribute("data-account-sync-disabled"))return;
+    const key=libraryPressKey(button);
+    if(!key)return;
+    libraryPress={pointer:event.pointerId,key,button,route:location.hash,interrupted:false,released:false,timer:null,startX:event.clientX,startY:event.clientY,scroll:window.scrollY};
+  },true);
+  window.addEventListener("pointerup",event=>{
+    const press=libraryPress;
+    if(!press||event.pointerId!==press.pointer||press.released)return;
+    if(!press.interrupted&&press.button.isConnected){clearLibraryPress();return;}
+    if(press.route!==location.hash||Math.abs(press.scroll-window.scrollY)>4||(event.pointerType!=="mouse"&&Math.hypot(event.clientX-press.startX,event.clientY-press.startY)>10)){clearLibraryPress();return;}
+    const button=libraryPressButton(press);
+    const hit=document.elementFromPoint(event.clientX,event.clientY);
+    const hitButton=hit?.closest?.(libraryPressSelector);
+    if(!button||!hitButton||libraryPressKey(hitButton)!==press.key){clearLibraryPress();return;}
+    press.released=true;press.x=event.clientX;press.y=event.clientY;
+    // A library redraw during the press can move or replace the control, and the
+    // browser then drops the click even when the release is still on that control.
+    // Recover only when the native click did not arrive, through the normal handler.
+    press.timer=setTimeout(()=>{
+      if(libraryPress!==press)return;
+      libraryPress=null;
+      if(press.route!==location.hash||Math.abs(press.scroll-window.scrollY)>4||document.querySelector(".sheet:not([data-dismissing])"))return;
+      const current=libraryPressButton(press),target=document.elementFromPoint(press.x,press.y);
+      const currentHit=target?.closest?.(libraryPressSelector);
+      if(current&&currentHit&&libraryPressKey(currentHit)===press.key)current.click();
+    },0);
+  },true);
+  window.addEventListener("click",event=>{
+    if(libraryPress?.released)clearLibraryPress();
+  },true);
+  window.addEventListener("pointermove",event=>{
+    const press=libraryPress;
+    if(press&&!press.released&&event.pointerId===press.pointer&&event.pointerType!=="mouse"&&Math.hypot(event.clientX-press.startX,event.clientY-press.startY)>10)clearLibraryPress();
+  },{capture:true,passive:true});
+  window.addEventListener("wheel",()=>{if(libraryPress)clearLibraryPress();},{capture:true,passive:true});
+  window.addEventListener("blur",event=>{if(event.target===window)clearLibraryPress();});
+  for(const type of ["pointercancel","contextmenu","hashchange","popstate","pagehide"])
+    window.addEventListener(type,clearLibraryPress,true);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)clearLibraryPress();});
+}
 function readinessDisclosureSnapshot(root, route, preserve){
   if(!preserve||!["analysis","upgrades"].includes(route.base))return null;
   const readiness=root.querySelector(".deck-readiness");
@@ -29042,6 +29146,7 @@ function deferCardUnderlayRefresh(preserve){
 // fence is reapplied by the caller; no control authorization is retained
 // across an account withdrawal or changed route.
 function reconcileMountedLibrary(content,screen,nextScreen,oldHeader,nextHeader,keepHeader){
+  if(typeof markLibraryPressInterrupted==="function")markLibraryPressInterrupted();
   const selectors=[".sortsel",".library-view-row","#dlist","#deck-library-more"];
   const pairs=selectors.map(selector=>[screen.querySelector(selector),nextScreen.querySelector(selector)]);
   const mast=screen.querySelector(".deck-masthead"),field=screen.querySelector("#dq");
