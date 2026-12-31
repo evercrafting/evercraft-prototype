@@ -18986,7 +18986,7 @@ function promoteSharedReturn(view,restore=true){
     const bitmap=view.img,previous=center.hi;
     bitmap.className="cardimg hi on";
     bitmap.style.cssText="";
-    bitmap.dataset.viewerArt=bitmap.getAttribute("src")||view.lo;
+    bitmap.dataset.viewerArt=enlargedCornerSource(bitmap)||view.lo;
     bitmap.dataset.transitionReturned="1";
     bitmap.removeAttribute("aria-hidden");
     bitmap.alt=view.c.n;
@@ -18999,8 +18999,17 @@ function promoteSharedReturn(view,restore=true){
     if(destination?.isConnected&&(view.directoryDetailSource?q===source.detail:synergyDetailCards.get(source.sheet)===source.detail)&&bitmap.naturalWidth){
       // Move the same decoded bitmap, with the destination's actual
       // semantics/geometry. No second image/rim or decode gap at landing.
+      const cornerSource=bitmap.dataset.ecCornerSource;
+      const cornerBlob=bitmap.dataset.ecCornerBlob;
       for(const attr of [...bitmap.attributes])if(attr.name!=="src")bitmap.removeAttribute(attr.name);
       for(const attr of [...destination.attributes])if(attr.name!=="src")bitmap.setAttribute(attr.name,attr.value);
+      if(cornerSource&&cornerBlob&&bitmap.getAttribute("src")===cornerBlob){
+        bitmap.dataset.ecCornerSource=cornerSource;
+        bitmap.dataset.ecCornerBlob=cornerBlob;
+      }else{
+        delete bitmap.dataset.ecCornerSource;
+        delete bitmap.dataset.ecCornerBlob;
+      }
       destination.replaceWith(bitmap);
       delete bitmap.parentElement.artworkRequest;
     }
@@ -19174,7 +19183,23 @@ function rememberCornerSafeBitmap(source,result){
   }
 }
 function enlargedCornerSource(image){
-  return enlargedCornerSafeSources.get(image)||image.getAttribute("src")||"";
+  const src=image?.getAttribute("src")||"";
+  const recorded=image?.dataset?.ecCornerSource;
+  // Trust the recorded original URL only while this element still shows the
+  // blob that was made from it. A later src change must not keep the old card.
+  if(recorded&&image.dataset.ecCornerBlob&&src===image.dataset.ecCornerBlob)return recorded;
+  return src;
+}
+if(typeof MutationObserver==="function"){
+  new MutationObserver(records=>{
+    for(const record of records){
+      const image=record.target;
+      if(!image?.dataset?.ecCornerSource&&!image?.dataset?.ecCornerBlob)continue;
+      if(image.getAttribute("src")===image.dataset.ecCornerBlob)continue;
+      delete image.dataset.ecCornerSource;
+      delete image.dataset.ecCornerBlob;
+    }
+  }).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:["src"]});
 }
 let cornerSafeCRCTable=null;
 function encodeStoredPNG(rgba,w,h){
@@ -19277,6 +19302,8 @@ async function applyCornerSafeEnlargedBitmap(view,image){
     if(!image.isConnected||image.getAttribute("src")!==source)return;
     if(cornerSafeLiftActive(view,image)){image.dataset.ecCornerSafe="deferred";return}
     enlargedCornerSafeSources.set(image,source);
+    image.dataset.ecCornerSource=source;
+    image.dataset.ecCornerBlob=safe;
     image.dataset.ecCornerSafe="safe";
     image.src=safe;
   };

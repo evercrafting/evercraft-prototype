@@ -17,6 +17,8 @@ const row=(n,oracle=n,collector=n)=>({
 });
 const rows=[1,2,3,4].map(n=>row(n)),alternate=row(9,1,99);
 const alternateNormal=art(alternate.id).replace("/large/","/normal/");
+// Corner-safe enlarged bitmaps replace the visible src with a blob of the same
+// pixels. The original artwork URL is kept on data-ec-corner-source.
 alternate.image_uris.normal=alternateNormal;alternate.image_uris.small=alternateNormal;
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());
@@ -68,7 +70,7 @@ alternate.image_uris.normal=alternateNormal;alternate.image_uris.small=alternate
   await detail.locator('[data-cdf="foil"]').click();
   await p.waitForFunction(id=>{
     const img=document.querySelector("#cdimg img");
-    return img?.naturalWidth>0&&img.currentSrc.includes(id);
+    return img?.naturalWidth>0&&((img?.dataset?.ecCornerSource&&img.getAttribute("src")===img.dataset.ecCornerBlob)?img.dataset.ecCornerSource:(img?.currentSrc||"")).includes(id);
   },alternate.id);
   await detail.evaluate(el=>{window.originalDetail=el;window.originalClose=el.querySelector(".cdx");});
   const open=async(id)=>{
@@ -83,16 +85,16 @@ alternate.image_uris.normal=alternateNormal;alternate.image_uris.small=alternate
       })),errors);
       throw error;
     });
-    await p.waitForFunction(id=>document.querySelector(".lb.in:not(.is-shared-moving) .lb-img:not([aria-hidden])")?.currentSrc.includes(id),id);
+    await p.waitForFunction(id=>((el)=>(el?.dataset?.ecCornerSource&&el.getAttribute("src")===el.dataset.ecCornerBlob)?el.dataset.ecCornerSource:(el?.currentSrc||""))(document.querySelector(".lb.in:not(.is-shared-moving) .lb-img:not([aria-hidden])")).includes(id),id);
   };
   const next=async id=>{
     await dialog.press("ArrowRight");
-    await p.waitForFunction(id=>document.querySelector(".lb-img:not([aria-hidden])")?.currentSrc.includes(id),id);
+    await p.waitForFunction(id=>((el)=>(el?.dataset?.ecCornerSource&&el.getAttribute("src")===el.dataset.ecCornerBlob)?el.dataset.ecCornerSource:(el?.currentSrc||""))(document.querySelector(".lb-img:not([aria-hidden])")).includes(id),id);
   };
   const check=async(row)=>{
     await dialog.waitFor({state:"detached"});
     assert.equal(await detail.locator(".cd-meta h3").innerText(),row.name);
-    assert.match(await detail.locator("#cdimg img").getAttribute("src"),new RegExp(row.id));
+    assert.match(await detail.locator("#cdimg img").evaluate(img=>(img.dataset.ecCornerSource&&img.getAttribute("src")===img.dataset.ecCornerBlob)?img.dataset.ecCornerSource:(img.getAttribute("src")||"")),new RegExp(row.id));
     assert.match(await detail.locator("#cdset").innerText(),new RegExp("#"+row.collector_number+"(?:\\s|$)"));
     assert(await detail.evaluate(el=>el===window.originalDetail&&el.querySelector(".cdx")===window.originalClose&&!el.inert),"same detail, chrome and modal ownership");
     await p.waitForFunction(()=>document.activeElement===document.querySelector(".cdsheet [data-a=directory-detail-enlarge]"));
@@ -107,7 +109,7 @@ alternate.image_uris.normal=alternateNormal;alternate.image_uris.small=alternate
     window.firstFullscreenFrame=null;
     button.addEventListener("click",()=>requestAnimationFrame(()=>{
       const lb=document.querySelector(".lb"),image=lb?.querySelector(".lb-img");
-      window.firstFullscreenFrame={mounted:!!lb,decoded:!!image?.complete&&image.naturalWidth>0,source:image?.currentSrc,rect:image?.getBoundingClientRect().width};
+      window.firstFullscreenFrame={mounted:!!lb,decoded:!!image?.complete&&image.naturalWidth>0,source:((image?.dataset?.ecCornerSource&&image.getAttribute("src")===image.dataset.ecCornerBlob)?image.dataset.ecCornerSource:(image?.currentSrc||"")),rect:image?.getBoundingClientRect().width};
     }),{once:true});
   });
   await open(alternate.id);
@@ -119,7 +121,13 @@ alternate.image_uris.normal=alternateNormal;alternate.image_uris.small=alternate
   assert.equal(await dialog.locator(".lb-img").count(),1);
   const settledBounds=await dialog.locator(".lb-img").boundingBox();
   releaseLarge();
-  await p.waitForFunction(url=>document.querySelector(".lb .lb-img")?.currentSrc===url&&document.querySelector(".lb .lb-img")?.naturalWidth>0,art(alternate.id));
+  await p.waitForFunction(url=>((el)=>(el?.dataset?.ecCornerSource&&el.getAttribute("src")===el.dataset.ecCornerBlob)?el.dataset.ecCornerSource:(el?.currentSrc||""))(document.querySelector(".lb .lb-img"))===url&&document.querySelector(".lb .lb-img")?.naturalWidth>0,art(alternate.id));
+  const visible=await dialog.locator(".lb-img").evaluate((img,url)=>{
+    const src=img.getAttribute("src")||"";
+    const blobFromExactSource=src.startsWith("blob:")&&img.dataset.ecCornerBlob===src&&img.dataset.ecCornerSource===url;
+    return {loaded:img.complete&&img.naturalWidth>0,original:img.currentSrc===url,blobFromExactSource,src,currentSrc:img.currentSrc};
+  },art(alternate.id));
+  assert(visible.loaded&&(visible.original||visible.blobFromExactSource),"visible enlarged image is the released large artwork or the corner-safe blob made from it "+JSON.stringify(visible));
   assert.equal(await dialog.locator(".lb-img").count(),1,"resolution promotion must keep a single authoritative card");
   assert.deepEqual(await dialog.locator(".lb-img").boundingBox(),settledBounds,"no late resize or framing jump");
   await next(rows[1].id); await next(rows[2].id);
@@ -147,11 +155,11 @@ alternate.image_uris.normal=alternateNormal;alternate.image_uris.small=alternate
   await check(rows[3]);
   await open(rows[3].id);
   await dialog.press("ArrowLeft");
-  await p.waitForFunction(id=>document.querySelector(".lb-img:not([aria-hidden])")?.currentSrc.includes(id),rows[2].id);
+  await p.waitForFunction(id=>((el)=>(el?.dataset?.ecCornerSource&&el.getAttribute("src")===el.dataset.ecCornerBlob)?el.dataset.ecCornerSource:(el?.currentSrc||""))(document.querySelector(".lb-img:not([aria-hidden])")).includes(id),rows[2].id);
   await p.evaluate(()=>history.back());await check(rows[2]);
   await p.emulateMedia({reducedMotion:"reduce"});
   await open(rows[2].id);await dialog.press("ArrowLeft");
-  await p.waitForFunction(id=>document.querySelector(".lb-img:not([aria-hidden])")?.currentSrc.includes(id),rows[1].id);
+  await p.waitForFunction(id=>((el)=>(el?.dataset?.ecCornerSource&&el.getAttribute("src")===el.dataset.ecCornerBlob)?el.dataset.ecCornerSource:(el?.currentSrc||""))(document.querySelector(".lb-img:not([aria-hidden])")).includes(id),rows[1].id);
   await p.keyboard.press("Escape");await check(rows[1]);
   await detail.getByRole("button",{name:"Close card detail"}).click();
   await detail.waitFor({state:"detached"});
