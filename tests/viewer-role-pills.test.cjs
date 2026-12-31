@@ -25,8 +25,8 @@ test("manual-analysis role pills replace long card-viewer prose, retaining role 
 test("viewer uses current analysis evidence only and preserves actual deck warnings",()=>{
   const viewer=app.slice(end,app.indexOf("const hasExtra=",end));
   assert.match(viewer,/const intelligence=currentInDeckIntelligence\(E,card\)/);
-  assert.match(viewer,/setViewerDetailPart\(parts,"role",intelligence\?viewerDeckRolePills\(intelligence\)/);
+  assert.match(viewer,/setViewerDetailPart\(parts,"role",intelligence&&!\["synergy","upgrades"\]\.includes\(M\.base\)\?viewerDeckRolePills\(intelligence\):""\)/);
   assert.doesNotMatch(viewer,/Key interaction:|intelligence\.text|Saving a new commander printing/);
   assert.match(viewer,/setViewerDetailPart\(parts,"warning",issues\.length\?/);
-  assert.match(viewer,/Why It Fits/,"upgrade suggestions retain actionable rationale outside the analyzed in-deck roles");
+  assert.doesNotMatch(viewer,/<div class="why"><h3>Why It Fits<\/h3>/,"Synergy viewer removes extra Why It Fits and interaction explanation blocks");
 });

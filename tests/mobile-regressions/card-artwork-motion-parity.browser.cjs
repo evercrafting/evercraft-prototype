@@ -86,7 +86,7 @@ async function journey(page,base,route){
       const animations=window.heldArtFlights.filter(a=>a.playState==="paused");
       for(const a of animations)a.currentTime=duration*.25;
       await new Promise(requestAnimationFrame);
-      const retired=deck?[...detail.querySelectorAll(".v-top,#vinfo,.slot.side,.v-arrow")].every(el=>getComputedStyle(el).visibility==="hidden"):
+      const retired=detail.matches(".viewer")?[...detail.querySelectorAll(".v-top,#vinfo,.slot.side,.v-arrow")].every(el=>getComputedStyle(el).visibility==="hidden"):
         getComputedStyle(detail).visibility==="hidden"||Number(getComputedStyle(detail).opacity)===0;
       window.holdArtFlight=false;for(const a of animations)a.play();
       return {duration,easing,retired};
@@ -140,7 +140,7 @@ async function journey(page,base,route){
         });
         const page=await context.newPage(),errors=[];
         page.setDefaultTimeout(22000);page.on("pageerror",e=>errors.push(e.message));
-        const directory=await journey(page,server.base,{hash:"#/cards",root:".cdsheet",flight:".discovery-shared-flight",close:".cdx",content:".sheet-scroll",deck:false});
+        const directory=await journey(page,server.base,{hash:"#/cards",root:".viewer.browse-card-viewer",flight:".decklist-shared-flight",close:".v-close",content:"#vinfo",deck:false});
         const deck=await journey(page,server.base,{hash:"#/list/gisa",root:".viewer",flight:".decklist-shared-flight",close:".v-close",content:"#vinfo",deck:true});
         assert.deepEqual(deck,directory,"Card Directory is the profile for Deck Edit");
         assert.deepEqual(errors,[]);

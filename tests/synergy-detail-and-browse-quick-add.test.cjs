@@ -44,12 +44,13 @@ test("browse shortcut uses exact legal selection, existing chooser and authorize
  assert.match(app,/if\(button\.matches\("\.browse-card-quick-add"\)&&!browseDetailQuickAddReady\(context\)\)return/);
 });
 
-test("browse details retain personalized fits and only a quiet source footer",()=>{
- const start=app.indexOf("function ut("),end=app.indexOf("function qr(",start),source=app.slice(start,end);
- assert.match(source,/cardDeckFitDetails\(s,q\.adderSource\|\|\["list","deck"\]\.includes\(M\.base\)\?n:null/);
- assert.match(source,/id="cd-scryfall"[\s\S]*?View on Scryfall/);
- assert.doesNotMatch(source,/Ask about this card/);
- assert.match(css,/\.cdsheet \.cd-links \.link,[\s\S]*?color:var\(--muted\)/);
+test("browse details route through unified deck edit viewer with quiet Scryfall footer",()=>{
+ const start=app.indexOf("function ut("),end=app.indexOf("function priceHistoryMarkup(",start),source=app.slice(start,end);
+ assert.match(source,/Ji\("browse",n\.s\)/);
+ const panelStart=app.indexOf("function renderBrowseViewerPanel("),panelEnd=app.indexOf("function freezeViewerArtwork(",panelStart),panel=app.slice(panelStart,panelEnd);
+ assert.match(panel,/id="cd-scryfall"[\s\S]*?>Scryfall<\/a>/);
+ assert.match(panel,/viewerAddToDeckButtonMarkup\(addAction\)/);
+ assert.doesNotMatch(panel,/Ask about this card|Why It Fits/);
 });
 
 test("seven verified Game Changers survive missing labels, unavailable policy, and exact saved recovery",()=>{

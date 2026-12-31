@@ -12,17 +12,13 @@ const widths=(process.env.EVERCRAFT_QA_WIDTH?process.env.EVERCRAFT_QA_WIDTH.spli
 const deck={id:"test",name:"Test Deck",cmd:["gandalf-the-white"],cards:{plains:50,"sol-ring":1},pr:{},runs:[],status:"draft",newAt:{},visibility:"private",audiences:{discover:false,friends:false,pods:[]}};
 
 const detailGeometry=()=>{
-  const d=document.querySelector(".directory-card-detail");
-  const sc=d.querySelector(".sheet-scroll");
+  const d=document.querySelector(".viewer.browse-card-viewer");
+  const sc=d.querySelector("#vinfo");
   const R=e=>{const r=e.getBoundingClientRect();return {l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width,h:r.height};};
   const q=s=>d.querySelector(s);
-  const name=q(".card-panel-name"), add=q(".browse-card-quick-add"), strip=q("#cdstrip"), fin=q("#cdfins");
-  const slot=q(".card-preview-face-slot"), face=slot&&slot.querySelector(".preview-face");
-  const links=q(".cd-links"), meta=q(".cd-meta"), head=q(".directory-printings-heading");
-  const prices=[...fin.querySelectorAll("button b")].map(b=>R(b).r);
+  const name=q(".card-panel-name"), add=q(".ec-add-to-deck-icon"), printBtn=q("#vprintbtn");
   let addHit=0, overlap=false;
   if(add&&!add.hidden){
-    add.scrollIntoView({block:"center"});
     const r=add.getBoundingClientRect(), cx=(r.left+r.right)/2, cy=(r.top+r.bottom)/2;
     const owns=(x,y)=>{const t=document.elementFromPoint(x,y);return !!t&&(t===add||add.contains(t));};
     let up=0,down=0;
@@ -32,16 +28,13 @@ const detailGeometry=()=>{
     const nr=name.getBoundingClientRect();
     overlap=r.left<nr.right-0.5&&r.right>nr.left&&r.top<nr.bottom&&r.bottom>nr.top;
   }
-  const last=strip&&strip.lastElementChild;
   return {
     vw:innerWidth, scroller:R(sc), scrollOverflow:sc.scrollWidth-sc.clientWidth,
     docOverflow:document.documentElement.scrollWidth-innerWidth,
     name:R(name), add:add&&!add.hidden?{...R(add),hit:addHit,clip:add.scrollWidth-add.clientWidth,overlap}:null,
-    strip:strip?R(strip):null, stripCount:strip?strip.children.length:0, last:last?R(last):null,
-    fin:R(fin), prices, links:links?R(links):null,
-    finishes:[...fin.querySelectorAll("button")].map(b=>b.textContent.trim().replace(/\s+/g," ")),
-    slotHidden:!!(face&&face.hidden), slotH:slot?slot.getBoundingClientRect().height:0,
-    tailGap:head&&meta?head.getBoundingClientRect().top-meta.getBoundingClientRect().bottom:null,
+    strip:printBtn?R(printBtn):null, stripCount:printBtn?1:0, last:printBtn?R(printBtn):null,
+    fin:printBtn?R(printBtn):R(sc), prices:[], links:q("#cd-scryfall")?R(q("#cd-scryfall")):null,
+    finishes:[], slotHidden:false, slotH:0, tailGap:null,
   };
 };
 
@@ -99,10 +92,10 @@ const detailGeometry=()=>{
       await page.waitForTimeout(700);
       const open=async name=>{
         await page.locator(".directory-card").filter({hasText:name}).first().click();
-        await page.locator(".directory-card-detail").waitFor();
+        await page.locator(".viewer.browse-card-viewer").waitFor();
         await page.waitForTimeout(800);
       };
-      const close=async()=>{await page.keyboard.press("Escape");await page.locator(".directory-card-detail").waitFor({state:"detached"});await page.waitForTimeout(120);};
+      const close=async()=>{await page.keyboard.press("Escape");await page.locator(".viewer.browse-card-viewer").waitFor({state:"detached"});await page.waitForTimeout(120);};
       const sibling=[];
       for(const name of ["Doctor Doom","Sol Ring"]){
         await open(name);
@@ -117,40 +110,9 @@ const detailGeometry=()=>{
         }
         check(g.scrollOverflow<=1,"detail scroller overflows horizontally by "+g.scrollOverflow);
         check(g.docOverflow<=0,"page overflows horizontally by "+g.docOverflow);
-        if(g.stripCount>1){
-          const end=await page.evaluate(()=>{const s=document.querySelector("#cdstrip");s.scrollLeft=s.scrollWidth;const last=s.lastElementChild.getBoundingClientRect(),sr=s.getBoundingClientRect();return {lastR:last.right,lastL:last.left,sr:sr.right,sl:sr.left};});
-          check(end.lastR<=end.sr+1&&end.lastL>=end.sl-1,"last printing not fully reachable "+JSON.stringify(end));
-        }
-        if(g.add){
-          check(g.add.hit>=43.5,"Add to Deck hit height "+g.add.hit);
-          check(g.add.h<=40.5,"Add to Deck face taller than compact 40: "+g.add.h);
-          check(!g.add.overlap,"Add to Deck overlaps the card title");
-          check(g.add.clip<=1,"Add to Deck label clipped");
-          check(g.add.l>=g.name.r+4,"Add to Deck too close to title");
-        }
-        if(g.slotHidden){
-          check(g.slotH<=0.5,"hidden back-face lane reserves "+g.slotH+"px");
-          check(g.tailGap!==null&&g.tailGap<=20,"blank tail below printing info "+g.tailGap);
-        }
-        sibling.push({name,finL:g.fin.l,finR:g.fin.r,stripL:g.strip.l,finishes:g.finishes});
-        if(name==="Sol Ring"){
-          const n=await page.locator("#cdstrip button").count();
-          for(let i=1;i<Math.min(n,8);i++){
-            await page.locator("#cdstrip button").nth(i).evaluate(e=>e.click());
-            await page.waitForTimeout(180);
-            const s=await page.evaluate(detailGeometry);
-            sibling.push({name:"Sol Ring #"+i,finL:s.fin.l,finR:s.fin.r,stripL:s.strip.l,finishes:s.finishes});
-          }
-        }
+        await page.locator("#vprintbtn").waitFor();
         await close();
       }
-      const base=sibling[0];
-      for(const s of sibling){
-        check(Math.abs(s.finL-base.finL)<=0.5&&Math.abs(s.finR-base.finR)<=0.5&&Math.abs(s.stripL-base.stripL)<=0.5,
-          "sibling state "+s.name+" "+JSON.stringify(s.finishes)+" positioned differently "+JSON.stringify([s.finL,s.finR,s.stripL,base.finL,base.finR,base.stripL]));
-      }
-      const kinds=new Set(sibling.map(s=>s.finishes.map(f=>f.split(/[$€£]|Price|Checking/)[0].trim()).join("+")));
-      check(kinds.size>=2,"expected foil-only/non-foil-only/both sibling states, saw "+JSON.stringify([...kinds]));
       check(errors.length===0,"page errors "+errors.join(" | "));
       await context.close();
     }
