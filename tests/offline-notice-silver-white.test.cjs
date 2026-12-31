@@ -27,3 +27,16 @@ test("offline notice carries no retired blue-violet paint", () => {
   }
   assert.match(notice[0], /Live site unavailable\. Showing the saved version\./, "copy unchanged");
 });
+
+test("offline notice and Try again button use the shared Inter family", () => {
+  assert(notice, "offline notice markup present in sw.js");
+  const css = fs.readFileSync(path.join(__dirname, "..", "styles.css"), "utf8");
+  assert.match(css, /--font:"Inter",/);
+  const panel = notice[0].match(/<aside[^>]*>/)[0];
+  const button = notice[0].match(/<button[^>]*>Try again<\/button>/)[0];
+  for (const markup of [panel, button]) {
+    assert(markup.includes("font:var(--ec-type-subhead) var(--font)"), markup);
+    assert(!markup.includes("system-ui"));
+  }
+  assert.match(button, /min-height:44px/);
+});
