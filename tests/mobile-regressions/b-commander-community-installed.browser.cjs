@@ -67,7 +67,7 @@ const cards=[row(1,"Fixture White","W"),row(2,"Fixture Black","B")];
    await shelf.getByRole("heading",{name:"Compare builds"}).waitFor();
    await page.evaluate(()=>window.communityFixture.withdraw());
    assert.equal(await shelf.getByText("Build Alpha",{exact:true}).count(),0);
-   await page.goto(server.base+"#/cards");await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
+   await page.goto(server.base+"#/cards");await page.getByRole("heading",{name:"Sanctuary",exact:true}).waitFor();
    assert.equal(await shelf.count(),0);assert.deepEqual(errors,[]);
    console.log((wk?"webkit":"chromium")+" "+width+" ordinary Commander stable community route PASS");
   }finally{await context.close();}

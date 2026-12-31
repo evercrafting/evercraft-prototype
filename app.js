@@ -5189,7 +5189,7 @@ function exploreReveal(track=true){
     '<header class="explore-header"><img class="explore-art" src="img/primary-3x2/uncharted-seas-888.webp" '+
     'srcset="img/primary-3x2/uncharted-seas-888.webp 888w, img/primary-3x2/uncharted-seas-1290.webp 1290w, img/primary-3x2/uncharted-seas-1674.webp 1674w" '+
     'sizes="(max-height: 520px) 200px, (max-width: 540px) calc(100vw - 32px), 474px" '+
-    'width="888" height="592" alt="" decoding="async"><h2 id="explore-title">Explore</h2></header><div class="explore-options">'+destinations.map(({href,title,icon})=>
+    'width="888" height="592" alt="" decoding="async" draggable="false"><div class="explore-cinematic-caption"><h2 id="explore-title">Explore</h2></div>'+cinematicToggleMarkup()+'</header><div class="explore-options">'+destinations.map(({href,title,icon})=>
       '<div class="explore-choice-origin"><a class="explore-choice" draggable="false"'+(title==="Grimoire"?' data-explore-grimoire':'')+(href?' href="'+href+'"':' role="link" aria-disabled="true" title="Coming soon"')+'>'+
       '<span class="explore-destination-icon" aria-hidden="true">'+icon+'</span><b>'+title+'</b></a></div>').join("")+
     '</div></section><button type="button" class="explore-exit" aria-label="Close Explore">'+exploreGlyph()+'<span>Explore</span></button>';
@@ -5259,6 +5259,7 @@ function exploreReveal(track=true){
     if(type==="contextmenu"||type==="dragstart")endTilePress(true);
   });
   node.addEventListener("click",event=>{
+    if(event.target.closest(cinematicToggleSelector))return;
     const link=event.target.closest(".explore-choice");
     if(suppressTileClick&&(event.detail!==0||event.pointerType)){
       suppressTileClick=false;event.preventDefault();return;
@@ -7480,9 +7481,52 @@ function deferPrimaryRoutePaint(entry,hashEvent,force=false){
 }
 function primaryArtwork(route,style,caption=""){
   const src=primaryBannerPath(route,888);
-  return '<div class="primary-five-banner ec-cinematic-header '+style+'"'+(caption?"":' aria-hidden="true"')+'>'+
-    '<img class="primary-artwork-image discovery-banner-image" src="'+src+'" srcset="'+primaryBannerSrcset(route)+'" sizes="'+primaryBannerSizes+'" width="1674" height="1116" alt="" decoding="sync" fetchpriority="high">'+caption+'</div>';
+  return '<div class="primary-five-banner ec-cinematic-header '+style+'"'+(caption?' data-cinematic-route="'+route+'"':' aria-hidden="true"')+'>'+
+    '<img class="primary-artwork-image discovery-banner-image" src="'+src+'" srcset="'+primaryBannerSrcset(route)+'" sizes="'+primaryBannerSizes+'" width="1674" height="1116" alt="" decoding="sync" fetchpriority="high" draggable="false">'+caption+(caption?cinematicToggleMarkup():"")+'</div>';
 }
+// A mounted cinematic caption is presentation-only state. The original
+// art, gradient, route, layout and independently interactive controls stay put.
+const cinematicToggleSelector="button[data-cinematic-toggle]";
+function cinematicToggleMarkup(){
+  return '<button type="button" data-cinematic-toggle aria-label="Hide header text" aria-pressed="false"></button>';
+}
+function setCinematicCaption(button,hidden){
+  button.setAttribute("aria-pressed",String(hidden));
+  button.parentElement.toggleAttribute("data-cinematic-text-hidden",hidden);
+}
+let cinematicPress=null;
+const cinematicPresses=new WeakMap();
+document.addEventListener("pointerdown",event=>{
+  if(!event.isPrimary){if(cinematicPress)cinematicPress.valid=false;return;}
+  const button=event.target.closest?.(cinematicToggleSelector);
+  cinematicPress=button&&event.button===0?{id:event.pointerId,x:event.clientX,y:event.clientY,started:performance.now(),valid:true}:null;
+  if(cinematicPress)cinematicPresses.set(button,cinematicPress);
+},{capture:true,passive:true});
+document.addEventListener("pointermove",event=>{
+  if(cinematicPress?.id===event.pointerId&&Math.hypot(event.clientX-cinematicPress.x,event.clientY-cinematicPress.y)>12)cinematicPress.valid=false;
+},{capture:true,passive:true});
+for(const type of ["pointercancel","pointerup"])document.addEventListener(type,event=>{
+  if(cinematicPress?.id===event.pointerId&&(type==="pointercancel"||performance.now()-cinematicPress.started>=500))cinematicPress.valid=false;
+},{capture:true,passive:true});
+for(const type of ["contextmenu","dragstart","selectstart","auxclick"])document.addEventListener(type,event=>{
+  if(!event.target.closest?.(cinematicToggleSelector))return;
+  event.preventDefault();
+  if(cinematicPress)cinematicPress.valid=false;
+},true);
+document.addEventListener("click",event=>{
+  const button=event.target.closest?.(cinematicToggleSelector);
+  const pointer=event.detail!==0||!!event.pointerType;
+  if(!button){
+    // A drag ending outside the artwork can retarget a click to a common
+    // ancestor (notably Explore's dismissible layer). It is not a tap.
+    if(pointer&&cinematicPress){cinematicPress=null;event.preventDefault();event.stopPropagation();}
+    return;
+  }
+  const accepted=!pointer||(cinematicPress&&cinematicPresses.get(button)===cinematicPress&&cinematicPress.valid);
+  cinematicPress=null;
+  if(!accepted||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||button.closest("[inert],.explore-closing"))return;
+  setCinematicCaption(button,button.getAttribute("aria-pressed")!=="true");
+},true);
 // The responsive rendition may be unavailable on a first offline visit; the
 // compact exact-composition rendition is already in the installed shell.
 document.addEventListener("error",event=>{
@@ -10015,7 +10059,7 @@ function qc(){
     commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";
     history.replaceState({...history.state,commanderForYouEntry:true},"");
   }
-  return ae(commanders?{back:"#/cards",title:"Commander Discovery",hideMenu:true,right:'<button type="button" class="ib ec-floating-control" data-a="commander-public-saved" aria-label="Saved Decks">'+commanderJourneyIcons.save+'</button>'}:{})+'<main class="screen cards-page directory-page primary-five directory-archive" data-archive-mode="'+(commanders?"commanders":"cards")+'">'+primaryArtwork(commanders?"commanders":"cards","directory-hero",'<div class="primary-banner-caption archive-title">'+(commanders?'<span class="commander-hero-eyebrow" data-illustrated-subtitle>Community Decks</span>':"")+'<h1 id="cards-title">'+(commanders?"Commander Discovery":"Card Directory")+'</h1></div>')+
+  return ae(commanders?{back:"#/cards",title:"Commander Discovery",hideMenu:true,right:'<button type="button" class="ib ec-floating-control" data-a="commander-public-saved" aria-label="Saved Decks">'+commanderJourneyIcons.save+'</button>'}:{})+'<main class="screen cards-page directory-page primary-five directory-archive" data-archive-mode="'+(commanders?"commanders":"cards")+'">'+primaryArtwork(commanders?"commanders":"cards","directory-hero",'<div class="primary-banner-caption archive-title">'+(commanders?'<span class="commander-hero-eyebrow" data-illustrated-subtitle>Community Decks</span>':"")+'<h1 id="cards-title">'+(commanders?"Commander Discovery":"Sanctuary")+'</h1></div>')+
     '<div class="sec cards-surface directory-surface"><section class="directory-masthead archive-masthead" aria-labelledby="cards-title">'+
     '<div class="directory-search archive-search"><label class="search big">'+m.search+'<span class="vh">'+o(placeholder)+'</span><input id="cq" type="search" placeholder="'+o(placeholder)+'" value="'+o(commanders?commanderBrowse.query:Et.q)+
     '" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
@@ -21283,7 +21327,7 @@ function commanderBrowseLinks(){
   const mode=M.id==="commanders";
   if(!mode)return "";
   return '<nav class="discovery-route-nav" aria-label="Discovery mode">'+
-    '<a href="#/cards" aria-label="Cards">'+m.next+'<span>Card Directory</span></a></nav>';
+    '<a href="#/cards" aria-label="Cards">'+m.next+'<span>Sanctuary</span></a></nav>';
 }
 function commanderOfflineReference(context){
   // This exact printing is the shipped artwork reference, not a saved deck, rank or recommendation.
@@ -29601,6 +29645,10 @@ function mountClassicScreenMarkup(markup){
   const oldLibrary=route==="decks"&&accountShellDocument?.state==="ready"?Bt.querySelector("main.decks-screen.primary-five"):null;
   const newLibrary=oldLibrary&&content.querySelector("main.decks-screen.primary-five");
   const keepHeader=!!(next&&old&&old.className===next.className&&image(old)===current?.image&&caption(old)?.textContent===caption(next)?.textContent);
+  if(!keepHeader&&old?.dataset.cinematicRoute&&old.dataset.cinematicRoute===next?.dataset.cinematicRoute&&old.hasAttribute("data-cinematic-text-hidden")){
+    const toggle=next.querySelector(cinematicToggleSelector);
+    if(toggle)setCinematicCaption(toggle,true);
+  }
   if(keepHeader){
     const oldManager=old.querySelector(".magic-reminder-manager"),nextManager=next.querySelector(".magic-reminder-manager");
     if(oldManager&&nextManager)oldManager.replaceWith(nextManager);

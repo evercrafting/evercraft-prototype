@@ -24,7 +24,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     await page.goto(server.base+"#/home",{waitUntil:"domcontentloaded"});
     await page.getByRole("heading",{name:"Home",exact:true}).waitFor();
     await page.locator('#capnav a[href="#/cards"]').tap();
-    await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
+    await page.getByRole("heading",{name:"Sanctuary",exact:true}).waitFor();
     await page.getByRole("button",{name:"Open menu"}).tap({force:true});
     await page.getByRole("dialog",{name:"Menu"}).getByRole("link",{name:"New Releases",exact:true}).tap({force:true});
     const origin=new URL(server.base).origin;

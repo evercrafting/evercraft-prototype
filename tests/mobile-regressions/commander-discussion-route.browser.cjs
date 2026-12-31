@@ -70,7 +70,7 @@ const card={name:'Fixture White',id:id(101),oracle_id:id(1),type_line:'Legendary
     await page.evaluate(()=>discussionFixture.revoke());assert.equal(await outlet.count(),0);
     assert.equal(await slot.getByText('Fixture discussion deck',{exact:true}).count(),0);
     assert.equal(await page.evaluate(()=>typeof discussionFixture.slot.communityDiscussionAllows), 'undefined');
-    await page.goto(server.base+'#/cards');await page.getByRole('heading',{name:'Card Directory',exact:true}).waitFor();
+    await page.goto(server.base+'#/cards');await page.getByRole('heading',{name:'Sanctuary',exact:true}).waitFor();
     assert.equal(await slot.count(),0);assert.deepEqual(errors,[]);
     console.log((wk?'webkit':'chromium')+' '+width+' installed Commander direct discussion PASS');
    }finally{await context.close();}

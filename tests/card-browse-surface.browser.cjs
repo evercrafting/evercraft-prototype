@@ -66,7 +66,7 @@ async function readGrid(page,selector){
      page.setDefaultTimeout(45000);
      await page.clock.setFixedTime(new Date("2026-12-13T18:00:00Z"));
      await page.goto(server.base+"#/cards",{waitUntil:"domcontentloaded"});
-     await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
+     await page.getByRole("heading",{name:"Sanctuary",exact:true}).waitFor();
      const newPrint=page.getByRole("tab",{name:"New Printings",exact:true});
      if(await newPrint.getAttribute("aria-selected")!=="true")await newPrint.evaluate(button=>button.click());
      const grid=".directory-results.directory-grid";
