@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCommunityDeckClient} from '../installed-social/community-decks-client.mjs';
+import {prepareInstalledVisibilitySelection} from '../account-sync/installed-shell-bootstrap.mjs';
+import {currentStateCopy} from '../deck-visibility/visibility-ui.mjs';
 const A='00000000-0000-4000-8000-000000000001',B='00000000-0000-4000-8000-000000000002',D='00000000-0000-4000-8000-000000000003',P='00000000-0000-4000-8000-000000000004',R='00000000-0000-4000-8000-000000000005';
 const REV='a'.repeat(64),at='2026-12-20T12:00:00Z';
 const line={printingId:B,oracleId:A,quantity:1,finish:'foil'};
@@ -93,3 +95,180 @@ test('discussion, reaction and report commands stay scoped to selected public ID
  assert.deepEqual(await m.client.report({publicationId:P,reason:'spam',requestId:R}),{reportId:R});
  assert.ok(m.calls.every(c=>c.body.publicationId===P));
 });
+
+test('analyzed completion is member-only, exact revision only, and rejects malformed receipts',async()=>{
+  const guest=make({guest:true});
+  await assert.rejects(guest.client.analyzeComplete(D,REV),{status:401});assert.equal(guest.calls.length,0);
+  const m=make({handler:()=>({data:{status:'published'}})});
+  await assert.rejects(m.client.analyzeComplete(D,'old'),{status:400});assert.equal(m.calls.length,0);
+  assert.deepEqual(await m.client.analyzeComplete(D,REV),{status:'published'});
+  assert.deepEqual(m.calls[0].body,{action:'communityDecks.analyzeComplete',deckId:D,confirmedRevision:REV});
+  for(const data of [{status:'published',receiptId:P},{status:'not-published',reason:'raw private data'},{status:'success'}]){
+    const n=make({handler:()=>({data})});await assert.rejects(n.client.analyzeComplete(D,REV),{status:502});
+  }
+  const n=make({handler:()=>({data:{status:'not-published',reason:'public-intent-absent'}})});
+  assert.deepEqual(await n.client.analyzeComplete(D,REV),{status:'not-published',reason:'public-intent-absent'});
+});
+
+test('visibility uses explicit owner-selected CAS and only the three real choices',async()=>{
+  const initial={revision:REV,visibility:'unknown',version:0,active:false};
+  const saved={version:1,visibility:'friends',currentVersion:1,currentVisibility:'friends',publication:{status:'not-published',reason:'public-intent-absent'}};
+  const m=make({handler:body=>({data:body.action.endsWith('visibilityState')?initial:saved})});
+  const selected=await m.client.prepareVisibility(D);
+  assert.deepEqual(selected,{deckId:D,...initial});
+  await assert.rejects(m.client.confirmVisibility({...selected},{visibility:'friends'}),{status:400});
+  await assert.rejects(m.client.confirmVisibility(selected,{visibility:'pod'}),{status:400});
+  assert.equal(m.calls.length,1);
+  assert.deepEqual(await m.client.confirmVisibility(selected,{visibility:'friends'}),saved);
+  assert.deepEqual(m.calls[1].body,{action:'communityDecks.setVisibility',deckId:D,expectedVersion:0,visibility:'friends',requestId:R});
+  await assert.rejects(m.client.confirmVisibility(selected,{visibility:'private'}),{status:400});
+  const guest=make({guest:true});await assert.rejects(guest.client.prepareVisibility(D),{status:401});assert.equal(guest.calls.length,0);
+});
+test('visibility retry keeps the same request and returns newer observed setting without misreporting original',async()=>{
+  let writes=0;
+  const initial={revision:REV,visibility:'public',version:3,active:true};
+  const receipt={version:4,visibility:'private',currentVersion:5,currentVisibility:'friends',publication:{status:'not-published',reason:'public-intent-absent'}};
+  const m=make({handler:body=>{
+    if(body.action.endsWith('visibilityState'))return {data:initial};
+    if(++writes===1)throw Error('ambiguous');
+    return {data:receipt};
+  }});
+  const selected=await m.client.prepareVisibility(D);
+  await assert.rejects(m.client.confirmVisibility(selected,{visibility:'private'}));
+  await assert.rejects(m.client.confirmVisibility(selected,{visibility:'public'}),{status:409});
+  assert.deepEqual(await m.client.confirmVisibility(selected,{visibility:'private'}),receipt);
+  assert.deepEqual(m.calls[1].body,m.calls[2].body);
+  const next=await m.client.prepareVisibility(D);
+  m.setContext({state:'member',subject:B,generation:2});
+  await assert.rejects(m.client.confirmVisibility(next,{visibility:'private'}),{status:401});
+});
+
+
+test('friends-only detail requires a verified member and the selected canonical deck, never a public feed fallback',async()=>{
+  const data={deckId:D,title:'Friends deck',visibility:'friends',cards:[{...line,commander:true}]};
+  const guest=make({guest:true});await assert.rejects(guest.client.friendsDetail(D),{status:401});assert.equal(guest.calls.length,0);
+  const m=make({handler:()=>({data})});
+  await assert.rejects(m.client.friendsDetail('not-a-deck'),{status:400});assert.equal(m.calls.length,0);
+  assert.deepEqual(await m.client.friendsDetail(D),data);
+  assert.deepEqual(m.calls[0].body,{action:'communityDecks.friendsDetail',deckId:D});
+  assert.equal(m.calls[0].options.cache,'no-store');
+  assert.equal(m.calls[0].options.headers.Authorization,'Bearer '+'a'.repeat(43));
+  for(const malformed of [{...data,deckId:P},{...data,visibility:'public'},{...data,privateNotes:'not for friends'},
+    {...data,cards:[{...line,commander:true,privateNotes:'not for friends'}]},{...data,cards:[line]}]){
+    const n=make({handler:()=>({data:malformed})});
+    await assert.rejects(n.client.friendsDetail(D),{status:502});
+  }
+});
+
+test('friends-only read rejects revoked access and responses from a retired account',async()=>{
+  const data={deckId:D,title:'Friends deck',visibility:'friends',cards:[{...line,commander:true}]};
+  let allowed=true;
+  const m=make({handler:()=>allowed?{data}:Response.json({error:'not_found'},{status:404})});
+  await m.client.friendsDetail(D);allowed=false;
+  await assert.rejects(m.client.friendsDetail(D),{status:404,code:'not_found'});
+  assert.equal(m.calls.length,2);
+  let release,started;
+  const ready=new Promise(resolve=>{started=resolve;});
+  const n=make({handler:async()=>{started();await new Promise(resolve=>{release=resolve;});return {data};}});
+  const pending=n.client.friendsDetail(D);await ready;
+  n.setContext({state:'member',subject:B,generation:2});release();
+  await assert.rejects(pending,{status:401,code:'sign_in_required'});
+});
+
+
+test('candidate receipt has exact authenticated capability; guests and forged shapes cannot advertise it',async()=>{
+ const admission={status:'admitted',generation:D,policyVersion:'fixture',capabilities:{analyzedPublication:true,disclosedCreation:true}};
+ const member=make({handler:()=>({data:admission})});assert.deepEqual(await member.client.admission(),admission);
+ const guest=make({guest:true,handler:()=>({data:admission})});await assert.rejects(guest.client.admission(),{status:502});
+ const invalid=make({handler:()=>({data:{...admission,capabilities:{analyzedPublication:false,disclosedCreation:true}}})});
+ await assert.rejects(invalid.client.admission(),{status:502});
+});
+test('friend shelf requests exact member creator and cursor; mismatched and private response fields fail closed',async()=>{
+ const data={creatorId:B,items:[{deckId:D,title:'Friends deck',cardCount:100,commanders:[line]}],next:null};
+ const m=make({handler:()=>({data})});assert.deepEqual(await m.client.friendsList(B),data);
+ assert.deepEqual(m.calls[0].body,{action:'communityDecks.friendsList',creatorId:B});
+ assert.equal(m.calls[0].options.cache,'no-store');
+ await assert.rejects(m.client.friendsList(B,{cursor:D}),{status:502});
+ const guest=make({guest:true});await assert.rejects(guest.client.friendsList(B),{status:401});assert.equal(guest.calls.length,0);
+ for(const wrong of [{...data,creatorId:A},{...data,items:[{...data.items[0],privateNotes:'not for friends'}]},{...data,next:D}]){
+   const n=make({handler:()=>({data:wrong})});await assert.rejects(n.client.friendsList(B),{status:502});
+ }
+});
+
+test('visibility state passes through only legacySharing none or shared on an unset deck',async()=>{
+  const base={revision:REV,visibility:'unknown',version:0,active:false};
+  for(const legacySharing of ['none','shared']){
+    const m=make({handler:()=>({data:{...base,legacySharing}})});
+    assert.deepEqual(await m.client.prepareVisibility(D),{deckId:D,...base,legacySharing});
+  }
+  const plain=make({handler:()=>({data:base})});
+  assert.deepEqual(await plain.client.prepareVisibility(D),{deckId:D,...base});
+  for(const legacySharing of ['public','friends','private','',true,null,1,{}]){
+    const m=make({handler:()=>({data:{...base,legacySharing}})});
+    await assert.rejects(m.client.prepareVisibility(D),{status:502});
+  }
+  for(const visibility of ['public','friends','private']){
+    const m=make({handler:()=>({data:{revision:REV,visibility,version:2,active:false,legacySharing:'none'}})});
+    await assert.rejects(m.client.prepareVisibility(D),{status:502});
+  }
+
+  const contradictory=make({handler:()=>({data:{...base,active:true,legacySharing:'none'}})});
+  assert.deepEqual(await contradictory.client.prepareVisibility(D),{deckId:D,...base,active:true});
+  const publicLegacy=make({handler:()=>({data:{...base,active:true,legacySharing:'shared'}})});
+  assert.deepEqual(await publicLegacy.client.prepareVisibility(D),{deckId:D,...base,active:true,legacySharing:'shared'});
+  const extra=make({handler:()=>({data:{...base,legacySharing:'none',podShares:1}})});
+  await assert.rejects(extra.client.prepareVisibility(D),{status:502});
+});
+
+
+test('installed Library port preserves validated unset sharing evidence and exact CAS without exposing deck identity',async()=>{
+  const base={revision:REV,visibility:'unknown',version:0,active:false};
+  const saved={version:1,visibility:'friends',currentVersion:1,currentVisibility:'friends',publication:{status:'not-published',reason:'public-intent-absent'}};
+  const cases=[
+    [base,undefined,/No visibility is set for this deck yet/],
+    [{...base,legacySharing:'none'},'none',/^Private\. Only you can view this deck\.$/],
+    [{...base,legacySharing:'shared'},'shared',/still shared the old way/],
+    [{...base,legacySharing:'none',active:true},undefined,/earlier public version/],
+    [{...base,legacySharing:'shared',active:true},'shared',/earlier public version.*still shared the old way/],
+    [{revision:REV,visibility:'friends',version:7,active:false},undefined,/^Friends only/]
+  ];
+  for(const [state,legacySharing,copy] of cases){
+    const m=make({handler:body=>({data:body.action.endsWith('visibilityState')?state:saved})});
+    let scope={subject:A,generation:1};
+    const client={communityDeckClient:async({enabled,currentContext})=>{
+      assert.equal(enabled,true);assert.deepEqual(currentContext(),{state:'member',...scope});return m.client;
+    }};
+    const projection=await prepareInstalledVisibilitySelection({enabled:true,currentScope:()=>scope,client,deckId:D});
+    assert.equal(Object.isFrozen(projection),true);
+    assert.equal(projection.visibility,state.visibility);assert.equal(projection.active,state.active);assert.equal(projection.version,state.version);
+    assert.equal(Object.hasOwn(projection,'legacySharing'),legacySharing!==undefined);
+    assert.equal(projection.legacySharing,legacySharing);
+    assert.equal(Object.hasOwn(projection,'deckId'),false);assert.equal(Object.hasOwn(projection,'revision'),false);
+    assert.match(currentStateCopy(projection),copy);
+    // The original protected selection, including the exact expected version,
+    // is retained inside commit, not sent back by the displayed sheet.
+    if(state.version===0){
+      const result=await projection.commit('friends');
+      assert.equal(result.currentVisibility,'friends');
+      assert.deepEqual(m.calls[1].body,{action:'communityDecks.setVisibility',deckId:D,expectedVersion:0,visibility:'friends',requestId:R});
+    }else{
+      scope={subject:B,generation:2};
+      await assert.rejects(projection.commit('private'),/Account changed/);
+      assert.equal(m.calls.length,1);
+    }
+  }
+});
+
+test('installed Library visibility port refuses disabled or retired scope before any write',async()=>{
+  const m=make({handler:()=>({data:{revision:REV,visibility:'unknown',version:0,active:false}})});
+  let scope={subject:A,generation:1};
+  const client={communityDeckClient:async()=>m.client};
+  const options={currentScope:()=>scope,client,deckId:D};
+  await assert.rejects(prepareInstalledVisibilitySelection({...options,enabled:false}),/Visibility unavailable/);
+  assert.equal(m.calls.length,0);
+  const handle=await prepareInstalledVisibilitySelection({...options,enabled:true});
+  scope=null;
+  await assert.rejects(handle.commit('private'),/Account changed/);
+  assert.equal(m.calls.length,1);
+});
+

@@ -1,5 +1,5 @@
 // Commander Discovery transport: no independent login, credentials, storage,
-// fake feed or automatic publication. Only mount against an admitted service.
+// fake feed or independent publication authority. Only mount against an admitted service.
 const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const HASH=/^[a-f0-9]{64}$/;
 const TOKEN=/^[A-Za-z0-9_-]{43}$/;
@@ -12,6 +12,9 @@ const text=(x,n,min=0)=>typeof x==='string'&&x.length<=n&&x.trim().length>=min&&
 const time=x=>typeof x==='string'&&Number.isFinite(Date.parse(x));
 const exact=(v,required,optional=[])=>object(v)&&required.every(k=>Object.hasOwn(v,k))&&Object.keys(v).every(k=>required.includes(k)||optional.includes(k));
 const GUEST=new Set(['admission','feed','detail','comments']);
+const analysisReasons=new Set(['canonical-revision-required','deck-incomplete','analysis-not-current','deck-unverified','session-unverified','publication-state-unverified','publication-moderated','public-intent-absent','profile-not-public','construction-not-current','publication-not-confirmed']);
+const visibilities=['public','friends','private'];
+const visibilityVersion=x=>integer(x)&&x<2147483647;
 const safeErrors=new Set(['invalid_request','not_found','not_allowed','profile_not_public','confirmation_required','invalid_text','invalid_parent','incomplete_deck','stale_or_unsupported','stale_publication','invalid_card','sign_in_required','try_again_later','unavailable']);
 const error=(status,code='unavailable')=>Object.assign(Error('Community deck request unavailable'),{status,code});
 const need=ok=>{if(!ok)throw error(502);};
@@ -40,11 +43,61 @@ function comment(x,member){
   return out;
 }
 function page(x,map){need(object(x)&&Array.isArray(x.items)&&x.items.length<=50&&(x.next===null||id(x.next)));return {items:x.items.map(map),next:x.next};}
+function analyzedResult(x){
+  need(object(x));
+  if(['published','already-published'].includes(x.status)){need(exact(x,['status']));return {status:x.status};}
+  need(exact(x,['status','reason'])&&['not-published','not-completed','retry-required'].includes(x.status)&&analysisReasons.has(x.reason));
+  return {status:x.status,reason:x.reason};
+}
 function result(action,x,member){
   switch(action){
-    case 'admission':need(exact(x,['status','generation','policyVersion'])&&x.status==='admitted'&&id(x.generation)&&text(x.policyVersion,128,1));return {...x};
+    case 'analyzeComplete':need(member);return analyzedResult(x);
+    case 'visibilityState':
+      need(member&&exact(x,['revision','visibility','version','active'],['legacySharing'])&&revision(x.revision)&&visibilityVersion(x.version)&&
+        (x.visibility==='unknown'?x.version===0:visibilities.includes(x.visibility)&&x.version>0)&&typeof x.active==='boolean'&&
+        (!Object.hasOwn(x,'legacySharing')||x.visibility==='unknown'&&['none','shared'].includes(x.legacySharing)));
+      // An active but moderated legacy publication is not currently visible,
+      // yet can be restored. Keep unset copy neutral instead of claiming Private.
+      if(x.active&&x.legacySharing==='none'){
+        const {legacySharing,...state}=x;return state;
+      }
+      return {...x};
+    case 'setVisibility':
+      need(member&&exact(x,['version','visibility','currentVersion','currentVisibility','publication'])&&visibilityVersion(x.version)&&x.version>0&&
+        visibilities.includes(x.visibility)&&visibilityVersion(x.currentVersion)&&x.currentVersion>=x.version&&visibilities.includes(x.currentVisibility)&&
+        (x.currentVersion!==x.version||x.currentVisibility===x.visibility));
+      return {...x,publication:analyzedResult(x.publication)};
+    case 'admission':{
+      need(exact(x,['status','generation','policyVersion'],['capabilities'])&&x.status==='admitted'&&id(x.generation)&&text(x.policyVersion,128,1));
+      const out={status:x.status,generation:x.generation,policyVersion:x.policyVersion};
+      if(Object.hasOwn(x,'capabilities')){
+        const c=x.capabilities;
+        need(member&&exact(c,['analyzedPublication','disclosedCreation'])&&c.analyzedPublication===true&&typeof c.disclosedCreation==='boolean');
+        out.capabilities={analyzedPublication:true,disclosedCreation:c.disclosedCreation};
+      }
+      return out;
+    }
     case 'feed':return page(x,d=>deck(d,member,false));
     case 'detail':return deck(x,member,true);
+    // Private friends projection is separate from public publication IDs,
+    // feed, and guest details. Do not retain extra fields from this endpoint.
+    case 'friendsList':{
+      need(member&&exact(x,['creatorId','items','next'])&&id(x.creatorId)&&Array.isArray(x.items)&&x.items.length<=20&&
+        (x.next===null||id(x.next)&&x.items.length===20&&x.next===x.items.at(-1)?.deckId));
+      const items=x.items.map((d,i)=>{
+        need(exact(d,['deckId','title','cardCount','commanders'])&&id(d.deckId)&&text(d.title,160,1)&&integer(d.cardCount)&&d.cardCount<=10000&&
+          Array.isArray(d.commanders)&&d.commanders.length<=2&&(!i||x.items[i-1].deckId.toLowerCase()<d.deckId.toLowerCase()));
+        return {deckId:d.deckId,title:d.title,cardCount:d.cardCount,commanders:d.commanders.map(c=>{need(exact(c,['printingId','oracleId','quantity','finish']));return card(c);})};
+      });
+      return {creatorId:x.creatorId,items,next:x.next};
+    }
+    case 'friendsDetail':
+      need(member&&exact(x,['deckId','title','visibility','cards'])&&id(x.deckId)&&
+        text(x.title,160,1)&&x.visibility==='friends'&&Array.isArray(x.cards)&&x.cards.length<=100);
+      return {deckId:x.deckId,title:x.title,visibility:'friends',cards:x.cards.map(c=>{
+        need(exact(c,['printingId','oracleId','quantity','finish','commander'])&&typeof c.commander==='boolean');
+        return {...card(c),commander:c.commander};
+      })};
     case 'comments':return page(x,c=>comment(c,member));
     case 'ownerState':need(member&&exact(x,['revision','version','active','publicationId'])&&revision(x.revision)&&integer(x.version)&&typeof x.active==='boolean'&&(x.publicationId===null||id(x.publicationId))&&((x.version===0)===(x.publicationId===null))&&(!x.active||x.version>0));return {...x};
     case 'publish':case 'withdraw':need(exact(x,['publicationId','version'])&&id(x.publicationId)&&integer(x.version)&&x.version>0);return {...x};
@@ -57,8 +110,11 @@ function result(action,x,member){
 const fields={
   admission:[[],[]],
   feed:[[],['query','commanderId','creatorId','colors','strategy','bracket','sort','cursor','budgetMaxCents','colorMode']],
-  detail:[['publicationId'],[]],comments:[['publicationId'],['parentId','sort','cursor']],
+  detail:[['publicationId'],[]],friendsDetail:[['deckId'],[]],friendsList:[['creatorId'],['cursor']],comments:[['publicationId'],['parentId','sort','cursor']],
   ownerState:[['deckId'],[]],
+  analyzeComplete:[['deckId','confirmedRevision'],[]],
+  visibilityState:[['deckId'],[]],
+  setVisibility:[['deckId','expectedVersion','visibility','requestId'],[]],
   publish:[['deckId','confirmedRevision','expectedVersion','requestId','visibility'],['description']],
   withdraw:[['publicationId','expectedVersion','requestId'],[]],
   comment:[['publicationId','requestId','text'],['parentId']],
@@ -79,6 +135,8 @@ function validate(action,p){
   if(Object.hasOwn(p,'sort')&&!(action==='feed'?['newest','top','weekly','saved']:['newest','top']).includes(p.sort))return false;
   if(Object.hasOwn(p,'text')&&!text(p.text,2000,1)||Object.hasOwn(p,'description')&&!text(p.description,4000)||Object.hasOwn(p,'details')&&!text(p.details,1000))return false;
   if(action==='publish'&&(!revision(p.confirmedRevision)||!integer(p.expectedVersion)||p.visibility!=='public'))return false;
+  if(action==='analyzeComplete'&&!revision(p.confirmedRevision))return false;
+  if(action==='setVisibility'&&(!visibilityVersion(p.expectedVersion)||!visibilities.includes(p.visibility)))return false;
   if(action==='withdraw'&&(!integer(p.expectedVersion)||p.expectedVersion===0))return false;
   if(action==='react'&&(!['like','save','comment-like'].includes(p.kind)||typeof p.enabled!=='boolean'||(p.kind==='comment-like')!==Object.hasOwn(p,'commentId')))return false;
   if(action==='report'&&!['spam','harassment','inappropriate','other'].includes(p.reason))return false;
@@ -100,6 +158,7 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
   const api=new URL(brokerURL),app=new URL(appOrigin);
   if(api.protocol!=='https:'||api.href!==api.origin+'/'||app.href!==app.origin+'/'||app.protocol!=='https:'||api.origin===app.origin)throw TypeError('Unexpected community service origin');
   const handles=new WeakMap();
+  const visibilityHandles=new WeakMap();
   const scope=()=>{const s=currentContext?.();if(enabled!==true)throw error(503);if(!validScope(s))throw error(401,'sign_in_required');return {...s};};
   const fence=(s,signal)=>{if(enabled!==true||signal?.aborted||!same(s,currentContext?.()))throw error(401,'sign_in_required');};
   async function call(action,p,signal,s=scope()){
@@ -122,6 +181,8 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
     if(!response.ok){const code=exact(payload,['error'])&&safeErrors.has(payload.error)?payload.error:'unavailable';throw error(response.status,code);}
     need(response.status===200&&exact(payload,['data']));const value=result(action,payload.data,member);
     if(action==='detail')need(value.id===p.publicationId);
+    if(action==='friendsDetail')need(value.deckId===p.deckId);
+    if(action==='friendsList')need(value.creatorId===p.creatorId&&(!p.cursor||value.items.every(d=>d.deckId.toLowerCase()>p.cursor.toLowerCase())));
     if(action==='comments')need(value.items.every(c=>c.parentId===(p.parentId??null)));
     if(action==='editComment'||action==='deleteComment')need(value.commentId===p.commentId);
     if(action==='react')need(value.enabled===p.enabled);
@@ -153,12 +214,43 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
       entry.finished=true;return value;
     }catch(e){if(e.status===409)entry.finished=true;throw e;}finally{entry.running=false;}
   }
+  async function prepareVisibility(deckId,{signal}={}){
+    const s=scope(),state=await call('visibilityState',{deckId},signal,s);fence(s,signal);
+    const handle=Object.freeze({deckId,...state});visibilityHandles.set(handle,{scope:s,state,deckId});
+    return handle;
+  }
+  async function confirmVisibility(handle,{visibility,signal}={}){
+    const entry=visibilityHandles.get(handle);
+    if(!entry||entry.finished||!visibilities.includes(visibility))throw error(400,'confirmation_required');
+    fence(entry.scope,signal);
+    if(!entry.params){
+      const requestId=newId();if(!id(requestId))throw error(503);
+      entry.params=Object.freeze({deckId:entry.deckId,expectedVersion:entry.state.version,visibility,requestId});
+    }
+    // A lost-response retry must replay the same explicit choice, never
+    // silently select another mode or overwrite a later version.
+    if(entry.running||entry.params.visibility!==visibility)throw error(409,'stale_publication');
+    entry.running=true;
+    try{
+      const value=await call('setVisibility',entry.params,signal,entry.scope);fence(entry.scope,signal);
+      need(value.version===entry.state.version+1&&value.visibility===visibility);
+      entry.finished=true;return value;
+    }catch(e){if(e.status===409)entry.finished=true;throw e;}finally{entry.running=false;}
+  }
   return Object.freeze({
     admission:({signal}={})=>call('admission',{},signal),
     feed:(params={},options={})=>call('feed',params,options.signal),
     detail:(publicationId,{signal}={})=>call('detail',{publicationId},signal),
+    // Server verifies the accepted friendship and current visibility on
+    // every read. This is never a fallback from failed public detail.
+    friendsDetail:(deckId,{signal}={})=>call('friendsDetail',{deckId},signal),
+    friendsList:(creatorId,{cursor,signal}={})=>call('friendsList',{creatorId,...cursor!==undefined&&{cursor}},signal),
     comments:(publicationId,params={},options={})=>call('comments',{...params,publicationId},options.signal),
     preparePublication,
+    // An exact canonical readback only; the server still owns authorization,
+    // current legality, analysis completion, visibility and publication CAS.
+    analyzeComplete:(deckId,confirmedRevision,{signal}={})=>call('analyzeComplete',{deckId,confirmedRevision},signal),
+    prepareVisibility,confirmVisibility,
     confirmPublication:(handle,options)=>confirm(handle,'publish',options),
     confirmWithdrawal:(handle,options)=>confirm(handle,'withdraw',options),
     comment:(params,{signal}={})=>call('comment',params,signal),
