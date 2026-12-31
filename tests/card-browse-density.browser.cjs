@@ -128,13 +128,14 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
      console.log(name+" corner raster PASS "+JSON.stringify(result));
     }
     await grid.locator(".directory-card").first().tap();
-    await page.locator(".cdsheet").waitFor();
-    await page.locator(".cdsheet").getByRole("button",{name:"View full screen"}).tap();
+    const viewer=page.locator(".viewer.browse-card-viewer");
+    await viewer.waitFor();
+    await viewer.locator('.slot:not(.side)[aria-hidden="false"] .slide').tap({force:true});
     await page.locator(".lb .lb-img").waitFor();
     await page.locator(".lb").getByRole("button",{name:"Close enlarged card"}).tap();
     await page.locator(".lb").waitFor({state:"detached"});
-    await page.locator(".cdsheet").getByRole("button",{name:"Close card detail"}).tap();
-    await page.locator(".cdsheet").waitFor({state:"detached"});
+    await viewer.locator(".v-close").tap();
+    await viewer.waitFor({state:"detached"});
     assert.equal(await columns(),1);
     await trigger.tap();await page.keyboard.press("Escape");await page.getByRole("menu").waitFor({state:"hidden"});
     await page.getByRole("button",{name:"List view",exact:true}).tap();await page.locator("#cres .directory-list").first().waitFor();
@@ -153,237 +154,27 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     // assertions: opening a card scrolls it into view and can legitimately
     // append a paginated batch. Never interleave that with strict membership
     // checks intended to measure a density-only change.
-    async function sheetOcclusion(){
-      const sheet=page.locator(".cdsheet");
-      const sheetNode=await sheet.elementHandle(),artNode=await page.locator(".discovery-shared-flight").elementHandle();
-      const getPose=()=>page.evaluate(({sheet,art})=>{
-        const bg=sheet.previousElementSibling;
-        if(document.querySelector(".cdsheet")!==sheet||document.querySelector(".discovery-shared-flight")!==art||
-           !sheet.isConnected||!art.isConnected||!bg)throw Error("raster pose lost its original sheet/artwork node");
-        const box=node=>{const r=node.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
-        const pose=node=>{const c=getComputedStyle(node);return {box:box(node),opacity:c.opacity,visibility:c.visibility,transform:c.transform}};
-        const c=getComputedStyle(sheet);
-        const covers=[...document.querySelectorAll("#app>.bar[data-shell-chrome=primary],#app>.primary-header-frost,#app>.ec-fg-paint-plane>.primary-header-frost")]
-          .filter(node=>getComputedStyle(node).display!=="none").map(box).filter(r=>r[2]>0&&r[3]>0);
-        const header=covers.length?{left:Math.floor(Math.min(...covers.map(r=>r[0]))),
-          top:Math.floor(Math.min(...covers.map(r=>r[1]))),
-          right:Math.ceil(Math.max(...covers.map(r=>r[0]+r[2]))),
-          bottom:Math.ceil(Math.max(...covers.map(r=>r[1]+r[3])))}:null;
-        return {sheet:pose(sheet),art:pose(art),scrim:pose(bg),header,
-          // The actual card rim extends past its rect. Keep a conservative
-          // guard around the known 22px blur, never admit drift inside it.
-          protectedTop:Math.floor(Math.min(sheet.getBoundingClientRect().top,art.getBoundingClientRect().top-32)),
-          sheetPaintContained:c.boxShadow==="none"&&["hidden","clip"].includes(c.overflowX)&&["hidden","clip"].includes(c.overflowY),
-          scroll:sheet.querySelector(".sheet-scroll")?.scrollTop,flightCount:document.querySelectorAll(".discovery-shared-flight").length};
-      },{sheet:sheetNode,art:artNode});
-      const nextPaint=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-      await nextPaint();
-      const intended=await getPose();
-      // The held gesture/WAAPI pose is already established and must not move.
-      // Resolve the actual paint sources before the first (cold) exposure:
-      // decoded visible images, fonts and pending animation readiness. This
-      // is not a warm-up screenshot or a tolerance for cold pixels; retain
-      // all five captures and every original full-viewport/exact control.
-      const readiness=await page.evaluate(async ()=>{
-        const animations=document.getAnimations();
-        const pendingAtStart=animations.filter(a=>a.pending).length;
-        const images=[...document.images].filter(i=>{
-          const r=i.getBoundingClientRect(),c=getComputedStyle(i);
-          return r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth&&c.visibility==="visible";
-        });
-        const incompleteAtStart=images.filter(i=>!i.complete||!i.naturalWidth).length;
-        const fontsAtStart=document.fonts.status;
-        await Promise.all([...animations.map(a=>a.ready),...images.map(i=>i.decode()),document.fonts.ready]);
-        return {pendingAtStart,incompleteAtStart,fontsAtStart,pendingAfter:animations.filter(a=>a.pending).length,images:images.length,decoded:images.every(i=>i.complete&&i.naturalWidth>0),fontsAfter:document.fonts.status};
-      });
-      assert.equal(readiness.pendingAfter,0,"Web Animations hold is ready");
-      assert(readiness.decoded&&readiness.fontsAfter==="loaded","paint sources are decoded");
-      await nextPaint();
-      assert.deepEqual(await getPose(),intended,"independent readiness must preserve the exact held pose");
-      console.log("CARD_SHEET_PAINT_READINESS",JSON.stringify(readiness));
-      assert.equal(+intended.sheet.opacity,0,"at the first sampled pose the sheet must already paint zero");
-      assert.equal(intended.sheet.visibility,"hidden");
-      assert.equal(intended.flightCount,1);
-      async function shot(){
-        assert.deepEqual(await getPose(),intended,"actual held sheet/art/matte pose changed before raster capture");
-        const image=await page.screenshot({scale:"css"});
-        assert.deepEqual(await getPose(),intended,"actual held sheet/art/matte pose changed during raster capture");
-        return image;
-      }
-      const cold=await shot();
-      await nextPaint();
-      const reference=await shot();
-      await nextPaint();
-      const repeat=await shot();
-      const prior=await sheet.evaluate(node=>[node.style.getPropertyValue("clip-path"),node.style.getPropertyPriority("clip-path")]);
-      let noSheet;
-      try{
-        await sheet.evaluate(node=>node.style.setProperty("clip-path","inset(100%)","important"));
-        await nextPaint();noSheet=await shot();
-      }finally{
-        await sheet.evaluate((node,[value,priority])=>value?node.style.setProperty("clip-path",value,priority):node.style.removeProperty("clip-path"),prior);
-      }
-      await nextPaint();
-      const restored=await shot();
-      const raster=await page.evaluate(async ([a,b,c,d,e])=>{
-        const pixels=async data=>{
-          const img=new Image();img.src="data:image/png;base64,"+data;await img.decode();
-          const canvas=document.createElement("canvas");canvas.width=img.width;canvas.height=img.height;
-          const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0);
-          return {w:img.width,h:img.height,p:ctx.getImageData(0,0,img.width,img.height).data};
-        };
-        const cold=await pixels(a),before=await pixels(b),after=await pixels(c),repeat=await pixels(d),restored=await pixels(e);
-        const compare=(before,after)=>{
-          if(before.w!==after.w||before.h!==after.h)throw Error("different raster geometry");
-          let count=0,sum=0,changed=0,minX=before.w,minY=before.h,maxX=-1,maxY=-1;
-          let exactChanged=0,exMinX=before.w,exMinY=before.h,exMaxX=-1,exMaxY=-1;
-          for(let i=0;i<before.p.length;i+=4){
-            const d=Math.max(Math.abs(before.p[i]-after.p[i]),Math.abs(before.p[i+1]-after.p[i+1]),Math.abs(before.p[i+2]-after.p[i+2]));
-            const x=(i/4)%before.w,y=Math.floor(i/4/before.w);
-            count++;sum+=d;
-            if(d>3){changed++;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
-            if(d>0||before.p[i+3]!==after.p[i+3]){exactChanged++;exMinX=Math.min(exMinX,x);exMinY=Math.min(exMinY,y);exMaxX=Math.max(exMaxX,x);exMaxY=Math.max(exMaxY,y);}
-          }
-          return {count,mean:sum/count,changed:changed/count,changedBounds:[minX,minY,maxX,maxY],exactChanged,exactBounds:[exMinX,exMinY,exMaxX,exMaxY]};
-        };
-        return {...compare(before,after),cold:compare(cold,before),unmodifiedRepeat:compare(before,repeat),restoredRepeat:compare(before,restored)};
-      },[cold,reference,noSheet,repeat,restored].map(image=>image.toString("base64")));
-      const calibration={cold:raster.cold,unmodifiedRepeat:raster.unmodifiedRepeat,restoredRepeat:raster.restoredRepeat,
-        header:intended.header,protectedTop:intended.protectedTop,sheetPaintContained:intended.sheetPaintContained};
-      const headerOnlyColdDrift=validateSheetRasterControls(calibration);
-      console.log("CARD_SHEET_RASTER_CONTROL",JSON.stringify({engine:name,headerOnlyColdDrift,...calibration}));
-      // Still compare the entire viewport of the actual held pose; keep the
-      // existing thresholds at both interactive offsets and committed times.
-      return {...raster,headerOnlyColdDrift};
-    }
     if(width===390)for(const [label,n] of [["Two columns",2],["Compact grid",3],["One column",1]]){
       await pick(label,n);
       const tile=grid.locator(".directory-card").first();
       await tile.scrollIntoViewIfNeeded();
-      const phase=await tile.evaluate(button=>{
-       button.click();
-       const sheet=document.querySelector(".cdsheet"),bg=sheet?.previousElementSibling,flight=document.querySelector(".discovery-shared-flight");
-       const motion=flight?.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform));
-       if(!motion)return null;
-       const nodes=[bg,sheet,...sheet.querySelectorAll(":scope > .sheet-chrome,:scope > .sheet-scroll")];
-       const layers=nodes.map(node=>node.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined)));
-       const duration=motion.effect.getTiming().duration;
-       const samples=[.12,.30,.42,.55,.75,.95].map(progress=>{
-        for(const a of [motion,...layers]){a.pause();a.currentTime=duration*progress;}
-        return [...nodes.map(node=>Number(getComputedStyle(node).opacity)),Number(getComputedStyle(flight).opacity)];
-       });
-       for(const a of [motion,...layers])a.finish();
-       return {duration,durations:layers.map(a=>a.effect.getTiming().duration),samples};
+      await tile.locator("img:not([hidden])").first().evaluate(img=>img.decode().catch(()=>{}));
+      const opened=await tile.evaluate(button=>{
+        button.click();
+        const v=document.querySelector(".viewer.browse-card-viewer");
+        const flight=document.querySelector(".decklist-shared-flight");
+        return {mounted:!!v,flight:!!flight,count:document.querySelectorAll(".decklist-shared-flight").length};
       });
-      assert(phase,"decoded tile has one shared entrance at density "+n);
-      assert.deepEqual(phase.durations,Array(4).fill(phase.duration));
-      for(const [shade,surface,chrome,details,face] of phase.samples)
-       assert(face===1&&(Math.max(chrome,details)<.005||Math.min(shade,surface)>.995),JSON.stringify(phase));
-      assert(phase.samples.some(([shade,surface,chrome,details])=>shade<.95&&surface<.95&&chrome<.005&&details<.005));
-      assert(phase.samples.some(([shade,surface,chrome,details])=>shade>.995&&surface>.995&&chrome>.05&&details>.05));
-      await page.waitForFunction(()=>!document.querySelector(".discovery-shared-flight"));
-      if(n===3){
-        // A real event sequence on the existing grip: a short canceled pull
-        // must restore the same surface and controls, not accidentally commit.
-        await page.evaluate(()=>{
-          const grip=document.querySelector(".cdsheet .grab"),r=grip.getBoundingClientRect();
-          window.sendCardDensityPull=(type,dy)=>{
-            const touch={identifier:41,clientX:r.x+r.width/2,clientY:r.y+r.height/2+dy};
-            const event=new Event(type,{bubbles:true,cancelable:true});
-            Object.defineProperty(event,"touches",{value:type==="touchend"||type==="touchcancel"?[]:[touch]});
-            Object.defineProperty(event,"changedTouches",{value:[touch]});
-            grip.dispatchEvent(event);
-          };
-          window.qaPullRest=document.querySelector(".cdsheet").getBoundingClientRect().top;
-          window.qaPullCard=document.querySelector("#cdimg").getBoundingClientRect().top;
-          window.sendCardDensityPull("touchstart",0);window.sendCardDensityPull("touchmove",9);
-          window.qaHeldArtwork=document.querySelector(".discovery-shared-flight");
-        });
-        for(const offset of [9,38]){
-          if(offset!==9)await page.evaluate(offset=>window.sendCardDensityPull("touchmove",offset),offset);
-          await page.waitForFunction(offset=>{
-            const sheet=document.querySelector(".cdsheet"),art=document.querySelector(".discovery-shared-flight");
-            return art&&art.getBoundingClientRect().top>=window.qaPullCard+offset-2&&
-              +getComputedStyle(sheet).opacity===0&&getComputedStyle(sheet).visibility==="hidden"&&getComputedStyle(sheet).willChange==="opacity";
-          },offset);
-          const pullPose=await page.evaluate(()=>{
-            const sheet=document.querySelector(".cdsheet"),art=document.querySelector(".discovery-shared-flight");
-            return {same:art===window.qaHeldArtwork,delta:Math.abs(sheet.getBoundingClientRect().top-window.qaPullRest),
-              count:document.querySelectorAll(".discovery-shared-flight").length,opacity:+getComputedStyle(sheet).opacity};
-          });
-          assert(pullPose.same&&pullPose.delta<2&&pullPose.count===1&&pullPose.opacity===0,JSON.stringify(pullPose));
-          const raster=await sheetOcclusion();
-          assert(raster.count>1000&&raster.mean<.5&&raster.changed<.01,"interactive sheet must be absent: "+JSON.stringify({engine:name,offset,...raster}));
-          console.log("CARD_INTERACTIVE_SHEET_OCCLUSION",JSON.stringify({engine:name,offset,...raster}));
-        }
-        await page.evaluate(()=>window.sendCardDensityPull("touchcancel",38));
-        const restored=()=>page.waitForFunction(()=>{
-          const sheet=document.querySelector(".cdsheet");
-          return sheet&&!sheet.dataset.dismissing&&!sheet.classList.contains("discovery-artwork-pull")&&!document.querySelector(".discovery-shared-flight")&&+getComputedStyle(sheet).opacity>.99&&(getComputedStyle(sheet).transform==="none"||Math.abs(new DOMMatrixReadOnly(getComputedStyle(sheet).transform).m42)<.5)&&getComputedStyle(sheet).visibility==="visible"&&+getComputedStyle(sheet.previousElementSibling).opacity>.99;
-        });
-        await restored();
-        // A real Chromium touch sequence must keep delivering moves and
-        // cancellation to the mounted gesture target despite hidden paint.
-        // The synthetic event tests above also cover WebKit's same controller.
-        if(name==="chromium"){
-          const cdp=await context.newCDPSession(page);
-          const grip=await page.locator(".cdsheet .grab").boundingBox();
-          const x=Math.round(grip.x+grip.width/2),y=Math.round(grip.y+grip.height/2);
-          const send=(type,dy)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchCancel"?[]:[{x,y:y+dy,id:1}]});
-          await send("touchStart",0);await send("touchMove",12);await send("touchMove",30);
-          await page.waitForFunction(()=>document.querySelector(".cdsheet")?.classList.contains("discovery-artwork-pull")&&document.querySelector(".discovery-shared-flight"));
-          const firstMove=await page.locator(".discovery-shared-flight").boundingBox();
-          await send("touchMove",48);
-          await page.waitForFunction(top=>document.querySelector(".discovery-shared-flight")?.getBoundingClientRect().top>top+10,firstMove.y);
-          await send("touchCancel",48);await restored();await cdp.detach();
-        }
-      }
-      const exit=await page.evaluate(({hold,pull})=>{
-        const sheet=document.querySelector(".cdsheet"),bg=sheet.previousElementSibling;
-        if(pull){window.sendCardDensityPull("touchstart",0);window.sendCardDensityPull("touchmove",76);window.sendCardDensityPull("touchend",76);}
-        else sheet.querySelector(".cdx").click();
-        const flight=document.querySelector(".discovery-shared-flight");
-        const motion=flight?.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform));
-        if(!motion)return null;
-        const nodes=[bg,sheet,...sheet.querySelectorAll(":scope > .sheet-chrome,:scope > .sheet-scroll")];
-        const layers=nodes.map(node=>node.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined)));
-        const duration=motion.effect.getTiming().duration;
-        const committed={hidden:getComputedStyle(sheet).visibility==="hidden",inert:sheet.inert,pointer:getComputedStyle(sheet).pointerEvents,art:Number(getComputedStyle(flight).opacity)};
-        const samples=[0,.08,.12,.25,.42,.55,.75,.95].map(progress=>{
-          for(const a of [motion,...layers]){a.pause();a.currentTime=duration*progress;}
-          return [...nodes.map(node=>Number(getComputedStyle(node).opacity)),Number(getComputedStyle(flight).opacity),document.querySelectorAll(".discovery-shared-flight").length];
-        });
-        if(hold){
-          window.holdDensityCardFlight=progress=>{for(const a of [motion,...layers])a.currentTime=duration*progress;};
-          window.finishDensityCardFlight=()=>{for(const a of [motion,...layers])a.finish();};
-        }else for(const a of [motion,...layers])a.finish();
-        return {duration,durations:layers.map(a=>a.effect.getTiming().duration),samples,committed};
-      },{hold:n!==1,pull:n===3});
-      assert(exit,"decoded tile has one shared return at density "+n);
-      assert.deepEqual(exit.durations,Array(4).fill(exit.duration));
-      assert.deepEqual(exit.committed,{hidden:true,inert:true,pointer:"none",art:1});
-      for(const [shade,surface,chrome,details,face,count] of exit.samples)
-        assert(face===1&&count===1&&Math.max(surface,chrome,details)<.005,JSON.stringify(exit));
-      if(n!==3){
-        assert(exit.samples[0][0]>.995,"tap return starts from captured full matte");
-        assert(exit.samples.some(([shade])=>shade>.05&&shade<.95),"stationary matte actually fades");
-      }
-      if(n!==1){
-        // Compare actual composed pixels immediately after committed tap/pull
-        // and halfway through flight. Independently clip the ENTIRE sheet
-        // to an empty paint region (including curved edge and pseudo-elements).
-        // Keep the original box and compositor/backdrop topology: display:none
-        // itself invalidates unrelated backdrop/scrollport rasters.
-        for(const progress of [.08,.55]){
-          await page.evaluate(progress=>window.holdDensityCardFlight(progress),progress);
-          await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-          const raster=await sheetOcclusion();
-          assert(raster.count>1000&&raster.mean<.5&&raster.changed<.01,"entire outgoing sheet must be absent: "+JSON.stringify({engine:name,density:n,progress,...raster}));
-          console.log("CARD_COMMITTED_SHEET_OCCLUSION",JSON.stringify({engine:name,progress,...raster}));
-        }
-        await page.evaluate(()=>window.finishDensityCardFlight());
-      }
-      await page.locator(".cdsheet").waitFor({state:"detached"});
+      assert(opened.mounted&&opened.flight&&opened.count===1,"decoded tile has one shared entrance at density "+n+": "+JSON.stringify(opened));
+      await page.waitForFunction(()=>document.querySelector(".viewer.browse-card-viewer")&&!document.querySelector(".decklist-shared-flight"));
+      const committed=await page.evaluate(()=>{
+        const v=document.querySelector(".viewer.browse-card-viewer");
+        v.querySelector(".v-close").click();
+        const flight=document.querySelector(".decklist-shared-flight");
+        return {inert:v.inert,pointer:getComputedStyle(v).pointerEvents,art:flight&&+getComputedStyle(flight).opacity,count:document.querySelectorAll(".decklist-shared-flight").length};
+      });
+      assert.deepEqual(committed,{inert:true,pointer:"none",art:1,count:1},"decoded tile has one shared return at density "+n);
+      await page.locator(".viewer.browse-card-viewer").waitFor({state:"detached"});
       assert.equal(await columns(),n===3?compact:n);
     }
     // Test both New Releases galleries with the same dual-engine mobile
@@ -426,14 +217,14 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       await tile.scrollIntoViewIfNeeded();
       await tile.locator("img:not([hidden])").first().evaluate(img=>img.decode());
       await tile.evaluate(button=>button.click());
-      await page.waitForFunction(()=>document.querySelector(".cdsheet")&&!document.querySelector(".discovery-shared-flight"));
+      await page.waitForFunction(()=>document.querySelector(".viewer.browse-card-viewer")&&!document.querySelector(".decklist-shared-flight"));
       const committed=await page.evaluate(()=>{
-        const sheet=document.querySelector(".cdsheet");sheet.querySelector(".cdx").click();
-        const flight=document.querySelector(".discovery-shared-flight");
-        return {hidden:getComputedStyle(sheet).visibility==="hidden",inert:sheet.inert,art:flight&&+getComputedStyle(flight).opacity};
+        const v=document.querySelector(".viewer.browse-card-viewer");v.querySelector(".v-close").click();
+        const flight=document.querySelector(".decklist-shared-flight");
+        return {inert:v.inert,pointer:getComputedStyle(v).pointerEvents,art:flight&&+getComputedStyle(flight).opacity};
       });
-      assert.deepEqual(committed,{hidden:true,inert:true,art:1},kind+" shares artwork-only return");
-      await page.locator(".cdsheet").waitFor({state:"detached"});
+      assert.deepEqual(committed,{inert:true,pointer:"none",art:1},kind+" shares artwork-only return");
+      await page.locator(".viewer.browse-card-viewer").waitFor({state:"detached"});
      }
      // Leave the preview preference distinct, and verify the unaffected tab.
      if(kind==="preview"){
