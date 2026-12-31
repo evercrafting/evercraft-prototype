@@ -55,7 +55,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
       const visibleBracket=await page.locator("#anbracket").innerText();
       await role.tap();
       await sheet.waitFor();
-      assert.match(await sheet.innerText(),new RegExp(full.draw+" cards"));
+      assert.match(await sheet.innerText(),new RegExp(full.draw+" example cards"));
       assert.equal(await sheet.locator(".analysis-card-gallery button").count(),empty?0:1);
       assert.match(await sheet.innerText(),/Saved card evidence is incomplete.*Reanalyze/i);
       assert.doesNotMatch(await sheet.innerText(),/No cards identified in this role/);
