@@ -47,7 +47,10 @@ assert(["chromium","webkit"].includes(engine));
     // Force the background refresh between focusing the field and inserting text.
     await page.locator("#cq").focus();
     await page.evaluate(()=>window.__renderTest(({rerender})=>rerender()));
-    assert.equal(await page.locator("#cq").evaluate(el=>document.activeElement===el),true,
+    assert.equal(await page.evaluate(()=>{
+      const el=document.querySelector("#cq");
+      return !!el&&document.activeElement===el;
+    }),true,
       "Card Directory refresh preserves search focus");
     await page.locator("#cq").fill("");
   }
@@ -55,9 +58,10 @@ assert(["chromium","webkit"].includes(engine));
   if(mode==="desktop"){
     await page.locator("#cq").evaluate(el=>{el.focus({preventScroll:true});el.setSelectionRange(2,5,"forward");});
     await page.evaluate(()=>window.__renderTest(({rerender})=>rerender()));
-    assert.deepEqual(await page.locator("#cq").evaluate(el=>({
-      focused:document.activeElement===el,value:el.value,start:el.selectionStart,end:el.selectionEnd
-    })),{focused:true,value:"Sol Ring",start:2,end:5},"Card Directory refresh preserves query and selection");
+    assert.deepEqual(await page.evaluate(()=>{
+      const el=document.querySelector("#cq");
+      return {focused:!!el&&document.activeElement===el,value:el?.value,start:el?.selectionStart,end:el?.selectionEnd};
+    }),{focused:true,value:"Sol Ring",start:2,end:5},"Card Directory refresh preserves query and selection");
   }
   const tile=page.locator('[data-cxpick="sol-ring"]').first();
   await tile.waitFor();await press(tile);
