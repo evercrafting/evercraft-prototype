@@ -159,8 +159,25 @@ export function collectionBrowseRows(cards,describe,{all=false,binder=null,query
   }
   const identity=card=>JSON.stringify([card.printing,card.finish,card.binder,card.group??null]);
   const name=(card,meta)=>typeof meta?.name==="string"&&meta.name?meta.name:card.printing;
-  return rows.sort(([a,m],[b,n])=>(order==="quantity"?b.quantity-a.quantity:0)||
+  // Keep the inexpensive small-result comparator unchanged.
+  if(rows.length<512)return rows.sort(([a,m],[b,n])=>(order==="quantity"?b.quantity-a.quantity:0)||
     name(a,m).localeCompare(name(b,n))||identity(a).localeCompare(identity(b)));
+  // Most quantity comparisons need no secondary key. Cache the exact
+  // identity only when quantities AND names tie, avoiding repeated work
+  // on common one-copy inventories without decorating untied quantities.
+  if(order==="quantity"){
+    const ties=new WeakMap();
+    const tieKey=card=>{
+      let key=ties.get(card);
+      if(key===undefined){key=identity(card);ties.set(card,key);}
+      return key;
+    };
+    return rows.sort(([a,m],[b,n])=>b.quantity-a.quantity||
+      name(a,m).localeCompare(name(b,n))||tieKey(a).localeCompare(tieKey(b)));
+  }
+  const keyed=rows.map(row=>({row,name:name(...row),identity:identity(row[0])}));
+  keyed.sort((a,b)=>a.name.localeCompare(b.name)||a.identity.localeCompare(b.identity));
+  return keyed.map(({row})=>row);
 }
 
 // Keep every verified paper choice returned by the shared resolver. Collapse

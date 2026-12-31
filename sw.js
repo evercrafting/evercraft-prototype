@@ -338,7 +338,7 @@ const SHELL_INTEGRITY = {
   "account-sync/release-admission.mjs?v=retained-device-sync1": "sha256-WBQdzMA/yGzTkatk4gAAzpxdGrDdk3rH6MPnUC1wrsM=",
   "account-sync/inventory-reader.mjs": "sha256-W7mW9V+17ZDbtQ9w9gD2uFixY2kjZMWiBFbKIb2unyM=",
   "collections/binder-preview.css": "sha256-n09+pJ0twg3qTqBLJHCJFqs0ndzCEFztq1A8P8IvNxg=",
-  "collections/binder-preview.mjs": "sha256-eJMGBYK1VTKWMFFrvEnnFUL31CtO/ljtCMnoiU6QVpo=",
+  "collections/binder-preview.mjs": "sha256-OTFqeQF6l9XK+bNFWHYRb0kQymI9HLNWFRlu+zWk1fM=",
   "collections/collection-account-bridge.mjs": "sha256-6hHQfWuaLW2rDCF7shys3rsJgONvRTF7slhPS/g3LqY=",
   "collections/collection-deck-coverage.mjs": "sha256-N7Cv9HRUa7vT6MdrmrcZPK38KGkgf/pAX5p4MSuvdH8=",
   "collections/collection-deck-ownership-preview.mjs": "sha256-xo4EZ/FMarjxOQZ+VWJ0gCLrilULjoPnv7NIYv+V6JE=",
