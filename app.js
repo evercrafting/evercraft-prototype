@@ -28577,7 +28577,7 @@ function deferCardUnderlayRefresh(preserve){
 // fence is reapplied by the caller; no control authorization is retained
 // across an account withdrawal or changed route.
 function reconcileMountedLibrary(content,screen,nextScreen,oldHeader,nextHeader,keepHeader){
-  markLibraryPressInterrupted();
+  if(typeof markLibraryPressInterrupted==="function")markLibraryPressInterrupted();
   const selectors=[".sortsel",".library-view-row","#dlist","#deck-library-more"];
   const pairs=selectors.map(selector=>[screen.querySelector(selector),nextScreen.querySelector(selector)]);
   const mast=screen.querySelector(".deck-masthead"),field=screen.querySelector("#dq");
