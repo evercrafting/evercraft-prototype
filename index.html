@@ -123,7 +123,7 @@
   "vendor/lz-string-1.5.0.min.js?v=1",
   "commander-framing.js?v=10",
   "data/commander-artwork-entry.js?v=c8a986462c26e84515ecc300a2ea1363d983a5b034844f328e1775fbbfc1b1ed",
-  "app.js?v=5.0.release-02f53c5d0f2a5ebde34b34d9adc8bd18dfce2661d3792a547bc6b0216125c5ab-diagnostics1-integrated1"
+  "app.js?v=5.0.release-cab36c7ea9264f42e536a17aeccfc64c57e7a60340f39391b57d4acaaf04e822-diagnostics1-integrated1"
 ]
 </script>
 <script>
@@ -430,7 +430,9 @@ html[data-evercraft-recovery] #evercraft-launch-check button{display:block}
   launch.querySelector("button").addEventListener("click",function(){location.reload();});
   window.addEventListener("pageshow",checkAppOnReturn);
   document.addEventListener("visibilitychange",checkAppOnReturn);
-  new MutationObserver(checkAppOnReturn).observe(document.getElementById("app"),{childList:true});
+  // Route mounts replace #app children. Checking the launch status then reads
+  // layout before the new tab paints, so run that check after the next paint.
+  new MutationObserver(function(){requestAnimationFrame(function(){setTimeout(checkAppOnReturn,0);});}).observe(document.getElementById("app"),{childList:true});
   checkAppOnReturn();
   var fallback=setTimeout(function(){
     if(root.dataset.evercraftAuth!=="checking"||window.EvercraftAccount)return;
