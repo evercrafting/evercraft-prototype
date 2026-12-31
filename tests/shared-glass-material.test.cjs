@@ -39,7 +39,7 @@ test("all formerly solid or dense material roles use the common tint and keep fo
     // The deck export fallback lives inside prefers-reduced-transparency.
     const source=selector.includes(".deck-export-sheet")?
       css.slice(css.indexOf("/* One fixed scrim for the two deck actions"),css.indexOf("/* Non-semantic export actions")):block(selector);
-    if(selector===".discovery-deck-selector")assert.match(source,/--ec-glass-opacity:var\(--ec-glass-readable\)/,selector);
+    if(selector===".discovery-deck-selector"||selector===".analysis-composition-sheet")assert.match(source,/--ec-glass-opacity:var\(--ec-glass-readable\)/,selector);
     else assert.match(source,/--ec-glass-opacity:var\(--ec-glass-dense\)/,selector);
     assert.doesNotMatch(source,/--shell-surface-filter:none/,selector+" must blur at rest");
   }

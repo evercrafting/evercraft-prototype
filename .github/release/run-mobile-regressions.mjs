@@ -54,18 +54,27 @@ function inventory(root){
 // distributed across three isolated hosted runners. Legacy/local invocation
 // without --shard still executes the entire registry in its original order.
 export const MOBILE_REGRESSION_SHARDS=3;
+// The trusted workflow on main still launches three Chromium shards until the
+// four-shard workflow lands. Chromium uses four shards only when that workflow
+// sets EVERCRAFT_CHROMIUM_REGISTRY_SHARDS=4, so a candidate cannot drop cases
+// while the gate is still running the three-shard matrix.
+export function mobileRegressionShardCount(engine){
+  if(engine==='chromium'&&process.env.EVERCRAFT_CHROMIUM_REGISTRY_SHARDS==='4')return 4;
+  return MOBILE_REGRESSION_SHARDS;
+}
 export function registryShardArgument(args){
   if(args.length===0)return undefined;
-  if(args.length!==1||!/^--shard=[0-2]$/.test(args[0]))throw Error('Invalid mandatory registry shard');
+  if(args.length!==1||!/^--shard=[0-3]$/.test(args[0]))throw Error('Invalid mandatory registry shard');
   return Number(args[0].slice(-1));
 }
 export function runMobileRegressions(root,{engine,shard,spawn=spawnSync,log=console.log}={}){
   if(!['webkit','chromium'].includes(engine))throw Error('Invalid mandatory mobile regression engine');
   const cases=inventory(root),visual=visualInventory(root,cases);
   if(!cases.length)throw Error('Missing permanent mobile regression cases');
-  if(shard!==undefined&&(!Number.isSafeInteger(shard)||shard<0||shard>=MOBILE_REGRESSION_SHARDS||cases.length<MOBILE_REGRESSION_SHARDS))
+  const shardCount=mobileRegressionShardCount(engine);
+  if(shard!==undefined&&(!Number.isSafeInteger(shard)||shard<0||shard>=shardCount||cases.length<shardCount))
     throw Error('Invalid mandatory registry shard');
-  const selected=shard===undefined?cases:cases.filter((_,index)=>index%MOBILE_REGRESSION_SHARDS===shard);
+  const selected=shard===undefined?cases:cases.filter((_,index)=>index%shardCount===shard);
   if(!selected.length)throw Error('Empty mandatory registry shard');
   const verifyInventory=()=>{
     if(JSON.stringify(inventory(root))!==JSON.stringify(cases))
@@ -74,7 +83,7 @@ export function runMobileRegressions(root,{engine,shard,spawn=spawnSync,log=cons
       throw Error('Visual target fixture inventory changed during execution');
   };
   log('Mandatory '+engine+' append-only browser cases: '+cases.length+
-    (shard===undefined?'':' (shard '+shard+'/'+MOBILE_REGRESSION_SHARDS+', '+selected.length+' assigned)'));
+    (shard===undefined?'':' (shard '+shard+'/'+shardCount+', '+selected.length+' assigned)'));
   for(const {name} of selected){
     verifyInventory();
     const result=spawn(process.execPath,[join(root,MOBILE_REGRESSION_DIR,name)],{
