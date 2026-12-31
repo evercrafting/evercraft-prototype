@@ -107,3 +107,29 @@ export function createAccountReleaseAdmission({currentScope,readMode,activate,re
   return Object.freeze({check,deviceWritable,profileWriter:()=>!deferred&&deviceWritable()?undefined:writeProfile});
 }
 
+
+// Read candidate capabilities only from the real admitted community receipt,
+// under the same verified canonical account generation. Absent, retired or
+// failed admission leaves the existing account shell operational and closed.
+export async function readAnalyzedPublicationCapabilities({account,client,isCurrent,signal}={}){
+  const disabled=Object.freeze({analyzedPublicationEnabled:false,creationVisibilityEnabled:false});
+  try{
+    const initial=account?.syncScope?.();
+    const context=()=>{
+      const current=account?.syncScope?.();
+      return !signal?.aborted&&isCurrent?.()===true&&initial&&current&&initial.subject===current.subject&&initial.generation===current.generation?
+        {state:'member',subject:current.subject,generation:current.generation}:null;
+    };
+    if(!context()||typeof client?.communityDeckClient!=='function')return disabled;
+    const community=await client.communityDeckClient({enabled:true,currentContext:context});
+    if(!context())return disabled;
+    const receipt=await community.admission({signal});
+    if(!context()||receipt?.status!=='admitted'||typeof receipt.generation!=='string'||
+      !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(receipt.generation)||
+      typeof receipt.policyVersion!=='string'||!receipt.policyVersion.trim()||
+      !exact(receipt.capabilities,['analyzedPublication','disclosedCreation'])||
+      receipt.capabilities.analyzedPublication!==true||typeof receipt.capabilities.disclosedCreation!=='boolean')return disabled;
+    return Object.freeze({analyzedPublicationEnabled:true,creationVisibilityEnabled:receipt.capabilities.disclosedCreation===true});
+  }catch{return disabled;}
+}
+
