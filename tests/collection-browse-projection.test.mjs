@@ -54,3 +54,45 @@ test('large name sort serializes each exact identity at most once',()=>{
  }finally{JSON.stringify=stringify;}
  assert.ok(identitySerializations<=cards.length,'repeated comparator serialization: '+identitySerializations);
 });
+
+// The optimized path begins at 512 visible matches, not inventory size.
+// Exercise both sides using actual distinct copy groups, quantity ties,
+// missing metadata, and legitimately different Unicode card names.
+test('511/512/513 matches keep identical physical-card and quantity ordering',()=>{
+ const {cards,metas,oracleNames}=inventory();
+ for(const [i,key] of [...metas.keys()].slice(0,12).entries()){
+  const meta=metas.get(key);
+  metas.set(key,{...meta,name:['Æther','Aether','Éowyn','Eowyn'][i%4]});
+ }
+ for(const count of [511,512,513]){
+  const selected=Object.freeze(cards.slice(0,count));
+  for(const order of ['name','quantity']){
+   const options={all:true,query:'tst',order,oracleNames};
+   const actual=collectionBrowseRows(selected,id=>metas.get(id),options);
+   assert.deepEqual(actual,expected(selected,metas,options).rows);
+   assert.equal(new Set(actual.map(([card])=>card)).size,count);
+  }
+ }
+});
+
+test('stale and mismatched printing metadata never replaces owned identity at large scale',()=>{
+ const {cards,metas}=inventory(),subset=Object.freeze(cards.slice(0,1024));
+ // Corrupt one exact printing per variant. No private inventory is fetched.
+ const corrupt=new Map();
+ for(const [i,kind] of ['id','oracle_id','lang','finishes','games','image'].entries()){
+  const row=subset.find(c=>metas.has(c.printing)&&!corrupt.has(c.printing));
+  const meta=metas.get(row.printing);
+  const wrong={id:uuid(900000+i),oracle_id:uuid(900000+i),lang:'ja',finishes:[],games:['digital'],image:'javascript:invalid'};
+  metas.set(row.printing,{...meta,[kind]:wrong[kind]});
+  corrupt.set(row.printing,kind);
+ }
+ const opts={all:true};let unresolved=0;
+ const result=collectionBrowseRows(subset,id=>metas.get(id),{...opts,onUnresolved:()=>unresolved++});
+ const want=expected(subset,metas,opts);
+ assert.deepEqual(result,want.rows);assert.equal(unresolved,want.missing);
+ for(const [row,meta] of result){
+  const kind=corrupt.get(row.printing);
+  if(kind==='image'){assert.equal(meta?.image,null);assert.equal(meta?.id,row.printing);}
+  else if(kind)assert.equal(meta,null);
+ }
+});

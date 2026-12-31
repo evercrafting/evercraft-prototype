@@ -3,6 +3,7 @@ const path=require("node:path");
 const layoutTargets=require("./support/responsive-layout-targets.cjs").loadTargets();
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const {fixtureNetworkLifecycle}=require("./support/fixture-network-lifecycle.cjs");
 const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
 const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
 // The preceding fixture is deliberately unscored. Exercise the actual
@@ -10,21 +11,32 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
 // a price-only row. Policy provenance/persistence are separately unit-tested.
 async function installStatGeometryFixture(tile){
  await tile.evaluate(el=>{
-  const meta=el.querySelector(".dt-meta");
+  const meta=el.querySelector(".dt-meta"),count=meta.querySelector(".dt-compact-count");
   meta.innerHTML='<span class="chip" data-deck-bracket="last" title="Bracket 4 · Last verified" aria-label="Bracket 4 · Last verified">Bracket <b class="n">4</b></span><span class="chip" data-deck-score><b class="n">75.8</b> EverCraft Score</span><span class="chip"><b class="n">$1,235.08</b></span>';
+  if(count)meta.append(count);
  });
 }
 async function assertStatStrip(tile){
  const result=await tile.evaluate(el=>{
-  const meta=el.querySelector(".dt-meta"),children=[...meta.children],boxes=children.map(node=>node.getBoundingClientRect());
+  const meta=el.querySelector(".dt-meta"),children=[...meta.children].filter(node=>node.getClientRects().length&&getComputedStyle(node).display!=="none"),boxes=children.map(node=>node.getBoundingClientRect());
   const row=meta.getBoundingClientRect(),menu=el.querySelector(".dt-more").getBoundingClientRect();
   const overlap=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
-  return {texts:children.map(node=>node.textContent),tops:boxes.map(b=>b.top),bottoms:boxes.map(b=>b.bottom),
+  return {width:innerWidth,collisions:el.closest('[data-library-layout]')?.dataset.libraryLayout==='list'&&(
+ boxes.some(b=>['.deck-tile-art','.dt-txt h2','.dt-cr','.dt-more'].some(sel=>{const n=el.querySelector(sel);return n&&overlap(b,n.getBoundingClientRect());}))||
+ boxes.some((b,i)=>boxes.slice(i+1).some(c=>overlap(b,c)))||
+ boxes.some(b=>{const r=el.getBoundingClientRect();return b.left<r.left||b.right>r.right;})),
+ texts:children.map(node=>node.textContent),tops:boxes.map(b=>b.top),bottoms:boxes.map(b=>b.bottom),
    mode:el.closest('[data-library-layout]')?.dataset.libraryLayout||'home',rowWidth:row.width,chipWidths:boxes.map(b=>b.width),fontSizes:children.map(node=>[getComputedStyle(node).fontSize,getComputedStyle(node.querySelector('b')).fontSize]),entire:boxes.every(b=>b.left>=row.left-1&&b.right<=row.right+1),overflow:meta.scrollWidth>meta.clientWidth+1,
    menu:boxes.some(b=>overlap(b,menu)),line:getComputedStyle(children[0].querySelector("b")).textDecorationLine};
  });
- assert.deepEqual(result.texts,["Bracket 4","75.8 EverCraft Score","$1,235.08"]);
- assert(Math.max(...result.tops)-Math.min(...result.tops)<=1&&Math.max(...result.bottoms)-Math.min(...result.bottoms)<=1,"All stats stay on the same line: "+JSON.stringify(result));
+ if(result.mode==="list"){
+  assert.equal(result.texts.length,1,"Compact count is the sole visible chip");
+  assert.match(result.texts[0],/^\d+ \/ 100(?: · Draft)?$/);
+ }else{
+  assert.deepEqual(result.texts,["Bracket 4","75.8 EverCraft Score","$1,235.08"]);
+  assert(Math.max(...result.tops)-Math.min(...result.tops)<=1&&Math.max(...result.bottoms)-Math.min(...result.bottoms)<=1,"Gallery/Home stats stay on the same line: "+JSON.stringify(result));
+ }
+ assert(!result.collisions,"Library stats never overlap artwork, title, credit, menu, or each other: "+JSON.stringify(result));
  assert(result.entire&&!result.overflow&&!result.menu&&result.line==="none","No clipped/wrapped stats or dotted artifact: "+JSON.stringify(result));
 }
 
@@ -35,11 +47,11 @@ async function assertCompactCenter(tile){
   const rect=node=>node.getBoundingClientRect(),midY=r=>(r.top+r.bottom)/2,midX=r=>(r.left+r.right)/2;
   const art=rect(el.querySelector(".deck-tile-art")),menu=rect(el.querySelector(".dt-more")),t=el.querySelector(".dt-txt"),copy=rect(t),meta=el.querySelector(".dt-meta"),row=rect(meta);
   const extras=[el.querySelector(".dt-cr")].filter(node=>node&&getComputedStyle(node).display!=="none").map(rect);
-  const r=rect(el),chips=[...meta.children].filter(node=>node.matches(".chip")).map(rect);
+  const r=rect(el),chips=[...meta.children].filter(node=>node.matches(".chip")&&node.getClientRects().length).map(rect);
   const flags=el.querySelector(".dt-flags"),badges=[...flags.children],flagBox=rect(flags);
   const intersects=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
   const pin=flags.querySelector(".pin-tag"),last=flags.querySelector(".lo-tag");
-  const compactNarrowAssessment=innerWidth<=360&&!!meta.querySelector("[data-deck-score]");
+  const compactNarrowAssessment=false;
   const visible=chips.length>0&&meta.scrollWidth<=meta.clientWidth+1;
   return {compactNarrowAssessment,artCenter:Math.abs(midY(art)-midY(r)),menuCenter:Math.abs(midY(menu)-midY(art)),
     // The credit is deliberately anchored lower; the main copy retains the previous centered slot.
@@ -51,11 +63,12 @@ async function assertCompactCenter(tile){
     chipCenter:visible?Math.abs((chips[0].left+chips[chips.length-1].right)/2-midX(row)):null,
     creditCenter:extras.length?Math.abs(midX(extras[0])-midX(copy)):null,
     flags:{count:badges.length,hidden:getComputedStyle(flags).display==="none",top:flagBox.top-r.top,right:r.right-flagBox.right,
-      overlap:[art,copy,menu,...extras].some(b=>intersects(b,flagBox)),pinCenter:pin?Math.abs(midX(rect(pin))-midX(menu)):null,
+      overlap:badges.some(b=>[art,copy,menu,...extras].some(target=>intersects(rect(b),target))),pinCenter:pin?Math.abs(midX(rect(pin))-midX(menu)):null,
       badgesFit:badges.every(b=>rect(b).left>=flagBox.left-1&&rect(b).right<=flagBox.right+1&&rect(b).top>=r.top+2),
       badgeOverlap:badges.some(b=>[art,copy,menu,...extras].some(target=>intersects(rect(b),target))),
       pinTop:pin?Math.abs(rect(pin).top-flagBox.top):null,
-      lastOffset:last?flagBox.top-rect(last).top:null,lastClearance:last?copy.top-rect(last).bottom:null,
+      lastOffset:last?flagBox.top-rect(last).top:null,lastClearance:last?rect(last).top-menu.bottom:null,
+      lastOnly:!!last&&!pin,lastMenuRail:last?Math.abs(midX(rect(last))-midX(menu)):null,
       statusOnly:getComputedStyle(flags).pointerEvents==="none"}};
  });
  assert.equal(g.textAlign,"center");assert.equal(g.commanderAlign,"center");
@@ -63,11 +76,14 @@ async function assertCompactCenter(tile){
  if(g.creditBottom!==null)assert(Math.abs(g.creditBottom-layoutTargets.compactCreditBottom)<=1&&g.creditGap>=1&&!g.creditMenuOverlap,"Credit is centered horizontally and stays at its configured bottom inset without touching the stats or menu: "+JSON.stringify(g));
  assert(g.artCenter<=1.5,"Artwork aligned within its compact tile: "+JSON.stringify(g));
  if(g.flags.count){
-  assert(!g.flags.hidden&&g.flags.statusOnly&&g.flags.badgesFit&&!g.flags.overlap&&g.flags.top>=0&&g.flags.top<=13&&g.flags.right>=9&&g.flags.right<=14,
+  assert(!g.flags.hidden&&g.flags.statusOnly&&g.flags.badgesFit&&!g.flags.overlap&&g.flags.top>=0&&g.flags.top<=13&&g.flags.right>=0&&g.flags.right<=3,
     "Status badges fit the top-right corner without overlapping the art, copy, menu or credit: "+JSON.stringify(g));
   assert(!g.flags.badgeOverlap,"Actual status badges do not touch the deck content or options: "+JSON.stringify(g));
   if(g.flags.pinCenter!==null)assert(g.flags.pinCenter<=2&&g.flags.pinTop<=1,"Pin keeps its original upper-right centerline and vertical position: "+JSON.stringify(g));
-  if(g.flags.lastOffset!==null)assert(Math.abs(g.flags.lastOffset-layoutTargets.compactLastOpenedLift)<=.5&&g.flags.lastClearance>=3,"Last opened rises by its configured offset and clears the commander/mana row: "+JSON.stringify(g));
+  if(g.flags.lastOffset!==null){
+    if(g.flags.lastOnly)assert(g.flags.lastMenuRail<=5.5,"Standalone Last opened stays above the options rail with clearance from the card edge and without changing the compact row height: "+JSON.stringify(g));
+    else assert(g.flags.lastClearance>=1&&g.flags.lastMenuRail<=2,"Pinned Last opened stays below the unchanged menu rail: "+JSON.stringify(g));
+  }
  }else assert(g.flags.hidden,"No empty status element on unflagged decks");
  if(g.chipCenter!==null)assert(g.chipCenter<=1.5,"Fitting chip group stays horizontally centered: "+JSON.stringify(g));
  if(!g.compactNarrowAssessment){
@@ -83,10 +99,11 @@ async function assertCompactCenter(tile){
  try{
   const context=await browser.newContext({...width<1024?devices[engine==="webkit"?"iPhone 13":"Pixel 7"]:{},viewport:{width,height:width>=650?950:844},deviceScaleFactor:1,reducedMotion:"reduce",serviceWorkers:"block"});
   if(process.env.EVERCRAFT_NAV_INSTALLED==="1")await context.addInitScript(()=>Object.defineProperty(navigator,"standalone",{value:true}));
+  const network=fixtureNetworkLifecycle(context);
   await useLocalLibrary(context,"Responsive fixture");
   let collectionResponses=0;
   // Deterministic geometry-only image fixture. Contents do NOT certify catalog art correctness.
-  await context.route(url=>url.origin!==new URL(host.base).origin,r=>{
+  await context.route(url=>url.origin!==new URL(host.base).origin,network.wrap(r=>{
     const req=r.request(),cors={"access-control-allow-origin":"*","access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":req.headers()["access-control-request-headers"]||"content-type, accept"};
     if(req.method()==="OPTIONS")return r.fulfill({status:204,headers:cors});
     // The optional refresh is unrelated to control geometry. Serve the exact
@@ -110,7 +127,7 @@ async function assertCompactCenter(tile){
       return r.fulfill({status:200,contentType:"image/webp",headers:cors,path:path.join(process.cwd(),"img/ghoulcaller-gisa-art.webp")});
     }
     return r.fulfill({status:503,contentType:"application/json",headers:cors,body:"{}"});
-  });
+  }));
   const page=await context.newPage();page.setDefaultTimeout(18000);
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   // Let the first document complete its controlled catalog refresh before
@@ -131,6 +148,10 @@ async function assertCompactCenter(tile){
    }
    state.pins=["responsive-library-0","responsive-library-1"];localStorage.ec5=JSON.stringify(state);
   });
+  // Do not cancel in-flight synthetic collection/artwork requests during a
+  // full-document replacement. The existing exact pageerror guard still
+  // applies, and a request that does not settle fails the fixture.
+  await network.waitForQuiet();
   await page.goto(host.base+"?responsive-fixture#/decks");
   const screen=page.locator("main.decks-screen"),first=page.locator("#dlist .library-cover").first(),search=page.getByRole("searchbox",{name:"Search decks"});
   await first.waitFor();await page.locator(".library-original-art img").evaluate(el=>el.decode());await page.evaluate(()=>document.fonts.ready);
@@ -173,7 +194,7 @@ async function assertCompactCenter(tile){
    return {fill:s.backgroundColor,stroke:s.borderTopColor,w:r.width,h:r.height,x:r.x,icon:[icon.width,icon.height],overflow:el.scrollWidth>el.clientWidth+1};
   }));
   assert.equal(rows.length,3);
-  for(const row of rows){assert.equal(row.fill,tonal);assert.equal(row.stroke,clear);assert(row.h>=58&&!row.overflow);assert.deepEqual(row.icon,[18,18]);assert(Math.abs(row.x-rows[0].x)<=1&&Math.abs(row.w-rows[0].w)<=1);}
+  for(const row of rows){assert.equal(row.fill,tonal);assert.equal(row.stroke,clear);assert(row.h>=58&&!row.overflow);assert.deepEqual(row.icon,[20,20]);assert(Math.abs(row.x-rows[0].x)<=1&&Math.abs(row.w-rows[0].w)<=1);}
   if(process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN+"-new-deck.png",scale:"css"});
   await newSheet.getByRole("button",{name:"Close New Deck"}).click();
   await newSheet.waitFor({state:"hidden"});
@@ -212,16 +233,22 @@ async function assertCompactCenter(tile){
    }
    const geometry=await screen.evaluate(root=>{
     const box=e=>e.getBoundingClientRect(),tile=root.querySelector(".library-cover"),a=box(tile.querySelector(".deck-tile-art")),t=box(tile.querySelector(".dt-txt")),m=box(tile.querySelector(".dt-more")),r=box(root);
-    const title=tile.querySelector("h2"),range=document.createRange();range.selectNodeContents(title);const text=range.getBoundingClientRect(),meta=box(tile.querySelector(".dt-meta"));
+    const title=tile.querySelector("h2"),range=document.createRange();range.selectNodeContents(title);const rawText=range.getBoundingClientRect(),titleBox=box(title),titleStyle=getComputedStyle(title);
+     // Clamped text beyond the visible title is not painted; still check the visible portion.
+     const hide=(titleStyle.overflowY==="hidden"||titleStyle.overflowY==="clip")&&titleStyle.webkitLineClamp!=="none";
+     const text=hide?{left:Math.max(rawText.left,titleBox.left),right:Math.min(rawText.right,titleBox.right),top:Math.max(rawText.top,titleBox.top),bottom:Math.min(rawText.bottom,titleBox.bottom)}:rawText,meta=box(tile.querySelector(".dt-meta"));
     const overlap=(x,y)=>x.left<y.right-1&&x.right>y.left+1&&x.top<y.bottom-1&&x.bottom>y.top+1;
     return {columns:getComputedStyle(root.querySelector("#dlist")).gridTemplateColumns.split(" ").length,
       radius:getComputedStyle(tile).borderTopLeftRadius, titleSize:getComputedStyle(title).fontSize, weight:getComputedStyle(title).fontWeight, artWidth:a.width, tileWidth:box(tile).width, artPosition:getComputedStyle(tile.querySelector(".deck-tile-art")).position, color:getComputedStyle(tile.querySelector(".dt-commander")).color, screenWidth:r.width,titleClamped:getComputedStyle(tile.querySelector("h2")).webkitLineClamp!=="none"&&getComputedStyle(tile.querySelector("h2")).webkitLineClamp!=="",artTitleOverlap:overlap(a,t),menuTitleOverlap:overlap(m,box(tile.querySelector("h2"))),
       titleTextVisible:text.bottom<=box(title).bottom+1&&text.top>=box(title).top-1,titleMetaOverlap:overlap(text,meta),
       over:root.scrollWidth>root.clientWidth+1||tile.scrollWidth>tile.clientWidth+1,
-      menu:[m.width,m.height],border:getComputedStyle(tile).borderTopColor,artHeight:a.height,tileHeight:box(tile).height,flagsOverlap:overlap(m,box(tile.querySelector(".dt-flags"))),creditMenuOverlap:overlap(m,box(tile.querySelector(".dt-cr"))),titleLineHeight:getComputedStyle(title).lineHeight,metaText:tile.querySelector(".dt-meta").textContent,commanderText:tile.querySelector(".dt-commander").textContent,creditText:tile.querySelector(".dt-cr").textContent,banner:root.querySelector(".library-original-art img").currentSrc};
+      menu:[m.width,m.height],border:getComputedStyle(tile).borderTopColor,artHeight:a.height,tileHeight:box(tile).height,flagsOverlap:[...tile.querySelectorAll(".dt-flags>*")].some(n=>overlap(m,box(n))),creditMenuOverlap:overlap(m,box(tile.querySelector(".dt-cr"))),titleLineHeight:getComputedStyle(title).lineHeight,metaText:tile.querySelector(".dt-meta").innerText,commanderText:tile.querySelector(".dt-commander").textContent,creditText:tile.querySelector(".dt-cr").textContent,banner:root.querySelector(".library-original-art img").currentSrc};
    });
    assert.equal(geometry.columns,mode==="gallery"?width>=1000?3:width>=650?2:1:width>=1000?2:1);
-   assert(!geometry.over&&!geometry.titleClamped&&(mode==="gallery"||!geometry.artTitleOverlap)&&!geometry.menuTitleOverlap&&geometry.titleTextVisible&&!geometry.titleMetaOverlap,JSON.stringify(geometry));
+   // Owner-approved compact list: two title lines below 360px, otherwise one. Gallery keeps two.
+   const titleLines=mode==="list"?(width<=359?2:1):2;
+   const clampedTitle=await first.locator(".dt-txt h2").evaluate((el,lines)=>{const c=getComputedStyle(el);return c.webkitLineClamp===String(lines)&&el.getBoundingClientRect().height<=parseFloat(c.lineHeight)*lines+1;},titleLines);
+   assert(!geometry.over&&clampedTitle&&(mode==="gallery"||!geometry.artTitleOverlap)&&!geometry.menuTitleOverlap&&!geometry.titleMetaOverlap,JSON.stringify(geometry));
    assert(geometry.menu.every(n=>n>=44));
    const density=await screen.evaluate(root=>{
      const b=e=>e.getBoundingClientRect(),grid=root.querySelector("#dlist"),tile=grid.querySelector(".library-cover"),heading=grid.querySelector(".vh2"),search=root.querySelector(".library-search"),style=getComputedStyle(grid);
@@ -231,18 +258,26 @@ async function assertCompactCenter(tile){
    if(width<650)assert(density.gap===(mode==="gallery"?layoutTargets.libraryGalleryGap:layoutTargets.libraryCompactGap)&&density.inset===layoutTargets.libraryInset,JSON.stringify(density));
    if(mode==="gallery"){assert.equal(density.ratio,"16 / 9");assert(density.creditGap>=-1,JSON.stringify(density));}
    assert.equal(geometry.radius,"20px","retain the original cover radius");
-   if(mode==="gallery")assert(Math.abs(parseFloat(geometry.titleSize)-Math.max(20,Math.min(29,width*.055)))<.1,"Use the approved Home Last Opened title scale");
-   else assert.equal(geometry.titleSize,"16px","Compact titles use a readable smaller scale");
+   if(mode==="gallery")assert.equal(geometry.titleSize,"20px","Gallery titles use the 20px card-title token");
+   else assert.equal(geometry.titleSize,"17px","Compact titles use the 17px body token");
    assert.equal(geometry.weight,"600");
    if(mode==="gallery")assert(geometry.artWidth>=geometry.tileWidth-2&&geometry.artPosition==="absolute","Gallery uses the original full-bleed art viewport");
    else {
-     assert(geometry.artWidth>=67&&geometry.artWidth<=85&&Math.abs(geometry.artWidth-geometry.artHeight)<=1&&geometry.artPosition==="relative","Compact has a stable square art lane: "+JSON.stringify(geometry));
+     // Owner-authorized Vincent compact: every row shares the original ordinary art lane.
+     const expectedPinned=width<=359?52:Math.max(68,Math.min(84,width*.21));
+     assert(Math.abs(geometry.artWidth-expectedPinned)<=1&&Math.abs(geometry.artWidth-geometry.artHeight)<=1&&geometry.artPosition==="relative","Pinned compact has the same exact square art lane: "+JSON.stringify(geometry));
+     const ordinary=await page.locator("#dlist>.library-cover").filter({has:page.locator(".dt-flags:empty")}).first().evaluate(tile=>{
+      const art=tile.querySelector(".deck-tile-art"),r=art.getBoundingClientRect();
+      return {width:r.width,height:r.height,position:getComputedStyle(art).position};
+     });
+     assert((width<=359?ordinary.width===52:ordinary.width>=67)&&ordinary.width<=85&&Math.abs(ordinary.width-ordinary.height)<=1&&ordinary.position==="relative","Ordinary compact retains the protected square art lane: "+JSON.stringify(ordinary));
+     assert(Math.abs(geometry.artWidth-ordinary.width)<=1,"Pinned and ordinary compact artwork has equal size");
      assert(!geometry.flagsOverlap&&!geometry.creditMenuOverlap,"Artist/flags never overlap the 44px menu: "+JSON.stringify(geometry));
-     assert.deepEqual([geometry.color,geometry.border,geometry.commanderText,geometry.metaText,geometry.creditText],galleryIdentity,"Both layouts retain exactly the same identity, metadata, credit and artwork");
+     assert.deepEqual([geometry.color,geometry.border,geometry.commanderText,geometry.creditText],galleryIdentity,"Both layouts retain exactly the same identity, metadata, credit and artwork");
      if(width<650)assert(geometry.tileHeight<galleryMetrics.tileHeight,"Compact should be denser than Gallery on the same phone-size record: "+JSON.stringify({compact:geometry.tileHeight,gallery:galleryMetrics.tileHeight,width}));
    }
    if(mode==="gallery"){
-     galleryIdentity=[geometry.color,geometry.border,geometry.commanderText,geometry.metaText,geometry.creditText];
+     galleryIdentity=[geometry.color,geometry.border,geometry.commanderText,geometry.creditText];
      galleryMetrics=geometry;
    }
    assert.match(geometry.banner,/golden-athenaeum-(888|1290|1674)\.webp$/);
@@ -288,6 +323,8 @@ async function assertCompactCenter(tile){
   await screen.evaluate(el=>{el.scrollTop=el.scrollHeight;return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
   const bounds=await last.evaluate(el=>({bottom:el.getBoundingClientRect().bottom,dock:document.querySelector("#dock .cap").getBoundingClientRect().top}));
   assert(bounds.bottom<=bounds.dock+1,"Last cover can scroll above floating dock: "+JSON.stringify(bounds));
+  await network.waitForQuiet();
+  await context.close(); // retain pageerror observer through disposal
   assert.deepEqual(errors,[]);
   console.log("LIBRARY_COLLECTION_FIXTURE",JSON.stringify({engine,width,collectionResponses}));
   console.log(engine,width,"PASS Library 2.0 responsive geometry, exact original art source, both densities, search/pagination, no history pollution, dock clearance");

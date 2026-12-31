@@ -167,6 +167,14 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
       // credentials or a caller-supplied owner enter the canonical request.
       return {data,isCurrent:()=>token.test(active.device||'')&&!!sameSession(active)};
     },
+    // Exact existing #787 client. Keep session/device functions inside
+    // this closure; an unadmitted feature does not import or initialize it.
+    async communityDeckClient({enabled=false,currentContext}={}){
+      if(enabled!==true)return null;
+      const {createCommunityDeckClient}=await import('./community-decks-client.mjs');
+      return createCommunityDeckClient({enabled:true,brokerURL:api.origin+'/',appOrigin:app.origin+'/',
+        currentContext,verifiedSession,sameSession,transport});
+    },
     accountDeckSender({enabled=false,currentScope}={}){
       // Only the narrow deck transport sees the existing private session
       // functions. Ordinary actions, feedback and authentication stay intact.

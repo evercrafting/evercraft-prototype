@@ -16,7 +16,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
     await page.goto(server.base+"#/analysis/gisa");
     await page.getByRole("button",{name:"Analyze deck",exact:true}).click();
     const panel=page.locator("#analysis-plan");
-    await panel.locator(".analysis-metrics").first().waitFor();
+    await panel.locator(".analysis-compact-role-grid").first().waitFor();
     const full=await page.evaluate(()=>{
       const state=JSON.parse(localStorage.ec5);
       const deck=state.decks.gisa;
@@ -33,7 +33,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
         localStorage.ec5=JSON.stringify(state);
       },{empty,names:full.names});
       await page.reload({waitUntil:"domcontentloaded"});
-      await panel.locator(".analysis-metrics").first().waitFor();
+      await panel.locator(".analysis-compact-role-grid").first().waitFor();
     }
     const saved=()=>page.evaluate(()=>{
       // Visiting Deck Overview legitimately records opened-at independently of evidence.
@@ -66,6 +66,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
       assert.deepEqual(await saved(),before);
       assert.equal(await page.locator("#analysis-score-title").innerText(),visibleScore);
       assert.equal(await page.locator("#anbracket").innerText(),visibleBracket);
+      await page.getByRole("button",{name:"All roles",exact:true}).tap();
       const view=page.locator("#analysis-roles");
       await view.locator(":scope > summary").tap();
       const resource=view.locator(".analysis-role-group").filter({hasText:"Resources"});
@@ -76,16 +77,11 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
       if(!empty)await draw.locator(".analysis-card-gallery button").first().waitFor();
       assert.equal(await draw.locator(".analysis-card-gallery button").count(),empty?0:1);
       await page.goto(server.base+"#/deck/gisa");
-      await page.getByRole("button",{name:"View cards",exact:true}).tap();
-      const roleSheet=page.getByRole("dialog",{name:"Card roles"});
-      const overview=roleSheet.locator(".overview-role-evidence").filter({hasText:"Card flow"});
-      await overview.locator(":scope > summary").tap();
-      await overview.getByText(/Saved card evidence is incomplete/).waitFor();
-      if(!empty)await overview.locator(".analysis-card-gallery button").first().waitFor();
-      assert.equal(await overview.locator(".analysis-card-gallery button").count(),empty?0:1);
+      const overview=page.locator(".overview-role-disclosure");
+      await overview.waitFor();
+      assert.equal(await overview.locator("button,a,summary").count(),0,"Overview does not duplicate the evidence breakdown");
+      assert.equal(Number(await overview.locator(".overview-role-metric").filter({hasText:"Card flow"}).locator("b").innerText()),full.draw);
       assert.deepEqual(await saved(),before);
-      await roleSheet.getByRole("button",{name:"Close",exact:true}).tap();
-      await roleSheet.waitFor({state:"detached"});
       await page.goto(server.base+"#/analysis/gisa");
     }
     assert.deepEqual(errors,[]);

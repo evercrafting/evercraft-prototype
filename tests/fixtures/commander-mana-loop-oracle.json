@@ -1,0 +1,129 @@
+{
+  "source": "Existing EverCraft Scryfall-derived public catalog, revision 20261225100203",
+  "cards": [
+    {
+      "name": "Arixmethes, Slumbering Isle",
+      "oracle_id": "caeb39ee-f0bb-4305-9e8b-b30ba0a74c78",
+      "type_line": "Legendary Creature — Kraken",
+      "oracle_text": "Arixmethes enters tapped with five slumber counters on it.\nAs long as Arixmethes has a slumber counter on it, it's a land. (It's not a creature.)\nWhenever you cast a spell, you may remove a slumber counter from Arixmethes.\n{T}: Add {G}{U}.",
+      "color_identity": [
+        "G",
+        "U"
+      ],
+      "legal_commander": "legal",
+      "layout": "normal",
+      "faces": null,
+      "keywords": []
+    },
+    {
+      "name": "Basalt Monolith",
+      "oracle_id": "6b8cf2a0-b045-4d91-9d91-c602d40c6237",
+      "type_line": "Artifact",
+      "oracle_text": "This artifact doesn't untap during your untap step.\n{T}: Add {C}{C}{C}.\n{3}: Untap this artifact.",
+      "color_identity": [],
+      "legal_commander": "legal",
+      "layout": "normal",
+      "faces": null,
+      "keywords": []
+    },
+    {
+      "name": "Freed from the Real",
+      "oracle_id": "03d32ace-dd99-48c6-bcae-9b915d041aef",
+      "type_line": "Enchantment — Aura",
+      "oracle_text": "Enchant creature\n{U}: Tap enchanted creature.\n{U}: Untap enchanted creature.",
+      "color_identity": [
+        "U"
+      ],
+      "legal_commander": "legal",
+      "layout": "normal",
+      "faces": null,
+      "keywords": [
+        "Enchant"
+      ]
+    },
+    {
+      "name": "Grim Monolith",
+      "oracle_id": "229d6627-1292-4ae1-8849-b0f956fa6540",
+      "type_line": "Artifact",
+      "oracle_text": "This artifact doesn't untap during your untap step.\n{T}: Add {C}{C}{C}.\n{4}: Untap this artifact.",
+      "color_identity": [],
+      "legal_commander": "legal",
+      "layout": "normal",
+      "faces": null,
+      "keywords": []
+    },
+    {
+      "name": "Kinnan, Bonder Prodigy",
+      "oracle_id": "8d11aa49-d4cd-48b1-aa0f-8548fa733416",
+      "type_line": "Legendary Creature — Human Druid",
+      "oracle_text": "Whenever you tap a nonland permanent for mana, add one mana of any type that permanent produced.\n{5}{G}{U}: Look at the top five cards of your library. You may put a non-Human creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order.",
+      "color_identity": [
+        "G",
+        "U"
+      ],
+      "legal_commander": "legal",
+      "layout": "normal",
+      "faces": null,
+      "keywords": []
+    },
+    {
+      "name": "Mana Vault",
+      "oracle_id": "736892cb-a34b-4bb9-b56c-e26e3db207a2",
+      "type_line": "Artifact",
+      "oracle_text": "This artifact doesn't untap during your untap step.\nAt the beginning of your upkeep, you may pay {4}. If you do, untap this artifact.\nAt the beginning of your draw step, if this artifact is tapped, it deals 1 damage to you.\n{T}: Add {C}{C}{C}.",
+      "color_identity": [],
+      "legal_commander": "legal",
+      "layout": "normal",
+      "faces": null,
+      "keywords": []
+    },
+    {
+      "name": "Pemmin's Aura",
+      "oracle_id": "ada2f380-bca7-4d64-9587-bab11c776ba8",
+      "type_line": "Enchantment — Aura",
+      "oracle_text": "Enchant creature\n{U}: Untap enchanted creature.\n{U}: Enchanted creature gains flying until end of turn.\n{U}: Enchanted creature gains shroud until end of turn. (It can't be the target of spells or abilities.)\n{1}: Enchanted creature gets +1/-1 or -1/+1 until end of turn.",
+      "color_identity": [
+        "U"
+      ],
+      "legal_commander": "legal",
+      "layout": "normal",
+      "faces": null,
+      "keywords": [
+        "Enchant"
+      ]
+    },
+    {
+      "name": "Zaxara, the Exemplary",
+      "oracle_id": "a9946ea0-bf0e-4c9c-a3c6-21337a5029ab",
+      "type_line": "Legendary Creature — Nightmare Hydra",
+      "oracle_text": "Deathtouch\n{T}: Add two mana of any one color.\nWhenever you cast a spell with {X} in its mana cost, create a 0/0 green Hydra creature token, then put X +1/+1 counters on it.",
+      "color_identity": [
+        "B",
+        "G",
+        "U"
+      ],
+      "legal_commander": "legal",
+      "layout": "normal",
+      "faces": null,
+      "keywords": [
+        "Deathtouch"
+      ]
+    },
+    {
+      "name": "Zirda, the Dawnwaker",
+      "oracle_id": "7b515c56-7b1e-42a8-82b0-1b30201fb162",
+      "type_line": "Legendary Creature — Elemental Fox",
+      "oracle_text": "Companion — Each permanent card in your starting deck has an activated ability. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)\nAbilities you activate that aren't mana abilities cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana.\n{1}, {T}: Target creature can't block this turn.",
+      "color_identity": [
+        "R",
+        "W"
+      ],
+      "legal_commander": "legal",
+      "layout": "normal",
+      "faces": null,
+      "keywords": [
+        "Companion"
+      ]
+    }
+  ]
+}

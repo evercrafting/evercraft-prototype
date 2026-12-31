@@ -11,13 +11,18 @@ export function createAccountReleaseAdmission({currentScope,readMode,activate,re
   function retainedCurrent(scope){return !sealed&&deferred?.state==='present'&&same(deferred.scope,scope)&&live(scope)&&same(confirmed?.scope,scope)&&confirmed.mode==='canonical'&&now()-confirmed.at<60000;}
   async function checkRetained(scope){
     if(!retainedCurrent(scope)){closeRetained();return false;}
-    if(!retain||retained)return false;
+    // Foreground wake may have run before the mode receipt was renewed.
+    // Resume prior consented work only *after* the fresh verified receipt.
+    // The binding owns deduplication and never reads new device decks here.
+    if(retained){void retained.binding?.resumePendingCopies?.();return false;}
+    if(!retain)return false;
     const ticket={binding:null};retained=ticket;
     const current=()=>retained===ticket&&retainedCurrent(scope);
     try{
       const connected=await retain(scope,current);
       if(!current()){connected?.close();return false;}
       ticket.binding=connected;
+      void connected?.resumePendingCopies?.();
     }catch{if(current())notify('Device library retained. Private copy is unavailable; reopen EverCraft to try again.');}
     return false;
   }
@@ -87,8 +92,18 @@ export function createAccountReleaseAdmission({currentScope,readMode,activate,re
     const scope=currentScope();
     if(!scope||request?.subject!==scope.subject)return false;
     const active=await check();
-    if(!active||!same(scope,sealed)||!live(scope)||typeof active.writeSocialProfile!=='function')return false;
-    return active.writeSocialProfile(request);
+    if(active&&same(scope,sealed)&&live(scope)&&typeof active.writeSocialProfile==='function')
+      return active.writeSocialProfile(request);
+    // Retaining a device library must not block an independent account profile
+    // save. Only the current verified canonical receipt can use this port;
+    // never activate the deck shell or fall back to the legacy mutation.
+    const ticket=retained;
+    if(!retainedCurrent(scope)||typeof ticket?.binding?.writeSocialProfile!=='function')return false;
+    const current=()=>retained===ticket&&retainedCurrent(scope)&&(!request.live||request.live());
+    if(!current())return false;
+    const saved=await ticket.binding.writeSocialProfile({...request,live:current});
+    return current()&&saved===true;
   }
   return Object.freeze({check,deviceWritable,profileWriter:()=>!deferred&&deviceWritable()?undefined:writeProfile});
 }
+

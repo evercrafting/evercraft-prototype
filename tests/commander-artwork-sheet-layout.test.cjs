@@ -10,8 +10,8 @@ test("Deck Overview header has no manual background/Commander artwork picture bu
   assert.doesNotMatch(app,/aria-label="Commander artwork"/);
   assert.doesNotMatch(html,/data-a="cover"/);
   const overview=app.slice(app.indexOf("function td(){"),app.indexOf("function overviewCommanderEntry("));
-  assert.match(overview,/return ae\(\{back:"#\/decks",backLabel:"Decks",title:"",over:true,menuIcon:m\.more\}\)/,
-    "the overview header renders only Back and the menu");
+  assert.match(overview,/return ae\(\{back:"#\/decks",backLabel:"Decks",title:"",over:true,hideMenu:true\}\)/,
+    "the overview header renders only Back");
 });
 
 test("Commander artwork sheet and saved-cover reset are gone, with no dead handlers",()=>{

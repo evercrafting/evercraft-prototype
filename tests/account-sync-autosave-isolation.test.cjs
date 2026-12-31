@@ -29,11 +29,11 @@ test("account autosave coalesces changes and fences stale editor, failed write, 
  dirty=1;ctx.queueMountedAccountAutosave();ctx.accountShellDocument={editor:{id:"deck"}};queued.shift()();assert.equal(saves,1);
 });
 test("deck route parsing never substitutes another account deck or permits legacy writes",()=>{
- const code=app.slice(app.indexOf("function mountedAccountDeckRoute("),app.indexOf("function mountedAccountPath("));
+ const code=app.slice(app.indexOf("function deckWorkspaceRouteBase("),app.indexOf("function ju("))+app.slice(app.indexOf("function mountedAccountDeckRoute("),app.indexOf("function mountedAccountPath("));
  const id="00000000-0000-4000-8000-000000000001";
  const ctx=vm.createContext({location:{hash:"#/decks"},URLSearchParams});vm.runInContext(code,ctx);
- for(const base of ["deck","list","analysis","upgrades","play"]){
-  assert.equal(ctx.mountedAccountDeckRoute("#/"+base+"/"+id).base,base);
+ for(const base of ["deck","list","analysis","upgrades","synergy","play"]){
+  assert.equal(ctx.mountedAccountDeckRoute("#/"+base+"/"+id).base,base==="deck"?"list":base);
   assert.equal(ctx.mountedAccountDeckRoute("#/"+base+"/"+id).id,id);
  }
  for(const [hash,base] of [["#/home","home"],["#/decks","decks"],["#/tools","tools"],["#/cards","cards"],["#/cards/commanders","cards"],["#/new","new"],["#/profile","profile"],["#/profile/edit","profileedit"],["#/profile/edit?from=settings-account","profileedit"]])assert.equal(ctx.mountedAccountPrimaryRoute(hash).base,base);

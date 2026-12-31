@@ -65,7 +65,18 @@ test('existing protected cross-engine job runs the new lane in addition to the p
   assert.match(harness,/run-mobile-regressions\.mjs'[\s\S]*?EVERCRAFT_QA_ENGINE:engine[\s\S]*?assert\.equal\(additions\.status,0/);
   assert.match(workflow,/matrix:\s*\n\s*device: \['iPhone 13', 'Pixel 7'\]/);
   assert.match(workflow,/node tests\/installed-signout-brand\.browser\.cjs/);
-  assert.ok(workflow.includes("'tests/mobile-regressions/**'"));
+  // Every current-base candidate executes the same protected reusable mobile
+  // suite, including additions to the registry, rather than a duplicate PR run.
+  const gate=readFileSync('.github/workflows/release-gate.yml','utf8');
+  const mobile=gate.match(/^  std-mobile:\n([\s\S]*?)(?=^  [a-z][a-z-]*:\s*$)/m)?.[1];
+  assert.ok(mobile,'mandatory mobile job missing');
+  assert.match(mobile,/needs: resolve/);
+  assert.match(mobile,/needs\.resolve\.outputs\.behind == '0'/);
+  assert.match(mobile,/uses: \.\/\.github\/workflows\/installed-username-onboarding\.yml/);
+  assert.match(mobile,/ref: \$\{\{ needs\.resolve\.outputs\.head \}\}/);
+  assert.match(gate,/STD_RESULTS:[\s\S]*?std-mobile=\$\{\{ needs\.std-mobile\.result \}\}/);
+  assert.match(workflow,/^  workflow_call:/m);
+  assert.match(workflow,/^  pull_request:\n    paths:\n      - '\.github\/workflows\/installed-username-onboarding\.yml'$/m);
   assert.ok(workflow.includes('contents: read'));
 });
 

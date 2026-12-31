@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const app=fs.readFileSync('app.js','utf8'),css=fs.readFileSync('styles.css','utf8');
-const art=Object.fromEntries(["champagne-new-releases-v1","champagne-commander-discovery-v1","champagne-grimoire-v1","champagne-inbox-v1"].map(name=>['/img/explore/'+name+'.svg',fs.readFileSync('img/explore/'+name+'.svg')]));
+const art=Object.fromEntries(["champagne-new-releases-v1","champagne-commander-discovery-v1","champagne-grimoire-v1","champagne-inbox-v1","silver-tools-v1"].map(name=>['/img/explore/'+name+'.svg',fs.readFileSync('img/explore/'+name+'.svg')]));
 const entry=app.match(/const grimoireExploreDestination=\{href:"([^"]+)",title:"([^"]+)",icon:'([^']+)'\};/);
 assert(entry,'Use the exact approved guarded destination');
 const source=app.slice(app.indexOf('function exploreReveal(track=true){'),app.indexOf('function exploreDismiss(){',app.indexOf('function exploreReveal(track=true){')));
@@ -53,14 +53,14 @@ document.querySelector('#open').addEventListener('click',()=>exploreReveal(false
   const img=link.locator('img');
   await img.evaluate(e=>e.decode());
   const after=await read();
-  assert.equal(after.length,4);
+  assert.equal(after.length,5);
   const inbox=page.getByRole('link',{name:'Inbox',exact:true});
   assert.equal(await inbox.getAttribute('href'),null);assert.equal(await inbox.getAttribute('aria-disabled'),'true');
-  assert.deepEqual(await page.locator('.explore-choice').allTextContents(),['New Releases','Commander Discovery','Grimoire','Inbox']);
+  assert.deepEqual(await page.locator('.explore-choice').allTextContents(),['New Releases','Commander Discovery','Grimoire','Inbox','Tools']);
   for(const image of await page.locator('.explore-destination-art').all()){await image.evaluate(e=>e.decode());assert.equal(await image.evaluate(e=>e.naturalWidth),320);}
   assert.equal(await link.getAttribute('href'),null);assert.equal(await link.getAttribute('aria-disabled'),'true');
   assert.equal(await img.getAttribute('alt'),'');
-  for(let i=0;i<4;i++){
+  for(let i=0;i<5;i++){
    assert(Math.abs(after[i].width-after[0].width)<.2,JSON.stringify(after));
    assert(Math.abs(after[i].height-after[i].width)<.2,JSON.stringify(after));
    assert.equal(after[i].radius,after[0].radius);
@@ -73,7 +73,7 @@ document.querySelector('#open').addEventListener('click',()=>exploreReveal(false
   const b=await link.boundingBox();assert(b.x>=0&&b.x+b.width<=width&&b.y>=0&&b.y+b.height<=height);
   const children=await page.locator('.explore-options').evaluate(e=>[...e.children].map(n=>n.getBoundingClientRect()));
   assert(children.every((r,i)=>i===0||r.top>children[i-1].top+1||r.left>=children[i-1].right));
-  if(height>410||width<540)assert(Math.abs((children[3].left+children[3].right)/2-width/2)<1,'Inbox centered');
+  if(height>410||width<540)assert(Math.abs((children[3].left+children[4].right)/2-width/2)<1,'Inbox and Tools centered');
   const ib=await inbox.boundingBox();assert(ib.x>=0&&ib.x+ib.width<=width&&ib.y>=0&&ib.y+ib.height<=height);
   const exitBox=await page.locator('.explore-exit').boundingBox();
   assert(ib.y+ib.height<=exitBox.y+1,JSON.stringify({ib,exitBox}));

@@ -97,8 +97,8 @@ async function main() {
       await capture("decklist");
 
       await page.goto(base + "#/deck/gandalf");
-      // The manual background picture button was removed; the remaining header menu keeps its touch target.
-      const cover = page.locator("header.bar").getByRole("button", { name: "Open menu" });
+      // Overview retains only the Back control.
+      const cover = page.locator("header.bar").getByRole("link", { name: "Decks", exact: true });
       await cover.waitFor();
       if (!baseline) assert.equal(await page.locator('header.bar [data-a="cover"]').count(), 0, "no manual background picture button");
       observations.coverHeight = (await cover.boundingBox()).height;

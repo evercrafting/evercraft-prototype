@@ -1,5 +1,6 @@
-// Review module only. No installed entry point imports this until a protected
-// transport is approved. Never persist microphone data in browser storage.
+// Mounted only behind the paired protected voice capability. Never persist
+// microphone data in browser storage.
+import {canonicalVoiceFromBuffer,decodeCanonicalVoice,PCM_TYPE} from './voice-canonical.mjs';
 const maxBytes=2*1024*1024;
 const formats=['audio/mp4','audio/webm;codecs=opus','audio/ogg;codecs=opus'];
 export function voiceFormat(){
@@ -134,7 +135,7 @@ export function voicePlayer(root,context,buffer,signal){
   track.min='0';track.max=String(endTick);track.step='0.01';
   const bars=waveBars();
   wave.forEach((peak,i)=>setPeak(bars.children[i],peak));
-  time.style.cssText='min-width:4ch;font:500 14px system-ui;font-variant-numeric:tabular-nums;text-align:center';
+  time.style.cssText='min-width:4ch;font:500 var(--ec-type-subhead) var(--font);font-variant-numeric:tabular-nums;text-align:center';
   const scrub=document.createElement('div');
   scrub.style.cssText='position:relative;flex:1;min-width:72px;border-radius:10px;outline-offset:1px';
   track.style.cssText='position:absolute;inset:0;width:100%;height:100%;opacity:.01;margin:0';
@@ -241,12 +242,14 @@ export function voicePlayer(root,context,buffer,signal){
   window.addEventListener('pagehide',suspend,{signal});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();},{signal});
   draw();
+  return {play:()=>begin()};
 }
-export function mountVoice(root,{signal,send}){
+export function mountVoice(root,{signal,send,canRecord=()=>true}){
   const mimeType=voiceFormat();
   if(signal.aborted||!mimeType||typeof send!=='function')return;
   const row=document.createElement('div');
-  row.style.cssText='display:flex;align-items:center;gap:4px;flex:1;min-width:0;flex-wrap:wrap;padding:4px;background:#202022;color:#fafafa;border-radius:26px;font:14px system-ui;font-variant-numeric:tabular-nums';
+  row.style.cssText='display:flex;align-items:center;gap:4px;flex:1;min-width:0;flex-wrap:wrap;padding:4px;background:#202022;color:#fafafa;border-radius:26px;font:var(--ec-type-subhead) var(--font);font-variant-numeric:tabular-nums';
+  row.className='ec-voice-recorder';
   root.append(row);
   let session;
   const microphone=audioControl(row,'Record voice message',record,signal);
@@ -264,12 +267,15 @@ export function mountVoice(root,{signal,send}){
   }
   function idle(reason=''){
     clear();if(signal.aborted)return;
+    row.dataset.stage=reason?'notice':'idle';
     row.replaceChildren(microphone);
     if(reason){const status=document.createElement('span');status.setAttribute('role','status');status.textContent=reason;row.append(status);}
   }
   async function record(){
     if(signal.aborted||document.hidden||session||capture)return;
+    if(!canRecord())return idle('Finish the current reply or attachment first.');
     pauseActive?.();
+    row.dataset.stage='active';
     const s=session={controller:new AbortController()};
     capture=s;audioControls.forEach(syncAvailability);
     row.replaceChildren();control(row,'Cancel',()=>idle());
@@ -327,16 +333,26 @@ export function mountVoice(root,{signal,send}){
           buffer=await s.context.decodeAudioData(await audio.arrayBuffer());
         }catch{return failed();}
         if(session!==s||!active)return;
-        active=false;
-        clearTimeout(s.finalize);
         try{
           if(buffer.duration<.25||buffer.duration>61)return idle('Record between 1 and 60 seconds');
+          const canonical=await canonicalVoiceFromBuffer(
+            buffer,
+            globalThis.OfflineAudioContext||globalThis.webkitOfflineAudioContext,
+          );
+          if(session!==s||!active)return;
+          active=false;
+          clearTimeout(s.finalize);
+          const decoded=decodeCanonicalVoice(canonical);
+          const preview=s.context.createBuffer(1,decoded.samples.length,decoded.sampleRate);
+          preview.copyToChannel(decoded.samples,0);
           time.remove();
-          voicePlayer(row,s.context,buffer,s.controller.signal);
+          voicePlayer(row,s.context,preview,s.controller.signal);
+          // Retain this exact immutable Blob for the same-ID retry contract.
+          const clip=new Blob([canonical],{type:PCM_TYPE});
           const submit=control(row,'Send voice message',async()=>{
             submit.disabled=true;labelControl(submit,'Sending');status.hidden=true;
             try{
-              await send(audio,s.controller.signal);
+              await send(clip,s.controller.signal);
               if(session===s)idle();
             }catch{
               if(session!==s)return;
@@ -375,4 +391,5 @@ export function mountVoice(root,{signal,send}){
   window.addEventListener('pagehide',()=>idle(),{signal});
   signal.addEventListener('abort',()=>{clear();row.remove();},{once:true});
   idle();
+  return row;
 }

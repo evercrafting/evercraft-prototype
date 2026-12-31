@@ -118,6 +118,39 @@
     "front:c47d09a5-a6d2-4bc2-bf65-b32e3c897c49":Object.freeze([0,24/457,1,1]), // MAR #22: both encodings contain the printed Skithiryx alias at the top
     ["front:"+gitrog]:Object.freeze([.22,.106,.945,.77]), // exact catalog fallback, excluding poster text, cost and title
   });
+  // Scryfall's 625x682 full-art crops overlay the title and rules/type text.
+  // The same dimensions also occur on textless art, so callers verify metadata.
+  const fullArtWindow=Object.freeze([.032,.06,.968,.672]);
+  function isFullArtCrop(width,height){return width===625&&height===682;}
+  function fullArtTransform(imageWidth,imageHeight,width,height){
+    if(![imageWidth,imageHeight,width,height].every(n=>number(n,1e-5,1e7)))return null;
+    const [left,top,right,bottom]=fullArtWindow;
+    const base=Math.max(width/imageWidth,height/imageHeight);
+    const scale=Math.max(width/(imageWidth*(right-left)),height/(imageHeight*(bottom-top)));
+    const dw=imageWidth*scale,dh=imageHeight*scale;
+    const x=clamp(width/2-(left+right)*dw/2,width-right*dw,-left*dw);
+    // Wide banners favor the upper part of the illustration, where faces usually are.
+    const y=-top*dh;
+    const k=scale/base;
+    // Move the bitmap inside the image as well as transforming the image itself.
+    // Translating only the image can expose an empty area because object-fit
+    // does not paint source pixels outside the image element's bounds.
+    const axis=(origin,length,source)=>{
+      const min=length-source*base;
+      const lower=Math.max(length-k*length,origin);
+      const upper=Math.min(0,origin-k*min);
+      const preferred=origin-k*min/2;
+      const t=lower<=upper?clamp(preferred,lower,upper):clamp(preferred,Math.min(0,length-k*length),0);
+      return [t,clamp((origin-t)/k,min,0)];
+    };
+    const [tx,ox]=axis(x,width,imageWidth),[ty,oy]=axis(y,height,imageHeight);
+    const clipLeft=-tx/k,clipTop=-ty/k;
+    const clipRight=(width-tx)/k,clipBottom=(height-ty)/k;
+    return {k,tx,ty,ox,oy,x,y,dw,dh,clip:[
+      clamp(clipTop/height,0,1)*100,clamp(1-clipRight/width,0,1)*100,
+      clamp(1-clipBottom/height,0,1)*100,clamp(clipLeft/width,0,1)*100]};
+  }
+
   function sourceWindow(key,imageWidth,imageHeight){
     if(rotation(key))return null;
     if(imageWidth&&imageHeight&&Math.abs(imageWidth/imageHeight-626/457)>.035)return null;
@@ -428,5 +461,5 @@
     return {x:clamp((current.x-base.x-(base.w-current.w)/2)/(base.adaptive?1:base.w),-2,2),
       y:clamp((y-base.y-(base.h-current.h)/2)/(base.adaptive?1:base.h),-2,2),z,...(base.adaptive?{a:true}:{})};
   }
-  return {size,artKey,explicitFrame,raster,sample,layout,valid,validCrop,fullCoverage,gestureCrop,sourceWindow,imageBox,verticalEndpoint,sameIllustrationSource,rotation};
+  return {size,artKey,fullArtWindow,isFullArtCrop,fullArtTransform,explicitFrame,raster,sample,layout,valid,validCrop,fullCoverage,gestureCrop,sourceWindow,imageBox,verticalEndpoint,sameIllustrationSource,rotation};
 });

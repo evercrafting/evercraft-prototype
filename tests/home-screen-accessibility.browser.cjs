@@ -43,8 +43,11 @@ async function main() {
     };
 
     await page.goto(base + "#/deck/gisa");
-    // The manual background picture button was removed; the header menu is the remaining dialog trigger.
-    assert.equal(await page.locator('header.bar [data-a="cover"]').count(), 0, "no manual background picture button");
+    // The legacy link enters Deck directly without restoring the obsolete standalone cover page.
+    await page.locator("#listmain").waitFor();
+    assert.equal(await page.locator("main.deck-overview").count(),0);
+    assert.equal(await page.locator('header.bar [data-a="cover"]').count(),0);
+    await page.goto(base + "#/decks");
     const cover = page.locator("header.bar").getByRole("button", { name: "Open menu" });
     await cover.focus();
     await page.keyboard.press("Enter");

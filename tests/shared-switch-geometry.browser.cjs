@@ -78,8 +78,8 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
      });
      assert.deepEqual(state.size,[48,28]);
      assert.deepEqual(state.thumb,['22px','22px','3px','3px']);
-     assert.equal(state.track,on?'rgb(128, 179, 228)':'rgb(58, 62, 66)');
-     assert.equal(state.ink,'rgb(248, 244, 235)');
+     assert.equal(state.track,on?'rgb(173, 177, 181)':'rgb(37, 39, 42)');
+     assert.equal(state.ink,on?'rgb(19, 19, 19)':'rgb(248, 244, 235)');
      assert.deepEqual([state.border,state.shadow],['0px','none']);
      assert.equal(state.travel,on?'matrix(1, 0, 0, 1, 20, 0)':'none');
      assert.equal(state.motion,desktop?'0.18s':'0s');

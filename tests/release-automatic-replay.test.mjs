@@ -29,13 +29,13 @@ test('only trusted unchanged test failures suppress automatic replay',()=>{
   assert.equal(unchangedAutomaticFailure({status:null,repo,main}),false);
 });
 
-function resolveFixture({manual=false,currentHead=head,base=main,status=known,statusError=false}={}){
+function resolveFixture({manual=false,currentHead=head,base=main,status=known,statusError=false,draft=false,user={id:123,type:'User'}}={}){
   const dir=mkdtempSync(join(tmpdir(),'ec-replay-'));
   const out=join(dir,'output'),summary=join(dir,'summary');
-  const fixture={repo,head,main:base,currentHead,status,statusError};
+  const fixture={repo,head,main:base,currentHead,status,statusError,draft,user};
   const preload="data:text/javascript;base64,"+Buffer.from(`
     const f=${JSON.stringify(fixture)};
-    const p=h=>({number:12,state:'open',base:{ref:'main'},head:{sha:h,repo:{full_name:f.repo}},changed_files:1});
+    const p=h=>({number:12,state:'open',draft:f.draft,user:f.user,base:{ref:'main'},head:{sha:h,repo:{full_name:f.repo}},changed_files:1});
     globalThis.fetch=async url=>{
       const path=String(url).replace('https://api.github.com/','');
       if(path===('repos/'+f.repo+'/commits/'+f.head+'/pulls'))return Response.json([p(f.head)]);
@@ -74,4 +74,9 @@ test('explicit dispatch, changed base and inconclusive receipts execute normal r
       assert.match(r.output,new RegExp('^head='+head+'$','m'));
       assert.match(r.output,/^sensitive=no$/m);
   }
+});
+
+test('automatic draft signals never spend full release checks for ordinary authors',()=>{
+  const r=resolveFixture({draft:true,status:null});assert.equal(r.output,'pr=\n');assert.match(r.log,/Draft has not been marked ready/);
+  for(const scenario of [{draft:true,manual:true,status:null},{draft:true,user:{id:368116457,type:'Bot'},status:null},{draft:false,status:null}])assert.match(resolveFixture(scenario).output,/^pr=12$/m);
 });

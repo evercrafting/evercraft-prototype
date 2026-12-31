@@ -20,7 +20,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       page.on("pageerror",error=>errors.push(error.message));
       for(const surface of [
         {name:"Home",hash:"#/home",tile:".home-commander-grid [data-a='commander-discover-detail']"},
-        {name:"Discover",hash:"#/cards/commanders",tile:"[data-a='commander-discover-detail']"},
+        {name:"Discover",hash:"#/cards/commanders?view=catalog",tile:"[data-a='commander-discover-detail']"},
         {name:"Recently Released",hash:"#/cards",tile:'[data-release-group="directory"] button'},
         {name:"Directory",hash:"#/cards",tile:"[data-cxpick]"},
         ...["grid","list"].map(layout=>({name:"Upcoming Cards "+layout,hash:"#/cards",tile:'[data-release-group="directory"] [data-cxpick]',tab:"#directory-tab-upcoming",layout:'[data-a="cxlayout"][data-v="'+layout+'"]'})),

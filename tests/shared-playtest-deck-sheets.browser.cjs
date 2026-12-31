@@ -53,7 +53,7 @@ try{
   assert.equal(await p.locator('.pt-c[data-z="b"]').count(),1);
   const tokens=p.locator('[data-playtest-detail="tokens"]');await tokens.locator("summary").click();await capture("tokens",".pt-workspace","#tkq");
   await p.getByText("Trial swaps & notes",{exact:true}).click();await capture("notes",".pt-workspace","#ptnote");
-  const note=p.getByRole("textbox",{name:"Observation"});await note.focus();await p.keyboard.press("Shift+Tab");await p.keyboard.press("Tab");assert.deepEqual(await note.evaluate(e=>{const s=getComputedStyle(e);return [e===document.activeElement,s.outlineStyle,s.outlineWidth,s.outlineColor]}),[true,"solid","2px","rgb(142, 194, 230)"]);await note.fill("Disposable visual QA observation");await action("Save note").click();await p.getByText("Disposable visual QA observation",{exact:true}).waitFor();
+  const note=p.getByRole("textbox",{name:"Observation"});await note.focus();await p.keyboard.press("Shift+Tab");await p.keyboard.press("Tab");assert.deepEqual(await note.evaluate(e=>{const s=getComputedStyle(e);return [e===document.activeElement,s.outlineStyle,s.outlineWidth,s.outlineColor]}),[true,"solid","2px","rgb(222, 223, 225)"]);await note.fill("Disposable visual QA observation");await action("Save note").click();await p.getByText("Disposable visual QA observation",{exact:true}).waitFor();
  }else{
   await p.goto(host.base+"#/decks");await p.locator('[data-dmore="fixture"]').first().click();const options=p.locator(".deck-options-sheet");
   await capture("deck-options",".deck-options-sheet");await options.getByRole("button",{name:/^Export decklist/}).click();

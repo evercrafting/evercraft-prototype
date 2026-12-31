@@ -3,11 +3,16 @@ const {validateSheetRasterControls}=require("./support/sheet-raster-controls.cjs
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 (async()=>{
- const server=await serveHomeScreen(()=>process.cwd());
+ const servers=[];
  const name=process.argv[2]||process.env.EVERCRAFT_QA_ENGINE||"chromium",engine=name==="webkit"?webkit:chromium;
  const browser=await engine.launch(name==="webkit"?{}:{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
  try{
   for(const width of [320,390]){
+   // Each width is an independent installed-app fixture. Use a distinct
+   // loopback origin as well as a fresh browser context: the previous width
+   // intentionally saves the one-column preference. Keep both servers alive
+   // until the suite finishes so the OS cannot reuse the first port.
+   const server=await serveHomeScreen(()=>process.cwd());servers.push(server);
    const context=await browser.newContext({...devices[name==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:width===320?"reduce":"no-preference"});
    try{
     await useLocalLibrary(context,"Density QA",{prefs:{cxView:"upcoming"}});
@@ -46,7 +51,12 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     await grid.locator(".directory-card").first().waitFor();
     const compact=width<360?2:3;
     const columns=()=>grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
-    assert.equal(await columns(),compact);
+    const initialDensity=await grid.evaluate(el=>({
+     columns:getComputedStyle(el).gridTemplateColumns.split(" ").length,
+     saved:JSON.parse(localStorage.ec5).prefs?.cxGridColumns??null,
+     rendered:document.querySelector("#cres")?.dataset.directoryGridColumns??null
+    }));
+    assert.equal(initialDensity.columns,compact,"initial independent viewport "+width+" density "+JSON.stringify(initialDensity));
     const pick=async(label,n)=>{
      await trigger.tap();
      await page.getByRole("menuitemradio",{name:label}).tap();
@@ -130,7 +140,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     await page.getByRole("button",{name:"List view",exact:true}).tap();await page.locator("#cres .directory-list").first().waitFor();
     await trigger.tap();await grid.waitFor();assert.equal(await columns(),1);
     await page.reload();await grid.waitFor();assert.equal(await columns(),1);
-    await page.goto(server.base+"#/cards/commanders");
+    await page.goto(server.base+"#/cards/commanders?view=catalog");
     await page.locator("[data-commander-tab=all]").first().click();
     await grid.locator(".directory-card").first().waitFor();
     await page.waitForFunction(()=>document.querySelector("#cres").getAttribute("aria-busy")==="false");
@@ -377,9 +387,9 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       assert.equal(await columns(),n===3?compact:n);
     }
     // Test both New Releases galleries with the same dual-engine mobile
-    // admission fixtures. Density must never rerender grouped artwork/captions.
+    // admission fixtures. Density must never rerender exact artwork/captions.
     await page.clock.setFixedTime(new Date("2026-12-13T17:00:00Z"));
-    for(const [kind,route,label,key] of [["preview","previews","Preview","magicPreviewGridColumns"],["printing","printings","Printing","magicPrintingGridColumns"]]){
+    for(const [kind,route,label,key] of [["preview","revealed","Preview","magicPreviewGridColumns"],["printing","printings","Printing","magicPrintingGridColumns"]]){
      await page.goto(server.base+"#/new/"+route);
      const galleries=page.locator(".magic-"+kind+"-results.directory-grid"),releaseGrid=galleries.first();
      const releaseTrigger=page.getByRole("button",{name:label+" grid view",exact:true});
@@ -393,7 +403,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
      await scan.evaluate(img=>img.decode());
      const releaseImage=await scan.elementHandle(),src=await scan.evaluate(img=>img.currentSrc);
      const before=await galleries.locator(".directory-card").evaluateAll(els=>els.map(el=>[el.dataset.cxpick,el.querySelector(".directory-card-name")?.textContent]));
-     const banner=kind==="preview"?await page.locator(".magic-preview-group").first().elementHandle():null;
+     const banner=kind==="preview"?await page.locator(".magic-preview-results.directory-grid").first().elementHandle():null;
      for(const [choice,n] of [["One column",1],["Two columns",2],["Compact grid",3],["Two columns",2]]){
       await releaseTrigger.tap();
       await page.getByRole("menuitemradio",{name:choice}).tap();
@@ -434,7 +444,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
      }
     }
     assert.deepEqual(await page.evaluate(()=>{const p=JSON.parse(localStorage.ec5).prefs;return [p.cxGridColumns,p.commanderGridColumns,p.magicPreviewGridColumns,p.magicPrintingGridColumns]}),["1","2","1","2"]);
-    await page.goto(server.base+"#/new/previews");
+    await page.goto(server.base+"#/new/revealed");
     await page.locator(".magic-preview-results.directory-grid").first().waitFor();
     assert.equal(await page.locator(".magic-preview-results.directory-grid").first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length),1);
     console.log(name+" "+width+" PASS: New Releases preview/printing densities, mounted scan and caption identity, persistence, independent preferences and unchanged product tab");
@@ -442,5 +452,5 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     console.log(name+" "+width+" PASS: single/two/compact grids, decoded image identity, card proportions/order, escape, list return, reload and independent Commander density");
    }finally{await context.close()}
   }
- }finally{await browser.close();await server.close()}
+ }finally{try{await browser.close()}finally{await Promise.all(servers.map(server=>server.close()))}}
 })().catch(e=>{console.error(e);process.exitCode=1});

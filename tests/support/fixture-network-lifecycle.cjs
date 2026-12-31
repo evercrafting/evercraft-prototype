@@ -33,4 +33,11 @@ function fixtureNetworkLifecycle(context,{now=()=>performance.now(),wait=sleep}=
     }
   };
 }
-module.exports={fixtureNetworkLifecycle};
+// Navigate each exact fixture URL only once. A duplicate goto of the already
+// loaded URL can reload the document and cancel its active network context.
+async function navigateFixtureRoute(page,url){
+  const target=new URL(url).href;
+  if(page.url()!==target)await page.goto(target);
+  if(page.url()!==target)throw Error('Fixture navigation did not reach its exact route: '+target);
+}
+module.exports={fixtureNetworkLifecycle,navigateFixtureRoute};

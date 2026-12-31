@@ -1,19 +1,24 @@
 name: Release gate sweep
 # Backstop trigger for the release gate: every 5 minutes, whenever main moves, and after each gate merge.
-# Dispatches the gate (trusted, from main) for each open non-draft same-repository PR to main whose head has
-# no gate result yet, and for opted-in PRs (Dot's worker App, auto-merge on, rollback) that fell behind main.
+# Admit one eligible release at a time; event-driven wakeups and existing backstop.
 on:
   schedule:
     - cron: '*/5 * * * *'
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      after_run:
+        description: Exact trusted gate run to finish before admitting another candidate
+        required: false
+        type: string
   workflow_run:
-    workflows: [Release production verification]
+    workflows: [Release gate trigger, Release gate, Release production verification]
     types: [completed]
 permissions: {}
 concurrency:
   group: release-gate-sweep
+  cancel-in-progress: false
 jobs:
   sweep:
     runs-on: ubuntu-latest
@@ -35,4 +40,13 @@ jobs:
       - name: Dispatch only candidates with new eligible evidence
         env:
           GH_TOKEN: ${{ github.token }}
+          AFTER_RUN: ${{ inputs.after_run || '' }}
         run: node .github/release/sweep.mjs
+      - name: Recover late card and official product publishers
+        if: ${{ always() && !cancelled() && github.repository == 'evercrafting/evercraft-prototype' && github.ref == 'refs/heads/main' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B tests/catalog-publisher-freshness.test.py
+          python3 -B scripts/catalog-publisher-freshness.py

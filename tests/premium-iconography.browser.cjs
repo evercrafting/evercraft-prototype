@@ -47,7 +47,7 @@ const gauge=["m12 14 4-4","M3.34 19a10 10 0 1 1 17.32 0"];
             el.getAttribute("viewBox"),el.getAttribute("aria-hidden")];
         });
         const forge=arts.length===3;
-        assert.deepEqual(values,[24,24,forge?"4.5px":"1.85px","round","round",
+        assert.deepEqual(values,[28,28,forge?"4.5px":"1.85px","round","round",
           arts.length?"rgb(157, 169, 181)":"rgb(248, 244, 235)","0s",forge?"0 0 64 64":"0 0 24 24","true"]);
         if(forge){
           assert.equal(await glyph.locator("path").getAttribute("d"),forgePath);
@@ -95,16 +95,18 @@ const gauge=["m12 14 4-4","M3.34 19a10 10 0 1 1 17.32 0"];
       await nav("Forge").click();
       await page.getByRole("heading",{name:"Forge",exact:true}).waitFor();
       assert.equal(await page.title(),"Forge · EverCraft");
+      await page.getByRole("button",{name:"Explore",exact:true}).click();
+      await page.getByRole("dialog",{name:"Explore"}).getByRole("link",{name:"Tools",exact:true}).click();
       const scan=page.getByRole("link",{name:"Card Price Scanner"});
       const scanSVG=await shapes(scan.locator(".tools-tile-icon svg"));
       await scan.click();
       await page.waitForURL("**/#/tools/scan");
       assert.equal(await shapes(page.getByRole("button",{name:"Open camera"}).locator(".ec-icon")),scanSVG);
-      await page.getByRole("link",{name:"Forge",exact:true}).click();
+      await page.locator(".bar").getByRole("link",{name:"Tools",exact:true}).click();
       await nav("Home").click();
       await page.getByRole("button",{name:"Open menu"}).click();
       const drawer=page.locator(".drawer");
-      for(const [label,count] of [["New Deck",0],["Share EverCraft",3],["Rules & Interactions",0],["Sign Out",0]]){
+      for(const [label,count] of [["New Deck",0],["Share EverCraft",3],["Tools",1],["Sign Out",0]]){
         assert.equal(await drawer.getByText(label,{exact:true}).locator("..").locator("svg.ec-icon").first().locator("circle").count(),count);
       }
       const menu=page.getByRole("button",{name:"Open menu"});

@@ -9,6 +9,8 @@
 - Data, storage, sign-in, and cache impact:
 
 ## Release
+- Exact routine preflight classification (routine / sensitive; for sensitive, list exact paths and the unavoidable security or release-integrity reason):
+- Regression coverage (unchanged protected contract / additive independent case / bounded visual fixture; explain any necessary protected-contract migration):
 - Current state: local / review ready / staged / live / blocked
 - Served revision and verification (only for staging or live):
 - Rollback reference, if applicable:

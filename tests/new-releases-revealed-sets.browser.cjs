@@ -47,141 +47,33 @@ const products = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/offic
     await page.goto(host.base + "#/new", { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "New Releases", exact: true }).waitFor();
     await page.locator(".magic-expansion-row").waitFor();
-    await page.getByRole("heading", { name: /Recently Revealed/ }).waitFor();
-    assert.equal(await page.getByRole("heading", { name: "New Printings", exact: true }).count(), 0);
-    assert.equal(await page.locator(".magic-printings").count(), 0);
-
-    const tabs = page.locator(".magic-preview-set-tab");
-    await tabs.first().waitFor();
-    const labels = await tabs.locator("b").allInnerTexts();
-    assert.equal(labels[0], "All");
-    assert.ok(labels.includes("Nauctis"), JSON.stringify(labels));
-    assert.ok(labels.includes("Marvel"), JSON.stringify(labels));
-    assert.equal(await page.locator(".magic-preview-set-tab-all").getAttribute("aria-selected"), "true");
-
-    const banners = page.locator(".magic-preview-set-banner");
-    assert.ok(await banners.count() >= 2);
-    assert.match(await banners.nth(0).innerText(), /NEW CARDS/);
-    assert.match(await banners.nth(0).innerText(), /Nauctis: The Sunken Realm/);
-    assert.match(await banners.nth(0).innerText(), /Releases/);
-    assert.equal(await page.locator(".magic-preview-group-heading h3").count(), await banners.count());
-
-    const names = page.locator(".magic-preview-results.directory-grid .directory-card-name");
-    await names.first().waitFor();
-    await page.locator(".magic-preview-set-tab img").first().waitFor();
-    const marvelArt = await page.evaluate(() => {
-      const tab = [...document.querySelectorAll(".magic-preview-set-tab")].find(node => node.textContent.trim() === "Marvel");
-      const banner = [...document.querySelectorAll(".magic-preview-set-banner")].find(node => /Marvel/.test(node.textContent));
-      const tabImg = tab?.querySelector("img");
-      const bannerImg = banner?.querySelector("img");
-      const nauTab = [...document.querySelectorAll(".magic-preview-set-tab")].find(node => node.textContent.trim() === "Nauctis")?.querySelector("img");
-      const nauBanner = [...document.querySelectorAll(".magic-preview-set-banner")].find(node => /Nauctis/.test(node.textContent))?.querySelector("img");
-      return {
-        tab: tabImg?.currentSrc || "",
-        banner: bannerImg?.currentSrc || "",
-        tabW: tabImg?.naturalWidth || 0,
-        bannerW: bannerImg?.naturalWidth || 0,
-        tabCss: tabImg?.getBoundingClientRect().width || 0,
-        bannerCss: bannerImg?.getBoundingClientRect().width || 0,
-        nauTab: nauTab?.currentSrc || "",
-        nauBanner: nauBanner?.currentSrc || "",
-        nauTabW: nauTab?.naturalWidth || 0,
-        nauBannerW: nauBanner?.naturalWidth || 0
-      };
-    });
-    assert.match(marvelArt.tab, /img\/releases\/mdd-gargantos\.webp/, JSON.stringify(marvelArt));
-    assert.match(marvelArt.banner, /img\/releases\/mdd-gargantos\.webp/, JSON.stringify(marvelArt));
-    assert.doesNotMatch(marvelArt.tab, /img\/upcoming\/|hvueoaernjqlb338|mdd-darkhold/);
-    assert.doesNotMatch(marvelArt.banner, /img\/upcoming\/|hvueoaernjqlb338|mdd-darkhold/);
-    assert.ok(marvelArt.tabW >= 626 && marvelArt.bannerW >= 626, "Marvel tab and banner must use high-resolution art " + JSON.stringify(marvelArt));
-    assert.ok(marvelArt.tabW >= marvelArt.tabCss, "Marvel tab art must stay at least as wide as the tab " + JSON.stringify(marvelArt));
-    assert.ok(marvelArt.bannerW >= Math.min(marvelArt.bannerCss, 626), "Marvel banner art must not fall back to a thumbnail " + JSON.stringify(marvelArt));
-    assert.match(marvelArt.nauTab, /nau-salinae/, JSON.stringify(marvelArt));
-    assert.match(marvelArt.nauBanner, /nau-salinae/, JSON.stringify(marvelArt));
-    assert.ok(marvelArt.nauTabW >= 1920 && marvelArt.nauBannerW >= 1920, "Nauctis tab and banner must use the 1920px Salinae art " + JSON.stringify(marvelArt));
-    const nameFit = await names.evaluateAll(nodes => nodes.slice(0, 6).map(node => {
-      const style = getComputedStyle(node);
-      const bold = node.querySelector("b");
-      return {
-        nowrap: style.whiteSpace === "nowrap" && getComputedStyle(bold).whiteSpace === "nowrap",
-        overflow: style.overflow === "hidden" && style.textOverflow === "ellipsis",
-        height: bold.getBoundingClientRect().height,
-        line: parseFloat(getComputedStyle(bold).lineHeight) || 16
-      };
-    }));
-    assert.ok(nameFit.every(row => row.nowrap && row.overflow && row.height <= row.line + 4), JSON.stringify(nameFit));
-
-    if (shotDir) {
-      fs.mkdirSync(shotDir, { recursive: true });
-      await page.locator(".magic-preview-set-banner img").first().waitFor({ state: "visible" }).catch(() => {});
-      await page.evaluate(() => {
-        const screen = document.querySelector(".magic-screen");
-        const heading = document.querySelector(".magic-preview-heading");
-        screen.scrollTop += heading.getBoundingClientRect().top - 72;
-      });
-      await page.screenshot({ path: path.join(shotDir, (wk ? "webkit" : "chromium") + "-" + width + "-top.png"), scale: "css" });
-    }
-
-    const marvel = page.getByRole("tab", { name: "Marvel", exact: true });
-    if (desktop) await marvel.click();
-    else await marvel.tap();
-    await page.waitForFunction(() => document.querySelector('.magic-preview-set-tab[aria-selected="true"] b')?.textContent === "Marvel");
-    assert.equal(await page.locator(".magic-preview-set-tab-all").evaluate(node => getComputedStyle(node).backgroundColor !== "rgb(243, 239, 231)"), true);
-    const scrolled = await page.evaluate(() => {
-      const screen = document.querySelector(".magic-screen");
-      const tabs = document.querySelector(".magic-preview-set-tabs");
-      const banner = [...document.querySelectorAll(".magic-preview-set-banner")].find(node => /Marvel/.test(node.textContent));
-      const header = document.querySelector(".bar") || document.querySelector("header");
-      return {
-        tabTop: tabs.getBoundingClientRect().top,
-        tabBottom: tabs.getBoundingClientRect().bottom,
-        headerBottom: header.getBoundingClientRect().bottom,
-        bannerTop: banner.getBoundingClientRect().top,
-        sticky: getComputedStyle(tabs).position,
-        scroll: screen.scrollTop
-      };
-    });
-    assert.equal(scrolled.sticky, "sticky");
-    assert.ok(scrolled.scroll > 40, JSON.stringify(scrolled));
-    assert.ok(Math.abs(scrolled.tabTop - scrolled.headerBottom) < 18, JSON.stringify(scrolled));
-    assert.ok(scrolled.bannerTop >= scrolled.tabBottom - 2, JSON.stringify(scrolled));
-    assert.ok(scrolled.bannerTop - scrolled.tabBottom < 12, "set banner should land just below the pinned tabs " + JSON.stringify(scrolled));
-    const landedCards = await page.evaluate(() => {
-      const tabs = document.querySelector(".magic-preview-set-tabs");
-      const banner = [...document.querySelectorAll(".magic-preview-set-banner")].find(node => /Marvel/.test(node.textContent));
-      const cards = [...banner.parentElement.querySelectorAll(".directory-card")].slice(0, 3).map(card => card.getBoundingClientRect().top);
-      return { tabBottom: tabs.getBoundingClientRect().bottom, cards };
-    });
-    assert.ok(landedCards.cards.every(top => top >= landedCards.tabBottom - 1), "Marvel cards must sit fully below the pinned tabs " + JSON.stringify(landedCards));
-
-    if (shotDir) {
-      await page.screenshot({ path: path.join(shotDir, (wk ? "webkit" : "chromium") + "-" + width + "-scrolled.png"), scale: "css" });
-    }
-
-    await page.evaluate(() => { document.querySelector(".magic-screen").scrollTop += 180; });
-    const pinned = await page.evaluate(() => {
-      const tabs = document.querySelector(".magic-preview-set-tabs");
-      const header = document.querySelector(".bar") || document.querySelector("header");
-      const frost = document.querySelector("#app>.primary-header-frost");
-      return {
-        tabTop: tabs.getBoundingClientRect().top,
-        headerBottom: header.getBoundingClientRect().bottom,
-        frostBg: frost ? getComputedStyle(frost).backgroundColor : "",
-        tabBg: getComputedStyle(tabs).backgroundColor
-      };
-    });
-    assert.ok(Math.abs(pinned.tabTop - pinned.headerBottom) < 18, JSON.stringify(pinned));
-    assert.match(pinned.frostBg, /rgba?\(16,\s*16,\s*16(?:,\s*1)?\)/, JSON.stringify(pinned));
-    assert.equal(pinned.tabBg, "rgb(16, 16, 16)");
-
     const activate = async locator => desktop ? locator.click() : locator.tap();
-    await activate(page.getByRole("tab", { name: "All", exact: true }));
+    const tabs=page.locator(".magic-tabs [role=tab]");
+    assert.deepEqual(await tabs.allInnerTexts(),["Upcoming","Reveals","Precons","Secret Lair"]);
+    const geometry=await tabs.evaluateAll(nodes=>nodes.map(node=>({w:node.getBoundingClientRect().width,h:node.getBoundingClientRect().height,clipped:node.scrollWidth>node.clientWidth+1})));
+    assert(geometry.every(x=>x.h>=44&&!x.clipped&&Math.abs(x.w-geometry[0].w)<1));
+    const hero=page.locator(".magic-expansion-feature");
+    assert.match(await hero.innerText(),/Nauctis/);
+    const marvel=page.locator(".magic-expansion-card").filter({hasText:"Marvel: Darkhold Destiny"}).first();
+    await marvel.waitFor();
+    await marvel.locator("img").evaluate(img=>img.decode());
+    assert.ok(await marvel.locator("img").evaluate(img=>img.naturalWidth>=img.getBoundingClientRect().width));
+    await activate(marvel);
+    await hero.getByRole("heading",{name:"Marvel: Darkhold Destiny"}).waitFor();
+    assert.ok(await page.locator(".magic-expansion-card").filter({hasText:"Nauctis"}).count());
+    await activate(page.getByRole("tab",{name:"Reveals — Recently Revealed",exact:true}));
+    await page.getByRole("heading",{name:/Recently Revealed/}).waitFor();
+    assert.equal(await page.locator(".magic-preview-group,.magic-preview-set-tab,.magic-preview-set-banner,.magic-expansion-feature,.magic-expansion-schedule").count(),0);
+    assert.equal(await page.locator(".magic-printings").count(),0);
+    assert.equal(await page.locator(".magic-preview-results.directory-grid").count(),1);
+    assert.ok(await page.locator(".magic-preview-results .directory-card").count()>0);
+    if(shotDir)await page.screenshot({path:path.join(shotDir,(wk?"webkit":"chromium")+"-"+width+"-flat.png"),scale:"css"});
     await activate(page.getByRole("button", { name: "Preview list view" }));
     assert.ok(await page.locator(".magic-preview-results.directory-list").count());
     await activate(page.getByRole("button", { name: "Preview grid view" }));
-    await activate(page.getByRole("link", { name: "See all revealed cards" }));
-    await page.waitForURL("**/previews?all=1");
-    await page.locator(".magic-preview-set-banner").first().waitFor();
+    assert.equal(await page.getByRole("link", { name: "See all revealed cards" }).count(), 0);
+    assert.equal(await page.locator(".magic-expansion-schedule").count(),0);
+    assert.match(page.url(), /#\/new\/revealed$/);
     assert.equal(await page.locator(".magic-printings").count(), 0);
 
     await page.locator(".magic-preview-results .directory-card").last().waitFor();
@@ -240,67 +132,21 @@ const products = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/offic
     });
     const motionPage = await motion.newPage();
     await motionPage.goto(host.base + "#/new", { waitUntil: "domcontentloaded" });
-    await motionPage.locator(".magic-preview-set-tab").first().waitFor();
-    await motionPage.evaluate(() => {
-      const screen = document.querySelector(".magic-screen");
-      const heading = document.querySelector(".magic-preview-heading");
-      screen.scrollTop += heading.getBoundingClientRect().top - 72;
-    });
-    const startScroll = await motionPage.evaluate(() => document.querySelector(".magic-screen").scrollTop);
-    if (desktop) await motionPage.getByRole("tab", { name: "Marvel", exact: true }).click();
-    else await motionPage.getByRole("tab", { name: "Marvel", exact: true }).tap();
-    await motionPage.waitForTimeout(90);
-    const midScroll = await motionPage.evaluate(() => document.querySelector(".magic-screen").scrollTop);
-    await motionPage.waitForFunction(start => {
-      const screen = document.querySelector(".magic-screen");
-      const tabs = document.querySelector(".magic-preview-set-tabs");
-      const banner = [...document.querySelectorAll(".magic-preview-set-banner")].find(node => /Marvel/.test(node.textContent));
-      return screen.scrollTop > start + 40 && Math.abs(banner.getBoundingClientRect().top - tabs.getBoundingClientRect().bottom) < 12;
-    }, startScroll, { timeout: 2000 });
-    const endScroll = await motionPage.evaluate(() => document.querySelector(".magic-screen").scrollTop);
-    assert.ok(midScroll > startScroll + 8 && midScroll < endScroll - 8, "set tab scroll should glide instead of snapping " + JSON.stringify({ startScroll, midScroll, endScroll }));
-    const tabMotion = await motionPage.locator(".magic-preview-set-tab-all").evaluate(node => getComputedStyle(node).transitionDuration);
-    assert.notEqual(tabMotion, "0s");
-
-    async function sampleSwitch(tabName) {
-      return motionPage.evaluate(async name => {
-        const screen = document.querySelector(".magic-screen");
-        const tab = [...document.querySelectorAll(".magic-preview-set-tab")].find(node => node.textContent.trim() === name);
-        const samples = [];
-        const start = performance.now();
-        tab.click();
-        await new Promise(resolve => {
-          const tick = now => {
-            samples.push(screen.scrollTop);
-            if (now - start < 700) requestAnimationFrame(tick);
-            else resolve();
-          };
-          requestAnimationFrame(tick);
-        });
-        return samples;
-      }, tabName);
-    }
-    function assertContinuous(label, samples) {
-      const deltas = samples.slice(1).map((y, i) => y - samples[i]);
-      const moving = deltas.map((dy, i) => ({ dy, i })).filter(row => Math.abs(row.dy) >= 1);
-      assert.ok(moving.length >= 4, label + " should move across several frames " + JSON.stringify(deltas));
-      const direction = Math.sign(moving[0].dy);
-      for (let i = moving[0].i + 1; i < moving.at(-1).i; i++) {
-        const dy = deltas[i];
-        if (Math.abs(dy) >= 1) assert.equal(Math.sign(dy), direction, label + " reversed mid-glide " + JSON.stringify({ i, deltas }));
-        const jumped = Math.abs(deltas[i + 1] || 0) >= 8;
-        assert.ok(!(Math.abs(dy) < 1 && Math.abs(deltas[i - 1]) >= 4 && jumped), label + " stalled and then jumped " + JSON.stringify({ i, deltas }));
-      }
-    }
-    await sampleSwitch("Nauctis");
-    await motionPage.waitForTimeout(200);
-    assertContinuous("down to Marvel", await sampleSwitch("Marvel"));
-    assertContinuous("up to Nauctis", await sampleSwitch("Nauctis"));
-    assertContinuous("down to Marvel again", await sampleSwitch("Marvel"));
-    assertContinuous("up to All", await sampleSwitch("All"));
+    await motionPage.getByRole("tab",{name:"Upcoming Sets",exact:true}).waitFor();
+    const motionTabs=motionPage.locator(".magic-tabs");
+    await motionTabs.locator(".ec-seg-indicator[data-ready='1']").waitFor({state:"attached"});
+    const tabMotion=async (label)=>{
+      const target=motionPage.getByRole("tab",{name:label,exact:true});
+      if(desktop)await target.click();else await target.tap();
+      await target.and(motionPage.locator("[aria-selected=true]")).waitFor();
+      await motionPage.waitForFunction(()=>{const rail=document.querySelector(".magic-tabs"),indicator=rail?.querySelector(".ec-seg-indicator"),selected=rail?.querySelector("[aria-selected=true]");return indicator&&selected&&Math.abs(indicator.getBoundingClientRect().left-selected.getBoundingClientRect().left)<3;});
+    };
+    await tabMotion("Reveals — Recently Revealed");
+    await tabMotion("Upcoming Sets");
+    await tabMotion("Reveals — Recently Revealed");
     await motion.close();
 
-    console.log((wk ? "WebKit" : "Chromium"), width, "revealed-set tabs, banners, printings removal, captions, dock clearance PASS");
+    console.log((wk ? "WebKit" : "Chromium"), width, "four peer tabs, hero selection, flat gallery, printings separation, dock clearance and tab motion PASS");
   } finally {
     await browser.close();
     await host.close();

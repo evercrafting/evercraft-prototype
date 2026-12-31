@@ -1,14 +1,17 @@
 import {createNativeCatalog} from './native-catalog.mjs';
 import {openInstalledShellLibrary} from './shell-library.mjs';
 import {createAccountShellMount} from './shell-mount.mjs';
-import {createInstalledBackupPort,recordVerifiedDeviceTransfer} from './installed-backup.mjs';
+import {createInstalledBackupPort,recordVerifiedDeviceTransfer,createRetainedCopyPublication} from './installed-backup.mjs';
 import {mountAccountPreferences} from './preference-panel.mjs';
 import {mountAccountProfile} from './profile-panel.mjs';
-import {createDeviceStateStore} from './device-state.mjs';
+import {createDeviceStateStore,createAccountDeckOpens} from './device-state.mjs';
 import {createDeviceProfileMedia} from './profile-media.mjs';
 import {createVerifiedInventoryReader} from './inventory-reader.mjs';
 import {createInstalledCollectionsSurface} from '../collections/collection-installed-surface.mjs';
-import {createInstalledSocialProfileWriter,createVerifiedProfileReader} from './profile-sync.mjs';
+import {createInstalledSocialProfileWriter,createVerifiedProfileReader,createAccountProfileSync,openAccountProfileStore} from './profile-sync.mjs';
+import {createAccountFeatureRuntime} from './feature-runtime.mjs';
+import {bindAccountSyncLifecycle} from './lifecycle.mjs';
+import {openAccountOutbox,hasPendingGuestCopies,listSyncedGuestCopies} from './outbox.mjs';
 
 // The ordinary installed bootstrap does not enable this integration until
 // every route's durable writer has passed protected candidate acceptance.
@@ -22,6 +25,7 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
   let mount,binding,backup,preferencePanel,profilePanel,collections,closed=false,profileTicket=0;
   const currentScope=()=>!closed&&mount?.current()?account.syncScope():null;
   const media=createDeviceProfileMedia({indexedDB,currentScope});
+  const deckOpens=createAccountDeckOpens({storage:{getItem:key=>window.localStorage.getItem(key),setItem:(key,value)=>window.localStorage.setItem(key,value),removeItem:key=>window.localStorage.removeItem(key)},currentScope});
   const device=createDeviceStateStore({storage:{getItem:key=>window.localStorage.getItem(key),setItem:(key,value)=>window.localStorage.setItem(key,value)},currentScope});
   async function refreshProfile(){
     const ticket=++profileTicket,scope=currentScope();
@@ -53,13 +57,15 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
     cancelConflict:handle=>mount.cancelConflict(handle),
     save:(...args)=>mount.save(...args),
     undo:(...args)=>mount.undo(...args),
-    refresh:()=>mount.refresh(),
+    refresh:options=>mount.refresh(options),
     saveProfileMedia:(before,next)=>media.save(before,next),
     readDeviceState:()=>device.read(),
+    readDeckOpens:()=>deckOpens.read(),
+    saveDeckOpen:(id,at)=>deckOpens.write(id,at),
     saveDeviceState:value=>device.save(value),
     refreshProfile
   });
-  const view={...surface,withdraw(){collections?.close();media.close();profilePanel?.close();preferencePanel?.close();backup?.close();surface.withdraw();}};
+  const view={...surface,withdraw(){deckOpens.retire();collections?.close();media.close();profilePanel?.close();preferencePanel?.close();backup?.close();surface.withdraw();}};
   const listeners=[
     [window,'evercraft:account-changed',refresh],
     [window,'storage',check],
@@ -119,7 +125,7 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
       // Bind to the sealed document, not a later account in the same page.
       backup=createInstalledBackupPort({lifecycle:binding.lifecycle,
         storage:{getItem:key=>window.localStorage.getItem(key)},
-        decodeLibrary:ports.decodeLibrary,readBundledCards:ports.readBundledCards,lookupExact:ports.lookupExact});
+        decodeLibrary:ports.decodeLibrary,readBundledCards:ports.readBundledCards,lookupExact:ports.lookupExact,lookupExactBatch:ports.lookupExactBatch});
       backup.mount({window,account:{syncScope:()=>mount.current()?account.syncScope():null}});
       if(binding.lifecycle.preferences&&surface.publishPreferences)
         preferencePanel=mountAccountPreferences({window,currentScope:()=>mount.current()?account.syncScope():null,
@@ -144,52 +150,125 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
 }
 
 /* Retained device view: expose the existing explicit copy port without sealing
- * or replacing the ordinary app. Open the existing lifecycle only after the
- * owner reviews a selected set of decks. No guest bytes enter the cloud until
- * the existing separate ownership confirmation. */
-export function connectRetainedDeviceBackup({account,client,window,isCurrent,openLibrary=openInstalledShellLibrary}){
+ * or replacing the ordinary app. Open the existing lifecycle after review,
+ * or to resume a durable, previously consented account outbox entry.
+ * No new guest bytes enter the cloud without ownership confirmation. */
+export function connectRetainedDeviceBackup({account,client,window,isCurrent,openLibrary=openInstalledShellLibrary,openOutbox=openAccountOutbox}){
   const ports=window.EvercraftAccountSyncPorts;
   if(!ports||!isCurrent())throw Error('Account library unavailable');
   const scope=account.syncScope();
-  let closed=false,binding=null,opening=null,epoch=0,reviewedRaw=null;
+  let closed=false,binding=null,opening=null,epoch=0,reviewedRaw=null,profileOpening=null,profileClose=null;
   const current=()=>{
     const latest=account.syncScope();
     return !closed&&isCurrent()&&latest?.subject===scope?.subject&&latest?.generation===scope?.generation?latest:null;
   };
   if(!current())throw Error('Account changed');
   const scopedAccount={syncScope:current};
+  let resumeFlight=null,checkPending=true,pendingEpoch=0;
   function open(){
     if(!current())throw Error('Account changed');
     if(!opening){
       opening=Promise.resolve().then(()=>openLibrary({enabled:true,account:scopedAccount,client,window,
-        document:window.document,indexedDB:window.indexedDB,...createNativeCatalog(ports)})).then(value=>{
+        document:window.document,indexedDB:window.indexedDB,profileEnabled:false,...createNativeCatalog(ports)})).then(value=>{
         if(!current()){value.close();throw Error('Account changed');}
         binding=value;return value.lifecycle;
       }).catch(error=>{opening=null;throw error;});
     }
     return opening;
   }
-  const backup=createInstalledBackupPort({
+  // The verified admission is refreshed on normal foreground operation.
+  // A prior explicit copy must survive document closure and expired mode
+  // windows. No account lifecycle/network reads if the account outbox has
+  // no pending consented copy, and no access here to the legacy ec5 key.
+  async function pendingCopies(){
+    const storage=await openOutbox(window.indexedDB);
+    try{return await hasPendingGuestCopies({storage,scope,isCurrent:()=>!!current()});}
+    finally{storage.close();}
+  }
+  function resumePendingCopies(){
+    if(!current()||!checkPending)return Promise.resolve(false);
+    if(resumeFlight)return resumeFlight;
+    const version=pendingEpoch;
+    resumeFlight=(async()=>{
+      try{
+        if(await pendingCopies()){
+          if(!current())return false;
+          const lifecycle=await open();
+          if(!current())return false;
+          await lifecycle.wake({localChange:true});
+          if(!current())return false;
+          if(await pendingCopies())return false;
+        }
+        if(current()&&version===pendingEpoch)checkPending=false;
+        return true;
+      }catch{return false;} // Retry only from the next existing verified wake.
+    })().finally(()=>{resumeFlight=null;});
+    return resumeFlight;
+  }
+  // A retained device deck library does not own the verified account profile.
+  // Open the existing typed profile store only on explicit use, independent
+  // of the deck-copy consent. The copy-only lifecycle above has no profile
+  // writer, so both routes cannot create competing profile outboxes.
+  async function profileWriter(){
+    if(!current())throw Error('Account changed');
+    if(!profileOpening){
+      profileOpening=(async()=>{
+        const storage=await openAccountProfileStore(window.indexedDB);
+        const features=createAccountFeatureRuntime({currentScope:current});
+        let unbind=null;
+        try{
+          if(!current())throw Error('Account changed');
+          const sender=client.accountDeckSender({enabled:true,currentScope:current});
+          if(typeof sender?.profile!=='function')throw Error('Verified account profile unavailable');
+          const readVerified=createVerifiedProfileReader({enabled:true,client,currentScope:current});
+          const profile=features.register({id:'profile',mode:'account',enabled:true,
+            create:()=>createAccountProfileSync({enabled:true,currentScope:current,storage,readProfile:readVerified,send:sender.profile})});
+          const write=createInstalledSocialProfileWriter({currentScope:current,profile,readVerified});
+          unbind=bindAccountSyncLifecycle({window,document:window.document,lifecycle:{wakeAll:features.wakeAll,dispose:features.close}});
+          profileClose=()=>{unbind();storage.close();};
+          return write;
+        }catch(error){unbind?.();features.close();storage.close();throw error;}
+      })().catch(error=>{profileOpening=null;throw error;});
+    }
+    return profileOpening;
+  }
+  const publication=createRetainedCopyPublication({
+    currentScope:current,
+    async readCopies(verifiedScope){
+      const storage=await openOutbox(window.indexedDB);
+      try{return await listSyncedGuestCopies({storage,scope:verifiedScope,isCurrent:()=>!!current()});}
+      finally{storage.close();}
+    },
+    prepareOwner:(...args)=>{
+      if(!current()||typeof window.EvercraftCommunityDeckVisibility!=='function')throw Error('Public deck publishing unavailable');
+      return window.EvercraftCommunityDeckVisibility(...args);
+    }
+  });
+  const backup=createInstalledBackupPort({publication,
     lifecycle:{guestAdoption(options){
       let adoption=null;
       return {
-        async prepare(selected){
+        async prepare(selected,reviewOptions){
           const ticket=++epoch;
           reviewedRaw=window.localStorage.getItem('ec5');
           const lifecycle=await open();
           if(!current()||ticket!==epoch)throw Error('Review changed');
           adoption??=lifecycle.guestAdoption(options);
-          return adoption.prepare(selected);
+          return adoption.prepare(selected,reviewOptions);
         },
         async confirm(input){
           if(!current()||!adoption)throw Error('Review unavailable');
-          return adoption.confirm(input);
+          // Even a lost confirmation response may follow a durable local
+          // commit. Recheck only the existing scoped outbox, not guest data.
+          pendingEpoch++;checkPending=true;
+          try{return await adoption.confirm(input);}
+          finally{if(current())void resumePendingCopies();}
         },
         cancel(){++epoch;reviewedRaw=null;adoption?.cancel();}
       };
     }},
     storage:{getItem:key=>{if(!current())throw Error('Account changed');return window.localStorage.getItem(key);}},
-    decodeLibrary:ports.decodeLibrary,readBundledCards:ports.readBundledCards,lookupExact:ports.lookupExact,
+    decodeLibrary:ports.decodeLibrary,readBundledCards:ports.readBundledCards,lookupExact:ports.lookupExact,lookupExactBatch:ports.lookupExactBatch,
     async activate({selected,results}){
       const raw=reviewedRaw,ticket=epoch;
       const valid=()=>!!current()&&ticket===epoch&&window.localStorage.getItem('ec5')===raw;
@@ -203,8 +282,15 @@ export function connectRetainedDeviceBackup({account,client,window,isCurrent,ope
     }
   });
   backup.mount({window,account:scopedAccount});
-  return {close(){
+  return {resumePendingCopies,async writeSocialProfile(request){
+    if(!current()||request?.subject!==scope.subject||request.live?.()===false)return false;
+    const write=await profileWriter();
+    if(!current()||request.live?.()===false)return false;
+    return write(request);
+  },close(){
     if(closed)return;
-    closed=true;backup.close();binding?.close();
+    closed=true;profileClose?.();backup.close();binding?.close();
   }};
 }
+
+

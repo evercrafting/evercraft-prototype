@@ -17,7 +17,16 @@ const pinApp = text => text.replace(compactPin, match => {
   const suffix = match.split("-diagnostics1")[1];
   return compactAppPin() + suffix;
 });
-const source = pinApp(originalWorker);
+// Give every stylesheet revision its own URL for browsers without a controlling worker.
+const stylesheetPin = /(?<![\w./-])styles\.css\?v=[a-z0-9.-]+/gi;
+const stylesheetVersion = "styles.css?v=release-" +
+  createHash("sha256").update(readFileSync(join(root, "styles.css"))).digest("hex").slice(0, 20);
+for (const [name, text] of [["index.html", original], ["sw.js", originalWorker]]) {
+  const pins = text === originalWorker ? text.replace(/const SHELL_INTEGRITY = \{[\s\S]*?\};/, "") : text;
+  assert.equal([...pins.matchAll(stylesheetPin)].length, 1, name + " must contain exactly one main stylesheet pin");
+}
+const pinShell = text => pinApp(text).replace(stylesheetPin, stylesheetVersion);
+const source = pinShell(originalWorker);
 const version = source.match(/var V='([^']+)'/)[1];
 // Existing installed clients and workers enforce this exact protocol bound.
 assert(version.length <= 2050 && /^ec5\.0\.release-[a-z0-9.-]+$/i.test(version),
@@ -29,7 +38,7 @@ const binderStylesheet = /(<link rel="stylesheet" href="collections\/binder-prev
 assert.equal([...original.matchAll(binderStylesheet)].length, 1,
   "The Collections stylesheet must have exactly one explicit SHA-256 integrity pin");
 const binderDigest = digest(readFileSync(join(root, "collections/binder-preview.css")));
-const html = pinApp(original)
+const html = pinShell(original)
   .replace(marker, '<meta name="evercraft-shell-version" content="' + version + '">')
   .replace(binderStylesheet, (_, before, after) => before + binderDigest + after);
 const assets = runInNewContext(source + "\nArray.from(SHELL)", { self: { addEventListener() {} } });

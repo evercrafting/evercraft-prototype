@@ -1,6 +1,9 @@
+import {connectInstalledCommunityLifecycle} from '../../commander-intelligence/community-installed-host.mjs';
+import {mountCommunityDecks} from '../community-decks-ui.mjs';
+import {connectProfileCommunityFromSharedLifecycle,hasInstalledProfileCommunityDemand,observeInstalledProfileCommunityDemand} from '../installed-ui/profile-community-host.mjs';
 import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=account-settings-session1-profile-polish1-semantic-states1-success-notice1-syncsettings1';
 import {createAppAccount,routes} from './app-account.mjs?v=phone-signin1-profile-polish1';
-import {pagesClient} from '../pages-client.mjs?v=social-session-recovery1-datamode1-shared-session1-reject2';
+import {pagesClient} from '../pages-client.mjs?v=social-session-recovery1-datamode1-shared-session1-reject2-community-discovery1';
 import {createAccountReleaseAdmission} from '../../account-sync/release-admission.mjs?v=retained-device-sync1';
 import {bindFeedbackPresentation,bindInstalledFeedback} from '../feedback-form.mjs?v=installed-feedback3-support-polish1-verified-success1';
 bindFeedbackPresentation(document);
@@ -10,7 +13,9 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   const deadline=(url,options)=>{
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),new URL(url).pathname==='/account/feedback/submit'?45000:6500);
-    return fetch(url,{...options,signal:controller.signal}).finally(()=>clearTimeout(timer));
+    const upstream=options?.signal,abort=()=>controller.abort();
+    if(upstream?.aborted)abort();else upstream?.addEventListener('abort',abort,{once:true});
+    return fetch(url,{...options,signal:controller.signal}).finally(()=>{clearTimeout(timer);upstream?.removeEventListener('abort',abort);});
   };
   const client=pagesClient({browser:window,appURL,brokerURL,transport:deadline,authorizationURL:brokerURL,authorizationPath:'/auth/pages-social'});
   bindInstalledFeedback(document,client);
@@ -18,6 +23,17 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   root.dataset.evercraftAuth='checking';
   const account=createAppAccount({client,storage:localStorage,localByDefault:window.__EC5_INSTALLED_LOCAL_SHELL===true,notify(detail){
     root.dataset.evercraftAuth=detail.state;
+    // Clear recent account visits even if this document never mounted the account library.
+    if(detail.state==='signed-out'||detail.state==='signed-in'){
+      try{
+        const key='evercraft.account.deck-opens.v1',raw=localStorage.getItem(key);
+        if(raw!==null){
+          let owner=null;try{owner=JSON.parse(raw)?.subject;}catch{}
+          const subject=account.syncScope()?.subject;
+          if(detail.state==='signed-out'||!subject||owner!==subject)localStorage.removeItem(key);
+        }
+      }catch{}
+    }
     if(detail.state!=='signed-in'&&!account.localAccess())root.classList.remove('si-skip');
     if(detail.state!=='signed-in'&&!account.localAccess())root.classList.remove('evercraft-shell-ready');
     window.dispatchEvent(new CustomEvent('evercraft:account-changed',{detail}));
@@ -26,6 +42,14 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
     else if(/^#\/account-/.test(hash))window.dispatchEvent(new HashChangeEvent('hashchange'));
   }});
   window.EvercraftAccount=account;
+  const community=connectInstalledCommunityLifecycle({window,account,pagesClient:client,profile:{
+    hasDemand:hasInstalledProfileCommunityDemand,
+    observeDemand:observeInstalledProfileCommunityDemand,
+    connect:connectProfileCommunityFromSharedLifecycle,
+    presentation:()=>window.EvercraftCommunityPresentation?
+      {mountCommon:mountCommunityDecks,...window.EvercraftCommunityPresentation}:null
+  }});
+  Object.defineProperty(window,'EvercraftCommunityDeckVisibility',{value:community.prepareOwner,writable:false,configurable:false});
   // The ordinary verified account receipt is the only activation authority.
   // Collections has separate protected acceptance, independent of deck mode.
   const collectionsReleaseReady=false;
