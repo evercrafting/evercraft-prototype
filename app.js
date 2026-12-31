@@ -32097,6 +32097,25 @@ document.addEventListener("visibilitychange",()=>{
     if(bg){bg.style.animation="none";bg.style.transition="none";bg.getAnimations().forEach(a=>a.cancel());bg.classList.add("discovery-motion-scrim");bg.style.opacity=String(shadeFrom);}
     sheet.style.opacity=String(opening?panelFrom:0);
     const move=art?.animate([{transform:matrix(from,frame),...(fadeArt?{opacity:1}:{})},{transform:matrix(to,frame),...(fadeArt?{opacity:0}:{})}],timing);
+    if(move){
+      setTimeout(()=>{
+        if(!art.isConnected||!move.pending)return;
+        try{move.cancel()}catch{}
+        const born=performance.now();
+        const paint=()=>{
+          if(!art.isConnected)return;
+          const p=Math.min(1,(performance.now()-born)/Math.max(1,duration));
+          const e=1-Math.pow(1-p,3);
+          const dx=(from.left-frame.left)+((to.left-frame.left)-(from.left-frame.left))*e;
+          const dy=(from.top-frame.top)+((to.top-frame.top)-(from.top-frame.top))*e;
+          const sx=from.width/frame.width+((to.width/frame.width)-(from.width/frame.width))*e;
+          const sy=from.height/frame.height+((to.height/frame.height)-(from.height/frame.height))*e;
+          art.style.transform="translate3d("+dx+"px,"+dy+"px,0) scale("+sx+","+sy+")";
+          if(p<1)setTimeout(paint,16);
+        };
+        paint();
+      },32);
+    }
     const shade=bg?.animate(cardFlightOpacityFrames(shadeFrom,opening?1:0,"matte",opening,handoff),revealTiming);
     const panel=sheet.animate(cardFlightOpacityFrames(panelFrom,opening?1:0,opening?"matte":"content",opening,handoff),revealTiming);
     const content=front.map((el,i)=>el.animate(cardFlightOpacityFrames(initial[i]??0,opening?1:0,"content",opening,handoff),revealTiming));
