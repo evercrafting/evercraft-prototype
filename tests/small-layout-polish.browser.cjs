@@ -104,7 +104,7 @@ const widths=(process.env.EVERCRAFT_QA_WIDTHS||(engine==="webkit"?"320,360,390":
    assert(layout.within,label+" search controls stay inside the directory: "+JSON.stringify(layout));
    assert(!(hl<sr-1&&sl<hr-1&&ht<sb-1&&st<hb-1),label+" heading and sort do not overlap");
    if(width>=360)assert.equal(layout.headingLines,1,label+" Search results stays on one line: "+JSON.stringify(layout));
-   assert.equal(layout.cardClamp,"2",label+" card names retain their two-line clamp");
+   assert.equal(layout.cardClamp,width<=649?"3":"2",label+" card names keep the phone three-line clamp and the desktop two-line clamp");
    assert.equal(layout.cardWrap,width<=374?"break-word":"anywhere",label+" card-name word wrapping");
    for(const set of layout.sets)assert(!set.overflow,label+" set row overflow: "+JSON.stringify(layout.sets));
    for(const set of layout.sets.filter(s=>s.related)){

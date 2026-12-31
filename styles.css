@@ -2193,7 +2193,11 @@ html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
 .combo-setup,.combo-steps{margin:14px 0 0;border-top:1px solid #3e3e3e;padding-top:10px}
 .combo-setup h5{margin:0;font-size:var(--ec-type-body)}
 .combo-setup p,.combo-steps li{margin:4px 0 0;color:#cbd0d6;font-size:var(--ec-type-body);line-height:var(--ec-leading-x1-5)}
-.combo-steps summary{width:fit-content;min-height:36px;padding:6px 0;color:#f0ebe2;font-size:var(--ec-type-headline);font-weight:var(--ec-weight-700);cursor:pointer}
+/* Native combo disclosure: reserve the whole row, not just its label. */
+.combo-steps summary{
+  box-sizing:border-box;inline-size:100%;min-block-size:var(--ec-control-touch,44px);
+  padding:10px 0;align-content:center;overflow-wrap:anywhere;color:#f0ebe2;font-size:var(--ec-type-headline);font-weight:var(--ec-weight-700);cursor:pointer;
+}
 .combo-steps ol{margin:0;padding:0 0 0 22px}
 .combo-steps li+li{margin-top:8px}
 
@@ -4984,7 +4988,7 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .analysis-metric:focus-visible{outline-offset:-2px}
 .composition-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;border-top:1px solid var(--composition-edge);font-weight:var(--ec-weight-620);text-align:left}
 .composition-nav svg{width:16px;height:16px;color:var(--muted)}
-.analysis-composition-sheet{--ec-glass-opacity:var(--ec-glass-dense)}
+.analysis-composition-sheet{--ec-glass-opacity:var(--ec-glass-readable)}
 .analysis-composition-sheet .sheet-scroll{padding-block-end:max(12px,var(--sab));overflow-anchor:none}
 .analysis-composition-sheet .pk-head h3{font-size:var(--ec-type-title3);letter-spacing:-.02em}
 .composition-explainer{margin-block:6px 12px}
@@ -7622,7 +7626,13 @@ body:not(:has(#listmain)) .notification-sheet .notify-actions>button[aria-presse
 .forge-stack-steps li:first-child{background:var(--ec-control-selected)}
 .forge-stack-steps li span,.forge-stack-steps li small{color:var(--mut);color:var(--muted);font-size:var(--ec-type-caption)}
 .forge-stack-steps li strong{overflow-wrap:anywhere}
-.forge-interactions .rchip-x{width:auto;min-width:44px;padding-inline:8px;font-size:var(--ec-type-subhead)}
+/* Attached question cards keep the full action target even with long names. */
+.forge-interactions .rchip{min-inline-size:0}
+.forge-interactions .rchip-n{flex:1 1 auto;min-inline-size:0}
+.forge-interactions .rchip-x{
+  width:auto;height:auto;min-inline-size:var(--ec-control-touch,44px);min-block-size:var(--ec-control-touch,44px);
+  flex:0 0 auto;white-space:nowrap;padding-inline:8px;font-size:var(--ec-type-subhead);
+}
 
 /* EverCraft Discovery worlds. Editorial landing only; browse grids and
    exact-printing detail geometry remain owned by the shared card system. */
@@ -9763,13 +9773,14 @@ body .ec-notice[data-discovery-add] .ec-notice-actions :is(button,a){
 .analysis-compact .analysis-score-info{width:34px;padding:0;color:#c4c1ba}
 .analysis-compact .analysis-score-info::before{inset:8px 3px}
 .analysis-compact .analysis-score-info>span{display:grid;place-items:center;border:1px solid currentColor;border-radius:50%;width:13px;height:13px;font:600 var(--ec-type-subhead)/1 var(--font)}
-.analysis-compact .analysis-score-stage{padding:8px 0 13px;position:relative;overflow:visible}
-.analysis-compact .analysis-dial{width:clamp(118px,29vw,158px)}
+.analysis-compact .analysis-score-stage{padding:clamp(18px,4.8vw,24px) 0 clamp(20px,5.4vw,28px);position:relative;overflow:visible}
+.analysis-compact .analysis-dial{width:min(100%,clamp(156px,46vw,232px))}
 .analysis-compact .analysis-dial-number{gap:3px;text-align:center}
 .analysis-compact .analysis-dial-number b{font-size:var(--ec-type-score);font-weight:var(--ec-weight-650);letter-spacing:-.045em}
 .analysis-compact .analysis-dial-number small{font-size:var(--ec-type-caption);color:var(--analysis-muted)}
 .analysis-screen.analysis-compact .analysis-compact-pill{display:inline-flex;justify-content:center;align-items:center;gap:6px;min-height:44px;max-width:100%;position:relative;isolation:isolate;text-align:center;padding:0 10px;color:var(--analysis-muted);font-size:var(--ec-type-subhead);border:0;background:none;box-shadow:none;border-radius:999px;line-height:var(--ec-leading-x1-2);white-space:normal}
-.analysis-compact .analysis-compact-pill::before{content:"";position:absolute;inset:7px 0;border-radius:18px;border:1px solid #ffffff0b;background:#ffffff06;z-index:-1}
+/* No inset pseudo-surface behind the single bracket/strategy control. */
+.analysis-compact .analysis-compact-pill::before{content:none}
 .analysis-compact .analysis-compact-pill b{color:var(--analysis-ivory);font-weight:var(--ec-weight-600)}
 .analysis-compact .analysis-pill-bracket{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center;min-width:0}
 .analysis-compact .analysis-pill-divider{height:14px;width:1px;background:#ffffff15;flex:none}
@@ -9826,11 +9837,11 @@ body .ec-notice[data-discovery-add] .ec-notice-actions :is(button,a){
 .analysis-screen.analysis-compact .analysis-curve-bars .analysis-curve-fill{position:relative;width:min(100%,28px);height:var(--curve-height);min-height:0;display:block;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#ece9e1,#777674);box-shadow:inset 0 1px 0 #fff4}
 .analysis-screen.analysis-compact .analysis-curve-bars .analysis-attention .analysis-curve-fill{background:linear-gradient(180deg,#efb66f,#91602d)}
 .analysis-compact .analysis-curve-fill b{position:absolute;bottom:calc(100% + 3px);left:0;right:0;font-size:var(--ec-type-caption);font-weight:var(--ec-weight-500);text-align:center;color:var(--analysis-ivory)}
-.analysis-compact .analysis-compact-role-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--analysis-rule)}
+.analysis-compact .analysis-compact-role-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--analysis-rule)}
 .analysis-compact .analysis-compact-role{position:relative;display:grid;align-content:center;justify-items:center;text-align:center;gap:4px;padding:12px 3px;min-height:64px;min-width:0;line-height:var(--ec-leading-x1-15);color:var(--analysis-muted);font-size:var(--ec-type-body);overflow-wrap:normal}
 .analysis-compact .analysis-compact-role>b{color:var(--analysis-ivory);font-size:var(--ec-type-title3);font-weight:var(--ec-weight-650);line-height:var(--ec-leading-x1)}
-.analysis-compact .analysis-compact-role:nth-child(n+4){border-top:1px solid var(--analysis-rule)}
-.analysis-compact .analysis-compact-role:not(:nth-child(3n))::after{content:"";height:27px;width:1px;background:var(--analysis-rule);position:absolute;right:0;top:50%;transform:translateY(-50%);pointer-events:none}
+.analysis-compact .analysis-compact-role:nth-child(n+3){border-top:1px solid var(--analysis-rule)}
+.analysis-compact .analysis-compact-role:nth-child(odd)::after{content:"";height:27px;width:1px;background:var(--analysis-rule);position:absolute;right:0;top:50%;transform:translateY(-50%);pointer-events:none}
 .analysis-compact .analysis-compact-actions .analysis-compact-card{padding-block:0}
 .analysis-compact .analysis-compact-action{min-height:53px;padding:9px 0}
 .analysis-compact .analysis-compact-action+.analysis-compact-action{border-top:1px solid var(--analysis-rule)}
@@ -9847,7 +9858,7 @@ body .ec-notice[data-discovery-add] .ec-notice-actions :is(button,a){
 .analysis-detail-sheet .analysis-detail-group .analysis-card-gallery button{text-align:left;font-size:var(--ec-type-subhead);display:grid;gap:4px}
 .analysis-detail-sheet .analysis-group{min-width:0}
 @media(max-width:345px){.analysis-screen.analysis-compact>.sec{margin-inline:12px}.analysis-screen.analysis-compact .analysis-compact-card{padding-inline:11px}.analysis-compact .analysis-compact-score-row{grid-template-columns:minmax(72px,.85fr) minmax(32px,1.3fr) minmax(54px,.61fr);gap:6px;font-size:var(--ec-type-body)}.analysis-compact .analysis-focus-pair strong{font-size:var(--ec-type-body)}.analysis-compact .analysis-focus-pair>div{padding-right:8px}.analysis-compact .analysis-focus-pair>div+div{padding-left:8px}.analysis-compact .analysis-compact-pill{padding-inline:6px;gap:4px;font-size:var(--ec-type-subhead)}}
-@media(min-width:600px){.analysis-screen.analysis-compact>.sec{width:min(calc(100% - 32px),520px);margin-inline:auto}.analysis-compact .analysis-score-stage{padding:15px 0 19px}.analysis-compact .analysis-dial{width:158px}.analysis-compact .analysis-compact-score-row{min-height:32px}.analysis-compact .analysis-curve-bars .analysis-curve-track{height:146px}}
+@media(min-width:600px){.analysis-screen.analysis-compact>.sec{width:min(calc(100% - 32px),520px);margin-inline:auto}.analysis-compact .analysis-score-stage{padding:24px 0 28px}.analysis-compact .analysis-dial{width:min(100%,232px)}.analysis-compact .analysis-compact-score-row{min-height:32px}.analysis-compact .analysis-curve-bars .analysis-curve-track{height:146px}}
 .analysis-screen.analysis-compact :is(#analysis-insights,#analysis-scores,#analysis-plan){margin-block:0 14px}
 .analysis-compact .analysis-compact-mana{grid-template-columns:repeat(2,minmax(0,1fr))}
 .analysis-compact .analysis-compact-mana:has(>:only-child){grid-template-columns:minmax(0,1fr)}
@@ -9906,7 +9917,6 @@ body .ec-notice,.ec-notice,
 .invite-page main,.join-page main{border-color:var(--ec-hairline)}
 /* Selected set tab keeps its own selected edge (selected-state exception). */
 .analysis-compact :is(.analysis-compact-rerun,.analysis-score-info)::before{border-color:var(--ec-hairline)}
-.analysis-compact .analysis-compact-pill::before{border-color:transparent}
 .directory-enlarge::before{border-color:var(--ec-hairline)}
 /* Card Directory grid art rim (approved Option 1 hairline rim) is an intentional card-image rim and is kept. */
 #staging-friends :is(.chat-sheet[open],.chat-sheet.chat-actions),
@@ -12287,3 +12297,29 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
 }
 .directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-print-id>:is(.ec-set-symbol,.ec-set-symbol-space){order:1}
 .directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-print-id>.ec-set-symbol-space{display:none}
+/* One real strategy/bracket pill; override shared utility paint, not keyboard focus. */
+#app .analysis-screen.analysis-compact .analysis-summary button.analysis-bracket.analysis-compact-pill{
+  background:var(--ec-tonal-control);border:0;box-shadow:none;border-radius:999px;
+  min-height:44px;padding-block:10px;line-height:var(--ec-leading-caption);
+}
+#app .analysis-screen.analysis-compact .analysis-compact-pill:active{background:var(--ec-tonal-control-active)}
+#app .analysis-screen.analysis-compact .analysis-compact-pill::before{content:none;display:none}
+
+/* Dec 28 Analysis: tappable breakdown rows, Fix first tag, wrapped pill divider. */
+.analysis-compact button.analysis-compact-score-row{width:100%;padding:6px 0;min-height:44px;border:0;background:none;box-shadow:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.analysis-compact .analysis-compact-score-row>strong{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.analysis-compact .analysis-fix-first{display:inline-flex;align-items:center;height:22px;padding:0 6px;border-radius:6px;background:#ffffff17;color:var(--analysis-ivory);font-size:var(--ec-type-caption);font-weight:var(--ec-weight-500);line-height:1;white-space:nowrap}
+.analysis-compact .analysis-compact-pill.analysis-pill-wrapped>.analysis-pill-divider{display:none}
+
+/* Date line spacing, two-column roles, breakdown chevrons, sheet card surface. */
+.analysis-compact .analysis-compact-meta{margin:12px 0 0}
+.analysis-screen.analysis-compact .analysis-component-grid{grid-template-columns:max-content minmax(24px,1fr) max-content 12px}
+.analysis-compact button.analysis-compact-score-row>svg{width:12px;height:12px;color:var(--analysis-muted);justify-self:end}
+.analysis-composition-sheet .composition-gallery,
+.analysis-composition-sheet .composition-gallery .analysis-artwork-group,
+.analysis-composition-sheet .analysis-card-gallery,
+.analysis-composition-sheet .analysis-card-gallery>li,
+.analysis-composition-sheet .analysis-card-gallery button{background:transparent;box-shadow:none}
+
+.sheet.analysis-composition-sheet ul.directory-results.directory-grid.analysis-card-gallery{background:transparent;background-color:transparent}
+.analysis-composition-sheet .analysis-card-gallery.directory-grid{--ec-card-grid-fill:transparent}
