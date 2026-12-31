@@ -2064,7 +2064,6 @@ html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
 .pt-workspace .tokc .tk-ph{min-height:100%;padding:7px;font-size:var(--ec-type-subhead)}
 
 .pt-mana-odds{margin-top:8px}
-.pt-mana-odds summary{min-height:32px;cursor:pointer}
 .pt-odds-next{float:right;color:var(--chrome-accent);font-size:var(--ec-type-subhead);font-variant-numeric:tabular-nums;line-height:var(--ec-leading-22px)}
 .pt-mana-odds .otab th{text-align:left;font-weight:var(--ec-weight-500);padding:6px 0}
 .pt-mana-odds .otab td{text-align:right}
