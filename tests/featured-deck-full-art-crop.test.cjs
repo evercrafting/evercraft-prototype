@@ -170,3 +170,79 @@ test("Featured Deck commander name stays within the panel and uses a single-line
  assert.match(shared,/(?:^|;)font-size:var\(--ec-type-subhead\)(?:;|$)/);
  assert.match(featured,/(?:^|;)(?:max-width|width):100%(?:;|$)/,"the featured grid item must not grow wider than its text panel");
 });
+
+test("mobile Discovery shortlist keeps Adeline’s face above the caption without changing other artwork",async()=>{
+ const adeline="0b9579d8-bc8f-4d74-bfc1-dcdd42568f79";
+ for(const viewport of [390,412,1280]){
+   const mobile=viewport<760;
+   const width=mobile?(viewport-36)/2:397;
+   const size=mobile?[width,width/1.2]:[397,235];
+   const f=fixture(size);
+   const card=f.add(1,{id:adeline,name:"Adeline, Resplendent Cathar",set:"fca",collector_number:"1"});
+   let captionTop=mobile?(viewport===390?80.5:86.92):160;
+   let display="grid";
+   const observers=[];
+   f.ctx.window.matchMedia=query=>({matches:query==="(max-width:759px)"&&mobile});
+   f.ctx.getComputedStyle=element=>element?.caption?{display}:{width:size[0]+"px",height:size[1]+"px"};
+   f.ctx.ResizeObserver=class{constructor(fn){this.fn=fn;observers.push(this);}observe(){}unobserve(){}};
+   const caption={caption:true,getBoundingClientRect:()=>({top:captionTop})};
+   const frame={getBoundingClientRect:()=>({top:0,height:size[1]}),
+     querySelector:selector=>selector===":scope > .journey-art-caption"?caption:null};
+   const image=f.element();
+   image.src=uri(adeline,"art_crop");image.dataset.journeyBannerArt=adeline;
+   image.parentElement=frame;image.dimensions=[625,682];
+   f.ctx.bindJourneyFullArtCrop(image,{printingId:adeline});
+   image.load();await flush();
+
+   const shared=[];
+   const sharedFrame={...frame,append:i=>shared.push(i),classList:{add(){}}};
+   f.presentation.renderArtwork(sharedFrame,[{printingId:adeline,oracleId:card.oracle_id}]);
+   shared[0].dimensions=[625,682];shared[0].load();await flush();
+
+   const original=F.fullArtTransform(625,682,...size);
+   const expectedTransform="translate("+original.tx+"px,"+original.ty+"px) scale("+original.k+")";
+   assert.equal(shared[0].style.transform,expectedTransform,"Featured Deck and public banners keep their crop");
+   assert.equal(shared[0].style.objectPosition,original.ox+"px "+original.oy+"px");
+   assert.equal(shared[0].style.clipPath,"inset("+original.clip.map(n=>n.toFixed(4)+"%").join(" ")+")");
+   assert(!shared[0].style.maskImage);
+   assert.equal(image.src,uri(adeline,"art_crop"),"uses the same full-art printing");
+
+   const geometry=()=>{
+     const m=[null,...image.style.transform.match(/-?[0-9]+(?:[.][0-9]+)?(?:e[-+]?[0-9]+)?/g)];
+     assert(m);
+     const ty=Number(m[2]),k=Number(m[3]);
+     const oy=parseFloat(image.style.objectPosition.split(" ")[1]);
+     const sourceHeight=682*Math.max(size[0]/625,size[1]/682)*k;
+     const dy=ty+k*oy;
+     const clip=image.style.clipPath.match(/inset\((.*)\)/)[1].split(" ").map(parseFloat);
+     const boundary=n=>(ty+k*size[1]*n/100-dy)/sourceHeight;
+     return {top:boundary(clip[0]),bottom:boundary(100-clip[2]),
+       faceTop:dy+.34*sourceHeight,chin:dy+.525*sourceHeight};
+   };
+   const v=geometry();
+   assert(v.top>=.06-1e-5,"printed title stays outside the visible artwork");
+   assert(v.bottom<=.672+1e-5,"printed type line and rules stay outside the visible artwork");
+   if(mobile){
+     assert(v.faceTop>=0,"upper part of Adeline’s face remains visible");
+     assert(v.chin<=captionTop,"Adeline’s entire face is above the name caption at "+viewport+" px");
+     assert.match(image.style.maskImage,/linear-gradient/,"artwork fades into the caption background");
+
+     const heroHeight=captionTop;
+     captionTop=size[1];
+     const repaint=()=>{for(const observer of observers)observer.fn([{target:image},{target:shared[0]}]);};
+     repaint();
+     assert.equal(image.style.transform,expectedTransform,"no shift when the caption is already clear");
+     assert.equal(image.style.maskImage,"","remove the fade when no shift is needed");
+     captionTop=heroHeight;display="none";repaint();
+     assert.equal(image.style.transform,expectedTransform,"hidden captions do not change the crop");
+   }else{
+     assert.equal(image.style.transform,expectedTransform,"desktop Discovery keeps its existing crop");
+   }
+
+   const ordinary=f.element();ordinary.dataset.journeyBannerArt="1de30c12-2011-495a-be25-f7a46b23e142";
+   ordinary.parentElement=frame;ordinary.dimensions=[626,457];
+   f.ctx.bindJourneyFullArtCrop(ordinary,{printingId:ordinary.dataset.journeyBannerArt});
+   ordinary.load();await flush();
+   assert.equal(ordinary.style.transform,undefined,"ordinary Discovery artwork is unchanged");
+ }
+});
