@@ -19,11 +19,11 @@ const flagOff='const collectionsReleaseReady=false;',flagOn='const collectionsRe
  const contextOptions=target==='desktop'?{viewport:{width:1440,height:900}}:{...devices[target==='iphone13'?'iPhone 13':'Pixel 7']};
  try{
   // The shipped bootstrap keeps the release constant off.
-  assert.equal(bootstrap.split(flagOff).length,2,'shipped bootstrap must keep collectionsReleaseReady=false exactly once');
-  assert(!bootstrap.includes(flagOn));
-  for(const released of [false,true]){
+  assert.equal(bootstrap.split(flagOn).length,2,'shipped bootstrap must set collectionsReleaseReady=true exactly once');
+  assert(!bootstrap.includes(flagOff));
+  for(const released of [true,false]){
    let verified=false,inventoryReads=0,inventoryWrites=0;
-   const inventory={version:1,binders:[{id:'ordinary-collection',name:'Ordinary private binder'}],cards:[]};
+   const inventory={version:1,binders:[{id:'ordinary-collection',name:'Ordinary private binder'},{id:'long-binder',name:'Commander staples and reserved list foils'}],cards:[]};
    const receipts=new Map();
    const remote=new Map([[D,{deck:{id:D,name,updated_at:ts,created_at:ts,notes:null,prefs:{},organization:{},account_sync_details:{},visibility:'private',discover:false,friends:false},cards:[],versions:[],revision:'a'.repeat(64)}]]);
    const context=await browser.newContext({...contextOptions,serviceWorkers:'block',reducedMotion:'reduce'});
@@ -77,8 +77,8 @@ const flagOff='const collectionsReleaseReady=false;',flagOn='const collectionsRe
     if(u.origin!==origin)return route.abort();
     const file=path.resolve(root,u.pathname.slice(1)||'index.html');
     if(!file.startsWith(root+'/')||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404});
-    if(released&&u.pathname==='/installed-social/auth/bootstrap.mjs')
-     return route.fulfill({status:200,contentType:'text/javascript',body:bootstrap.replace(flagOff,flagOn)});
+    if(!released&&u.pathname==='/installed-social/auth/bootstrap.mjs')
+     return route.fulfill({status:200,contentType:'text/javascript',body:bootstrap.replace(flagOn,flagOff)});
     return route.fulfill({status:200,path:file,contentType:mime[path.extname(file)]||'application/octet-stream'});
    });
    const page=await context.newPage();page.setDefaultTimeout(30000);
@@ -112,6 +112,27 @@ const flagOff='const collectionsReleaseReady=false;',flagOn='const collectionsRe
     await collection.getByRole('button',{name:'Ordinary private binder',exact:true}).waitFor();
     assert(inventoryReads>0);
     if(shots)await page.screenshot({path:shots+'/'+target+'-collections.png',scale:'css'});
+    // Long binder names wrap inside the row instead of running past the screen edge.
+    const strip=await page.evaluate(()=>{
+      const nav=document.querySelector('#collections-preview nav.collection-binder-nav'),nr=nav.getBoundingClientRect();
+      return {navRight:nr.right,navLeft:nr.left,vw:innerWidth,buttons:[...nav.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect();return {t:b.textContent,left:r.left,right:r.right,clipped:b.scrollWidth>b.clientWidth+1};})};
+    });
+    for(const b of strip.buttons){
+      assert(b.right<=Math.min(strip.navRight,strip.vw)+0.5&&b.left>=strip.navLeft-0.5,'binder chip cut at the edge: '+b.t+' '+JSON.stringify(strip));
+      assert(!b.clipped,'binder name clipped inside its chip: '+b.t);
+    }
+    await collection.getByRole('button',{name:'Commander staples and reserved list foils',exact:true}).click();
+    await collection.getByRole('button',{name:'Ordinary private binder',exact:true}).click();
+    // The binder page label must be fully above the bottom dock once scrolled into view.
+    const pages=collection.locator('nav[aria-label="Binder pages"]');
+    await pages.evaluate(el=>el.scrollIntoView({block:'center'}));
+    await page.waitForTimeout(200);
+    const label=await pages.locator('span').evaluate(el=>{const r=el.getBoundingClientRect();const dock=document.querySelector('nav.tabs').getBoundingClientRect();return {text:el.textContent,top:r.top,bottom:r.bottom,dockTop:dock.top};});
+    assert.equal(label.text,'Page 1 of 1');
+    assert(label.bottom<=label.dockTop,'binder page label sits behind the bottom dock '+JSON.stringify(label));
+    assert.equal(await collection.locator('.collection-binder-heading').evaluate(el=>getComputedStyle(el).fontSize),'22px');
+    if(shots)await page.screenshot({path:shots+'/'+target+'-page-label.png',scale:'css'});
+    await page.evaluate(()=>{document.querySelector('main.screen').scrollTop=0;});
     await collection.getByLabel('Binder name',{exact:true}).fill('Weekend binder');
     await collection.getByRole('button',{name:'Create binder',exact:true}).click();
     await collection.getByRole('button',{name:'Weekend binder',exact:true}).waitFor();
