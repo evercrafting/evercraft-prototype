@@ -69,13 +69,13 @@ test("only complete matching analysis can become active in the scoped editor",as
  const ctx=vm.createContext({accountShellDocument:mounted,E:deck,ot:{running:true,deckId:deck.id},Dt:()=>dirty,
   it:()=>"deck-key",analysisInputsKey:()=>"input-key",Nl:()=>({}),currentScoreModel:"model",zt:"model-commit",
   deckSaveEqual:(a,b)=>JSON.stringify(a)===JSON.stringify(b),accountEditorActive:(m,e)=>m===mounted&&e===editor&&m.guard(),
-  saveMountedAccountMetadata:async(id,update)=>{calls.push([id,update({id,notes:[1]})]);return true;}});
+  saveMountedAccountMetadata:async(id,update,options)=>{calls.push([id,update({id,notes:[1]}),options]);return true;}});
  vm.runInContext(code,ctx);
  assert.equal(ctx.selectMountedAccountAnalysis(deck,[{score:99},run]),run);
  for(const invalid of [{...run,key:"old"},{...run,inputsKey:"old"},{...run,incomplete:true},{...run,engineCommit:"old"},{...run,list:{sol:2}},{...run,engine:{score:70}}])
   assert.equal(ctx.selectMountedAccountAnalysis(deck,[invalid]),null);
  assert.equal((await ctx.saveMountedAccountAnalysis(deck,run)).score,70);
- assert.equal(calls.length,1);assert.equal(calls[0][1].notes[0],1);assert.equal(calls[0][1].runs[0].score,70);
+ assert.equal(calls.length,1);assert.equal(calls[0][1].notes[0],1);assert.equal(calls[0][1].runs[0].score,70);assert.equal(calls[0][2].analysisCompleted,true);
  dirty=true;await assert.rejects(ctx.saveMountedAccountAnalysis(deck,run),/changed/);assert.equal(calls.length,1);
 });
 
@@ -167,4 +167,87 @@ test("device-only UI state retains canonical data isolation and rejects stale or
  scope={subject:B,generation:2};assert.throws(()=>store.save(value),/changed/);
  assert.deepEqual(store.read(),{prefs:{},feed:{alerts:{}},priceChecks:[]});
  assert.equal(rows.size,2);scope=null;assert.throws(()=>store.read(),/unavailable/);
+});
+
+test("account visibility glass sheet shows exactly three choices and does not fake publication or overwrite newer state",async()=>{
+ const code=app.slice(app.indexOf("const accountVisibilityChoices="),app.indexOf("async function prepareAccountCommunity("));
+ const op={id:"deck",sheet:{isConnected:true}},mounted={operation:op,actions:{}},renders=[],statuses=[],calls=[];
+ let result={version:1,visibility:"private",currentVersion:1,currentVisibility:"private",publication:{status:"not-published",reason:"public-intent-absent"}},fail=false;
+ mounted.actions.prepareVisibility=async()=>({visibility:"unknown",active:true,commit:async choice=>{calls.push(choice);if(fail)throw Error("lost");return result;}});
+ const ctx=vm.createContext({accountOperationActive:(m,o)=>m===mounted&&o===op&&m.operation===o,
+  accountOperationSheet:(m,o,title,body)=>{renders.push({title,body});o.sheet={isConnected:true};},
+  accountOperationStatus:(o,text)=>statuses.push(text),restrictMountedAccountControls:()=>{},m:{eye:"eye",people:"people",lock:"lock",check:"check"},o:x=>x});
+ vm.runInContext(code,ctx);
+ await ctx.prepareAccountVisibility(mounted,op);
+ const html=renders.at(-1).body;
+ assert.equal((html.match(/data-account-op="visibility-choice"/g)||[]).length,3);
+ for(const label of ["Public","Friends only","Private"])assert(html.includes("<b>"+label+"</b>"));
+ assert(html.includes("earlier public version"));assert(!/Pod A|Pod B|Alex Rivera|Publish deck|Public description/.test(html));
+ fail=true;await ctx.commitAccountVisibility(mounted,op,"private");
+ assert.match(statuses.at(-1),/could not be confirmed/);
+ await ctx.commitAccountVisibility(mounted,op,"public");assert.deepEqual(calls,["private"]);
+ fail=false;await ctx.commitAccountVisibility(mounted,op,"private");assert.deepEqual(calls,["private","private"]);
+ assert.match(renders.at(-1).body,/Visibility set to Private/);
+ await ctx.prepareAccountVisibility(mounted,op);
+ result={version:2,visibility:"public",currentVersion:3,currentVisibility:"friends",publication:{status:"not-published",reason:"public-intent-absent"}};
+ await ctx.commitAccountVisibility(mounted,op,"public");assert.match(renders.at(-1).body,/Current setting: Friends only/);assert(!renders.at(-1).body.includes("available in Discovery"));
+});
+
+test("bulk account visibility selects saved cloud decks, reports partial outcomes and retries only unconfirmed writes",async()=>{
+ const code=app.slice(app.indexOf("const accountVisibilityChoices="),app.indexOf("async function prepareAccountCommunity("));
+ const op={id:"d0"},renders=[],statuses=[],calls=[],prepared=[];
+ const rows=Array.from({length:7},(_,i)=>({deckId:"d"+i,state:"clean",summary:{name:i===6?"<unsafe>":"Deck "+i,updated_at:"known"}}));
+ const mounted={operation:op,states:[...rows,{deckId:"local",state:"pending",summary:{name:"Local"}},{deckId:"deleted",state:"deleted",summary:{name:"Deleted",updated_at:"known"}},rows[0]],actions:{}};
+ let lost=true;
+ mounted.actions.prepareVisibility=async id=>{prepared.push(id);if(id==="d1")throw Error("unavailable");return {commit:async choice=>{
+  calls.push([id,choice]);if(id==="d2"&&lost)throw Error("lost response");
+  if(id==="d3")throw Object.assign(Error("conflict"),{status:409});
+  return {version:1,currentVersion:id==="d4"?2:1,currentVisibility:id==="d4"?"private":choice,publication:{status:id==="d0"?"published":"not-published"}};
+ }};};
+ const ctx=vm.createContext({accountOperationActive:(m,o)=>m.operation===o,
+  accountOperationSheet:(m,o,title,body)=>{renders.push(body);o.sheet={isConnected:true};},
+  accountOperationStatus:(o,text)=>statuses.push(text),restrictMountedAccountControls:()=>{},m:{eye:"eye",people:"people",lock:"lock",check:"check"},o:x=>x.replace(/</g,"&lt;").replace(/>/g,"&gt;")});
+ vm.runInContext(code,ctx);
+ ctx.startAccountBulkVisibility(mounted,op);
+ assert.match(renders.at(-1),/1 selected/);assert.match(renders.at(-1),/&lt;unsafe&gt;/);
+ assert(!renders.at(-1).includes(">Local<"));assert(!renders.at(-1).includes(">Deleted<"));
+ ctx.toggleAccountBulkSelection(mounted,op,null);assert.match(renders.at(-1),/7 selected/);
+ await ctx.reviewAccountBulkVisibility(mounted,op);
+ assert.deepEqual(prepared,rows.map(r=>r.deckId));assert.match(renders.at(-1),/6 of 7 selected decks verified/);
+ assert.equal((renders.at(-1).match(/data-account-op="bulk-choice"/g)||[]).length,3);
+ await ctx.commitAccountBulkVisibility(mounted,op,"public");
+ assert.equal(calls.length,6);assert.match(statuses.at(-1),/6 of 6 verified/);
+ assert.match(renders.at(-1),/3 of 7 decks confirmed Public/);assert.match(renders.at(-1),/1 available in Discovery; 2 publication not yet confirmed/);
+ assert.match(renders.at(-1),/Unavailable/);assert.match(renders.at(-1),/Changed elsewhere/);assert.match(renders.at(-1),/Retry unconfirmed/);
+ lost=false;await ctx.commitAccountBulkVisibility(mounted,op,"private");assert.equal(calls.length,6);
+ await ctx.commitAccountBulkVisibility(mounted,op,"public");assert.deepEqual(calls.at(-1),["d2","public"]);
+ assert.equal(calls.length,7);assert.match(renders.at(-1),/4 of 7 decks confirmed Public/);
+ assert(!renders.at(-1).includes("Retry unconfirmed"));
+});
+
+test("bulk visibility stops dispatching immediately after account scope retires",async()=>{
+ const code=app.slice(app.indexOf("const accountVisibilityChoices="),app.indexOf("async function prepareAccountCommunity("));
+ const op={id:"a"},calls=[];
+ const mounted={operation:op,states:["a","b"].map(deckId=>({deckId,state:"clean",summary:{name:deckId,updated_at:"known"}})),actions:{}};
+ mounted.actions.prepareVisibility=async id=>({commit:async()=>{calls.push(id);mounted.operation=null;return {version:1,currentVersion:1,currentVisibility:"private",publication:{status:"not-published"}};}});
+ const ctx=vm.createContext({accountOperationActive:(m,o)=>m.operation===o,accountOperationSheet:(m,o)=>{o.sheet={isConnected:true};},accountOperationStatus:()=>{},restrictMountedAccountControls:()=>{},m:{},o:x=>x});
+ vm.runInContext(code,ctx);
+ ctx.startAccountBulkVisibility(mounted,op);ctx.toggleAccountBulkSelection(mounted,op,null);
+ await ctx.reviewAccountBulkVisibility(mounted,op);await ctx.commitAccountBulkVisibility(mounted,op,"private");
+ assert.deepEqual(calls,["a"]);
+});
+
+test("disclosed creation UI defaults Public only when enabled and honors a private opt-out",()=>{
+ const code=app.slice(app.indexOf("function accountCreationDisclosure("),app.indexOf("function accountNameSheet("));
+ const ctx=vm.createContext({});vm.runInContext(code,ctx);
+ const field={isConnected:true,checked:false},op={sheet:{querySelector:()=>field}},mounted={actions:{disclosedCreationEnabled:false}};
+ assert.equal(ctx.accountCreationDisclosure(mounted,op),"");
+ assert.equal(JSON.stringify(ctx.accountCreationChoice(mounted,op)),"{}");
+ mounted.actions.disclosedCreationEnabled=true;
+ assert.match(ctx.accountCreationDisclosure(mounted,op),/Public.*verified, eligible 100-card/);
+ assert.match(ctx.accountCreationDisclosure(mounted,op),/Keep this deck private/);
+ assert.equal(ctx.accountCreationChoice(mounted,op).creationVisibility.visibility,"public");
+ field.checked=true;assert.equal(ctx.accountCreationChoice(mounted,op).creationVisibility.visibility,"private");
+ op.creationPrivate=true;assert.match(ctx.accountCreationDisclosure(mounted,op),/data-account-creation-private checked/);
+ field.isConnected=false;assert.throws(()=>ctx.accountCreationChoice(mounted,op),/disclosure unavailable/);
 });
