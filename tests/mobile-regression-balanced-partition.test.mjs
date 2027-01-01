@@ -39,11 +39,14 @@ test('real runner selection covers every case exactly once on both existing matr
    if(count===4)process.env.EVERCRAFT_CHROMIUM_REGISTRY_SHARDS='4';else delete process.env.EVERCRAFT_CHROMIUM_REGISTRY_SHARDS;
    const observed=[];
    for(let shard=0;shard<count;shard++){
+    const assigned=[];
     const completed=runMobileRegressions(root,{engine,shard,log:()=>{},spawn:(exe,args,opts)=>{
      assert.equal(exe,process.execPath);assert.equal(opts.env.EVERCRAFT_QA_ENGINE,engine);assert.equal(opts.timeout,120000);assert.equal(opts.cwd,root);
-     observed.push(basename(args[0]));return {status:0};
+     observed.push(basename(args[0]));assigned.push(basename(args[0]));return {status:0};
     }});
     assert.equal(completed,Math.floor((cases.length+count-1-shard)/count));
+    if(engine==='webkit')assert.deepEqual(assigned,names(cases).sort().filter((_,index)=>index%count===shard));
+    else assert.deepEqual(assigned,names(partitionMobileRegressionCases(cases,engine,count)[shard]));
    }
    assert.deepEqual(observed.sort(),names(cases).sort());
   }

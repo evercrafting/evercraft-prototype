@@ -51,9 +51,9 @@ function inventory(root){
     return {name,hash:createHash('sha256').update(readFileSync(file)).digest('hex')};
   });
 }
-// Deterministic duration-balanced partition: every engine executes the exact
-// same complete inventory across the existing isolated hosted runners. Legacy
-// / local invocation without --shard still runs all cases in original order.
+// Every engine runs the complete inventory across the existing isolated runners.
+// Chromium can use measured balancing after the observed Android aggregate timeout;
+// WebKit retains the prior lexical round-robin order. Local unsharded is unchanged.
 export const MOBILE_REGRESSION_SHARDS=3;
 // The trusted workflow on main still launches three Chromium shards until the
 // four-shard workflow lands. Chromium uses four shards only when that workflow
@@ -75,7 +75,7 @@ export function runMobileRegressions(root,{engine,shard,spawn=spawnSync,log=cons
   const shardCount=mobileRegressionShardCount(engine);
   if(shard!==undefined&&(!Number.isSafeInteger(shard)||shard<0||shard>=shardCount||cases.length<shardCount))
     throw Error('Invalid mandatory registry shard');
-  const selected=shard===undefined?cases:partitionMobileRegressionCases(cases,engine,shardCount)[shard];
+  const selected=shard===undefined?cases:engine==='chromium'?partitionMobileRegressionCases(cases,engine,shardCount)[shard]:cases.filter((_,index)=>index%shardCount===shard);
   if(!selected.length)throw Error('Empty mandatory registry shard');
   const verifyInventory=()=>{
     if(JSON.stringify(inventory(root))!==JSON.stringify(cases))
