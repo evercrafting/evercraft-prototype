@@ -461,6 +461,8 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/pins-release.mjs": "sha256-T3RlU2p1IblsWm4YLr46Y5ZsNDgFr2vkbgALvEc7Qfo=",
   "installed-social/installed-ui/group-conversation.mjs?v=presence-checked1": "sha256-bqVUi2ZIsS+VfGaRMjkRlzhG0WxbcdOVfdCxlGqX1gI=",
   "installed-social/installed-ui/emoji-conversation.mjs": "sha256-s6a1JeJIkdmhfumOTUsQcBwMSd3zu39f7/fEilFIjt8=",
+  "installed-social/installed-ui/search-clear.mjs": "sha256-FX663YhMLb2VjEy5RvTSnBM/MarI6OFMPwSDkv8yZj4=",
+  "installed-social/installed-ui/search-clear.css": "sha256-LJSIORlUCtVKNMvGA3yrbTVaG8Z0v593JmAkLqRrAaw=",
   "installed-social/installed-ui/touch.css?v=search-fields1-original-search1": "sha256-g5Gz0kayD95qvQmgzrdRi8cWXOXd0yjQLslb7phC2mA=",
   "installed-social/installed-ui/emoji-touch.mjs": "sha256-cseQPDSQJJKxa7u8AGQ/KRGtzW2jXBcBINKSXPaJLm4=",
   "installed-social/installed-ui/touch-tools.mjs": "sha256-Gjo1W13hoDbff0lMFOQsSS+U6P0EZbgDcPxvS+BcLl0=",
@@ -506,9 +508,7 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/profile-public-decks.mjs": "sha256-5eCAZtVtImIirJekrWizwi2bdgJ7eKZorbqP0rgR/fE=",
   "installed-social/installed-ui/profile-public-decks.css": "sha256-DJJ9f43ivOntqsMQOPYntZbxNduBF0ROppZ+v5o4AL4=",
   "installed-social/installed-ui/group-dm-release.mjs?v=messaging2-media1-enabled1": "sha256-7xJ0GMVYlXDx6GZSiaXsaGtBGcMCW9EXN/Q6mNBq1DE=",
-  "installed-social/installed-ui/friends-hub.mjs?v=hub1-current-presence1-live-lookup1-inbox-live1-reader-anchor1-block-privacy3-accountsync1-syncwriter1-synconboarding1-shared-session1-reject2-group-media1-enabled1": "sha256-5UNRdmZvc0kwfjJDWSia/bpCL8Q2N2SLwUkNq0jKqrQ=",
-  "installed-social/installed-ui/search-clear.mjs": "sha256-FX663YhMLb2VjEy5RvTSnBM/MarI6OFMPwSDkv8yZj4=",
-  "installed-social/installed-ui/search-clear.css": "sha256-LJSIORlUCtVKNMvGA3yrbTVaG8Z0v593JmAkLqRrAaw="
+  "installed-social/installed-ui/friends-hub.mjs?v=hub1-current-presence1-live-lookup1-inbox-live1-reader-anchor1-block-privacy3-accountsync1-syncwriter1-synconboarding1-shared-session1-reject2-group-media1-enabled1": "sha256-5UNRdmZvc0kwfjJDWSia/bpCL8Q2N2SLwUkNq0jKqrQ="
 };
 var OCR='ec5-ocr-v1';
 var CARD_ART='ec5-card-art-v1', cardRequests=new Map(), cardWrites=0;

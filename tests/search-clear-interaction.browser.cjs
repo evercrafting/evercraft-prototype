@@ -3,7 +3,7 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
 const {useLocalLibrary,serveHomeScreen}=require("./support/local-home-screen.cjs");
 const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",wk=engine==="webkit";
 (async()=>{
- const host=await serveHomeScreen(()=>process.cwd()),browser=await(wk?webkit.launch():chromium.launch({args:["--no-sandbox"]}));
+ const host=await serveHomeScreen(()=>process.cwd()),browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
  try{for(const width of [320,390,430,1280]){
   const context=await browser.newContext({...width<1024?devices[wk?"iPhone 13":"Pixel 7"]:{},viewport:{width,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
   await useLocalLibrary(context,"Search clear QA");

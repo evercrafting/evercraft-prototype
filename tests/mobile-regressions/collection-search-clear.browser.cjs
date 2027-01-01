@@ -14,7 +14,7 @@ const allowed=new Set(["/collections/binder-preview.mjs","/collections/collectio
  const origin="http://127.0.0.1:"+server.address().port;
  let browser;
  try{
-  browser=await(wk?webkit.launch():chromium.launch({args:["--no-sandbox"]}));
+  browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
   for(const width of [320,375,390,430,1280]){
    const context=await browser.newContext({...width<1024?devices[wk?"iPhone 13":"Pixel 7"]:{},viewport:{width,height:844},reducedMotion:"reduce"});
    const page=await context.newPage();await page.goto(origin);
@@ -29,10 +29,11 @@ const allowed=new Set(["/collections/binder-preview.mjs","/collections/collectio
    });
    const browse=page.getByRole("searchbox",{name:"Search cards",exact:true}),browseClear=page.locator(".collection-browse-search>.collection-search-clear");
    await browse.waitFor();assert.equal(await browseClear.isVisible(),false);
-   const original=await page.locator(".binder-preview-grid li").count();
-   assert(original>0);await browse.fill("zzzz-no-match");assert.equal(await page.locator(".binder-preview-grid li").count(),0);assert.equal(await browseClear.isVisible(),true);
+   const owned=page.locator(".binder-preview-grid li:not(.binder-empty-pocket)"), pockets=page.locator(".binder-preview-grid li.binder-empty-pocket");
+   const original=await owned.count();assert.equal(await pockets.count(),9-original,"physical binder page keeps nine sleeves");
+   assert(original>0);await browse.fill("zzzz-no-match");assert.equal(await owned.count(),0);assert.equal(await pockets.count(),9,"no card matches; all sleeves are empty");assert.equal(await browseClear.isVisible(),true);
    const box=await browseClear.boundingBox();assert(box.width>=44&&box.height>=44);
-   await browseClear.click();assert.equal(await browse.inputValue(),"");assert.equal(await browse.evaluate(e=>document.activeElement===e),true);assert.equal(await page.locator(".binder-preview-grid li").count(),original);
+   await browseClear.click();assert.equal(await browse.inputValue(),"");assert.equal(await browse.evaluate(e=>document.activeElement===e),true);assert.equal(await owned.count(),original);assert.equal(await pockets.count(),9-original);
    await browse.fill("again");await browseClear.focus();await page.keyboard.press("Enter");assert.equal(await browse.inputValue(),"");assert.equal(await browse.evaluate(e=>document.activeElement===e),true);
    const term=page.getByRole("searchbox",{name:"Find exact printing",exact:true}),lookupClear=term.locator("..").getByRole("button",{name:"Clear search"});
    await term.fill("slow");await page.getByRole("button",{name:"Find printings",exact:true}).click();

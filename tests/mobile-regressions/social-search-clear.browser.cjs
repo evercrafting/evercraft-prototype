@@ -13,7 +13,7 @@ const allowed=new Set([base+'search-clear.mjs',base+'search-clear.css',base+'emo
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  let browser;
  try{
-  browser=await(wk?webkit.launch():chromium.launch({args:['--no-sandbox']}));
+  browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']}));
   for(const width of [320,375,390,430,1280]){
    const ctx=await browser.newContext({...width<1024?devices[wk?'iPhone 13':'Pixel 7']:{},viewport:{width,height:844},reducedMotion:'reduce'});
    const page=await ctx.newPage();await page.goto('http://127.0.0.1:'+server.address().port);
