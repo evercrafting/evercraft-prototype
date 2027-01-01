@@ -314,6 +314,15 @@ module.exports=async function runUnifiedCardViewerCases(part){
         await page.waitForSelector(".viewer.synergy-card-viewer #vinfo");
         await page.waitForFunction(()=>{const v=document.querySelector(".viewer.synergy-card-viewer");return !!v?.querySelector("#vprintbtn")&&!!v.querySelector(".card-panel-name")&&!!v.querySelector("#vtcg");});
       };
+      // Standalone Synergy close removes the viewer synchronously but owns an
+      // asynchronous history.back(). Wait for the actual return entry before
+      // starting another route, otherwise WebKit can traverse back over it.
+      const closeSynergyViewer=async()=>{
+        const token=await page.locator(".viewer.synergy-card-viewer").getAttribute("data-synergy-standalone");
+        assert(token,spec.name+": Synergy viewer owns its history entry");
+        await page.locator(".viewer .v-close").click();
+        await page.waitForFunction(t=>!document.querySelector(".viewer")&&location.hash==="#/synergy/gisa"&&history.state?.evercraftSynergyViewer!==t,token);
+      };
       await openSynergyViewer();
       const synPrint=await page.evaluate(()=>{
         const v=document.querySelector(".viewer.synergy-card-viewer");
@@ -342,8 +351,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
       const synPrintAfter=(await page.locator("#vprint").textContent()).trim();
       assert.notEqual(synPrintAfter,synPrintBefore,spec.name+": choosing a printing must update the Synergy Change printing row");
       assert.equal(await deckSnapshot(),deckBefore,spec.name+": previewing a Synergy printing must not change the deck");
-      await page.locator(".viewer .v-close").click();
-      await page.waitForFunction(()=>!document.querySelector(".viewer"));
+      await closeSynergyViewer();
 
       const foldSizes=wk?[[390,664],[320,568]]:[[360,640]];
       const originalViewport=page.viewportSize();
@@ -381,8 +389,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
         const synBottom=await plusBottom();
         const synVh=await page.evaluate(()=>innerHeight);
         assert(synBottom!==null&&synBottom<=synVh+0.5,tag+": Synergy + button must be visible without scrolling ("+synBottom+" <= "+synVh+")");
-        await page.locator(".viewer .v-close").click();
-        await page.waitForFunction(()=>!document.querySelector(".viewer"));
+        await closeSynergyViewer();
 
         // Deck Edit uses the same shared single-line header layout with … aligned to name first line and cart right edge.
         await page.goto(server.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
