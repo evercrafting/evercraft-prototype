@@ -32487,6 +32487,50 @@ const scheduleCommanderRefresh=()=>{
   if(document.hidden||navigator.onLine===false)return;
   commanderRetryTimer=setTimeout(()=>void reconcileCommanderPolicy(),Math.max(1000,commanderRuntimeNext-Date.now()));
 };
+// Commander policy readiness only changes decklist Game Changer badges, their
+// accessible labels and legality flags. Update those in place so mounted card
+// tiles stay connected (a full remount detached tiles under an in-flight tap).
+function refreshDecklistPolicyIndicators(){
+  const root=document.getElementById("decklist-results");
+  if(M.base!=="list"||!root||!E||document.querySelector(".viewer"))return false;
+  for(const tile of root.querySelectorAll(".gc[id^='g-']")){
+    const card=$(tile.id.slice(2));
+    if(!card)continue;
+    const gameChanger=isDeckGameChanger(card,E);
+    const button=tile.querySelector(":scope > button.open");
+    if(button){
+      const label=button.getAttribute("aria-label")||"";
+      const marked=label.includes(", Game Changer, open card detail");
+      if(gameChanger&&!marked)button.setAttribute("aria-label",label.replace(/, open card detail$/,", Game Changer, open card detail"));
+      else if(!gameChanger&&marked)button.setAttribute("aria-label",label.replace(", Game Changer, open card detail",", open card detail"));
+    }
+    let indicators=tile.querySelector(":scope > .deck-card-indicators");
+    const badge=indicators?.querySelector(":scope > .ec-card-grid-gc");
+    if(gameChanger&&!badge){
+      const markup='<span class="ec-card-grid-gc" title="Game Changer"><span aria-hidden="true">GC</span><span class="vh">Game Changer</span></span>';
+      if(!indicators)tile.insertAdjacentHTML("beforeend",cardGridIndicators(true,hn(card),{layout:"deck-card-indicators",retainFinish:true}));
+      else{indicators.hidden=false;indicators.insertAdjacentHTML("afterbegin",markup);}
+    }else if(!gameChanger&&badge){
+      badge.remove();
+      if(!indicators.querySelector(".grid-finish:not([hidden]), .ec-card-print-sparkle"))indicators.hidden=true;
+    }
+    const reasons=Sn(card);
+    const flag=tile.querySelector(":scope > .flag");
+    if(reasons.length){
+      const text=commanderLegalFor(card)==="banned"?"Banned":fr(card)?"Not legal":"Off-color";
+      const title=reasons.join(". ");
+      if(!flag){
+        const span=document.createElement("span");
+        span.className="flag";span.title=title;span.textContent=text;
+        tile.insertBefore(span,tile.querySelector(":scope > .deck-card-indicators"));
+      }else{
+        if(flag.textContent!==text)flag.textContent=text;
+        if(flag.getAttribute("title")!==title)flag.setAttribute("title",title);
+      }
+    }else flag?.remove();
+  }
+  return true;
+}
 const reconcileCommanderPolicy=()=>refreshCommanderRuntime().then(()=>{
   refreshInboxBell();refreshOpenInbox();
   const state=currentCommanderRuntime(),key=state?.policy?.artifactSha256??null;
@@ -32506,6 +32550,7 @@ const reconcileCommanderPolicy=()=>refreshCommanderRuntime().then(()=>{
   // Refresh its existing catalog reader after a policy receipt, rather than
   // discarding the mounted public shelf and restarting the entire screen.
   else if(M.base==="cards"&&M.id==="commanders"&&document.querySelector("[data-commander-community-slot]")&&Et.refreshCommanderPolicy)Et.refreshCommanderPolicy();
+  else if(M.base==="list"&&refreshDecklistPolicyIndicators()){}
   else if(["deck","list","analysis","upgrades","guide","cards","home","decks"].includes(M.base))H(true);
 }).catch(()=>{}).finally(scheduleCommanderRefresh);
 void reconcileCommanderPolicy();
