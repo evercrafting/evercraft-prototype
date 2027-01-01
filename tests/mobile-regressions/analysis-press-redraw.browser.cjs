@@ -349,11 +349,11 @@ for(const deck of ["gisa","mdfc"])fixture.decks[deck]={...structuredClone(fixtur
    await replaceCatalog();
    assert.equal(await catalog.evaluate(()=>window.__discoveryPress.isConnected),false,engine+" discovery redraw detached the pressed control");
    await catalog.mouse.up();
-   await catalog.locator(".directory-card-detail").waitFor({timeout:5000});
+   await catalog.locator(".viewer.browse-card-viewer").waitFor({timeout:5000});
 
-   const close=catalog.getByRole("button",{name:"Close card detail"});
+   const close=catalog.locator(".v-close");
    if(await close.count()) await close.click();
-   await catalog.locator(".directory-card-detail").waitFor({state:"detached"});
+   await catalog.locator(".viewer.browse-card-viewer").waitFor({state:"detached"});
    await openCatalog();
    point=await catalogPoint();
    await catalog.mouse.move(point.x,point.y);
@@ -362,7 +362,7 @@ for(const deck of ["gisa","mdfc"])fixture.decks[deck]={...structuredClone(fixtur
    await catalog.mouse.move(8,8);
    await catalog.mouse.up();
    await catalog.waitForTimeout(300);
-   assert.equal(await catalog.locator(".directory-card-detail").count(),0,engine+" discovery release outside does not open card detail");
+   assert.equal(await catalog.locator(".viewer.browse-card-viewer").count(),0,engine+" discovery release outside does not open card detail");
   }finally{await discovery.close();}
 
   console.log(engine+" Analysis press, cancellation, focus and accessible activation checks passed");

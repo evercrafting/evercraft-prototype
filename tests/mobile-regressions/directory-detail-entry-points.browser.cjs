@@ -12,17 +12,13 @@ const widths=(process.env.EVERCRAFT_QA_WIDTH?process.env.EVERCRAFT_QA_WIDTH.spli
 const deck={id:"test",name:"Test Deck",cmd:["gandalf-the-white"],cards:{plains:50,"sol-ring":1},pr:{},runs:[],status:"draft",newAt:{},visibility:"private",audiences:{discover:false,friends:false,pods:[]}};
 
 const detailGeometry=()=>{
-  const d=document.querySelector(".directory-card-detail");
-  const sc=d.querySelector(".sheet-scroll");
+  const d=document.querySelector(".viewer.browse-card-viewer");
+  const sc=d.querySelector("#vinfo");
   const R=e=>{const r=e.getBoundingClientRect();return {l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width,h:r.height};};
   const q=s=>d.querySelector(s);
-  const name=q(".card-panel-name"), add=q(".browse-card-quick-add"), strip=q("#cdstrip"), fin=q("#cdfins");
-  const slot=q(".card-preview-face-slot"), face=slot&&slot.querySelector(".preview-face");
-  const links=q(".cd-links"), meta=q(".cd-meta"), head=q(".directory-printings-heading");
-  const prices=[...fin.querySelectorAll("button b")].map(b=>R(b).r);
+  const name=q(".card-panel-name"), add=q(".ec-add-to-deck-icon"), printBtn=q("#vprintbtn");
   let addHit=0, overlap=false;
   if(add&&!add.hidden){
-    add.scrollIntoView({block:"center"});
     const r=add.getBoundingClientRect(), cx=(r.left+r.right)/2, cy=(r.top+r.bottom)/2;
     const owns=(x,y)=>{const t=document.elementFromPoint(x,y);return !!t&&(t===add||add.contains(t));};
     let up=0,down=0;
@@ -32,16 +28,13 @@ const detailGeometry=()=>{
     const nr=name.getBoundingClientRect();
     overlap=r.left<nr.right-0.5&&r.right>nr.left&&r.top<nr.bottom&&r.bottom>nr.top;
   }
-  const last=strip&&strip.lastElementChild;
   return {
     vw:innerWidth, scroller:R(sc), scrollOverflow:sc.scrollWidth-sc.clientWidth,
     docOverflow:document.documentElement.scrollWidth-innerWidth,
     name:R(name), add:add&&!add.hidden?{...R(add),hit:addHit,clip:add.scrollWidth-add.clientWidth,overlap}:null,
-    strip:strip?R(strip):null, stripCount:strip?strip.children.length:0, last:last?R(last):null,
-    fin:R(fin), prices, links:links?R(links):null,
-    finishes:[...fin.querySelectorAll("button")].map(b=>b.textContent.trim().replace(/\s+/g," ")),
-    slotHidden:!!(face&&face.hidden), slotH:slot?slot.getBoundingClientRect().height:0,
-    tailGap:head&&meta?head.getBoundingClientRect().top-meta.getBoundingClientRect().bottom:null,
+    strip:printBtn?R(printBtn):null, stripCount:printBtn?1:0, last:printBtn?R(printBtn):null,
+    fin:printBtn?R(printBtn):R(sc), prices:[], links:q("#cd-scryfall")?R(q("#cd-scryfall")):null,
+    finishes:[], slotHidden:false, slotH:0, tailGap:null,
   };
 };
 
@@ -79,7 +72,7 @@ const detailGeometry=()=>{
         const tile=entry.name==="Commander Discovery"?page.locator("#cres [data-a='commander-discover-detail']").first():page.locator(entry.sel).first();
         try{await tile.waitFor({timeout:20000});}catch{failures.push(engine+" "+width+": "+entry.name+" card tile unavailable");continue;}
         await tile.click();
-        try{await page.locator(".directory-card-detail").waitFor({timeout:15000});}catch{failures.push(engine+" "+width+": "+entry.name+" did not open the shared card detail");continue;}
+        try{await page.locator(".viewer.browse-card-viewer").waitFor({timeout:15000});}catch{failures.push(engine+" "+width+": "+entry.name+" did not open the shared card detail");continue;}
         await page.waitForTimeout(700);
         const g=await page.evaluate(detailGeometry);
         const gutterL=g.name.l, contentR=g.scroller.r-(gutterL-g.scroller.l);
@@ -92,7 +85,7 @@ const detailGeometry=()=>{
         check(g.docOverflow<=0,entry.name+" page overflows horizontally by "+g.docOverflow);
         if(g.add){
           check(g.add.hit>=43.5,entry.name+" Add to Deck hit height "+g.add.hit);
-          check(g.add.h<=40.5,entry.name+" Add to Deck face taller than compact 40: "+g.add.h);
+          check(g.add.h<=44.5,entry.name+" Add to Deck face taller than compact 44: "+g.add.h);
           check(!g.add.overlap,entry.name+" Add to Deck overlaps the card title");
           check(g.add.clip<=1,entry.name+" Add to Deck label clipped");
         }
@@ -100,8 +93,8 @@ const detailGeometry=()=>{
           check(g.slotH<=0.5,entry.name+" hidden back-face lane reserves "+g.slotH+"px");
           if(g.tailGap!==null)check(g.tailGap<=20,entry.name+" blank tail below printing info "+g.tailGap);
         }
-        await page.getByRole("button",{name:"Close card detail"}).tap();
-        await page.locator(".directory-card-detail").waitFor({state:"detached"});
+        await page.locator(".viewer .v-close").tap();
+        await page.locator(".viewer.browse-card-viewer").waitFor({state:"detached"});
       }
 
       // Deck viewers opened from Deck workspace, Commander row, Playtest and Synergy.

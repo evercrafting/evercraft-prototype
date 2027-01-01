@@ -61,7 +61,7 @@ function realArt(url){
    const state=JSON.parse(localStorage.ec5);return {deck:state.decks.probe,reminder:state.feed?.alerts?.["precon:nac:merfolk-regiment"]};
   });
   const before=await saved();assert(before.deck);
-  await check("Card Directory","cards",true);
+  await check("Sanctuary","cards",true);
   await p.locator('#cq').waitFor();
   await p.getByRole('tab',{name:"Recently Released",exact:true}).waitFor();
   await shot('directory');

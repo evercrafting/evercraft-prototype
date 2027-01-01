@@ -27,7 +27,7 @@ const base=process.env.EVERCRAFT_TEST_URL;
   const errors=[];
   page.on("pageerror",error=>errors.push(error.message));
   await page.goto(base+"#/cards",{waitUntil:"domcontentloaded"});
-  await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
+  await page.getByRole("heading",{name:"Sanctuary",exact:true}).waitFor();
   await page.getByRole("searchbox").fill("metadata sample");
   const invalid=page.getByRole("button",{name:/Invalid metadata sample/});
   const exact=page.getByRole("button",{name:/Unknown legality sample/});

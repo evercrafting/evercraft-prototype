@@ -148,9 +148,9 @@ const cards=Array.from({length:28},(_,i)=>{
   assert.match(await tile.nth(1).innerText(),/FIN · #2 · JA/);
   assert.match(await tile.nth(1).locator(".directory-price").innerText(),/\$49\.00/);
   await tile.nth(1).tap();
-  const detail=page.locator(".cdsheet");await detail.waitFor();
-  await page.waitForFunction(expected=>document.querySelector(".cdsheet #cdimg img")?.getAttribute("src")?.includes(expected),cards[1].id);
-  await detail.getByRole("button",{name:"Close card detail"}).tap();await detail.waitFor({state:"detached"});
+  const detail=page.locator(".viewer.browse-card-viewer");await detail.waitFor();
+  await page.waitForFunction(expected=>document.querySelector(".viewer.browse-card-viewer .slot:not(.side) .slide img.hi.on")?.getAttribute("src")?.includes(expected),cards[1].id);
+  await detail.locator(".v-close").tap();await detail.waitFor({state:"detached"});
   // Let the closing viewer restore its source before performing a new scroll.
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   // Observe the reached boundary in the same browser task as the scroll.

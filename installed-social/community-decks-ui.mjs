@@ -1,6 +1,7 @@
 // Dark, original EverCraft component. The host owns the approved route,
 // account lifecycle, catalog/card-art resolver, deck import and share link.
 // Do not mount or import this in the live shell before backend admission.
+import {bindSocialSearchClear} from './installed-ui/search-clear.mjs';
 import {createCommunityPageWindow,createCommunityMutation} from "./community-decks-state.mjs";
 export function mountCommunityDecks({enabled=false,root,client,currentContext,accountEvents,cardName,resolveCard,renderArtwork,copyPublicDeck,sharePublication,signIn,strategies=[],bindProgressiveBrowse,scrollport,initialPublicationId,returnToCaller,returnLabel="Back",admission,signal:hostSignal}={}){
   if(enabled!==true)return null;
@@ -113,7 +114,9 @@ export function mountCommunityDecks({enabled=false,root,client,currentContext,ac
     feedReturn=null;
     const run=begin(),box=frame('Community decks');box.prepend(heading('Community decks'));
     const query=el('input',{type:'search',placeholder:'Search decks or commanders','aria-label':'Search community decks',value:filters.query??''});
-    const form=el('form',{class:'ec-community-search'},[query,el('button',{type:'submit',class:'ec-community-action',text:'Search'})]);
+    const searchHost=el('div',{class:'social-search-clear-field'},[query]);
+    const form=el('form',{class:'ec-community-search'},[searchHost,el('button',{type:'submit',class:'ec-community-action',text:'Search'})]);
+    bindSocialSearchClear(query,searchHost,{signal:run.signal,active:()=>active(run),onClear:()=>{filters={...filters,query:''};void reset();}});
     form.addEventListener('submit',e=>{e.preventDefault();filters={...filters,query:query.value.trim()};query.blur();void reset();});
     const controls=el('div',{class:'ec-community-controls'},[
       select('Sort',[['newest','Newest'],['top','Most liked']],filters.sort,v=>{filters={...filters,sort:v};void reset();}),

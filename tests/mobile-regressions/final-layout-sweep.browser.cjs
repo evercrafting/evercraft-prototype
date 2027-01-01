@@ -240,11 +240,10 @@ function inspectWords(el){
     });
    },inspectWords.toString());
    assert(releases.length>0,label+"New Releases cards missing");
+   const heights=new Set(releases.map(r=>r.height));
+   assert(heights.size<=1,label+"New Releases card names must share identical single-line height: "+JSON.stringify([...heights]));
    for(const row of releases){
-    const reserved=width<=649?3:2;
-    assert(Math.abs(row.lines-reserved)<.1,label+"New Releases name does not reserve "+reserved+" lines: "+JSON.stringify(row));
-    assert.deepEqual(row.bad,[],label+"New Releases breaks words: "+row.text);
-    assert(row.spacing&&row.inside,label+"New Releases lines are uneven or clipped: "+JSON.stringify(row));
+    assert(row.lines<=1.5,label+"New Releases name must stay single-line with ellipsis: "+JSON.stringify(row));
    }
 
    await go("#/import");

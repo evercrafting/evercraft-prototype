@@ -105,19 +105,19 @@ const regular={id:id(1),oracle_id:oid,name:'Gallery fixture Hero',set:'tqa',set_
     for(const i of [2,3]){
       const tile=gallery.locator('[data-magic-preview-exact="'+id(i)+'"]');
       await tile.tap();
-      const detail=page.locator('body>.cdsheet');
+      const detail=page.locator('body>.viewer.browse-card-viewer');
       await detail.waitFor();
-      await detail.locator('#cdstrip [data-cdp="'+id(1)+'"]').waitFor();
-      const image=detail.locator('#cdimg img');
+      await detail.locator('#vprintbtn').waitFor();
+      const image=detail.locator('#track .slot:nth-child(3) .slide img.hi.on').first();
       assert.equal(await image.getAttribute('data-release-sid'),id(i));
       assert.match(await image.getAttribute('src'),new RegExp(id(i)));
-      assert.match(await detail.locator('#cdset').innerText(),/TQC #7/i);
-      await detail.getByRole('button',{name:'View full screen'}).tap();
+      assert.match(await detail.locator('#vprint').innerText(),/TQC #7/i);
+      await detail.locator('#track .slot:nth-child(3) .slide').first().tap();
       const lightbox=page.locator('.lb');await lightbox.waitFor();
       assert.match(await lightbox.locator('.lb-img').first().getAttribute('src'),new RegExp(id(i)));
       await lightbox.getByRole('button',{name:'Close enlarged card'}).tap();
       await lightbox.waitFor({state:'detached'});
-      await detail.getByRole('button',{name:'Close card detail'}).tap();
+      await detail.locator('.v-close').tap();
       await detail.waitFor({state:'detached'});
     }
     assert.deepEqual(errors,[]);

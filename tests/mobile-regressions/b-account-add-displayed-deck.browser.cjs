@@ -243,7 +243,7 @@ const EXPOSE=true;
     await page.evaluate(connectFixture,{...fixtureArgs,collectionsEnabled:false,showConflict:process.env.MODE==='conflict'||process.env.MODE==='server'});
     await page.locator('.library-cover').first().waitFor({timeout:30000}) .catch(async e=>{console.log('BODY',await page.evaluate(()=>document.body.innerText.slice(0,800)));throw e;});
     await page.evaluate(()=>{location.hash='#/cards';});
-    await page.getByRole('heading',{name:'Card Directory',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'Sanctuary',exact:true}).waitFor();
     await page.waitForTimeout(1500);
     await page.locator('#cq').fill('Court of Ambition');
     const tile=page.locator('[data-cxpick="court-of-ambition"]').first();
@@ -252,7 +252,7 @@ const EXPOSE=true;
     global.blockSave=process.env.BLOCKSAVE==='1';
     if(process.env.PRESET==='runs'){console.log('preset', await page.evaluate(()=>{const d=Object.values(window.__mmeH().decks)[0]; d.runs=[{score:60,from:'engine'}]; return JSON.stringify(d.runs);}));}
     const chooser=page.locator('dialog.discovery-deck-selector');
-    const launch=page.locator('.cdsheet .browse-card-quick-add');
+    const launch=page.locator('.viewer.browse-card-viewer .ec-add-to-deck-icon');
     for(let k=0;k<2;k++){
       await launch.click();await chooser.waitFor();
       await chooser.getByRole('button',{name:'Close deck selection'}).click();

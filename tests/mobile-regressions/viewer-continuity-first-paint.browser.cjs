@@ -79,28 +79,39 @@ const feed={...bundled,prints:[[oracle.name,oracle.oracle_id,"qa","1","2026-12-1
   const decoded=await retained.elementHandle();
   await page.evaluate(()=>window.__ec.refreshBrowseFeed());
   assert(await decoded.evaluate(img=>img.isConnected&&img.complete&&img.naturalWidth>0),"same-feed refresh retains the decoded exact artwork node");
-  for(const [printing,type,mana] of [[id,oracle.type_line,oracle.mana_cost],[coldId,coldType,"{3}"]]){
+  for(const [printing] of [[id,oracle.type_line,oracle.mana_cost],[coldId,coldType,"{3}"]]){
    const tile=printings.locator('[data-magic-printing-exact="'+printing+'"]');
    await tile.scrollIntoViewIfNeeded();
    await page.evaluate(()=>{
     window.firstDetailIdentity=null;
     const observer=new MutationObserver(()=>{
-     const panel=document.querySelector(".cdsheet .card-detail-panel");
+     const panel=document.querySelector(".viewer.browse-card-viewer .card-detail-panel");
      if(!panel)return;
-     const line=panel.querySelector(".tl2");
-     window.firstDetailIdentity={text:line?.textContent||"",mana:line?.querySelector(".mana")?.getAttribute("aria-label")||""};
+     const name=panel.querySelector("#vname");
+     const leg=panel.querySelector(".v-leg");
+     window.firstDetailIdentity={
+       name:(name?.textContent||"").trim(),
+       leg:(leg?.textContent||"").trim(),
+       hasTl2:!!panel.querySelector(".tl2,.card-panel-type,.card-panel-mana"),
+     };
      observer.disconnect();
     });
     observer.observe(document.body,{subtree:true,childList:true});
    });
    await tile.tap();
-   const detail=page.locator(".cdsheet.directory-card-detail");await detail.waitFor();
-   const first=await page.evaluate(()=>window.firstDetailIdentity);assert.equal(first.mana,mana||"","mana symbols exist in the first mounted detail frame");
-   assert.match(first.text,new RegExp(type.replace(/[.*+?^$()|[\]\\]/g,"\\$&")),"type must exist in the first mounted detail frame");
-   const initial=await detail.locator(".tl2").textContent();
+   const detail=page.locator(".viewer.browse-card-viewer");await detail.waitFor();
+   const first=await page.evaluate(()=>window.firstDetailIdentity);
+   assert(first&&first.name.length>0,"card name must exist in the first mounted detail frame");
+   assert(first.leg.length>0,"Commander legality must exist in the first mounted detail frame");
+   assert.equal(first.hasTl2,false,"visible type line and mana symbols must be absent from the viewer panel");
+   const initialBox=await detail.locator(".v-leg").boundingBox();
+   const initialText=(await detail.locator(".v-leg").textContent())||"";
    await page.waitForTimeout(750);
-   assert.equal(await detail.locator(".tl2").textContent(),initial,"printing lookup never adds or displaces white identity text");
-   await detail.getByRole("button",{name:"Close card detail"}).tap();await detail.waitFor({state:"detached"});
+   assert.equal((await detail.locator(".v-leg").textContent())||"",initialText,"printing lookup never changes legality text");
+   assert.equal(await detail.locator(".tl2,.card-panel-type,.card-panel-mana").count(),0,"type/mana row never appears after printing lookup");
+   const afterBox=await detail.locator(".v-leg").boundingBox();
+   assert(Math.abs(afterBox.y-initialBox.y)<=1,"legality line never jumps after printing lookup");
+   await detail.locator(".v-close").tap();await detail.waitFor({state:"detached"});
   }
   assert.deepEqual(errors,[]);
   await ctx.close();

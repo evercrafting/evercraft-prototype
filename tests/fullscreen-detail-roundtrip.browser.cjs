@@ -64,23 +64,27 @@ alternate.image_uris.normal=alternateNormal;alternate.image_uris.small=alternate
   await tile.scrollIntoViewIfNeeded();
   const scroll=await p.locator("main.directory-page").evaluate(el=>{window.originalDirectory=el;return el.scrollTop;});
   await tile.click();
-  const detail=p.locator(".cdsheet"),dialog=p.locator(".lb");
-  await detail.locator('[data-cdp="'+alternate.id+'"]').waitFor();
-  await detail.locator('[data-cdp="'+alternate.id+'"]').click();
-  await detail.locator('[data-cdf="foil"]').click();
+  const detail=p.locator(".viewer.browse-card-viewer"),dialog=p.locator(".lb");
+  await detail.waitFor();
+  // Select the alternate printing and foil finish through the unified "Change printing" sheet.
+  await detail.locator("#vprintbtn").click();
+  const picker=p.locator(".exact-printing-picker");
+  await picker.waitFor();
+  await picker.locator('#pkgrid [data-pid="'+alternate.id+'"]').waitFor();
+  await picker.locator('#pkgrid [data-pid="'+alternate.id+'"]').click();
+  await picker.locator('#pkprev [data-fin="foil"]').click();
+  await picker.locator("#pkuse").click();
+  await picker.waitFor({state:"detached"});
   await p.waitForFunction(id=>{
-    const img=document.querySelector("#cdimg img");
+    const img=document.querySelector(".viewer.browse-card-viewer .slot[aria-hidden='false'] .slide img.hi.on");
     return img?.naturalWidth>0&&((img?.dataset?.ecCornerSource&&img.getAttribute("src")===img.dataset.ecCornerBlob)?img.dataset.ecCornerSource:(img?.currentSrc||"")).includes(id);
   },alternate.id);
-  await detail.evaluate(el=>{window.originalDetail=el;window.originalClose=el.querySelector(".cdx");});
+  await detail.evaluate(el=>{window.originalDetail=el;window.originalClose=el.querySelector(".v-close");});
+  const centerSlide=()=>detail.locator('.slot:not(.side)[aria-hidden="false"] .slide');
   const open=async(id)=>{
-    // Selecting a finish scrolls the sheet to its lower controls. Return
-    // to the card like a user would; clipped-off artwork is intentionally
-    // hidden (including its accessible fullscreen control).
-    await detail.locator(".sheet-scroll").evaluate(el=>el.scrollTo({top:0,behavior:"instant"}));
-    await detail.getByRole("button",{name:"View full screen"}).tap().catch(async error=>{
+    await centerSlide().tap({force:true}).catch(async error=>{
       console.error("detail entrance",await detail.evaluate(el=>({
-        inert:el.inert,scroll:el.querySelector(".sheet-scroll").scrollTop,art:el.querySelector("#cdimg")?.outerHTML,
+        inert:el.inert,
         dialogs:[...document.querySelectorAll('[role="dialog"]')].map(d=>d.className)
       })),errors);
       throw error;
@@ -93,24 +97,28 @@ alternate.image_uris.normal=alternateNormal;alternate.image_uris.small=alternate
   };
   const check=async(row)=>{
     await dialog.waitFor({state:"detached"});
-    assert.equal(await detail.locator(".cd-meta h3").innerText(),row.name);
-    assert.match(await detail.locator("#cdimg img").evaluate(img=>(img.dataset.ecCornerSource&&img.getAttribute("src")===img.dataset.ecCornerBlob)?img.dataset.ecCornerSource:(img.getAttribute("src")||"")),new RegExp(row.id));
-    assert.match(await detail.locator("#cdset").innerText(),new RegExp("#"+row.collector_number+"(?:\\s|$)"));
-    assert(await detail.evaluate(el=>el===window.originalDetail&&el.querySelector(".cdx")===window.originalClose&&!el.inert),"same detail, chrome and modal ownership");
-    await p.waitForFunction(()=>document.activeElement===document.querySelector(".cdsheet [data-a=directory-detail-enlarge]"));
+    assert.equal(await detail.locator("#vname").innerText(),row.name);
+    assert.match(await centerSlide().locator("img.hi.on").first().evaluate(img=>(img.dataset.ecCornerSource&&img.getAttribute("src")===img.dataset.ecCornerBlob)?img.dataset.ecCornerSource:(img.getAttribute("src")||img.currentSrc||"")),new RegExp(row.id));
+    assert.match(await detail.locator("#vprint").innerText(),new RegExp("#"+row.collector_number+"(?:\\s|$)"));
+    assert(await detail.evaluate(el=>el===window.originalDetail&&el.querySelector(".v-close")===window.originalClose&&!el.inert),"same detail, chrome and modal ownership");
     assert.equal(await p.locator(".lb-shared-source-hidden").count(),0);
     assert(await p.locator("main.directory-page").evaluate((el,y)=>el===window.originalDirectory&&Math.abs(el.scrollTop-y)<=1,scroll));
   };
   // Hold the exact preferred large image, not the visible normal image.
   // A single real tap must mount a decoded fullscreen card on its first frame,
   // before releasing the high-resolution request. No eventual/second-tap pass.
-  await detail.locator(".sheet-scroll").evaluate(el=>el.scrollTo({top:0,behavior:"instant"}));
-  await detail.getByRole("button",{name:"View full screen"}).evaluate(button=>{
+  await p.evaluate(()=>{
     window.firstFullscreenFrame=null;
-    button.addEventListener("click",()=>requestAnimationFrame(()=>{
-      const lb=document.querySelector(".lb"),image=lb?.querySelector(".lb-img");
-      window.firstFullscreenFrame={mounted:!!lb,decoded:!!image?.complete&&image.naturalWidth>0,source:((image?.dataset?.ecCornerSource&&image.getAttribute("src")===image.dataset.ecCornerBlob)?image.dataset.ecCornerSource:(image?.currentSrc||"")),rect:image?.getBoundingClientRect().width};
-    }),{once:true});
+    const obs=new MutationObserver(()=>{
+      const lb=document.querySelector(".lb");
+      if(!lb)return;
+      obs.disconnect();
+      requestAnimationFrame(()=>{
+        const image=lb.querySelector(".lb-img");
+        window.firstFullscreenFrame={mounted:!!lb,decoded:!!image?.complete&&image.naturalWidth>0,source:((image?.dataset?.ecCornerSource&&image.getAttribute("src")===image.dataset.ecCornerBlob)?image.dataset.ecCornerSource:(image?.currentSrc||"")),rect:image?.getBoundingClientRect().width};
+      });
+    });
+    obs.observe(document.body,{childList:true,subtree:true});
   });
   await open(alternate.id);
   await p.waitForFunction(()=>window.firstFullscreenFrame!==null);
@@ -137,11 +145,11 @@ alternate.image_uris.normal=alternateNormal;alternate.image_uris.small=alternate
     const send=(type,y)=>lb.dispatchEvent(new PointerEvent(type,{pointerType:"touch",pointerId:19,isPrimary:true,bubbles:true,cancelable:true,clientX:178,clientY:y}));
     send("pointerdown",350);send("pointermove",400);
     await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
-    const state={name:document.querySelector(".cd-meta h3").textContent,
+    const state={name:document.querySelector(".viewer.browse-card-viewer #vname").textContent,
       shade:Number(getComputedStyle(lb.querySelector(".lb-bg")).opacity),
       close:Number(getComputedStyle(lb.querySelector(".lb-x")).opacity),
       matte:getComputedStyle(lb).backgroundColor,
-      hidden:getComputedStyle(document.querySelector("#cdimg")).visibility};
+      hidden:getComputedStyle(document.querySelector(".viewer.browse-card-viewer .slot:not(.side)[aria-hidden='false'] .slide")).visibility};
     send("pointermove",510);send("pointerup",525);
     return state;
   });
@@ -161,7 +169,7 @@ alternate.image_uris.normal=alternateNormal;alternate.image_uris.small=alternate
   await open(rows[2].id);await dialog.press("ArrowLeft");
   await p.waitForFunction(id=>((el)=>(el?.dataset?.ecCornerSource&&el.getAttribute("src")===el.dataset.ecCornerBlob)?el.dataset.ecCornerSource:(el?.currentSrc||""))(document.querySelector(".lb-img:not([aria-hidden])")).includes(id),rows[1].id);
   await p.keyboard.press("Escape");await check(rows[1]);
-  await detail.getByRole("button",{name:"Close card detail"}).click();
+  await detail.getByRole("button",{name:"Close and return"}).click();
   await detail.waitFor({state:"detached"});
   assert.equal(await tiles.count(),4);assert.deepEqual(errors,[]);
   console.log((wk?"WebKit":"Chromium")+": filtered Directory alternate foil → multi-card full view → held swipe, X, Back, reduced-motion Escape; exact selection, single matte, stable sheet/chrome, scroll PASS");

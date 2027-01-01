@@ -53,9 +53,9 @@ const rows=[
    assert.equal(await panel.locator('[data-key="'+rows[0].id+'"]').count(),0);
    const example=panel.locator('[data-key="'+rows[1].id+'"]');
    await example.tap();
-   const detail=page.locator(".cdsheet");
+   const detail=page.locator(".viewer.browse-card-viewer");
    await detail.getByText("Path Fixture Multiplier",{exact:true}).first().waitFor();
-   await detail.getByRole("button",{name:"Close card detail"}).tap();
+   await detail.locator(".v-close").tap();
    await detail.waitFor({state:"detached"});
    assert.equal(await roles.getByRole("button",{name:"Token multipliers",exact:true}).getAttribute("aria-pressed"),"true");
    const geo=await panel.evaluate(el=>({width:innerWidth,scroll:document.documentElement.scrollWidth,
@@ -64,7 +64,7 @@ const rows=[
    await page.locator('.commander-tabs [data-commander-tab="discover"]').tap();
    await page.locator('[data-commander-strategy="Tokens"]').waitFor();
    await page.goto(host.base+"#/cards",{waitUntil:"domcontentloaded"});
-   await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
+   await page.getByRole("heading",{name:"Sanctuary",exact:true}).waitFor();
    assert.equal(await page.locator(".commander-pathfinder").count(),0);
    assert.deepEqual(errors,[]);
    console.log("Commander strategy roles, evidence, exact detail return and independent Card Directory PASS");

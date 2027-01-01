@@ -105,15 +105,15 @@ const rows=[
    await page.waitForFunction(()=>document.querySelector("#cres")?.getAttribute("aria-busy")==="false");
    assert.equal(await paths.getByRole("heading",{name:"Token makers",exact:true}).count(),0);
    await paths.getByRole("button",{name:"Explore Path Fixture Multiplier"}).tap();
-   const detail=page.locator(".cdsheet");
+   const detail=page.locator(".viewer.browse-card-viewer");
    await detail.getByText("Path Fixture Multiplier",{exact:true}).first().waitFor();
-   await detail.getByRole("button",{name:"Close card detail"}).tap();
+   await detail.locator(".v-close").tap();
    await detail.waitFor({state:"detached"});
    assert.equal(await paths.getByRole("button",{name:"Token multipliers",exact:true}).getAttribute("aria-pressed"),"true");
    const geo=await paths.evaluate(el=>({width:innerWidth,scroll:document.documentElement.scrollWidth,end:el.getBoundingClientRect().right,taps:[...el.querySelectorAll("[aria-pressed]")].map(b=>b.getBoundingClientRect().height)}));
    assert(geo.scroll<=geo.width+1&&geo.end<=geo.width+1&&geo.taps.every(h=>h>=44),JSON.stringify(geo));
    await page.goto(host.base+"#/cards",{waitUntil:"domcontentloaded"});
-   await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
+   await page.getByRole("heading",{name:"Sanctuary",exact:true}).waitFor();
    assert.equal(await page.locator(".commander-journey").count(),0);
    assert.deepEqual(errors,[]);
    console.log("Commander journey role panels, actual-art crops, shortlist and card-view regression PASS");

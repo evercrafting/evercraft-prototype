@@ -69,7 +69,7 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   const sheet=page.locator('.viewer.synergy-card-viewer[data-synergy-standalone]');await sheet.waitFor();
   assert(await sheet.evaluate(el=>el.classList.contains('decklist-shared-viewer')));
   assert.equal(await sheet.locator('[data-inc],[data-dec],[data-print],[data-a=remove],[data-a=keepone],[data-a=card-quick-open]').count(),0,'no provisional deck write controls');
-  assert.match(await sheet.innerText(),/read-only mechanical match/);
+  assert.doesNotMatch(await sheet.innerText(),/read-only mechanical match|Why it fits/i,'Synergy viewer uses the clean Deck Edit layout without extra disclaimer text');
   const presentation=await sheet.evaluate(view=>{const panel=view.querySelector('.card-detail-panel'),rim=view.querySelector('.slot:not(.side)[aria-hidden="false"] .slide');return {panel:getComputedStyle(panel,'::before').backgroundColor,rim:getComputedStyle(rim).boxShadow,shared:view.classList.contains('decklist-shared-viewer')}});
   await sheet.getByRole('button',{name:'Close and return',exact:true}).tap();
   await sheet.waitFor({state:'detached'});

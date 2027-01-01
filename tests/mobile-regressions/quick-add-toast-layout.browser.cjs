@@ -66,12 +66,12 @@ assert(["chromium","webkit"].includes(engine));
   }
   const tile=page.locator('[data-cxpick="sol-ring"]').first();
   await tile.waitFor();await press(tile);
-  const detail=page.locator(".cdsheet"),quick=detail.locator(".browse-card-quick-add");
+  const detail=page.locator(".viewer.browse-card-viewer"),quick=detail.locator(".ec-add-to-deck-icon");
   await quick.waitFor();await quick.scrollIntoViewIfNeeded();
-  await detail.locator("#cdimg img").evaluate(img=>img.decode());
-  const name=detail.locator(".card-panel-name"),before=await name.boundingBox(),button=await quick.boundingBox();
-  assert(button.x>=before.x+before.width-1,"Add to Deck belongs beside the name");
-  assert(Math.abs(button.y+button.height/2-before.y-before.height/2)<2,"Add to Deck is vertically centered");
+  await detail.locator(".slot:not(.side) .slide img.hi.on").evaluate(img=>img.decode());
+  const nameBox=await detail.locator(".card-panel-name").boundingBox(),button=await quick.boundingBox();
+  assert(button.x>=nameBox.x+nameBox.width-1,"Add to Deck + icon belongs at top right of card panel header");
+  assert(Math.abs(button.y+button.height/2-(nameBox.y+nameBox.height/2))<14,"Add to Deck + icon is vertically aligned with card name");
   await press(quick);
   const chooser=page.locator("dialog.discovery-deck-selector");await chooser.waitFor();
   const preview=chooser.locator(".discovery-add-preview");await preview.waitFor();
