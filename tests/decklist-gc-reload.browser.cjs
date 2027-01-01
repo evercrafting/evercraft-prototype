@@ -44,6 +44,27 @@ const GC=["drannith-magistrate","the-one-ring"], PLAIN=["ainok-strike-leader","s
   assert.deepEqual(after.closed,before.closed,"collapsed sections preserved");
   assert.ok(before.closed.length>0,"a section was collapsed before the rerender");
   assert.ok(Math.abs(after.scroll-before.scroll)<3,"scroll preserved "+before.scroll+" -> "+after.scroll);
+  // The badge is the orange "Game Changer" pill, fully inside its card tile at 320, 390 and 430.
+  for (const width of [320,390,430]) {
+   await page.setViewportSize({width,height:844});
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   const pills=await page.evaluate(()=>[...document.querySelectorAll('#decklist-results .gc .ec-card-grid-gc')].map(b=>{
+    const tile=(b.closest('.gc').querySelector(':scope > .open')||b.closest('.gc')).getBoundingClientRect(), r=b.getBoundingClientRect();
+    const full=b.querySelector('.ec-gc-full'), cs=getComputedStyle(b);
+    return {id:b.closest('.gc').id,text:full&&getComputedStyle(full).display!=='none'?full.textContent:'',font:parseFloat(cs.fontSize),color:cs.color,
+     clipped:b.scrollWidth>b.clientWidth+1||(full&&full.scrollWidth>full.clientWidth+1),
+     inside:r.left>=tile.left-0.5&&r.right<=tile.right+0.5&&r.top>=tile.top-0.5&&r.bottom<=tile.bottom+0.5,
+     box:[r.left-tile.left,tile.right-r.right,tile.bottom-r.bottom,r.width].map(x=>+x.toFixed(1))};
+   }));
+   assert.ok(pills.length>=2,width+": Game Changer pills present");
+   for (const pill of pills) {
+    assert.equal(pill.text,"Game Changer",width+": pill shows the full words on "+pill.id);
+    assert.ok(pill.font>=13,width+": pill text at least 13px on "+pill.id+" "+pill.font);
+    assert.equal(pill.color,"rgb(255, 154, 108)",width+": flame-orange pill text on "+pill.id);
+    assert.equal(pill.clipped,false,width+": pill text not clipped on "+pill.id);
+    assert.ok(pill.inside,width+": pill fully inside the tile on "+pill.id+" "+JSON.stringify(pill.box));
+   }
+  }
   assert.deepEqual(errors,[]);
   console.log("PASS",wk?"webkit":"chromium",JSON.stringify({badged,before,after}));
  } finally {await browser.close();await host.close();}

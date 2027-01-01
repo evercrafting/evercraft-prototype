@@ -8,7 +8,8 @@ import {performance} from 'node:perf_hooks';
 // their limits, approves a release, or dispatches a workflow.
 const CASE=/^[a-z0-9]+(?:-[a-z0-9]+)*\.browser\.cjs$/;
 const ENGINES=['webkit','chromium'];
-export const PROFILE={webkit:{shards:3,budgetMs:720000},chromium:{shards:4,budgetMs:360000}};
+export const LEGACY_PROFILE={webkit:{shards:3,budgetMs:720000},chromium:{shards:4,budgetMs:360000}};
+export const PROFILE={webkit:{shards:4,budgetMs:720000},chromium:{shards:5,budgetMs:360000}};
 const CASE_LIMIT_MS=120000, RESERVE=.15;
 export function parseRegistryLog(raw){
  let engine,shard,count,assigned,last,started,failedCase,timeout=false;
@@ -77,9 +78,11 @@ export function measureFocused(root,registry,names,{spawn=spawnSync,now=()=>perf
  return results;
 }
 async function main(args){
- const logs=[],focus=[];let root=process.cwd(),registry;
+ const logs=[],focus=[];let root=process.cwd(),registry,legacy=false;
  for(let i=0;i<args.length;i++){
-  const flag=args[i],value=args[++i];
+  const flag=args[i];
+  if(flag==='--legacy'){legacy=true;continue;}
+  const value=args[++i];
   if(!value)throw Error('Missing value for '+flag);
   if(flag==='--log')logs.push(parseRegistryLog(readFileSync(value,'utf8')));
   else if(flag==='--root')root=resolve(value);
@@ -93,19 +96,28 @@ async function main(args){
  for(const l of logs)console.log(`Observed ${l.engine} shard ${l.shard}: ${l.timings.size}/${l.assigned} completed, ${(l.elapsedMs/1000).toFixed(1)}s through last PASS; ${l.timeout?'AGGREGATE TIMEOUT':l.failedCase?'FAILED '+l.failedCase:l.complete?'registry complete':'INCOMPLETE'}`);
  const measured=measureFocused(root,registry,[...new Set(focus)]);
  for(const p of measured)console.log(`Focused ${p.engine} ${p.name}: ${p.passed?'PASS':'FAIL'} ${(p.ms/1000).toFixed(1)}s`);
- // When present, use the exact candidate's protected partition function.
- // A missing/incomplete planner is not silently treated as a different layout.
- const plannerPath=join(root,'.github/release/mobile-regression-partition.mjs');
+ // Import the selector the actual runner uses, not merely its weighting
+ // helper. The legacy WebKit topology was lexical even on balanced Android.
  const runnerPath=join(root,'.github/release/run-mobile-regressions.mjs');
- let partitioner;
- if(existsSync(plannerPath)){
-  ({partitionMobileRegressionCases:partitioner}=await import(pathToFileURL(plannerPath).href));
-  if(typeof partitioner!=='function')throw Error('Invalid candidate partition planner');
- }else if(existsSync(runnerPath)&&readFileSync(runnerPath,'utf8').includes('partitionMobileRegressionCases')){
-  throw Error('Missing candidate partition planner');
+ const plannerPath=join(root,'.github/release/mobile-regression-partition.mjs');
+ const runner=existsSync(runnerPath)?await import(pathToFileURL(runnerPath).href):null;
+ if(!runner)throw Error('Missing candidate registry runner');
+ let profile=legacy?LEGACY_PROFILE:PROFILE,partitioner=runner.selectMobileRegressionShards;
+ if(typeof partitioner!=='function'){
+  profile=LEGACY_PROFILE;
+  if(existsSync(plannerPath)){
+   const {partitionMobileRegressionCases:plan}=await import(pathToFileURL(plannerPath).href);
+   if(typeof plan!=='function')throw Error('Invalid candidate partition planner');
+   partitioner=(cases,engine,count)=>engine==='webkit'
+    ?Array.from({length:count},(_,i)=>cases.filter((_,index)=>index%count===i))
+    :plan(cases,engine,count);
+  }else if(readFileSync(runnerPath,'utf8').includes('partitionMobileRegressionCases')){
+   throw Error('Missing candidate partition planner');
+  }
  }
- console.log('Projection layout: '+(partitioner?'exact candidate duration-balanced partition':'legacy round-robin partition'));
- const projection=projectRegistry(names,logs,measured,PROFILE,partitioner);
+ console.log('Projection layout: '+(partitioner?'exact candidate registry selection':'legacy round-robin partition')+
+  '; '+profile.webkit.shards+' WebKit / '+profile.chromium.shards+' Chromium shards');
+ const projection=projectRegistry(names,logs,measured,profile,partitioner);
  for(const p of projection)for(const g of p.groups){
   console.log(`${p.engine} shard ${g.shard}: ${(g.knownMs/1000).toFixed(1)}s observed-case projection / ${p.budgetMs/1000}s cap; ${g.status}${g.unknown.length?'; unmeasured: '+g.unknown.join(', '):''}${g.slow.length?'; long cases: '+g.slow.map(x=>x.name).join(', '):''}`);
  }

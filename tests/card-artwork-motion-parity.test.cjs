@@ -42,7 +42,8 @@ test("opaque carousel foreground uses the Directory content boundary, including 
   assert(api.opacity(1,0,"content",false,0).every(frame=>frame.opacity===0));
   assert.match(slice("/* Decklist card detail:","/* The shared card detail uses"),/cardFlightForegroundStartFrames\(neighborFrom\?\.\[i\]\?\?exitTransform\(el,viewer\),handoff\)/);
   assert.match(slice("function paintCardPull(","function readCardPull("),/decklistPullSidePose\(side,frame\.chrome\?\?frame\.shade\)/);
-  assert.match(slice("function settleCardPull(","function bindViewerPullToClose("),/cardFlightForegroundStartFrames\(start,handoff\)/);
+  // Pull cancel returns side previews on the same eased keys as the center card spring-back.
+  assert.match(slice("function settleCardPull(","function bindViewerPullToClose("),/const level=sideFrom\+\(sideTo-sideFrom\)\*ease;/);
 });
 test("the existing single-owner lifecycle keeps both adapters' cancellation and interrupted returns intact",()=>{
   for(const adapter of [slice("/* Decklist card detail:","/* The shared card detail uses"),slice("/* The shared card detail uses","  // The actual sheet stays mounted")]){

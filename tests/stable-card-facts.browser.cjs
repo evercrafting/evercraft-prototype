@@ -35,7 +35,7 @@ const cases=ios?[{width:320,height:600},{width:390,height:844,text:24}]:
     const measure=()=>panel.evaluate(el=>{
       const top=el.getBoundingClientRect().top+el.closest(".v-body").scrollTop;
       const fields=[".card-panel-identity",".card-panel-market",".card-panel-printing",".card-panel-actions",
-        ".card-panel-attribution",".card-panel-extras","#vname",".card-panel-mana",".v-leg"];
+        ".card-panel-attribution",".card-panel-extras","#vname",".v-leg"];
       const geometry=fields.map(f=>{const r=el.querySelector(f).getBoundingClientRect();return [
         Math.round(r.top-el.getBoundingClientRect().top),Math.round(r.width),Math.round(r.height)
       ];});

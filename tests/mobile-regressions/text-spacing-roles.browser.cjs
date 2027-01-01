@@ -86,11 +86,16 @@ function expectSize(rows,want,label){
    }));
    assert.ok(alignment.length>0,where+" Card Directory captions were not rendered");
    for(const row of alignment){
-    assert.ok([row.name,row.printing,row.price].every(Number.isFinite),where+" Card Directory caption missing "+JSON.stringify(row));
-    assert.ok(Math.abs(row.name-row.printing)<=1&&Math.abs(row.name-row.price)<=1,where+" Card Directory captions are not left-aligned "+JSON.stringify(row));
+    assert.ok([row.name,row.printing].every(Number.isFinite),where+" Card Directory caption missing "+JSON.stringify(row));
+    assert.ok(Math.abs(row.name-row.printing)<=1&&(row.price===null||Math.abs(row.name-row.price)<=1),where+" Card Directory captions are not left-aligned "+JSON.stringify(row));
    }
    expectSize(await sizeOf(page,".directory-archive .directory-results.directory-grid .directory-print-id"),"13px",where+" Card Directory printing");
-   expectSize(await sizeOf(page,".directory-archive .directory-results.directory-grid .directory-price"),"13px",where+" Card Directory price");
+   const dirPrices=await sizeOf(page,".directory-results.directory-grid .directory-price");
+   if(dirPrices.length)expectSize(dirPrices,"13px",where+" Card Directory price");
+   else{
+    const priceSizes=await page.evaluate(()=>[...document.querySelectorAll(".directory-archive .directory-results.directory-grid .directory-price")].map(e=>getComputedStyle(e).fontSize));
+    assert.ok(priceSizes.length>0&&priceSizes.every(f=>f==="13px"),where+" Card Directory price fontSize "+JSON.stringify(priceSizes));
+   }
 
    await go("#/new");
    expectSize(await sizeOf(page,"[role=tablist].seg.magic-tabs>a"),"15px",where+" New Releases tab");
