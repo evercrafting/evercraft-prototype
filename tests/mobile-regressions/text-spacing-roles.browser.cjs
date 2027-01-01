@@ -29,8 +29,7 @@ function expectSize(rows,want,label){
    {name:"390",width:390,height:844},
    {name:"desktop",width:1280,height:900,desktop:true}
   ];
-  const runProfile=async profile=>{
-
+  for(const profile of profiles){
    const context=await browser.newContext({...(profile.desktop?{viewport:{width:profile.width,height:profile.height}}:{...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width:profile.width,height:profile.height}}),serviceWorkers:"block",reducedMotion:"reduce"});
    await useLocalLibrary(context,"Sizing QA",fixture);
    const page=await context.newPage();
@@ -133,12 +132,6 @@ function expectSize(rows,want,label){
    assert.ok(overflow<=1,where+" horizontal overflow "+overflow);
    await context.close();
    console.log("ok",where);
-  };
-  if(engine==="chromium"){
-   const results=await Promise.allSettled(profiles.map(runProfile));
-   for(const result of results)if(result.status==="rejected")throw result.reason;
-  }else{
-   for(const profile of profiles)await runProfile(profile);
   }
  }finally{
   if(browser)await browser.close();
