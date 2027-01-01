@@ -42,13 +42,15 @@ async function checkGridTileCaptions(page,label){
 }
 
 module.exports=async function runUnifiedCardViewerCases(part){
+  assert(["journey","fold","followups"].includes(part),"unknown unified viewer case part: "+part);
   const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
   const server=await serveHomeScreen(()=>path.resolve(__dirname,"../.."));
-  const browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+  let browser;
   const specs=wk
     ?[{name:"iPhone 13",opts:{...devices["iPhone 13"],serviceWorkers:"block"}}]
     :[{name:"Pixel 7",opts:{...devices["Pixel 7"],serviceWorkers:"block"}},{name:"Desktop 1440",opts:{viewport:{width:1440,height:900},serviceWorkers:"block"}}];
   try{
+    browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
     for(const spec of specs){
       const context=await browser.newContext(spec.opts);
       await useLocalLibrary(context,"Unified card viewer QA");
@@ -304,16 +306,21 @@ module.exports=async function runUnifiedCardViewerCases(part){
       await page.locator(".viewer .v-close").click();
       await page.waitForFunction(()=>!document.querySelector(".viewer"));
 
-      // 6. Follow-ups: Synergy viewer renders the same Change printing row, and the + button
+      }
+      if(part==="fold"){
+      // 6. Independently registered fold/Synergy viewer journey: same Change printing row and + button
       // stays above the fold on iPhone 13 and small iPhones (Commander Discovery, Directory, Synergy).
       const deckSnapshot=()=>page.evaluate(()=>{const d=JSON.parse(localStorage.getItem("ec5")).decks.gisa;return JSON.stringify([d.cards,d.pr||{}]);});
       const plusBottom=()=>page.evaluate(()=>{const plus=document.querySelector(".viewer .ec-add-to-deck-icon");return plus?plus.getBoundingClientRect().bottom:null;});
       const openSynergyViewer=async()=>{
         await page.goto(server.base+"#/synergy/gisa",{waitUntil:"domcontentloaded"});
         const analyze=page.getByRole("button",{name:"Analyze deck",exact:true});
-        if(await analyze.isVisible().catch(()=>false))await analyze.click({timeout:20000});
-        else await analyze.waitFor({state:"visible",timeout:4000}).then(()=>analyze.click()).catch(()=>{});
         const tiles=page.locator("main.synergy-screen .synergy-results [data-synergy-name]");
+        // If returning to already-rendered results, do not spend four seconds
+        // waiting for an Analyze button that is no longer needed. For a cold
+        // fixture, retain the original explicit analysis path and tile proof.
+        if(await analyze.isVisible().catch(()=>false))await analyze.click({timeout:20000});
+        else if(!(await tiles.first().isVisible()))await analyze.waitFor({state:"visible",timeout:4000}).then(()=>analyze.click()).catch(()=>{});
         await tiles.first().waitFor({timeout:60000});
         await tiles.first().click();
         await page.waitForSelector(".viewer.synergy-card-viewer #vinfo");
@@ -921,7 +928,14 @@ module.exports=async function runUnifiedCardViewerCases(part){
       console.log("PASS:",spec.name);
     }
   }finally{
-    await browser.close();
-    await server.close();
+    // Close both owned resources even if one fails. The case is successful
+    // only after both cleanup promises have actually settled successfully.
+    const cleanup=await Promise.allSettled([
+      Promise.resolve().then(()=>browser?.close()),
+      Promise.resolve().then(()=>server.close()),
+    ]);
+    const failures=cleanup.filter(result=>result.status==="rejected");
+    if(failures.length)throw new AggregateError(failures.map(result=>result.reason),"unified viewer cleanup failed");
+    console.log("Unified viewer resources closed:",part);
   }
 };

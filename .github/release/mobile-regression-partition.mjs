@@ -136,7 +136,8 @@ const seconds=Object.freeze({
   "synergy-picker-artwork":[26,21],
   "synergy-shared-header-return":[8,6],
   "text-spacing-roles":[31,30],
-  "unified-card-viewer-and-grid-tiles":[110,87],
+  "unified-card-viewer-and-grid-tiles":[80,60],
+  "unified-card-viewer-fold-layout":[80,60],
   "unified-card-viewer-followups":[75,42],
   "viewer-continuity-first-paint":[22,12],
   "visibility-stale-refresh":[5,5],
@@ -279,7 +280,10 @@ const expandedSeconds=Object.freeze({
   "synergy-picker-artwork":[26,21],
   "synergy-shared-header-return":[7,6],
   "text-spacing-roles":[30,30],
-  "unified-card-viewer-and-grid-tiles":[117,59],
+  // Provisional conservative estimates for the two independent viewer cases
+  // (old combined journey reached 106s before cleanup, then hit 120s).
+  "unified-card-viewer-and-grid-tiles":[80,60],
+  "unified-card-viewer-fold-layout":[80,60],
   "unified-card-viewer-followups":[46,44],
   "viewer-continuity-first-paint":[18,12],
   "visibility-stale-refresh":[6,5],
