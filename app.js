@@ -7260,6 +7260,11 @@ function reconcileSortedDeckLibrary(list,rows,ordered,mounted){
   }
 }
 function renderDeckLibraryResults({preserveWindow=false,reorder=false}={}){
+  const heldMain=document.querySelector('#app > main.decks-screen');
+  if(libraryAccountHold()||heldMain?.dataset.libraryAccountHold){
+    syncLibraryAccountHold();
+    return;
+  }
   if(!preserveWindow)wt.limit=deckLibraryBatchSize;
   const rows=deckLibraryRows();
   const list=document.getElementById("dlist");
@@ -7283,6 +7288,7 @@ function renderDeckLibraryResults({preserveWindow=false,reorder=false}={}){
   if(more.innerHTML!==next)more.innerHTML=next;
 }
 I["deck-library-more"]=function(){
+  if(libraryAccountHold())return;
   const rows=deckLibraryRows(),start=wt.limit;
   if(start>=rows.decks.length)return;
   wt.limit+=deckLibraryBatchSize;
@@ -7649,21 +7655,44 @@ document.addEventListener("error",event=>{
   const image=event.target;
   if(image.matches?.(".primary-five-banner img[srcset]")&&image.currentSrc!==image.src)image.removeAttribute("srcset");
 },true);
+function libraryAccountHold(){
+  // A stored session must not expose guest or sample decks before the
+  // account Library mounts. Mounted accounts and device libraries keep
+  // their existing rendering, including confirmed-empty accounts.
+  if(accountShellDocument)return "";
+  return homeAccountState();
+}
+function libraryAccountHoldMarkup(state){
+  return '<p role="status" aria-busy="'+(state==="checking"?"true":"false")+'" data-library-account-loading="'+state+'" class="ec-empty-state ec-empty-state--message">'+
+    (state==="unavailable"?"Account library is unavailable. Your saved device data has not changed.":"Checking your account library…")+'</p>';
+}
+function syncLibraryAccountHold(){
+  if(accountShellDocument)return;
+  const main=Bt.querySelector("main.decks-screen");
+  if(!main||!main.querySelector("#dlist"))return;
+  const state=libraryAccountHold(),previous=main.dataset.libraryAccountHold||"";
+  if(state===previous)return;
+  renderClassicScreen(false);
+}
+window.addEventListener("evercraft:home-account-state",syncLibraryAccountHold);
+window.addEventListener("evercraft:account-changed",syncLibraryAccountHold);
+
 function bc(){
   syncDeckLibraryIdentity();
-  const rows=deckLibraryRows(),layout=deckLibraryLayout();
+  const held=libraryAccountHold();
+  const rows=held?{decks:[],pinned:0,latest:null}:deckLibraryRows(),layout=deckLibraryLayout();
   var options=[["opened","Last opened"],["name","Name"],["price","Price"],["bracket","Bracket"]];
   const title='<h1 id="deck-library-title" class="deck-library-name primary-banner-caption"><span class="deck-library-display-name" data-illustrated-subtitle>'+o(deckLibraryDisplayName())+'</span> <span class="deck-library-label" data-illustrated-title>Library</span></h1>';
-  return ae({})+'<main class="screen decks-screen primary-five" data-library-layout="'+layout+'">'+primaryArtwork("decks","library-original-art",title)+'<section class="deck-masthead" aria-labelledby="deck-library-title">'+
-    '<div class="deck-masthead-row"><div class="deck-library-count">Decks <span class="n cnt">'+Object.keys(h.decks).length+'</span></div>'+deckLibraryLayoutControls(layout)+
+  return ae({})+'<main class="screen decks-screen primary-five"'+(held?' data-library-account-hold="'+held+'"':'')+' data-library-layout="'+layout+'">'+primaryArtwork("decks","library-original-art",title)+'<section class="deck-masthead" aria-labelledby="deck-library-title">'+
+    '<div class="deck-masthead-row"><div class="deck-library-count">Decks <span class="n cnt">'+(held?"":Object.keys(h.decks).length)+'</span></div>'+deckLibraryLayoutControls(layout)+
     '<button class="btn deck-create" data-a="newdeck">'+m.newd+'<span>New Deck</span></button></div>'+
     '<div class="libtools"><div class="search library-search"><label class="library-search-label">'+m.search+
     '<span class="vh">Search decks</span><input id="dq" type="search" placeholder="Search decks" value="'+o(wt.q)+'" autocomplete="off" enterkeyhint="search"></label>'+
     '<button type="button" class="ec-search-clear" data-ec-search-clear="library" aria-label="Clear search"'+(wt.q?'':' hidden')+'>'+m.x+'</button></div>'+
     '<label class="sortsel">'+m.sort+'<span class="vh">Sort decks</span><select id="dsort">'+options.map(function(option){
       return '<option value="'+option[0]+'"'+(wt.sort===option[0]?' selected':'')+'>'+option[1]+'</option>';
-    }).join("")+'</select></label></div><div class="library-view-row"><span id="library-results-count" class="'+(!wt.q.trim()&&rows.decks.length<=wt.limit?'is-total':'')+'" aria-live="polite">'+o(deckLibraryResultCount(rows))+'</span></div></section>'+
-    '<div id="dlist">'+kr(rows)+'</div><div id="deck-library-more">'+deckLibraryMore(rows)+'</div>'+'</main>';
+    }).join("")+'</select></label></div><div class="library-view-row"><span id="library-results-count" class="'+(!wt.q.trim()&&rows.decks.length<=wt.limit?'is-total':'')+'" aria-live="polite">'+(held?"":o(deckLibraryResultCount(rows)))+'</span></div></section>'+
+    '<div id="dlist">'+(held?libraryAccountHoldMarkup(held):kr(rows))+'</div><div id="deck-library-more">'+(held?"":deckLibraryMore(rows))+'</div>'+'</main>';
 }
 function yc(){h.shares=h.shares||{},h.social=h.social||{}}function dt(e){return Object.keys(h.shares||{}).map(function(t){return h.shares[t]}).filter(function(t){return t&&t.deckId===e&&!t.revoked})}function wc(){var e=new Uint8Array(16);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(e);else for(var t=0;t<16;t++)e[t]=Math.floor(Math.random()*256);return Array.prototype.map.call(e,function(n){return("0"+n.toString(16)).slice(-2)}).join("")}function Cr(e){return location.origin+location.pathname+"#/s/"+e}function ui(e){var t=wc();return h.shares[t]={token:t,deckId:e,revoked:!1,created:X()},P(),t}function Er(e){Object.keys(h.shares||{}).forEach(function(t){h.shares[t]&&h.shares[t].deckId===e&&(h.shares[t].revoked=!0)}),P()}async function copyDeckShareLink(field,button){
   if(!field?.isConnected||!field.value)return;
@@ -7701,6 +7730,7 @@ function refreshRenamedDeck(deck) {
   }
   var recent = document.getElementById("recent-"+deck.id);
   if (recent) recent.querySelector(".recent-deck-name b").textContent = deck.name;
+  if (libraryAccountHold()) return;
   var list = M.base === "decks" && document.getElementById("dlist");
   if (!list || (wt.sort !== "name" && !wt.q.trim())) return;
   var expected = document.createElement("template");
