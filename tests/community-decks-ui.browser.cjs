@@ -3,11 +3,11 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playw
 const root=path.resolve(__dirname,'..');
 const engine=process.argv[2]||'chromium';
 if(!['chromium','webkit'].includes(engine))throw Error('Unknown browser engine');
-const pageHTML='<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/installed-social/community-decks.css"><style>body{background:#151617;color:#f0ebe2;margin:12px;font:16px system-ui}</style><main id="root"><p>Existing route</p></main>';
+const pageHTML='<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/installed-social/community-decks.css"><link rel="stylesheet" href="/installed-social/installed-ui/search-clear.css"><style>body{background:#151617;color:#f0ebe2;margin:12px;font:16px system-ui}</style><main id="root"><p>Existing route</p></main>';
 const server=http.createServer((req,res)=>{
  if(req.url==='/'){res.writeHead(200,{'Content-Type':'text/html'});return res.end(pageHTML);}
  const name=req.url.slice(1);
- if(!['installed-social/community-decks-client.mjs','installed-social/community-decks-ui.mjs','installed-social/community-decks-state.mjs','installed-social/community-decks.css'].includes(name)){res.writeHead(404);return res.end();}
+ if(!['installed-social/community-decks-client.mjs','installed-social/community-decks-ui.mjs','installed-social/community-decks-state.mjs','installed-social/installed-ui/search-clear.mjs','installed-social/installed-ui/search-clear.css','installed-social/community-decks.css'].includes(name)){res.writeHead(404);return res.end();}
  res.writeHead(200,{'Content-Type':name.endsWith('.css')?'text/css':'text/javascript'});res.end(fs.readFileSync(path.join(root,name)));
 });
 (async()=>{

@@ -31,16 +31,17 @@ test("Game Changer + NEW: GC stacks directly above NEW without moving NEW", () =
   assert.doesNotMatch(css, /\.gc:has\([^)]*ec-card-grid-gc[^)]*\)>\.newtag/, "no rule moves NEW because of the GC badge");
 });
 
-test("Decklist grid Game Changer badge is the viewer's premium orange Game Changer pill", () => {
+test("Decklist grid Game Changer badge is the viewer's compact orange GC pill", () => {
   const sel = ":root body #app " + grid + " \\.gc>\\.deck-card-indicators \\.ec-card-grid-gc";
   const pill = rule(sel);
-  for (const decl of ["height:22px", "border-radius:999px", "border:0",
+  for (const decl of ["height:18px", "border-radius:999px", "border:0",
     "color:#ff9a6c", "font-size:var(--ec-type-caption)", "font-weight:var(--ec-weight-600)"]) {
     assert.ok(pill.includes(decl), "pill declares " + decl);
   }
   assert.match(pill, /rgba\(244,91,36,\.16\)/, "dark orange-tinted fill");
   assert.doesNotMatch(pill, /#e6d3a3|#cdb98c/, "no beige/gold badge colors");
-  assert.match(css, /#listmain\[data-decklist-layout=grid\] #decklist-results \.ec-card-grid-gc > \.ec-gc-full\{display:inline\}/, "decklist grid shows the full words");
+  assert.match(css, /#listmain\[data-decklist-layout=grid\] #decklist-results \.ec-card-grid-gc > \.ec-gc-abbr\{display:inline\}/, "decklist grid shows the compact GC label");
+  assert.match(rule(":root body #app " + grid + " \\.gc>\\.deck-card-indicators:has\\(>\\.ec-card-grid-gc\\)"), /max-inline-size:calc\(100% - 54px\)/, "reserves the menu hit target");
   assert.match(css, /\.ec-card-grid-gc > \.ec-gc-full\{display:none\}/, "other grids keep the compact GC");
 });
 
