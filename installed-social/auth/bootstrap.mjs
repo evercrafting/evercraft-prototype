@@ -82,6 +82,8 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   let homeAdmission=null;
   Object.defineProperty(window,'EvercraftAccountHomeState',{value:()=>{
     const accountState=account.snapshot();
+    // Accounts without a verified cloud scope can only use the device library.
+    if(accountState.state==='signed-in'&&!account.syncScope())return 'device';
     return homeAdmission&&accountState.state==='signed-in'&&homeAdmission.generation===accountState.generation?homeAdmission.state:null;
   },writable:false,configurable:false});
   const admission=createAccountReleaseAdmission({currentScope:()=>account.syncScope(),deviceLibraryState,
@@ -117,6 +119,10 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   Object.defineProperty(window,'EvercraftAccountLibraryAdmission',{value:admission.deviceWritable,writable:false,configurable:false});
   Object.defineProperty(window,'EvercraftAccountSyncProfileWrite',{get:admission.profileWriter,configurable:false});
   window.addEventListener('evercraft:account-changed',()=>void admission.check());
+  window.addEventListener('evercraft:account-changed',()=>queueMicrotask(()=>{
+    if(account.snapshot().state==='signed-in'&&!account.syncScope())
+      window.dispatchEvent(new Event('evercraft:home-account-state'));
+  }));
   // A foreground document already open when the protected cutover occurs
   // joins the new mode without relying on a service-worker refresh.
   setInterval(()=>{if(!document.hidden&&account.syncScope())void admission.check();},30000);
