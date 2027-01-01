@@ -27,7 +27,9 @@ function verified(id,{finish,setCode=id.setCode,printingId=id.printingId,collect
 // functions. No private library or account data is sent to the catalog.
 // Each prepared resolver is bound to the particular immutable deck draft;
 // never store one global "selected printing" that two editors can race on.
-export function createNativeCatalog({readCard,findCard,lookupExact}){
+export function createNativeCatalog({readCard,findCard,lookupExact,lookupExactBatch}){
+  const exactCache=new Map();
+  const cacheKey=q=>JSON.stringify([typeof q.printingId==="string"?q.printingId.toLowerCase():null,typeof q.setCode==="string"?q.setCode.toLowerCase():null,q.collectorNumber==null?null:String(q.collectorNumber)]);
   async function exact({name,printing_id,set_code,collector_number,finish},base,readExact=lookupExact){
     let card=base,id;
     const wanted={name,printing_id,set_code,collector_number,finish};
@@ -36,8 +38,15 @@ export function createNativeCatalog({readCard,findCard,lookupExact}){
       // A partial selected print without a UUID or full set/collector pair
       // cannot prove the exact printing; do not turn it into a named search.
       if(!uuid(printing_id)&&!(nonempty(set_code)&&nonempty(collector_number)))throw unavailable();
-      card=await readExact({printingId:printing_id??null,setCode:set_code??null,collectorNumber:collector_number??null});
+      const q={printingId:printing_id??null,setCode:set_code??null,collectorNumber:collector_number??null};
+      const k=cacheKey(q);
+      const cached=readExact===lookupExact?exactCache.get(k):null;
+      if(cached){
+        try{const cid=identity(cached);if(match(wanted,cid))return {card:clone(cached),id:cid};}catch{}
+      }
+      card=await readExact(q);
       id=identity(card);if(!match(wanted,id))throw unavailable();
+      if(readExact===lookupExact)exactCache.set(k,clone(card));
     }
     return {card,id};
   }
@@ -123,5 +132,36 @@ export function createNativeCatalog({readCard,findCard,lookupExact}){
       return clone(entry.result);
     };
   }
-  return {resolveRow,prepareDeck};
+  async function prefetchRows(rows,{signal}={}){
+    if(typeof lookupExactBatch!=="function"||!Array.isArray(rows)||!rows.length)return;
+    const pending=new Map();
+    for(const row of rows){
+      if(signal?.aborted)return;
+      if(!row||typeof row.name!=="string")continue;
+      const base=findCard(row.name);
+      const request=!row.printing_id&&!row.set_code&&row.collector_number==null&&base?.n===row.name?
+        {...row,printing_id:base.sid??null,set_code:base.set??null,collector_number:base.cn==null?null:String(base.cn)}:row;
+      let local=false;
+      try{local=match(request,identity(base));}catch{}
+      if(local)continue;
+      const q={printingId:request.printing_id??null,setCode:request.set_code??null,collectorNumber:request.collector_number==null?null:String(request.collector_number)};
+      if(!uuid(q.printingId)&&!(nonempty(q.setCode)&&nonempty(q.collectorNumber)))continue;
+      const k=cacheKey(q);
+      if(!exactCache.has(k)&&!pending.has(k))pending.set(k,q);
+    }
+    const requests=[...pending.values()];
+    for(let offset=0;offset<requests.length;offset+=75){
+      if(signal?.aborted)return;
+      const chunk=requests.slice(offset,offset+75);
+      try{
+        const cards=await lookupExactBatch(chunk,{signal});
+        if(Array.isArray(cards)&&cards.length===chunk.length){
+          for(let i=0;i<chunk.length;i++){
+            if(cards[i])exactCache.set(cacheKey(chunk[i]),clone(cards[i]));
+          }
+        }
+      }catch{}
+    }
+  }
+  return {resolveRow,prefetchRows,prepareDeck};
 }

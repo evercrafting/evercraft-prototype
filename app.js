@@ -11039,6 +11039,7 @@ function Nc(){
     '</div>',"newdeck");
 }function Fc(scan=false,accountOperation=null){
   Z=deckCreationDraft(scan);
+  if(!scan&&typeof accountOperation?.initialName==="string"&&accountOperation.initialName.trim())Z.name=accountOperation.initialName.trim().slice(0,60);
   if(scan)warmToolsScanner();
   const sheet=le('<div class="pk-head scratch-head"><span class="create-deck-icon" aria-hidden="true">'+m.newd+'</span>'+
     '<h3 id="scratch-title">'+(scan?"Scan a deck":"Build from scratch")+'</h3><button class="ec-floating-control ib ec-sheet-close" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
@@ -31518,8 +31519,9 @@ function startAccountOperation(mounted,button,kind){
 }
 function openMountedScratchDeck(mounted,op,scan){
   if(!accountOperationActive(mounted,op)||op.loading||op.committing)return;
+  const initialName=(op.sheet?.querySelector("[data-account-deck-name]")?.value||"").trim();
   op.creationPrivate=accountCreationChoice(mounted,op).creationVisibility?.visibility==="private";
-  op.kind="scratch";op.edit=null;Fc(scan,{mounted,op});
+  op.kind="scratch";op.edit=null;Fc(scan,{mounted,op,initialName});
 }
 async function saveMountedScratchDeck(){
   const mounted=accountShellDocument,op=mounted?.operation;
@@ -31554,8 +31556,9 @@ async function saveMountedScratchDeck(){
   mounted.operation=null;K();
   mounted.message=mounted.savedMessage="Saved on this device · cloud sync pending";
   mountedAccountPath("#/list/"+receipt.deckId);
-  const refreshed=await mounted.actions.refresh();
+  const refreshed=await mounted.actions.refresh({settleLatest:true});
   if(!mounted.guard()||accountShellDocument!==mounted)return false;
+  if(refreshed&&!mounted.editor&&mountedAccountDeckRoute()?.id===receipt.deckId)renderMountedAccountLibrary();
   const editor=mounted.editor;
   if(refreshed&&editor?.id===receipt.deckId&&await editor.ready&&accountEditorActive(mounted,editor)){
     confirmSuccess("Saved on this device");if(isScan)ds("deck");
