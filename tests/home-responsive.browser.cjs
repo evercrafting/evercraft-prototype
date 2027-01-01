@@ -56,11 +56,13 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
     const cards=rows.map(row=>{
       const art=row.querySelector(".recent-deck-art"),name=row.querySelector(".recent-deck-name"),title=name.querySelector("b"),range=document.createRange();
       range.selectNodeContents(title);
-      const text=range.getBoundingClientRect(),image=art.querySelector("img[data-commander-full-card]:not([hidden])"),when=name.querySelector("time[datetime]");
+      const text=range.getBoundingClientRect(),image=art.querySelector("img[data-commander-full-card]:not([hidden])"),when=name.querySelector("time[datetime]"),creditSlot=row.querySelector("[data-home-recent-credit]"),credit=creditSlot?.querySelector("[data-commander-rights]"),status=name.querySelector("[data-commander-cover-caption]");
       return {id:row.id,href:row.getAttribute("href"),x:b(row).left,y:b(row).top,right:b(row).right,bottom:b(row).bottom,width:b(row).width,height:b(row).height,
         artWidth:b(art).width,artHeight:b(art).height,artBottom:b(art).bottom,nameTop:b(name).top,fullyVisible:text.bottom<=b(title).bottom+1&&(text.right<=b(title).right+1||(getComputedStyle(title).whiteSpace==="nowrap"&&getComputedStyle(title).textOverflow==="ellipsis"&&getComputedStyle(title).overflowX==="hidden")),
-        rows:Object.fromEntries([["title",title],["commander",name.querySelector(".dt-commander-name")],["pips",name.querySelector(".dt-commander-pips")],["credit",name.querySelector("[data-commander-cover-caption]")]].map(([key,el])=>[key,el?{top:b(el).top-b(row).top,height:b(el).height,font:getComputedStyle(el).fontSize,weight:getComputedStyle(el).fontWeight,white:getComputedStyle(el).whiteSpace}:null])),
-        overflow:row.scrollWidth>row.clientWidth+1||name.scrollWidth>name.clientWidth+1,fullCardFit:image?getComputedStyle(image).objectFit:null,credit:!!name.querySelector("[data-commander-cover-caption]"),when:!!when,
+        rows:Object.fromEntries([["title",title],["commander",name.querySelector(".dt-commander-name")],["pips",name.querySelector(".dt-commander-pips")],["status",status]].map(([key,el])=>[key,el?{top:b(el).top-b(row).top,height:b(el).height,font:getComputedStyle(el).fontSize,weight:getComputedStyle(el).fontWeight,white:getComputedStyle(el).whiteSpace}:null])),
+        overflow:row.scrollWidth>row.clientWidth+1||name.scrollWidth>name.clientWidth+1,fullCardFit:image?getComputedStyle(image).objectFit:null,credit:!!creditSlot&&!!status&&!name.querySelector("[data-commander-rights]"),when:!!when,
+        hasApprovedArt:!!art.querySelector("img[data-deck-decoration]:not([data-deck-art-failed]):not([hidden])")&&!image,
+        creditOverlay:credit&&b(credit).width>0&&b(credit).height>0?{right:b(art).right-b(credit).right,bottom:b(art).bottom-b(credit).bottom,left:b(credit).left-b(art).left,top:b(credit).top-b(art).top,font:getComputedStyle(credit).fontSize,white:getComputedStyle(credit).whiteSpace,overflow:credit.scrollWidth>credit.clientWidth+1,full:credit.dataset.fullAttribution,label:credit.getAttribute("aria-label"),text:credit.textContent,pointer:getComputedStyle(creditSlot).pointerEvents}:null,
         timeBadge:when?{top:b(when).top-b(art).top,right:b(art).right-b(when).right,bottom:b(art).bottom-b(when).bottom,left:b(when).left-b(art).left,
           noDot:["none","normal"].includes(getComputedStyle(when,"::before").content),pointer:getComputedStyle(when).pointerEvents,position:getComputedStyle(when).position,text:when.textContent}:null};
     });
@@ -80,15 +82,39 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   // Every Recent Deck uses the same single-line rows, including long names.
   for(const card of cards){
     const r=card.rows;
-    assert(r.title&&r.commander&&r.credit,"Recent Deck retains its text rows: "+JSON.stringify(card));
+    assert(r.title&&r.commander&&r.status,"Recent Deck retains its title, commander and fallback status container: "+JSON.stringify(card));
     assert.equal(r.title.font,"17px");assert.equal(r.title.weight,"600");assert.equal(r.title.white,"nowrap");
     assert.equal(r.commander.font,"15px");assert.equal(r.commander.white,"nowrap");
-    assert(r.title.top+r.title.height<=r.commander.top+1&&r.commander.top+r.commander.height<=r.credit.top+1,JSON.stringify(card));
-    if(r.pips)assert(r.commander.top+r.commander.height<=r.pips.top+1&&r.pips.top+r.pips.height<=r.credit.top+1,JSON.stringify(card));
+    assert(r.title.top+r.title.height<=r.commander.top+1,JSON.stringify(card));
+    if(r.pips)assert(r.commander.top+r.commander.height<=r.pips.top+1,JSON.stringify(card));
+    if(r.status.height>0)assert((r.pips?r.pips.top+r.pips.height:r.commander.top+r.commander.height)<=r.status.top+1,JSON.stringify(card));
+    if(card.hasApprovedArt)assert(card.creditOverlay,"Approved illustration retains its visible artist credit: "+JSON.stringify(card));
+    if(card.creditOverlay){
+      const c=card.creditOverlay;
+      assert(!card.fullCardFit&&Math.abs(c.right-6)<=1&&Math.abs(c.bottom-6)<=1&&c.left>=5&&c.top>=0&&c.font==="12px"&&c.white==="normal"&&!c.overflow&&c.full&&c.label===c.text&&c.pointer==="none","Artist credit is legible at bottom right of art, with full attribution: "+JSON.stringify(card));
+      assert(c.top>=card.timeBadge.top+0&&c.top>=card.artHeight-card.timeBadge.bottom-1,"Credit does not overlap time badge: "+JSON.stringify(card));
+    }
   }
+  // Exercise real overlay geometry with long co-artist names without altering catalog data.
+  const longCredit=await screen.evaluate(root=>{
+    const credit=[...root.querySelectorAll(".recent-deck [data-home-recent-credit] [data-commander-rights]")].find(el=>el.getBoundingClientRect().height>0);
+    if(!credit)return null;
+    const row=credit.closest(".recent-deck"),art=row.querySelector(".recent-deck-art"),time=row.querySelector("time[datetime]"),original=credit.textContent;
+    const sample="Art by Alexander Konstantinov & Genevieve de la Fontaine";
+    try{
+      credit.textContent=sample;
+      const c=credit.getBoundingClientRect(),a=art.getBoundingClientRect(),t=time.getBoundingClientRect(),range=document.createRange();
+      range.selectNodeContents(credit);
+      const lines=[...range.getClientRects()];
+      return {text:credit.textContent,inside:c.left>=a.left+5&&c.right<=a.right-5&&c.top>=t.bottom&&c.bottom<=a.bottom-5,
+        fits:credit.scrollWidth<=credit.clientWidth+1&&credit.scrollHeight<=credit.clientHeight+1&&lines.every(l=>l.left>=c.left-1&&l.right<=c.right+1&&l.top>=c.top-1&&l.bottom<=c.bottom+1),
+        sample,width:a.width,lines:lines.length};
+    }finally{credit.textContent=original;}
+  });
+  assert(longCredit&&longCredit.text===longCredit.sample&&longCredit.inside&&longCredit.fits,"Long co-artist credit fits entirely on the artwork: "+JSON.stringify(longCredit));
   for(const [left,right] of [[cards[0],cards[1]],[cards[2],cards[3]]]){
     assert(Math.abs(left.height-right.height)<=1,"Recent Deck tiles in a row have equal heights: "+JSON.stringify([left,right]));
-    for(const key of ["title","commander","pips","credit"]){
+    for(const key of ["title","commander","pips"]){
       if(left.rows[key]&&right.rows[key])assert(Math.abs(left.rows[key].top-right.rows[key].top)<=1,"Recent Deck "+key+" aligns across columns: "+JSON.stringify([left,right]));
     }
   }
