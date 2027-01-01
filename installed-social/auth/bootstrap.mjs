@@ -79,6 +79,31 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
       return Object.keys(library.decks).length?'present':'empty';
     }catch{return 'unknown';}
   }
+  // Signed-in reload: the storage-mode receipt and the community admission
+  // receipt depend only on the stored session, not on each other or on the
+  // profile read. Start both as soon as a stored session exists so they run
+  // alongside profile.read. Each early read is used once, by the same check
+  // that would otherwise send it, and keeps that check's own validation.
+  const earlyAccountReads=new Map();
+  function takeEarlyAccountRead(kind){
+    const pending=earlyAccountReads.get(kind);
+    if(!pending)return null;
+    earlyAccountReads.delete(kind);
+    return pending;
+  }
+  function startEarlyAccountReads(){
+    let stored=false;
+    try{stored=!!localStorage.getItem('evercraft:installed-pilot:v1:session');}catch{}
+    if(!stored||earlyAccountReads.size)return;
+    const mode=Promise.resolve().then(()=>client.verifiedAccountDataMode());
+    mode.catch(()=>{});
+    earlyAccountReads.set('mode',mode);
+    if(analyzedPublicationReleaseReady){
+      const admission=Promise.resolve().then(()=>readAnalyzedPublicationCapabilities({account,client,isCurrent:()=>true,earlySession:true}));
+      admission.catch(()=>{});
+      earlyAccountReads.set('admission',admission);
+    }
+  }
   let homeAdmission=null;
   Object.defineProperty(window,'EvercraftAccountHomeState',{value:()=>{
     const accountState=account.snapshot();
@@ -87,7 +112,7 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
     return homeAdmission&&accountState.state==='signed-in'&&homeAdmission.generation===accountState.generation?homeAdmission.state:null;
   },writable:false,configurable:false});
   const admission=createAccountReleaseAdmission({currentScope:()=>account.syncScope(),deviceLibraryState,
-    readMode:()=>client.verifiedAccountDataMode(),notify:status,
+    readMode:()=>takeEarlyAccountRead('mode')??client.verifiedAccountDataMode(),notify:status,
     notifyHome:state=>{
       const scope=account.syncScope();if(!scope)return;
       const previous=homeAdmission;
@@ -111,7 +136,7 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
       const {connectInstalledAccountSync}=await import('../../account-sync/installed-shell-bootstrap.mjs');
       await awaitClassicPorts();
       if(!isCurrent())throw Error('Account changed');
-      const features=analyzedPublicationReleaseReady?await readAnalyzedPublicationCapabilities({account,client,isCurrent}):{};
+      const features=analyzedPublicationReleaseReady?await (takeEarlyAccountRead('admission')??readAnalyzedPublicationCapabilities({account,client,isCurrent})):{};
       if(!isCurrent())throw Error('Account changed');
       return connectInstalledAccountSync({enabled:true,collectionsEnabled:collectionsReleaseReady,...features,account,client,window});
     }
@@ -194,5 +219,6 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   });
   window.addEventListener('evercraft:account-session-cleared',event=>{account.invalidate({reason:event.detail?.reason});unveil();});
   unveil();
+  startEarlyAccountReads();
   void refresh();
 }

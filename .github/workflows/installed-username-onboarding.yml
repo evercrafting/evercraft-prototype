@@ -157,6 +157,10 @@ jobs:
         include:
           - device: 'Pixel 7'
             shard: 3
+          - device: 'iPhone 13'
+            shard: 3
+          - device: 'Pixel 7'
+            shard: 4
     steps:
       - uses: actions/checkout@v4
         with:
@@ -199,10 +203,11 @@ jobs:
           # checks, failure exit and 18-minute job deadline are unchanged.
           # A missing or failed matrix member fails the existing mobile join.
           if [[ "$EVERCRAFT_QA_ENGINE" == chromium ]]; then
-            export EVERCRAFT_CHROMIUM_REGISTRY_SHARDS=4
-            test "$EVERCRAFT_REGISTRY_SHARD" = 0 || test "$EVERCRAFT_REGISTRY_SHARD" = 1 || test "$EVERCRAFT_REGISTRY_SHARD" = 2 || test "$EVERCRAFT_REGISTRY_SHARD" = 3
+            export EVERCRAFT_CHROMIUM_REGISTRY_SHARDS=5
+            test "$EVERCRAFT_REGISTRY_SHARD" = 0 || test "$EVERCRAFT_REGISTRY_SHARD" = 1 || test "$EVERCRAFT_REGISTRY_SHARD" = 2 || test "$EVERCRAFT_REGISTRY_SHARD" = 3 || test "$EVERCRAFT_REGISTRY_SHARD" = 4
           else
-            test "$EVERCRAFT_REGISTRY_SHARD" = 0 || test "$EVERCRAFT_REGISTRY_SHARD" = 1 || test "$EVERCRAFT_REGISTRY_SHARD" = 2
+            export EVERCRAFT_WEBKIT_REGISTRY_SHARDS=4
+            test "$EVERCRAFT_REGISTRY_SHARD" = 0 || test "$EVERCRAFT_REGISTRY_SHARD" = 1 || test "$EVERCRAFT_REGISTRY_SHARD" = 2 || test "$EVERCRAFT_REGISTRY_SHARD" = 3
           fi
           timeout --signal=TERM --kill-after=5s "$registry_budget" node .github/release/run-mobile-regressions.mjs --shard="$EVERCRAFT_REGISTRY_SHARD"
 

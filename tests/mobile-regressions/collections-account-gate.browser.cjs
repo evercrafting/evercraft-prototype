@@ -56,7 +56,7 @@ const flagOff='const collectionsReleaseReady=false;',flagOn='const collectionsRe
      if(u.pathname!=='/account/social/action')return json(503,{});
      const params=req.postDataJSON(),action=params.action;
      if(action==='profile.read'){verified=true;return json(200,{data:[{relationship:'self',id:A,display_name:'Test player',handle:'fixture_handle',discoverable:true,accepts_requests:true}]});}
-     if(action==='accountDecks.mode'){assert(verified);return json(200,{data:{subject:A,data:{mode:'canonical'}}});}
+     if(action==='accountDecks.mode'){assert.equal((await req.allHeaders()).authorization,"Bearer "+"a".repeat(43));return json(200,{data:{subject:A,data:{mode:'canonical'}}});}
      if(action.startsWith('accountDecks.')){
       assert(verified);
       if(action==='accountDecks.inventoryPage'){
