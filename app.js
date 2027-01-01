@@ -11039,6 +11039,7 @@ function Nc(){
     '</div>',"newdeck");
 }function Fc(scan=false,accountOperation=null){
   Z=deckCreationDraft(scan);
+  if(!scan&&typeof accountOperation?.initialName==="string"&&accountOperation.initialName.trim())Z.name=accountOperation.initialName.trim().slice(0,60);
   if(scan)warmToolsScanner();
   const sheet=le('<div class="pk-head scratch-head"><span class="create-deck-icon" aria-hidden="true">'+m.newd+'</span>'+
     '<h3 id="scratch-title">'+(scan?"Scan a deck":"Build from scratch")+'</h3><button class="ec-floating-control ib ec-sheet-close" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
@@ -31519,8 +31520,9 @@ function startAccountOperation(mounted,button,kind){
 }
 function openMountedScratchDeck(mounted,op,scan){
   if(!accountOperationActive(mounted,op)||op.loading||op.committing)return;
+  const initialName=(op.sheet?.querySelector("[data-account-deck-name]")?.value||"").trim();
   op.creationPrivate=accountCreationChoice(mounted,op).creationVisibility?.visibility==="private";
-  op.kind="scratch";op.edit=null;Fc(scan,{mounted,op});
+  op.kind="scratch";op.edit=null;Fc(scan,{mounted,op,initialName});
 }
 async function saveMountedScratchDeck(){
   const mounted=accountShellDocument,op=mounted?.operation;
@@ -31555,8 +31557,9 @@ async function saveMountedScratchDeck(){
   mounted.operation=null;K();
   mounted.message=mounted.savedMessage="Saved on this device · cloud sync pending";
   mountedAccountPath("#/list/"+receipt.deckId);
-  const refreshed=await mounted.actions.refresh();
+  const refreshed=await mounted.actions.refresh({settleLatest:true});
   if(!mounted.guard()||accountShellDocument!==mounted)return false;
+  if(refreshed&&!mounted.editor&&mountedAccountDeckRoute()?.id===receipt.deckId)renderMountedAccountLibrary();
   const editor=mounted.editor;
   if(refreshed&&editor?.id===receipt.deckId&&await editor.ready&&accountEditorActive(mounted,editor)){
     confirmSuccess("Saved on this device");if(isScan)ds("deck");
@@ -33721,41 +33724,51 @@ function deckVisibilityAccess(mounted,node){
 // #1125 deck visibility UI. Loads only for a signed-in account whose visibility
 // port exists (mounted.actions.prepareVisibility); otherwise nothing changes.
 (function installDeckVisibilityUI(){
-  let loading=null,ui=null,boundActions=null;
+  let loading=null,ui=null,binding=null;
   function port(){
     const mounted=accountShellDocument,actions=mounted?.actions;
-    if(!actions||typeof actions.prepareVisibility!=="function")return null;
-    return {
-      prepareVisibility:id=>actions.prepareVisibility(id),
-      ...(typeof actions.prepareVisibilityBulk==="function"?{prepareVisibilityBulk:ids=>actions.prepareVisibilityBulk(ids)}:{})
+    if(mounted?.state!=="ready"||!mounted.guard()||typeof actions?.prepareVisibility!=="function")return null;
+    const current=()=>accountShellDocument===mounted&&mounted.actions===actions&&mounted.state==="ready"&&mounted.guard();
+    const invoke=(method,value)=>{
+      if(!current())throw Error("Account changed");
+      return actions[method](value);
     };
+    return {mounted,actions,current,port:{
+      prepareVisibility:id=>invoke("prepareVisibility",id),
+      ...(typeof actions.prepareVisibilityBulk==="function"?{prepareVisibilityBulk:ids=>invoke("prepareVisibilityBulk",ids)}:{})
+    }};
   }
   function check(){
-    const actions=port();
-    if(!actions||boundActions===accountShellDocument?.actions)return;
-    boundActions=accountShellDocument.actions;
-    loading=loading||import("./deck-visibility/visibility-ui.mjs");
-    loading.then(({createDeckVisibilityUI})=>{
-      ui=createDeckVisibilityUI({port:{...actions,prepareVisibility:id=>accountShellDocument.actions.prepareVisibility(id),
-        ...(typeof accountShellDocument.actions.prepareVisibilityBulk==="function"?{prepareVisibilityBulk:ids=>accountShellDocument.actions.prepareVisibilityBulk(ids)}:{})},host:{
+    const next=port();
+    if(binding&&next?.mounted===binding.mounted&&next.actions===binding.actions&&binding.current())return;
+    ui?.dispose();ui=null;binding=next;
+    if(!next)return;
+    const request=loading||import("./deck-visibility/visibility-ui.mjs");
+    loading=request;
+    request.then(({createDeckVisibilityUI})=>{
+      if(binding!==next||!next.current())return;
+      ui=createDeckVisibilityUI({port:next.port,host:{
         icons:{eye:m.eye,people:m.people,lock:m.lock,check:m.check},closeIcon:m.x,
-        openSheet:(html,opener)=>le(html,"deck-options-sheet ec-visibility-sheet",{returnFocus:opener,motion:"notifications-compact"}),
+        openSheet:(html,opener)=>next.current()?le(html,"deck-options-sheet ec-visibility-sheet",{returnFocus:opener,motion:"notifications-compact"}):null,
         closeSheet:()=>K(),
-        deckName:id=>h.decks[id]?.name||"Deck",
-        syncControls:()=>{if(accountShellDocument)restrictMountedAccountControls();},
-        accountCurrent:()=>{const mounted=accountShellDocument,actions=mounted?.actions;return ()=>!!mounted&&accountShellDocument===mounted&&mounted.actions===actions&&mounted.state==="ready"&&mounted.guard();},
-        libraryDecks:()=>deckLibraryRows().decks.filter(deck=>deck.kind!=="showcase"&&accountShellDocument?.states?.some(row=>row.deckId===deck.id&&row.editable)).map(deck=>({id:deck.id,name:deck.name})),
-        librarySearching:()=>!!wt.q.trim()
+        deckName:id=>next.current()?h.decks[id]?.name||"Deck":"Deck",
+        syncControls:()=>{if(next.current())restrictMountedAccountControls();},
+        accountCurrent:()=>next.current,
+        libraryDecks:()=>next.current()?deckLibraryRows().decks.filter(deck=>deck.kind!=="showcase"&&next.mounted.states?.some(row=>row.deckId===deck.id&&row.editable)).map(deck=>({id:deck.id,name:deck.name})):[],
+        librarySearching:()=>next.current()&&!!wt.q.trim()
       }});
-      ui.start();
-    }).catch(()=>{loading=null;boundActions=null;});
+      if(ui.start())addMenuEntry();
+    }).catch(()=>{
+      if(loading===request)loading=null;
+      if(binding===next){ui?.dispose();ui=null;binding=null;}
+    });
   }
   const start=()=>{check();new MutationObserver(check).observe(document.documentElement,{childList:true,subtree:true});};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
   // Every existing deck menu gets the same Visibility entry, opening the shared sheet.
   // Signed-in menus (accountDeckOptions, owned by Codex) get it added here unless they already have one.
   function addMenuEntry(){
-    if(!ui?.canSingle||!port())return;
+    if(!ui?.canSingle||!binding?.current())return;
     for(const menu of document.querySelectorAll(".sheet.deck-options-sheet:not(.account-library-operation) .dmore, .sheet.account-library-operation .dmore")){
       if(menu.closest(".ec-visibility-sheet"))continue;
       const accountMenu=menu.closest(".account-library-operation");
@@ -33782,7 +33795,7 @@ function deckVisibilityAccess(mounted,node){
   // Signed-in deck options gain the same Visibility entry through the shared sheet.
   document.addEventListener("click",event=>{
     const button=event.target instanceof Element?event.target.closest("[data-deck-visibility]"):null;
-    if(!button||!ui)return;
+    if(!button||!ui||!binding?.current())return;
     event.preventDefault();event.stopImmediatePropagation();
     const mounted=accountShellDocument,op=mounted?.operation;
     if(!mounted||mounted.state!=="ready"||!mounted.guard()||

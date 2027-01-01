@@ -1242,7 +1242,7 @@ export function mountBinderPreview(host,api,{signal,registerRefresh,registerCont
             save.disabled=!valid||value===card.quantity;
             save.textContent=valid&&value===0?"Remove group":"Save quantity";
             warning.hidden=!(valid&&value===0);
-            warning.textContent="Remove all "+countText(card.quantity)+" copies in this location and group. Other groups and binders stay unchanged.";
+            warning.textContent=(card.quantity===1?"Remove 1 copy":"Remove all "+countText(card.quantity)+" copies")+" in this location and group. Other groups and binders stay unchanged.";
           });
           let transferSection;
           const annotationAction=button(moveReview,"Edit condition or note",()=>{
