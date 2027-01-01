@@ -179,6 +179,9 @@ export function selectionBarMarkup() {
 //   libraryDecks() -> [{id, name}] decks matching the current Library search, in order
 //   deckName(id) -> string
 export function createDeckVisibilityUI({port, host}) {
+  const ownerCurrent = host.accountCurrent?.() || (() => true);
+  let disposed = false, started = false;
+  const current = () => !disposed && ownerCurrent();
   const canSingle = typeof port?.prepareVisibility === "function";
   // Bulk works through Codex's per-deck port (#1148 d1d2cb10 loops prepareVisibility
   // per selected deck). An optional prepareVisibilityBulk is used when present.
@@ -187,6 +190,7 @@ export function createDeckVisibilityUI({port, host}) {
     if (typeof port.prepareVisibilityBulk === "function") return port.prepareVisibilityBulk(ids);
     const items = [], handles = new Map();
     for (const deckId of ids) {
+      if(!current())throw Error("account changed");
       try {
         const selection = await port.prepareVisibility(deckId);
         handles.set(deckId, selection);
@@ -199,7 +203,7 @@ export function createDeckVisibilityUI({port, host}) {
     return {items, async commit(choice, retry=false) {
       if(running||(firstChoice!==null&&(!retry||choice!==firstChoice)))throw Error("bulk unavailable");
       firstChoice=choice;running=true;
-      const owner=host.accountCurrent?.();
+      const owner=()=>current();
       try {
         for(const deckId of ids){
           if(retry&&previous.get(deckId)?.error!=="unconfirmed")continue;
@@ -223,11 +227,15 @@ export function createDeckVisibilityUI({port, host}) {
   const icons = host.icons || {};
   const closeIcon = host.closeIcon || "";
   let selection = null; // null = not selecting; otherwise Set of deck ids
-  let observer = null;
-
-  const sheetRoot = () => document.querySelector(".sheet.ec-visibility-sheet:not([data-dismissing])");
+  let observer = null, ownedSheet = null, ownedToggle = null, ownedBar = null;
+  const hits = new Map(), tiles = new Set(), libraries = new Set();
+  const visibleSheet = () => document.querySelector(".sheet.ec-visibility-sheet:not([data-dismissing])");
+  const sheetRoot = () => current() && ownedSheet === visibleSheet() ? ownedSheet : null;
   function show(html, opener) {
+    if(!current())return null;
     const sheet = host.openSheet(html, opener);
+    if(!sheet)return null;
+    ownedSheet=sheet;
     sheet?.classList.add("ec-visibility-sheet");
     sheet?.setAttribute("aria-labelledby", "ec-visibility-title");
     return sheet;
@@ -244,8 +252,9 @@ export function createDeckVisibilityUI({port, host}) {
   }
 
   async function openSingle(deckId, opener) {
-    if (!canSingle) return false;
+    if (!canSingle || !current()) return false;
     let sheet = show(loadingSheetMarkup({closeIcon}), opener);
+    if(!sheet)return false;
     let prepared;
     try {
       prepared = await port.prepareVisibility(deckId);
@@ -255,13 +264,14 @@ export function createDeckVisibilityUI({port, host}) {
     }
     if (sheetRoot() !== sheet) return false; // closed while checking
     sheet = show(singleSheetMarkup({deckName: host.deckName(deckId), state: prepared, icons, closeIcon}), opener);
+    if(!sheet)return false;
     sheet.ecVisibility = {kind: "single", deckId, prepared, opener, busy: false};
     return true;
   }
 
   async function chooseSingle(sheet, choice) {
     const state = sheet.ecVisibility;
-    if (!state || state.busy || !VALUES.includes(choice)) return;
+    if (!current() || sheetRoot()!==sheet || !state || state.busy || !VALUES.includes(choice)) return;
     if (state.prepared.visibility === choice) { markChoice(sheet, choice); return; }
     state.busy = true;
     setChoicesEnabled(sheet, false);
@@ -299,14 +309,46 @@ export function createDeckVisibilityUI({port, host}) {
 
   // ---- Library multi-select ----
   const library = () => document.querySelector("main.decks-screen");
+  const attributes = ["href","role","aria-checked","aria-label","tabindex"];
+  function restoreHit(hit) {
+    const snapshot=hits.get(hit);
+    if(!snapshot)return;
+    for(const [name,value] of snapshot) {
+      if(value===null)hit.removeAttribute(name);else hit.setAttribute(name,value);
+    }
+    hits.delete(hit);
+  }
+  function restoreTile(tile) {
+    tile.classList.remove("ec-library-selected");
+    tile.removeAttribute("data-library-selectable");
+    const hit=tile.querySelector(".dt-hit");
+    if(hit)restoreHit(hit);
+    tiles.delete(tile);
+  }
+  function clearDecoration(){
+    for(const tile of tiles)restoreTile(tile);
+    for(const hit of hits.keys())restoreHit(hit);
+    for(const main of libraries)main.classList.remove("ec-library-selecting");
+    libraries.clear();
+    ownedToggle?.remove();ownedToggle=null;
+    ownedBar?.remove();ownedBar=null;
+  }
   function syncLibrary() {
+    if(!current())return;
     const main = library();
-    if (!main) { selection = null; return; }
+    if (!main) { selection = null; clearDecoration(); return; }
+    for(const tile of tiles)if(!main.contains(tile))restoreTile(tile);
+    for(const hit of hits.keys())if(!main.contains(hit))restoreHit(hit);
+    for(const prior of libraries)if(prior!==main){prior.classList.remove("ec-library-selecting");libraries.delete(prior);}
+    libraries.add(main);
+    if(ownedToggle&&!main.contains(ownedToggle)){ownedToggle.remove();ownedToggle=null;}
+    if(ownedBar&&!main.contains(ownedBar)){ownedBar.remove();ownedBar=null;}
     const row = main.querySelector(".library-view-row");
     if (canBulk && row && !row.querySelector("[data-library-select]")) {
       row.insertAdjacentHTML("beforeend", '<button type="button" class="btn sm ec-library-select" data-library-select aria-pressed="false">Select</button>');
     }
     const toggle = row?.querySelector("[data-library-select]");
+    if(toggle)ownedToggle=toggle;
     if (toggle) {
       toggle.setAttribute("aria-pressed", String(!!selection));
       toggle.textContent = selection ? "Cancel" : "Select";
@@ -317,7 +359,8 @@ export function createDeckVisibilityUI({port, host}) {
       main.querySelector("#dlist")?.insertAdjacentHTML("beforebegin", selectionBarMarkup());
       bar = main.querySelector("[data-library-selection-bar]");
     }
-    if (!selection && bar) bar.remove();
+    if(bar)ownedBar=bar;
+    if (!selection && bar) {bar.remove();ownedBar=null;}
     const known = new Set(host.libraryDecks().map(deck => deck.id));
     if (selection) for (const id of [...selection]) if (!known.has(id)) selection.delete(id);
     for (const tile of main.querySelectorAll("#dlist .library-cover")) {
@@ -327,20 +370,16 @@ export function createDeckVisibilityUI({port, host}) {
         const on = selection.has(id);
         tile.classList.toggle("ec-library-selected", on);
         tile.setAttribute("data-library-selectable", "");
+        tiles.add(tile);
         if (hit) {
+          if(!hits.has(hit))hits.set(hit,attributes.map(name=>[name,hit.getAttribute(name)]));
           hit.setAttribute("role", "checkbox");
           hit.setAttribute("aria-checked", String(on));
           hit.setAttribute("aria-label", (on ? "Deselect " : "Select ") + host.deckName(id));
-          if (hit.tagName === "A") { hit.dataset.libraryHref = hit.getAttribute("href") || ""; hit.removeAttribute("href"); hit.setAttribute("tabindex", "0"); }
+          if (hit.tagName === "A") { hit.removeAttribute("href"); hit.setAttribute("tabindex", "0"); }
         }
       } else if (tile.hasAttribute("data-library-selectable")) {
-        tile.classList.remove("ec-library-selected");
-        tile.removeAttribute("data-library-selectable");
-        if (hit) {
-          hit.removeAttribute("role"); hit.removeAttribute("aria-checked");
-          hit.setAttribute("aria-label", "Open " + host.deckName(id));
-          if (hit.dataset.libraryHref !== undefined) { hit.setAttribute("href", hit.dataset.libraryHref); delete hit.dataset.libraryHref; hit.removeAttribute("tabindex"); }
-        }
+        restoreTile(tile);
       }
     }
     if (selection && bar) {
@@ -371,9 +410,10 @@ export function createDeckVisibilityUI({port, host}) {
   }
 
   async function openBulk(opener) {
-    if (!canBulk || !selection?.size) return false;
+    if (!current() || !canBulk || !selection?.size) return false;
     const ids = host.libraryDecks().map(deck => deck.id).filter(id => selection.has(id));
     let sheet = show(loadingSheetMarkup({closeIcon}), opener);
+    if(!sheet)return false;
     let prepared;
     try {
       prepared = await prepareBulk(ids);
@@ -385,6 +425,7 @@ export function createDeckVisibilityUI({port, host}) {
     if (sheetRoot() !== sheet) return false;
     const items = ids.map(id => prepared.items.find(item => item.deckId === id) || {deckId: id, visibility: "unknown", active: false});
     sheet = show(bulkSheetMarkup({items, icons, closeIcon}), opener);
+    if(!sheet)return false;
     sheet.ecVisibility = {kind: "bulk", ids, items, prepared, choice: null, busy: false, opener};
     return true;
   }
@@ -402,7 +443,7 @@ export function createDeckVisibilityUI({port, host}) {
 
   async function applyBulk(sheet) {
     const state = sheet.ecVisibility;
-    if (!state || state.busy || !state.choice) return;
+    if (!current() || sheetRoot()!==sheet || !state || state.busy || !state.choice) return;
     state.busy = true;
     const choice = state.choice;
     const apply = sheet.querySelector("[data-visibility-apply]");
@@ -424,6 +465,7 @@ export function createDeckVisibilityUI({port, host}) {
     const rows = Array.isArray(result?.results) ? result.results.map(row => ({...row})) : [];
     const byId = new Map(rows.map(row => [row?.deckId, row]));
     for (const item of summary.failed) {
+      if(!current())return result;
       try {
         const latest = await port.prepareVisibility(item.deckId);
         const current = VALUES.includes(latest?.visibility) ? latest.visibility : null;
@@ -457,6 +499,7 @@ export function createDeckVisibilityUI({port, host}) {
       (failures ? '<ul class="ec-visibility-failures" aria-label="Decks not changed">' + failures + "</ul>" : "") +
       '<div class="acts">'+(result?.retryable?'<button type="button" class="btn ec-action ec-action--secondary" data-visibility-retry="unconfirmed">Retry unconfirmed</button>':"")+
       '<button type="button" class="btn ec-action ec-action--primary" data-visibility-close>Done</button></div>', state.opener);
+    if(!next)return;
     if(result?.retryable)next.ecVisibility={...state,kind:"bulk-result",busy:false};
     if (summary.complete) setSelecting(false);
     else { selection = new Set(summary.failed.map(item => item.deckId)); syncLibrary(); }
@@ -464,7 +507,7 @@ export function createDeckVisibilityUI({port, host}) {
 
   async function retryBulk(sheet) {
     const state=sheet.ecVisibility;
-    if(!state||state.kind!=="bulk-result"||state.busy)return;
+    if(!current()||sheetRoot()!==sheet||!state||state.kind!=="bulk-result"||state.busy)return;
     state.busy=true;
     sheet.querySelector("[data-visibility-retry]").disabled=true;
     sheet.querySelector("[data-visibility-bulk-result]").textContent="Retrying unconfirmed decks…";
@@ -475,10 +518,12 @@ export function createDeckVisibilityUI({port, host}) {
   }
 
   function onClick(event) {
+    if(!current())return;
     const target = event.target;
     if (!(target instanceof Element)) return;
     const sheet = target.closest(".sheet.ec-visibility-sheet");
     if (sheet) {
+      if(sheetRoot()!==sheet)return;
       if (target.closest("[data-visibility-close]")) { event.preventDefault(); host.closeSheet(); return; }
       const retry = target.closest("[data-visibility-retry]");
       if (retry) {
@@ -525,6 +570,7 @@ export function createDeckVisibilityUI({port, host}) {
     }
   }
   function onKeydown(event) {
+    if(!current())return;
     const target = event.target;
     if (!(target instanceof Element)) return;
     const choice = target.closest(".ec-visibility-sheet [data-visibility-choice]");
@@ -544,7 +590,9 @@ export function createDeckVisibilityUI({port, host}) {
   }
 
   function start() {
-    if (!canSingle && !canBulk) return false;
+    if (!current() || !canSingle && !canBulk) return false;
+    if(started)return true;
+    started=true;
     document.addEventListener("click", onClick, true);
     document.addEventListener("keydown", onKeydown, true);
     let queued = false;
@@ -553,14 +601,26 @@ export function createDeckVisibilityUI({port, host}) {
       queued = true;
       queueMicrotask(() => {
         queued = false;
+        if(!current())return;
         observer.disconnect();
-        try { if (library()) syncLibrary(); else if (selection) selection = null; }
-        finally { observer.observe(document.getElementById("app") || document.body, {childList: true, subtree: true}); }
+        try { syncLibrary(); }
+        finally { if(current())observer.observe(document.getElementById("app") || document.body, {childList: true, subtree: true}); }
       });
     });
     observer.observe(document.getElementById("app") || document.body, {childList: true, subtree: true});
     syncLibrary();
     return true;
   }
-  return {start, openSingle, openBulk, syncLibrary, isSelecting: () => !!selection, selectedIds: () => [...(selection || [])], canSingle, canBulk};
+  function dispose() {
+    if(disposed)return;
+    disposed=true;
+    selection=null;
+    observer?.disconnect();observer=null;
+    document.removeEventListener("click",onClick,true);
+    document.removeEventListener("keydown",onKeydown,true);
+    clearDecoration();
+    if(ownedSheet&&ownedSheet===visibleSheet())host.closeSheet();
+    ownedSheet=null;
+  }
+  return {start, dispose, openSingle, openBulk, syncLibrary, isSelecting: () => current() && !!selection, selectedIds: () => current() ? [...(selection || [])] : [], canSingle, canBulk};
 }

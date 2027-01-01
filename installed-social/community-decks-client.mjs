@@ -161,7 +161,7 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
   const visibilityHandles=new WeakMap();
   const scope=()=>{const s=currentContext?.();if(enabled!==true)throw error(503);if(!validScope(s))throw error(401,'sign_in_required');return {...s};};
   const fence=(s,signal)=>{if(enabled!==true||signal?.aborted||!same(s,currentContext?.()))throw error(401,'sign_in_required');};
-  async function call(action,p,signal,s=scope()){
+  async function call(action,p,signal,s=scope(),beforeDispatch){
     if(!validate(action,p))throw error(400,'invalid_request');
     const body=JSON.stringify({action:'communityDecks.'+action,...structuredClone(p)});
     if(new TextEncoder().encode(body).length>12288)throw error(413,'invalid_request');
@@ -176,6 +176,14 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
     }
     const check=()=>{fence(s,signal);if(member&&!sameSession(active))throw error(401,'sign_in_required');};
     check();
+    // The automatic publication caller can fence the exact durable delivery
+    // after verifiedSession (which may renew asynchronously), not just before
+    // constructing this client. It is local-only, never part of the POST body.
+    if(beforeDispatch!==undefined){
+      if(action!=='analyzeComplete'||typeof beforeDispatch!=='function')throw error(400,'invalid_request');
+      if(await beforeDispatch()!==true)throw error(409,'stale_publication');
+      check();
+    }
     const response=await transport(new URL('/account/community/decks',api),{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',headers,body,...signal&&{signal}});
     check();const payload=await boundedJSON(response);check();
     if(!response.ok){const code=exact(payload,['error'])&&safeErrors.has(payload.error)?payload.error:'unavailable';throw error(response.status,code);}
@@ -249,7 +257,7 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
     preparePublication,
     // An exact canonical readback only; the server still owns authorization,
     // current legality, analysis completion, visibility and publication CAS.
-    analyzeComplete:(deckId,confirmedRevision,{signal}={})=>call('analyzeComplete',{deckId,confirmedRevision},signal),
+    analyzeComplete:(deckId,confirmedRevision,{signal,beforeDispatch}={})=>call('analyzeComplete',{deckId,confirmedRevision},signal,undefined,beforeDispatch),
     prepareVisibility,confirmVisibility,
     confirmPublication:(handle,options)=>confirm(handle,'publish',options),
     confirmWithdrawal:(handle,options)=>confirm(handle,'withdraw',options),

@@ -55,14 +55,15 @@ export function createAccountSyncLifecycle({enabled=false,analyzedPublicationEna
       try{
         do{
           job.again=false;
-          await queue.flushAnalyzedPublications(async({session,deckId,revision,isCurrent})=>{
+          await queue.flushAnalyzedPublications(async({session,deckId,revision,isCurrent,isDeliveryCurrent})=>{
             if(!same(session,s)||!isCurrent()||!context())throw unavailable();
             const controller=new AbortController();
             const timer=setTimeout(()=>controller.abort(),12000);
             try{
               const community=await client.communityDeckClient({enabled:true,currentContext:context});
               if(!isCurrent()||!context()||controller.signal.aborted||typeof community?.analyzeComplete!=='function')throw unavailable();
-              return await community.analyzeComplete(deckId,revision,{signal:controller.signal});
+              return await community.analyzeComplete(deckId,revision,{signal:controller.signal,
+                beforeDispatch:isDeliveryCurrent});
             }finally{clearTimeout(timer);}
           });
         }while(job.again&&same(s,currentScope())&&analysisDrain===job);
