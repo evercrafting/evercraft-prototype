@@ -56,16 +56,51 @@ function rememberVerifiedPolicy({trustedPointer,payload,revision,appBuild,shellV
    payload:{publicationRevision:payload.publicationRevision,seal:bytesToBase64(payload.seal),commander:bytesToBase64(payload.commander),comprehensive:bytesToBase64(payload.comprehensive)}}));
  }catch{}
 }
-async function reuseLastVerifiedPolicy({appBuild,shellVersion,workerVersion,now}){
+function readLastVerifiedPolicy(){
  try{
   const saved=JSON.parse(localStorage.getItem(lastVerifiedPolicyKey)||'null');
-  if(!saved||saved.appBuild!==appBuild||saved.shellVersion!==shellVersion)return null;
-  if(workerVersion!==null&&workerVersion!==shellVersion)return null;
-  if(!revisionPattern.test(saved.revision??''))return null;
+  if(!saved||!revisionPattern.test(saved.revision??''))return null;
   const payload={publicationRevision:saved.payload.publicationRevision,seal:base64ToBytes(saved.payload.seal),
    commander:base64ToBytes(saved.payload.commander),comprehensive:base64ToBytes(saved.payload.comprehensive)};
-  const bound=await bindCommanderPublication({trustedPointer:saved.trustedPointer,payload,surface:'pages',consumerRevision:saved.revision,now,maxAgeMs});
+  return {saved,payload};
+ }catch{return null;}
+}
+async function reuseLastVerifiedPolicy({appBuild,shellVersion,workerVersion,now}){
+ const last=readLastVerifiedPolicy();
+ if(!last)return null;
+ const {saved}=last;
+ if(saved.appBuild!==appBuild||saved.shellVersion!==shellVersion)return null;
+ if(workerVersion!==null&&workerVersion!==shellVersion)return null;
+ try{
+  const bound=await bindCommanderPublication({trustedPointer:saved.trustedPointer,payload:last.payload,surface:'pages',consumerRevision:saved.revision,now,maxAgeMs});
   return bound?.status==='current'?bound:null;
+ }catch{return null;}
+}
+
+// After a release, the published seal still names the previous Pages revision
+// until the protected renewal runs, so the new shell is refused as
+// incompatible. The seal binds the Pages consumer revision to the policy
+// artifact it was compatibility-checked against (compatiblePolicySha256), not
+// to particular shell bytes. While that renewal is pending, keep showing the
+// policy this browser verified earlier only when the published source is
+// itself verified now and carries the identical Commander registry and
+// Comprehensive Rules artifacts. The stored bytes
+// are re-bound through the same binder (seal pin, publisher proof, artifact
+// hashes, freshness). Nothing is remembered for the new shell here: only an
+// exact verified shell match may store a policy.
+const sameBytes=(a,b)=>a instanceof Uint8Array&&b instanceof Uint8Array&&a.byteLength===b.byteLength&&a.every((v,i)=>v===b[i]);
+async function reuseUnchangedPolicyAcrossShells({source,now}){
+ const last=readLastVerifiedPolicy();
+ if(!last||source?.status!=='verified-source')return null;
+ const current=source.payload;
+ if(!sameBytes(last.payload.commander,current?.commander)||!sameBytes(last.payload.comprehensive,current?.comprehensive))return null;
+ const revision=source.consumerProof?.pages?.revision;
+ if(!revisionPattern.test(revision??''))return null;
+ try{
+  const bound=await bindCommanderPublication({trustedPointer:source.trustedPointer,payload:current,surface:'pages',consumerRevision:revision,now,maxAgeMs});
+  if(bound?.status!=='current')return null;
+  const stored=await bindCommanderPublication({trustedPointer:last.saved.trustedPointer,payload:last.payload,surface:'pages',consumerRevision:last.saved.revision,now,maxAgeMs});
+  return stored?.status==='current'?bound:null;
  }catch{return null;}
 }
 
@@ -106,7 +141,10 @@ export async function bootPagesCommanderPolicy({appBuild,shellVersion,workerVers
    html=await response.text();
    if(new TextEncoder().encode(html).length>512*1024)return unverified('pages-shell-proof-oversized');
   }
-  if(!exactPagesShellMatches(html,{appBuild,shellVersion,workerVersion}))return unverified('incompatible-running-pages-shell');
+  if(!exactPagesShellMatches(html,{appBuild,shellVersion,workerVersion})){
+   const reused=await reuseUnchangedPolicyAcrossShells({source,now});
+   return reused??unverified('incompatible-running-pages-shell');
+  }
   const bound=await bindCommanderPublication({trustedPointer:source.trustedPointer,payload:source.payload,
    surface:'pages',consumerRevision:revision,now,maxAgeMs});
   if(bound?.status==='current')rememberVerifiedPolicy({trustedPointer:source.trustedPointer,payload:source.payload,revision,appBuild,shellVersion});
