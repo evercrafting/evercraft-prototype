@@ -110,3 +110,14 @@ test("primary dock route helpers keep memoization caches for Home and Card Direc
   assert.match(app, /let homeComingSoonCache=null;/, "homeComingSoon cache present");
   assert.match(app, /typeof Qa=="function"&&Qa\(Bt\)/, "renderClassicScreen scopes Qa to #app");
 });
+
+test("dock switches avoid rebuilding deck dock items and forced layout reads before paint", () => {
+  assert.match(app, /const deckDockMarkup=/, "deck dock builds its markup once");
+  assert.match(app, /if\(!updatePrimaryDockItems\(i,deckDockMarkup\)\)\{replaceDockItems\(i,deckDockMarkup\);bindDeckDockCover\(i\)\}/, "deck dock updates unchanged items in place and only binds a newly built cover");
+  assert.match(app, /const sameCover=\(node,item\)=>/, "in-place deck dock update keeps the cover art in sync");
+  const seg = app.slice(app.indexOf("/* Unified segmented sub-navigation:"), app.indexOf("/* Bottom dock:"));
+  assert.doesNotMatch(seg, /rail\.getClientRects\(\)/, "segmented rail visibility check does not force layout");
+  assert.match(seg, /freshRailGeometry/, "fresh segmented rails reuse measured geometry");
+  assert.match(app, /const jumpGeometryCache=new Map\(\);/, "decklist jump underline reuses measured geometry");
+  assert.match(app, /if\(main\.scrollTop>0\)sync\(\);/, "decklist return control skips its header measurement at the top");
+});
