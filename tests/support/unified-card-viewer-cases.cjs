@@ -559,10 +559,14 @@ module.exports=async function runUnifiedCardViewerCases(part){
       await page.evaluate(()=>{location.hash="#/cards";window.dispatchEvent(new Event("pageshow"));});
       await page.waitForSelector("#cq");
       await page.locator("#cq").fill("The Noble Serpent");
-      const releasedTile=page.locator('.directory-card[data-cxpick="the-noble-serpent"]').first();
+      // The Upcoming grid still contains this exact slug while the debounced
+      // search is pending. Only open the settled search result; a click on the
+      // outgoing preview can lose its viewer during replacement.
+      const releasedTile=page.locator('#cres[aria-busy="false"] [data-release-group="directory-search"] .directory-card[data-cxpick="the-noble-serpent"]').first();
       await releasedTile.waitFor();
       await releasedTile.click();
       await page.waitForSelector(".viewer.browse-card-viewer #vinfo");
+      assert.equal((await page.locator(".viewer .card-panel-name").innerText()).trim(),"The Noble Serpent",spec.name+": release-day search opens the exact card");
       await page.waitForFunction(()=>{const v=document.querySelector(".viewer.browse-card-viewer");return !!v?.querySelector(".card-panel-name")&&!!v.querySelector(".v-h > button");});
       audit=await viewerAudit();
       assert.equal(audit.upcoming,"",spec.name+": on release day the Upcoming row disappears");
