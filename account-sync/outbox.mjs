@@ -54,6 +54,14 @@ function newCompletedAnalysis(payload,expected) {
 }
 const validDelivery=d=>object(d)&&uuid(d.mutationId)&&typeof d.revision==='string'&&rev(d.revision);
 const sameDelivery=(a,b)=>validDelivery(a)&&validDelivery(b)&&a.mutationId===b.mutationId&&a.revision===b.revision;
+// A revision string alone is not the readback. Require the exact, still
+// current delivery marker and an available canonical snapshot, including
+// when another tab has started a refresh while auth was being resolved.
+function analysisDeliveryReady(row,s,deckId,marker){
+  return !!row&&row.subject===s.subject&&row.deckId===deckId&&sameDelivery(row.analysisDelivery,marker)&&
+    !row.pending&&!row.next&&!row.conflict&&!row.remoteTombstone&&!row.lastApplied&&!row.readUnavailable&&!row.readTicket&&
+    row.revision===marker.revision&&row.cachedSnapshot?.revision===marker.revision;
+}
 // Ambiguous or temporarily unverified policy/catalog results are not
 // acknowledged. Reconnect/foreground uses the existing sync scheduler.
 function finalAnalysisResult(result) {
@@ -447,9 +455,20 @@ export function createAccountOutbox({storage,currentSession,send,readConflictDec
       if(row.pending||row.next||row.conflict||row.remoteTombstone||row.revision!==marker.revision){
         await clear();continue;
       }
-      if(row.lastApplied||row.readUnavailable||row.cachedSnapshot?.revision!==marker.revision)continue;
+      if(!analysisDeliveryReady(row,s,deckId,marker))continue;
+      // Authentication and module initialization can yield to edits from this
+      // or another tab. Check the durable marker again after those awaits,
+      // immediately before the transport is invoked. Server revision/intent
+      // checks still protect an actual request already in flight.
+      const isDeliveryCurrent=async()=>{
+        if(!same(s))return false;
+        try{
+          const latest=await storage.read(s.subject,deckId);
+          return same(s)&&analysisDeliveryReady(latest,s,deckId,marker);
+        }catch{return false;}
+      };
       let answer;
-      try{answer=await deliver({session:s,deckId,revision:marker.revision,isCurrent:()=>same(s)});}
+      try{answer=await deliver({session:s,deckId,revision:marker.revision,isCurrent:()=>same(s),isDeliveryCurrent});}
       catch{if(!same(s))return;continue;}
       if(!same(s))return;
       if(finalAnalysisResult(answer))await clear();
