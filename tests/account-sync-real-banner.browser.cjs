@@ -64,7 +64,7 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
       verified=true;return json(200,{data:[{relationship:'self',id:A,display_name:'Test player',handle:'fixture_handle',discoverable:true,accepts_requests:true}]});
     }
     if(action==='accountDecks.mode'){
-     assert(verified);assert.deepEqual(params,{action,device:'d'.repeat(43)});modeReads++;
+     assert.equal((await req.allHeaders()).authorization,"Bearer "+"a".repeat(43));assert.deepEqual(params,{action,device:'d'.repeat(43)});modeReads++;
      return json(200,{data:{subject:A,data:{mode}}});
     }
     if(action.startsWith('accountDecks.')){
