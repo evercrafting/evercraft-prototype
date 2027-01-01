@@ -107,5 +107,22 @@ test("dock switches avoid rebuilding deck dock items and forced layout reads bef
   assert.doesNotMatch(seg, /rail\.getClientRects\(\)/, "segmented rail visibility check does not force layout");
   assert.match(seg, /freshRailGeometry/, "fresh segmented rails reuse measured geometry");
   assert.match(app, /const jumpGeometryCache=new Map\(\);/, "decklist jump underline reuses measured geometry");
-  assert.match(app, /if\(main\.scrollTop>0\)sync\(\);/, "decklist return control skips its header measurement at the top");
+  assert.match(app, /if\(!\(typeof decklistMountedAtTop!==\"undefined"&&decklistMountedAtTop\)&&main\.scrollTop>0\)sync\(\);/, "decklist return control skips its header measurement at the top");
+});
+
+test("returning to the deck list at the top skips the scroll and section layout reads", () => {
+  assert.match(app, /decklistMountedAtTop=M\.base==="list"&&!\(e&&t>0\),Fu\(\)/);
+  assert.match(app, /if\(!\(typeof decklistMountedAtTop!==\"undefined"&&decklistMountedAtTop\)&&main\.scrollTop>0\)sync\(\);/);
+  assert.match(app, /if\(typeof decklistMountedAtTop!==\"undefined"&&decklistMountedAtTop&&!qn\.jump\)\{/);
+});
+
+test("an identical deck list is cloned from its parsed template instead of parsed again", () => {
+  assert.match(app, /decklistParsedMarkup&&decklistParsedMarkup\.markup===markup\)return document\.importNode\(decklistParsedMarkup\.template\.content,true\)/);
+  assert.match(app, /replaceClassicArtworkContent\(parseClassicScreenMarkup\(markup\),scope\)/);
+});
+
+test("deck dock highlight and fresh jump underline reuse measured boxes", () => {
+  const cached = app.slice(app.indexOf("function cachedGeometry(rail,btn){"));
+  assert.doesNotMatch(cached.slice(0, 400), /classList\.contains\("tabs"\)\)return geometry/);
+  assert.match(app, /const placedJump=!fresh&&jumpPlaced&&jumpPlaced\.rail===rail&&jumpPlaced\.btn===btn/);
 });
