@@ -1,4 +1,4 @@
-import {readdirSync,readFileSync,lstatSync} from 'node:fs';
+import {readdirSync,readFileSync,lstatSync,existsSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
@@ -41,7 +41,7 @@ export function parseRegistryLog(raw){
  return {engine,shard,count,assigned,timings,elapsedMs:last-started,failedCase,timeout,
    complete:timings.size===assigned&&!failedCase&&!timeout};
 }
-export function projectRegistry(names,logs,focus=[],profile=PROFILE){
+export function projectRegistry(names,logs,focus=[],profile=PROFILE,partitioner){
  if(!names.length||new Set(names).size!==names.length||names.some(n=>!CASE.test(n)))throw Error('Invalid candidate inventory');
  const sorted=[...names].sort();
  return ENGINES.map(engine=>{
@@ -51,8 +51,12 @@ export function projectRegistry(names,logs,focus=[],profile=PROFILE){
    for(const [name,ms] of log.timings)max.set(name,Math.max(max.get(name)??0,ms));
   for(const p of focus.filter(p=>p.engine===engine&&p.passed))max.set(p.name,Math.max(max.get(p.name)??0,p.ms));
   const groups=Array.from({length:shards},(_,shard)=>({shard,knownMs:0,unknown:[],slow:[]}));
-  for(const [i,name] of sorted.entries()){
-   const g=groups[i%shards],ms=max.get(name);
+  const plan=partitioner?partitioner(sorted.map(name=>({name})),engine,shards).map(group=>group.map(c=>c.name)):
+   groups.map(g=>sorted.filter((_,index)=>index%shards===g.shard));
+  if(plan.length!==shards||plan.some((g,i)=>g.length!==Math.floor((sorted.length+shards-1-i)/shards))||
+     JSON.stringify(plan.flat().sort())!==JSON.stringify(sorted))throw Error('Candidate partition does not cover exact inventory');
+  for(const [shard,assigned] of plan.entries())for(const name of assigned){
+   const g=groups[shard],ms=max.get(name);
    if(ms===undefined)g.unknown.push(name);
    else {g.knownMs+=ms;if(ms>=CASE_LIMIT_MS*(1-RESERVE))g.slow.push({name,ms});}
   }
@@ -72,7 +76,7 @@ export function measureFocused(root,registry,names,{spawn=spawnSync,now=()=>perf
  }
  return results;
 }
-function main(args){
+async function main(args){
  const logs=[],focus=[];let root=process.cwd(),registry;
  for(let i=0;i<args.length;i++){
   const flag=args[i],value=args[++i];
@@ -89,7 +93,19 @@ function main(args){
  for(const l of logs)console.log(`Observed ${l.engine} shard ${l.shard}: ${l.timings.size}/${l.assigned} completed, ${(l.elapsedMs/1000).toFixed(1)}s through last PASS; ${l.timeout?'AGGREGATE TIMEOUT':l.failedCase?'FAILED '+l.failedCase:l.complete?'registry complete':'INCOMPLETE'}`);
  const measured=measureFocused(root,registry,[...new Set(focus)]);
  for(const p of measured)console.log(`Focused ${p.engine} ${p.name}: ${p.passed?'PASS':'FAIL'} ${(p.ms/1000).toFixed(1)}s`);
- const projection=projectRegistry(names,logs,measured);
+ // When present, use the exact candidate's protected partition function.
+ // A missing/incomplete planner is not silently treated as a different layout.
+ const plannerPath=join(root,'.github/release/mobile-regression-partition.mjs');
+ const runnerPath=join(root,'.github/release/run-mobile-regressions.mjs');
+ let partitioner;
+ if(existsSync(plannerPath)){
+  ({partitionMobileRegressionCases:partitioner}=await import(pathToFileURL(plannerPath).href));
+  if(typeof partitioner!=='function')throw Error('Invalid candidate partition planner');
+ }else if(existsSync(runnerPath)&&readFileSync(runnerPath,'utf8').includes('partitionMobileRegressionCases')){
+  throw Error('Missing candidate partition planner');
+ }
+ console.log('Projection layout: '+(partitioner?'exact candidate duration-balanced partition':'legacy round-robin partition'));
+ const projection=projectRegistry(names,logs,measured,PROFILE,partitioner);
  for(const p of projection)for(const g of p.groups){
   console.log(`${p.engine} shard ${g.shard}: ${(g.knownMs/1000).toFixed(1)}s observed-case projection / ${p.budgetMs/1000}s cap; ${g.status}${g.unknown.length?'; unmeasured: '+g.unknown.join(', '):''}${g.slow.length?'; long cases: '+g.slow.map(x=>x.name).join(', '):''}`);
  }
@@ -97,5 +113,5 @@ function main(args){
  if(measured.some(p=>!p.passed)||projection.some(p=>p.groups.some(g=>g.status!=='HEADROOM')))process.exitCode=2;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
- try{main(process.argv.slice(2));}catch(error){console.error(error.message);process.exitCode=1;}
+ try{await main(process.argv.slice(2));}catch(error){console.error(error.message);process.exitCode=1;}
 }

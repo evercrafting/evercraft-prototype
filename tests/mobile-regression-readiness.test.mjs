@@ -49,3 +49,12 @@ test('focused run launches the exact case in both engines, with hard timeout and
   assert(calls.every(x=>x.exe===process.execPath&&x.args[0]===join(dir,a)&&x.opts.timeout===120000&&x.opts.cwd===dir));
  }finally{rmSync(dir,{recursive:true,force:true})}
 });
+
+test('uses the exact candidate partition rather than legacy round robin and rejects omitted cases',()=>{
+ const profile={webkit:{shards:2,budgetMs:100000},chromium:{shards:2,budgetMs:100000}};
+ const log={engine:'webkit',timings:new Map([[a,50000],[b,40000],[c,10000],[d,5000]])};
+ const partition=(cases)=>[[cases[0],cases[1]],[cases[2],cases[3]]];
+ const [result]=projectRegistry([d,c,b,a],[log],[],profile,partition);
+ assert.deepEqual(result.groups.map(g=>g.knownMs),[90000,15000]);
+ assert.throws(()=>projectRegistry([a,b,c,d],[log],[],profile,cases=>[[cases[0],cases[0]],[cases[2],cases[3]]]),/exact inventory/);
+});
