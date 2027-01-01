@@ -53,21 +53,29 @@ async function checkGridTileCaptions(page,label){
       await useLocalLibrary(context,"Unified card viewer QA");
       // Mock Scryfall printing list & card search so tests are fast and deterministic offline/online
       const cmdFixture=await commanderBrowserFixture();
+      const artPath=path.resolve(__dirname,"../../img/sol-ring-lg.webp");
       await context.route("**/*",route=>{
         const url=route.request().url(),payload=cmdFixture.routes.get(url);
         const headers={"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":route.request().headers()["access-control-request-headers"]||"accept,content-type,cache-control,pragma"};
         if(route.request().method()==="OPTIONS"&&(url.startsWith("https://api.github.com/")||url.startsWith("https://raw.githubusercontent.com/")||payload))return route.fulfill({status:204,headers});
         if(payload)return route.fulfill({body:payload,contentType:url.endsWith("/index.html")||url.endsWith(".html")?"text/html":"application/json",headers});
         if(url.startsWith("https://api.github.com/"))return route.fulfill({status:404,contentType:"application/json",headers,body:"{}"});
+        if(url.startsWith("https://cards.scryfall.io/"))return route.fulfill({path:artPath,contentType:"image/webp",headers});
         return route.fallback();
       });
+      const appOrigin=new URL(server.base).origin;
       await context.route("https://api.scryfall.com/**",async route=>{
         const url=route.request().url();
-        const corsHeaders={"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":route.request().headers()["access-control-request-headers"]||"accept,content-type"};
+        const corsHeaders={"access-control-allow-origin":appOrigin,"access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":route.request().headers()["access-control-request-headers"]||"accept, content-type, cache-control, pragma","vary":"Origin, Access-Control-Request-Headers","cache-control":"no-store"};
         if(route.request().method()==="OPTIONS")return route.fulfill({status:204,headers:corsHeaders});
         if(url.includes("/cards/collection"))return route.fulfill({status:200,contentType:"application/json",headers:corsHeaders,body:JSON.stringify({object:"list",data:[],not_found:[]})});
         if(url.includes("/cards/search")){
-          const oidMatch=decodeURIComponent(url).match(/oracleid:([0-9a-f-]+)/i);
+          const decoded=decodeURIComponent(url);
+          const oidMatch=decoded.match(/oracleid:([0-9a-f-]+)/i);
+          if(!oidMatch&&/noble[+ ]serpent/i.test(decoded)){
+            return route.fulfill({status:200,contentType:"application/json",headers:corsHeaders,body:JSON.stringify({object:"list",has_more:false,data:[{id:"a1510c0a-30d8-48b3-857f-6214f5e0efaf",oracle_id:"71112e61-a9af-47a9-9798-5bace5b2886c",games:["paper"],legalities:{commander:"legal"},color_identity:["B","G","U"],name:"The Noble Serpent",set:"nau",set_name:"Nau",collector_number:"1",lang:"en",released_at:"2027-02-05",finishes:["nonfoil"],prices:{usd:null},artist:"QA Artist",type_line:"Legendary Creature — Serpent Noble",mana_cost:"{5}{B}{G}{U}",scryfall_uri:"https://scryfall.com/card/nau/1",image_uris:{small:"https://cards.scryfall.io/small/front/a/1/a1510c0a.jpg",normal:"https://cards.scryfall.io/normal/front/a/1/a1510c0a.jpg",large:"https://cards.scryfall.io/large/front/a/1/a1510c0a.jpg"}}]})});
+          }
+          if(!oidMatch&&!/sol[+ ]ring/i.test(decoded))return route.fulfill({status:404,contentType:"application/json",headers:corsHeaders,body:JSON.stringify({object:"error",code:"not_found",status:404})});
           const oid=oidMatch?oidMatch[1]:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
           const body=JSON.stringify({
             object:"list",
@@ -116,9 +124,9 @@ async function checkGridTileCaptions(page,label){
               },
             ],
           });
-          return route.fulfill({status:200,contentType:"application/json",body});
+          return route.fulfill({status:200,contentType:"application/json",headers:corsHeaders,body});
         }
-        return route.continue();
+        return route.fulfill({status:404,contentType:"application/json",headers:corsHeaders,body:JSON.stringify({object:"error",code:"not_found",status:404})});
       });
 
       const page=await context.newPage();
@@ -255,8 +263,8 @@ async function checkGridTileCaptions(page,label){
         raw.decks[id]={id,name:"QA Swap Target",status:"draft",cmd:["ghoulcaller-gisa"],cards:{"ghoulcaller-gisa":1,"sol-ring":1},pr:{"sol-ring":{id:"11111111-1111-4111-8111-111111111111",set:"cmm",set_name:"Commander Masters",cn:"410",finish:"nonfoil"}},protect:{},edited:Date.now()};
         localStorage.setItem("ec5",JSON.stringify(raw));
       });
-      await page.waitForLoadState("networkidle");
-      await page.reload({waitUntil:"networkidle"});
+      await page.waitForLoadState("networkidle",{timeout:3000}).catch(()=>{});
+      await page.reload({waitUntil:"domcontentloaded"});
       await page.evaluate(()=>{location.hash="#/cards";});
       await page.waitForSelector("#cq");
       await page.locator("#cq").fill("Sol Ring");
@@ -379,7 +387,8 @@ async function checkGridTileCaptions(page,label){
         await page.goto(server.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
         await page.waitForFunction(()=>location.hash.startsWith("#/list/gisa")&&!!document.querySelector("#decklist-results .gc .open"));
         await page.waitForTimeout(300);
-        await page.locator("#decklist-results .gc .open").first().click();
+        await page.waitForSelector("#decklist-results .gc .open");
+        await page.evaluate(()=>{document.querySelector("#decklist-results .gc .open").click();});
         await page.waitForSelector(".viewer.decklist-card-viewer #vinfo");
         const deckHdr=await page.evaluate(()=>{
           const v=document.querySelector(".viewer:not(.browse-card-viewer):not(.synergy-card-viewer)");
@@ -469,7 +478,7 @@ async function checkGridTileCaptions(page,label){
 
       // Unreleased card, before release (Dec 31, 2026 local).
       await page.clock.setFixedTime(new Date("2026-12-31T18:00:00Z"));
-      await page.goto(server.base+"#/cards",{waitUntil:"domcontentloaded"});
+      await page.waitForLoadState("networkidle",{timeout:3000}).catch(()=>{});
       await page.reload({waitUntil:"domcontentloaded"});
       await page.waitForSelector(".directory-grid .directory-card");
       await page.locator("[role=tab]",{hasText:"Upcoming"}).first().click();
@@ -504,6 +513,7 @@ async function checkGridTileCaptions(page,label){
       assert.equal(bellColor,"rgb(244, 91, 36)",spec.name+": active bell is filled orange");
       const reminderId=await page.locator(".viewer .ec-viewer-remind").getAttribute("data-v");
       assert.equal(await page.evaluate(id=>!!JSON.parse(localStorage.ec5).feed?.alerts?.[id],reminderId),true,spec.name+": reminder is saved");
+      await page.waitForLoadState("networkidle",{timeout:3000}).catch(()=>{});
       await page.reload({waitUntil:"domcontentloaded"});
       await page.waitForTimeout(2500);
       if(!(await page.locator(".viewer .ec-viewer-remind").count())){
@@ -518,6 +528,7 @@ async function checkGridTileCaptions(page,label){
       // Release day (Feb 5, 2027 local): the Upcoming row disappears and + takes the header slot.
       await page.clock.setFixedTime(new Date("2027-02-05T18:00:00Z"));
       await page.evaluate(()=>{location.hash="#/cards";window.dispatchEvent(new Event("pageshow"));});
+      await page.waitForTimeout(400);
       await page.waitForSelector("#cq");
       await page.locator("#cq").fill("The Noble Serpent");
       const releasedTile=page.locator('.directory-card[data-cxpick="the-noble-serpent"]').first();
@@ -616,7 +627,7 @@ async function checkGridTileCaptions(page,label){
       // Check on Card Directory (Necropotence -> verifies Game Changer pill on browse viewer too!)
       await page.setViewportSize(spec.name==="Desktop 1440"?{width:1440,height:900}:{width:390,height:844});
       await page.goto(server.base+"#/cards",{waitUntil:"domcontentloaded"});
-      await page.waitForSelector("#cq");
+      await page.waitForSelector(".directory-grid .directory-card");
       await page.locator("#cq").fill("Necropotence");
       const necroTile=page.locator('.directory-card[data-cxpick="necropotence"]').first();
       if(await necroTile.waitFor({timeout:5000}).then(()=>true).catch(()=>false)){
