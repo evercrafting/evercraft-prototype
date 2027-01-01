@@ -31,7 +31,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://joinevercraft.com/invite/social-v2.jpg">
 <meta name="evercraft-release-date" content="2026-12-20">
-<meta name="evercraft-shell-version" content="ec5.0.release-5b5b500d-47c1bac74127-visibility-fence1">
+<meta name="evercraft-shell-version" content="ec5.0.release-2f55494a-649314ae7a02-desktop-backdrop1">
 <meta name="theme-color" content="#101010">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -123,7 +123,7 @@
   "vendor/lz-string-1.5.0.min.js?v=1",
   "commander-framing.js?v=10",
   "data/commander-artwork-entry.js?v=c8a986462c26e84515ecc300a2ea1363d983a5b034844f328e1775fbbfc1b1ed",
-  "app.js?v=5.0.release-8d5bea9fd3e1dc45e9e0091bf7118f920041af4e55513561dfa140481040b984-diagnostics1-integrated1"
+  "app.js?v=5.0.release-e97ffed2fab905ce7e57b6185f75fa93878e6ddfc5ac740be354666c29f765d7-diagnostics1-integrated1"
 ]
 </script>
 <script>
@@ -205,7 +205,7 @@ const ec5ClassicScripts = JSON.parse(document.getElementById("ec5-classic-script
         if ("imageSrcset" in link) {
           link.rel="preload"; link.as="image"; link.fetchPriority="high";
           link.imageSrcset=[888,1290,1674].map(function(width){return "img/primary-3x2/"+art+"-"+width+".webp "+width+"w";}).join(", ");
-          link.imageSizes="(min-width:900px) 720px, (min-width:480px) 480px, 100vw";
+          link.imageSizes="(min-width:1120px) 1120px, 100vw";
           document.head.appendChild(link);
         } else preload("img/primary-3x2/"+art+"-888.webp","image","high");
         if (primaryRoute === "cards" || primaryRoute === "commanders" || primaryRoute === "new") preload("feed5.json?v=zeta-sale-details1", "fetch", "high");
