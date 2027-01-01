@@ -152,10 +152,10 @@ test('workflow keeps mandatory dependencies and only native review with guarded 
 // The expanded post-1191 matrix has 4 WebKit and 5
 // Chromium shards. Preserve all earlier test cases; exercise seven additional
 // real job identities and fail each missing/failed retry individually.
-function expandedMatrix(phase='before-review'){
+function expandedMatrix(phase='before-review',webkitCount=4){
  const f=fixture(phase);
  const extras=[];
- for(const [device,count] of [['iPhone 13',4],['Pixel 7',5]]){
+ for(const [device,count] of [['iPhone 13',webkitCount],['Pixel 7',5]]){
   for(let shard=1;shard<count;shard++){
    extras.push(job('std-mobile / additive-browser-regressions ('+device+', '+shard+')','success',100+extras.length));
   }
@@ -180,5 +180,21 @@ test('expanded mandatory 4/5 topology verifies only truly green carried jobs',as
   assert.equal((await bad.verify()).ok,false,'unrerun failed shard '+jobs[i].name);
   bad.data.currentJobs.push(job(jobs[i].name,'success',200+i,2));
   assert.equal((await bad.verify()).ok,true,'explicitly approved actual passing retry '+jobs[i].name);
+ }
+});
+test('accelerated mandatory 8/5 topology verifies every additional WebKit shard independently',async()=>{
+ const {f,extras}=expandedMatrix('before-review',8);
+ assert.equal(extras.length,11);
+ assert.equal(f.data.firstJobs.filter(j=>j.name.startsWith('std-mobile / additive-browser-regressions')).length,13);
+ assert.equal((await f.verify()).ok,true);
+ for(let i=0;i<extras.length;i++){
+  const {f:bad,extras:jobs}=expandedMatrix('before-review',8);
+  jobs[i].conclusion='failure';
+  const original=bad.data.comments[0],marker=original.body.indexOf('\n');
+  const auth=JSON.parse(original.body.slice(marker+1));auth.failedJobs.push(jobs[i].id);
+  original.body=original.body.slice(0,marker+1)+JSON.stringify(auth);
+  assert.equal((await bad.verify()).ok,false,'unrerun failed shard '+jobs[i].name);
+  bad.data.currentJobs.push(job(jobs[i].name,'success',200+i,2));
+  assert.equal((await bad.verify()).ok,true,'documented actual passing retry '+jobs[i].name);
  }
 });
