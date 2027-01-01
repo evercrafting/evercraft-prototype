@@ -386,11 +386,27 @@ module.exports=async function runUnifiedCardViewerCases(part){
 
         // Deck Edit uses the same shared single-line header layout with … aligned to name first line and cart right edge.
         await page.goto(server.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
-        await page.waitForFunction(()=>location.hash.startsWith("#/list/gisa")&&!!document.querySelector("#decklist-results .gc .open"));
-        await page.waitForSelector("#decklist-results .gc .open");
-        await page.waitForFunction(()=>{const b=document.querySelector("#decklist-results .gc .open");return !!b&&b.isConnected&&b.getBoundingClientRect().width>0;});
-        await page.evaluate(()=>{document.querySelector("#decklist-results .gc .open").click();});
+        // The first generic deck tile may be inside a collapsed/hidden group
+        // while the named seeded card is actionable. Use the same deterministic
+        // Gisa fixture exercised by the follow-up drag/singleton cases.
+        await page.waitForFunction(()=>location.hash.startsWith("#/list/gisa"));
+        const foldDeckCard=page.locator("#decklist-results #g-champion-of-the-perished > .open");
+        try{
+          await foldDeckCard.click({timeout:20000});
+        }catch(error){
+          const detail=await page.evaluate(()=>{
+            const row=document.querySelector("#g-champion-of-the-perished"),b=row?.querySelector(".open");
+            const rect=b?.getBoundingClientRect(),first=document.querySelector("#decklist-results .gc .open");
+            return {hash:location.hash,layout:document.querySelector("#listmain")?.dataset.decklistLayout,
+              row:!!row,button:!!b,rect:rect?{w:rect.width,h:rect.height}:null,
+              firstRect:first?{w:first.getBoundingClientRect().width,h:first.getBoundingClientRect().height}:null,
+              visibility:b?getComputedStyle(b).visibility:null};
+          });
+          console.log("FOLD_DECK_FIXTURE",JSON.stringify(detail));
+          throw error;
+        }
         await page.waitForSelector(".viewer.decklist-card-viewer #vinfo");
+        assert.equal((await page.locator(".viewer .card-panel-name").textContent()).trim(),"Champion of the Perished",tag+": named fold fixture must open the exact card");
         const deckHdr=await page.evaluate(()=>{
           const v=document.querySelector(".viewer:not(.browse-card-viewer):not(.synergy-card-viewer)");
           const n=v?.querySelector(".card-panel-name");
