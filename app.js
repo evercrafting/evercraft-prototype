@@ -8802,6 +8802,7 @@ function fetchDirectorySetIndex(force=false){
     const snapshot={at:Date.now(),rows:normalizeDirectorySetIndex(body.data)};
     directorySetSnapshot=snapshot;directorySetIcons.clear();for(const row of snapshot.rows)directorySetIcons.set(row.code,row.icon);
     try{localStorage.setItem(directorySetIndexKey,JSON.stringify(snapshot))}catch{}
+    if(typeof syncCardPrintSetIcons==="function")syncCardPrintSetIcons();
     return snapshot;
   }).finally(()=>{directorySetRequest=null});
   return directorySetRequest;
@@ -15011,6 +15012,9 @@ let compositionWorkspace, compositionViewerReturn;
 function syncAnalysisPillWrap(pill){
   const strategy=pill.querySelector(":scope > span:first-child");
   const bracket=pill.querySelector(":scope > .analysis-pill-bracket");
+  // Measure the layout with the divider present; hiding it can make the pill
+  // fit on one line and then immediately wrap again when the divider returns.
+  if(pill.classList.contains("analysis-pill-wrapped"))pill.classList.remove("analysis-pill-wrapped");
   const wrapped=!!(strategy&&bracket&&pill.querySelector(":scope > .analysis-pill-divider")&&bracket.offsetTop>strategy.offsetTop+2);
   pill.classList.toggle("analysis-pill-wrapped",wrapped);
 }
@@ -23031,13 +23035,41 @@ function cardPrintIdentity(card){
   const lang=directoryMetadataText(card?.lang);
   return {code,cn,language:/^[a-z]{2,3}$/i.test(lang)&&lang.toLowerCase()!=="en"?lang.toUpperCase():"",name:directoryMetadataText(card?.setName||card?.set_name)||code.toUpperCase()};
 }
+let cardPrintSetIconRequest=null,cardPrintSetIconFailed=false,cardPrintSetIconStyle=null;
+const cardPrintPendingSetIcons=new Set();
+function syncCardPrintSetIcons(){
+  if(typeof document==="undefined")return;
+  // CSS also fills pending markup that is mounted after the set index arrives.
+  let css="";
+  for(const code of cardPrintPendingSetIcons){
+    const uri=directorySetIcons.get(code);
+    if(uri)css+='[data-print-set="'+code+'"]>.ec-set-symbol[data-set-icon-pending]{--ec-set-symbol:url('+uri+')}';
+  }
+  if(css){
+    if(!cardPrintSetIconStyle){cardPrintSetIconStyle=document.createElement("style");document.head.append(cardPrintSetIconStyle);}
+    if(cardPrintSetIconStyle.textContent!==css)cardPrintSetIconStyle.textContent=css;
+  }
+}
+function cardPrintSetIcon(code){
+  const snapshot=cachedDirectorySetIndex(),uri=directorySetIcons.get(code);
+  if(uri)return setIconMarkup(code,uri);
+  cardPrintPendingSetIcons.add(code);
+  if(typeof document!=="undefined"&&!cardPrintSetIconRequest&&!cardPrintSetIconFailed&&
+     (!snapshot||Date.now()-snapshot.at>=directorySetIndexTTL)){
+    cardPrintSetIconRequest=Promise.resolve().then(()=>fetchDirectorySetIndex()).then(()=>{
+      syncCardPrintSetIcons();
+    }).catch(()=>{cardPrintSetIconFailed=true;}).finally(()=>{cardPrintSetIconRequest=null;});
+  }
+  // Reserve the icon's space without requesting a guessed URL.
+  return '<span class="ec-set-symbol " data-set-icon-pending="" aria-hidden="true"></span>';
+}
 function cardPrintMetadata(card,{fullName=false,pending=false,synergy=false}={}){
   const identity=cardPrintIdentity(card),{code,cn,language,name}=identity;
   const text=[fullName?name:code.toUpperCase(),cn?"#"+cn:"",language].filter(Boolean).join(" · ");
   const title=[name,cn?"#"+cn:"",language].filter(Boolean).join(" · ");
   return '<span class="directory-print-id ec-card-print-meta"'+(synergy?' data-synergy-print-meta data-print-identity="'+o([code,cn,language].join("|"))+'"':"")+(code?' data-print-set="'+o(code)+'"':"")+
     (cn?' data-print-collector="'+o(cn)+'"':"")+' title="'+o(title||"Printing unavailable")+'">'+
-    (code?setIconMarkup(code,directorySetIcons.get(code)):'<span class="ec-set-symbol-space" aria-hidden="true"></span>')+
+    (code?cardPrintSetIcon(code):'<span class="ec-set-symbol-space" aria-hidden="true"></span>')+
     '<span>'+o(text|| (pending?"Printing pending":"Printing unavailable"))+'</span></span>';
 }
 function synergyPrintSubject(card){

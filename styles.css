@@ -12367,6 +12367,8 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
 .analysis-compact .analysis-compact-score-row>strong{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
 .analysis-compact .analysis-fix-first{display:inline-flex;align-items:center;height:22px;padding:0 6px;border-radius:6px;background:#ffffff17;color:var(--analysis-ivory);font-size:var(--ec-type-caption);font-weight:var(--ec-weight-500);line-height:1;white-space:nowrap}
 .analysis-compact .analysis-compact-pill.analysis-pill-wrapped>.analysis-pill-divider{display:none}
+/* Keep a wrapped pill on two centered lines instead of collapsing back to one. */
+#app .analysis-screen.analysis-compact .analysis-compact-pill.analysis-pill-wrapped>:is(span:first-child,.analysis-pill-bracket){flex:0 0 100%}
 
 /* Date line spacing, two-column roles, breakdown chevrons, sheet card surface. */
 .analysis-compact .analysis-compact-meta{margin:12px 0 0}
