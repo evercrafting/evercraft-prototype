@@ -334,4 +334,8 @@ const directoryTypographyPreviews=Array.from({length:40},(_,i)=>{
    if(browser)await browser.close();
    await host.close();
  }
+ // Game Changer badges must survive an api.github.com 403 once a verified Commander policy was loaded.
+ // Kept in this existing registry entry so the WebKit shard membership stays the same as main.
+ const rateLimit=require("node:child_process").spawnSync(process.execPath,[path.join(__dirname,"../support/game-changer-policy-rate-limit.cjs")],{stdio:"inherit",env:process.env});
+ if(rateLimit.status!==0)throw Error("Game Changer policy rate-limit check failed");
 })().catch(e=>{console.error(e);process.exit(1)});

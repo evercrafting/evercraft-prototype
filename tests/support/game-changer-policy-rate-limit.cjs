@@ -1,8 +1,8 @@
 // A 403 from unauthenticated api.github.com must not drop Game Changer badges once this browser has verified the Commander policy.
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
-const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cjs");
-const {commanderBrowserFixture}=require("../support/commander-policy-browser.cjs");
+const {serveHomeScreen,useLocalLibrary}=require("./local-home-screen.cjs");
+const {commanderBrowserFixture}=require("./commander-policy-browser.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 const GC=["drannith-magistrate","the-one-ring"];
 (async()=>{
