@@ -12743,23 +12743,35 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
   color:var(--muted);font-size:var(--ec-type-caption);font-weight:var(--ec-weight-500);
 }
 
-/* Decklist / Deck Edit grid: opaque flame-orange full-word "Game Changer" pill.
-   Narrow cards keep it above the card menu; wider cards fit it into the bottom-left corner. */
+/* Decklist / Deck Edit grid: bottom-left flame-orange Game Changer pill.
+   Reserve the complete 44px dots target plus 2px separation. Wrap the full
+   label at its normal caption size rather than lifting it over printed rules. */
 #listmain[data-decklist-layout=grid] #decklist-results .ec-card-grid-gc > .ec-gc-abbr{display:none}
 #listmain[data-decklist-layout=grid] #decklist-results .ec-card-grid-gc > .ec-gc-full{display:inline}
-:root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc),
+:root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
+  inset:auto auto 10px 4px;max-inline-size:calc(100% - 50px);
+}
 :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){
-  inset:auto auto 50px 4px;max-inline-size:calc(100% - 8px);
+  bottom:32px;
 }
 :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators .ec-card-grid-gc{
-  height:auto;min-height:22px;padding:1px 6px;white-space:normal;text-align:center;
+  height:auto;min-height:18px;padding:1px var(--ec-gc-pill-pad,3px);white-space:normal;text-align:center;
+  letter-spacing:var(--ec-gc-pill-tracking,0);
   background:#f45b24;color:var(--ink);font-family:var(--font);
   border:0;border-radius:999px;box-shadow:none;outline:none;
-  font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);font-weight:var(--ec-weight-600);
+  font-size:var(--ec-type-caption);line-height:var(--ec-leading-16px);font-weight:var(--ec-weight-600);
+}
+/* Only the narrowest three-column phone cards need a little horizontal
+   compression. Preserve the 13px caption role, vertical scale and dot hitbox. */
+@media (max-width:350px){
+  :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
+    max-inline-size:calc((100% - 50px) / .8);transform:scaleX(.8);transform-origin:left bottom;
+    --ec-gc-pill-pad:2px;--ec-gc-pill-tracking:-.02em;
+  }
 }
 @media (min-width:768px){
   :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
-    inset:auto auto 8px 8px;max-inline-size:calc(100% - 16px);
+    inset:auto auto 8px 8px;max-inline-size:calc(100% - 54px);
   }
   :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){
     bottom:32px;left:8px;
