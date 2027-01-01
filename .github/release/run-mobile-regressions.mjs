@@ -3,6 +3,7 @@ import {existsSync,lstatSync,readdirSync,readFileSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
+import {partitionMobileRegressionCases} from './mobile-regression-partition.mjs';
 
 // One flat standalone browser case per immutable file; no registration list,
 // mutable test-selection fixture, or directory/package shadowing.
@@ -50,9 +51,9 @@ function inventory(root){
     return {name,hash:createHash('sha256').update(readFileSync(file)).digest('hex')};
   });
 }
-// Fixed partition: every engine executes the exact same complete inventory,
-// distributed across three isolated hosted runners. Legacy/local invocation
-// without --shard still executes the entire registry in its original order.
+// Deterministic duration-balanced partition: every engine executes the exact
+// same complete inventory across the existing isolated hosted runners. Legacy
+// / local invocation without --shard still runs all cases in original order.
 export const MOBILE_REGRESSION_SHARDS=3;
 // The trusted workflow on main still launches three Chromium shards until the
 // four-shard workflow lands. Chromium uses four shards only when that workflow
@@ -74,7 +75,7 @@ export function runMobileRegressions(root,{engine,shard,spawn=spawnSync,log=cons
   const shardCount=mobileRegressionShardCount(engine);
   if(shard!==undefined&&(!Number.isSafeInteger(shard)||shard<0||shard>=shardCount||cases.length<shardCount))
     throw Error('Invalid mandatory registry shard');
-  const selected=shard===undefined?cases:cases.filter((_,index)=>index%shardCount===shard);
+  const selected=shard===undefined?cases:partitionMobileRegressionCases(cases,engine,shardCount)[shard];
   if(!selected.length)throw Error('Empty mandatory registry shard');
   const verifyInventory=()=>{
     if(JSON.stringify(inventory(root))!==JSON.stringify(cases))
