@@ -7029,14 +7029,15 @@ function renderRecentDeck(deck,{analysis=false,priority=false}={}) {
   var showcase = deck.kind === "showcase";
   var commander = showcase ? [deck.cmdName||""] : Ae(deck);
   var colors = showcase ? deck.ci : Ft((deck.cmd || []).map(ee).filter(Boolean));
-  var tag = showcase ? 'button type="button" data-a="other"' : analysis?'a draggable="false" href="#/analysis/'+o(deck.id)+'" data-forge-analysis-deck aria-label="Analyze '+o(deck.name)+'"':'a draggable="false" href="#/list/'+o(deck.id)+'"';
+  const captionId=analysis?"forge-cover-"+encodeURIComponent(String(deck.id)):"";
+  var tag = showcase ? 'button type="button" data-a="other"' : analysis?'a draggable="false" href="#/analysis/'+o(deck.id)+'" data-forge-analysis-deck aria-label="Analyze '+o(deck.name)+'" aria-describedby="'+o(captionId)+'"':'a draggable="false" href="#/list/'+o(deck.id)+'"';
   var elapsed = deck.opened ? Math.max(0, (Date.now()-deck.opened)/60000) : null;
   var when = elapsed === null ? "" : elapsed < 1 ? "Just now" : elapsed < 60 ? Math.floor(elapsed)+" m ago" : elapsed < 1440 ? Math.floor(elapsed/60)+" h ago" : Math.floor(elapsed/1440)+" d ago";
   return '<'+tag+' class="row-deck recent-deck" id="recent-'+o(deck.id)+'">'+
     (analysis?decorativeDeckImage(deck,art,"recent",{full:false,priority}):
       '<span class="recent-deck-cover">'+decorativeDeckImage(deck,art,"recent",{full:true,priority})+
       '<span data-home-recent-credit>'+homeRecentArtworkCredit(art,deck)+'</span></span>')+
-    '<div class="recent-deck-name"><b>'+o(deck.name)+'</b>'+deckCommanderLabel(commander,colors,true)+'<span data-commander-cover-caption>'+commanderCoverCaption(art,deck,analysis)+'</span>'+
+    '<div class="recent-deck-name"><b>'+o(deck.name)+'</b>'+deckCommanderLabel(commander,colors,true)+'<span'+(captionId?' id="'+o(captionId)+'"':"")+' data-commander-cover-caption>'+commanderCoverCaption(art,deck,analysis)+'</span>'+
     (!analysis&&when?'<time class="when" datetime="'+o(new Date(deck.opened).toISOString())+'">'+o(when)+'</time>':"")+'</div><span class="recent-deck-next" aria-hidden="true">'+m.next+'</span>'+
     (showcase ? '</button>' : '</a>');
 }
