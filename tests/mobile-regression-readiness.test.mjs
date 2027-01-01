@@ -3,9 +3,21 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {parseRegistryLog,projectRegistry,measureFocused} from '../scripts/mobile-regression-readiness.mjs';
+import {parseRegistryLog,projectRegistry,measureFocused,candidateProfile,PROFILE,PREVIOUS_PROFILE,LEGACY_PROFILE} from '../scripts/mobile-regression-readiness.mjs';
+import * as actualRunner from '../.github/release/run-mobile-regressions.mjs';
 const a='a.browser.cjs',b='b.browser.cjs',c='c.browser.cjs',d='d.browser.cjs';
 const stamp=s=>new Date(Date.UTC(2026,11,31,20,0,s)).toISOString();
+test('readiness checks the exact candidate topology, including previously trusted checkouts',()=>{
+ assert.equal(candidateProfile(actualRunner),PROFILE);
+ assert.equal(candidateProfile(actualRunner,true),LEGACY_PROFILE);
+ assert.equal(candidateProfile({}),LEGACY_PROFILE);
+ const older={selectMobileRegressionShards(){},mobileRegressionShardCount(engine,env){
+  if(env.EVERCRAFT_WEBKIT_REGISTRY_SHARDS==='4')return 4;
+  throw Error('Invalid mandatory registry shard count');
+ }};
+ assert.equal(candidateProfile(older),PREVIOUS_PROFILE);
+ assert.throws(()=>candidateProfile({selectMobileRegressionShards(){},mobileRegressionShardCount(){return 4}}),/Invalid candidate acceleration contract/);
+});
 const header=(engine,count,shard,shards,assigned)=>stamp(0)+' Mandatory '+engine+' append-only browser cases: '+count+' (shard '+shard+'/'+shards+', '+assigned+' assigned)';
 const pass=(engine,name,s)=>stamp(s)+' PASS '+engine+' '+name;
 test('elapsed case timings include time before the first PASS and distinguish aggregate timeout',()=>{
@@ -58,3 +70,4 @@ test('uses the exact candidate partition rather than legacy round robin and reje
  assert.deepEqual(result.groups.map(g=>g.knownMs),[90000,15000]);
  assert.throws(()=>projectRegistry([a,b,c,d],[log],[],profile,cases=>[[cases[0],cases[0]],[cases[2],cases[3]]]),/exact inventory/);
 });
+

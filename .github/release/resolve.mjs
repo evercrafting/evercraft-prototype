@@ -3,6 +3,7 @@
 import {appendFileSync} from 'node:fs';
 import {changedPaths,sensitivePaths,requiresResponsiveLayout} from './sensitive-review.mjs';
 import {unchangedAutomaticFailure,queuedBeforeFailure} from './gate-receipt.mjs';
+import {redirectDirectRelease} from './direct-dispatch-admission.mjs';
 const repo=process.env.GITHUB_REPOSITORY,token=process.env.GH_TOKEN;
 const api=async p=>{const r=await fetch('https://api.github.com/'+p,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','User-Agent':'evercraft-release-gate'}});if(!r.ok)throw Error(p+' '+r.status);return r.json();};
 const out=(k,v)=>appendFileSync(process.env.GITHUB_OUTPUT,k+'='+v+'\n');
@@ -43,10 +44,14 @@ if(/^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA||'')&&process.env.GITHUB_SHA!==m
 const combined=await api('repos/'+repo+'/commits/'+p.head.sha+'/status').catch(()=>null);
 const previous=Array.isArray(combined?.statuses)?
   combined.statuses.find(s=>s.context==='evercraft/release-gate'):null;
+const runId=process.env.GITHUB_RUN_ID||'';
+const run=!automaticHead&&/^[1-9][0-9]*$/.test(runId)?
+  await api('repos/'+repo+'/actions/runs/'+runId).catch(()=>null):null;
+if(!automaticHead&&redirectDirectRelease({repo,pr,p,main,runId,run,statuses:combined?.statuses})){
+  console.log('Fresh or stale-base ordinary direct release request: yielding to the existing serialized sweep; no candidate checks or owner review started');
+  out('pr','');process.exit(0);
+}
 if(unchangedAutomaticFailure({status:previous,repo,main})){
-  const runId=process.env.GITHUB_RUN_ID||'';
-  const run=!automaticHead&&/^[1-9][0-9]*$/.test(runId)?
-    await api('repos/'+repo+'/actions/runs/'+runId).catch(()=>null):null;
   if(automaticHead||queuedBeforeFailure({status:previous,repo,main,runId,run})){
     console.log(automaticHead?'Unchanged automatic failed candidate; no expensive checks restarted. A deliberate post-failure incident dispatch remains available.':'Unchanged failed candidate: dispatch queued before failure; no expensive checks restarted. A deliberate post-failure incident dispatch remains available.');
     out('pr','');process.exit(0);
