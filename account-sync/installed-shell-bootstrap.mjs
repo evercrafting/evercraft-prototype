@@ -26,7 +26,7 @@ export async function prepareInstalledVisibilitySelection({enabled,currentScope,
   if(enabled!==true||!context()||typeof client.communityDeckClient!=='function')throw Error('Visibility unavailable');
   const community=await client.communityDeckClient({enabled:true,currentContext:context});
   if(!context())throw Error('Account changed');
-  const selected=await community.prepareVisibility(deckId);
+  const selected=await community.prepareVisibility(deckId,{reusable:true});
   if(!context())throw Error('Account changed');
   return Object.freeze({visibility:selected.visibility,active:selected.active,version:selected.version,
     ...(Object.hasOwn(selected,'legacySharing')?{legacySharing:selected.legacySharing}:{}),
@@ -74,6 +74,14 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
     rename:(...args)=>mount.rename(...args),
     pin:(...args)=>mount.pin(...args),
     remove:handle=>mount.remove(handle),
+    readSyncStates:async()=>{
+      const b=await opened;
+      if(closed||!mount?.current())throw Error('Account library changed');
+      const result=await b.lifecycle.listCached(),scope=account.syncScope();
+      if(closed||!mount.current()||!scope||result.subject!==scope.subject||result.generation!==scope.generation)
+        throw Error('Account library changed');
+      return result.decks.map(row=>row.state);
+    },
     listHistory:(...args)=>mount.listHistory(...args),
     recover:handle=>mount.recover(handle),
     prepareConflict:id=>mount.prepareConflict(id),
@@ -102,7 +110,11 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
     // Seal a verified document before awaiting IndexedDB open. An account
     // change during DB initialization must retire rather than show old data.
     const opened=openInstalledShellLibrary({enabled:true,analyzedPublicationEnabled,creationVisibilityEnabled,account,client,window,document,indexedDB,
-      ...catalog,notify:status=>{if(status.state!=='checking')refresh();},notifyPreference:status=>preferencePanel?.notify(status),notifyProfile:status=>{profilePanel?.notify(status);if(status.state==='checked')void refreshProfile();}});
+      ...catalog,notify:status=>{
+        if(status.state==='checking')return;
+        surface.publishSyncStatus?.();
+        if(status.state!=='outbox-flushed')refresh();
+      },notifyPreference:status=>preferencePanel?.notify(status),notifyProfile:status=>{profilePanel?.notify(status);if(status.state==='checked')void refreshProfile();}});
     const delayedShell={
       snapshot:async()=>(await opened).shell.snapshot(),
       exportCachedDecks:async()=>(await opened).shell.exportCachedDecks(),
