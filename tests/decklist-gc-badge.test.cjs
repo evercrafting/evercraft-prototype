@@ -31,15 +31,22 @@ test("Game Changer + NEW: GC stacks directly above NEW without moving NEW", () =
   assert.doesNotMatch(css, /\.gc:has\([^)]*ec-card-grid-gc[^)]*\)>\.newtag/, "no rule moves NEW because of the GC badge");
 });
 
-test("Game Changer badge is the refined 18px gold pill matching NEW", () => {
-  const pill = rule(grid + " \\.gc>\\.deck-card-indicators \\.ec-card-grid-gc");
-  for (const decl of ["height:18px", "border-radius:999px", "border:1px solid rgba(205,185,140,.45)",
-    "background:rgba(15,15,15,.86)", "color:#e6d3a3", "font-size:var(--ec-type-subhead)", "font-weight:var(--ec-weight-750)"]) {
+test("Decklist grid Game Changer badge is the viewer's compact orange GC pill", () => {
+  const sel = ":root body #app " + grid + " \\.gc>\\.deck-card-indicators \\.ec-card-grid-gc";
+  const pill = rule(sel);
+  for (const decl of ["height:18px", "border-radius:999px", "border:0",
+    "color:#ff9a6c", "font-size:var(--ec-type-caption)", "font-weight:var(--ec-weight-600)"]) {
     assert.ok(pill.includes(decl), "pill declares " + decl);
   }
+  assert.match(pill, /rgba\(244,91,36,\.16\)/, "dark orange-tinted fill");
+  assert.doesNotMatch(pill, /#e6d3a3|#cdb98c/, "no beige/gold badge colors");
+  assert.match(css, /#listmain\[data-decklist-layout=grid\] #decklist-results \.ec-card-grid-gc > \.ec-gc-abbr\{display:inline\}/, "decklist grid shows the compact GC label");
+  assert.match(rule(":root body #app " + grid + " \\.gc>\\.deck-card-indicators:has\\(>\\.ec-card-grid-gc\\)"), /max-inline-size:calc\(100% - 54px\)/, "reserves the menu hit target");
+  assert.match(css, /\.ec-card-grid-gc > \.ec-gc-full\{display:none\}/, "other grids keep the compact GC");
 });
 
 test("Game Changer badge markup and list view behavior are unchanged", () => {
-  assert.match(app, /<span class="ec-card-grid-gc" title="Game Changer"><span aria-hidden="true">GC<\/span><span class="vh">Game Changer<\/span><\/span>/);
+  assert.equal(app.split('<span class="ec-card-grid-gc" title="Game Changer"><span class="ec-gc-abbr" aria-hidden="true">GC</span><span class="ec-gc-full" aria-hidden="true">Game Changer</span><span class="vh">Game Changer</span></span>').length - 1, 2, "initial render and policy refresh use the same badge markup");
+  assert.match(app, /<span class="vh">Game Changer<\/span><\/span>/, "accessible Game Changer label kept");
   assert.match(css, /#listmain\[data-decklist-layout=list\] \.gc>\.deck-card-indicators\{display:none\}/);
 });

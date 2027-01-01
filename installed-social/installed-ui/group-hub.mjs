@@ -1,3 +1,4 @@
+import {bindSocialSearchClear} from './search-clear.mjs';
 import {mountVoiceConversation} from './voice-conversation.mjs';
 import {mountGroupMediaComposer,mountLocalGroupMedia} from './group-media-composer.mjs';
 import {mountGroupMediaPreview} from './group-media-preview.mjs';
@@ -86,10 +87,12 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
     if(heading)heading.textContent='Group chats';else node('h2',root,'Group chats');
     panel=node('div',root);panel.className='group-inbox';msg=node('p',root);msg.setAttribute('role','status');
     try{
-      const searchBox=node('input',panel);
+      const searchHost=node('div',panel);searchHost.className='social-search-clear-field';
+      const searchBox=node('input',searchHost);
       searchBox.type='search';searchBox.className='group-inbox-search';
       searchBox.placeholder='Search group chats';searchBox.setAttribute('aria-label','Search group chats');
       searchBox.value=inboxFilter;
+      bindSocialSearchClear(searchBox,searchHost,{signal:at});
       let filterRows=()=>{};
       searchBox.addEventListener('input',()=>{inboxFilter=searchBox.value;filterRows();},{signal:at});
       const newGroup=node('details',panel);newGroup.className='group-create';
@@ -112,8 +115,10 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       title.placeholder='Friday night crew';
       const preselected=create&&initialPeer;
       if(create){create=false;newGroup.open=true;title.focus({preventScroll:true});}
-      const filter=node('input',f);filter.type='search';filter.placeholder='Filter friends';
+      const filterHost=node('div',f);filterHost.className='social-search-clear-field';filterHost.hidden=choices.length<6;
+      const filter=node('input',filterHost);filter.type='search';filter.placeholder='Filter friends';
       filter.setAttribute('aria-label','Filter friends');filter.hidden=choices.length<6;
+      bindSocialSearchClear(filter,filterHost,{signal:at});
       const groupPicks=node('fieldset',f);node('legend',groupPicks,'Friends to invite');
       if(!choices.length)node('p',groupPicks,'No eligible friends to invite yet.');
       for(const person of choices){

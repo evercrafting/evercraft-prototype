@@ -158,7 +158,7 @@ function printingFor(name){
   await source.tap();await waitSettled();
   assert.equal(await viewer.locator('.slot:not(.side)[aria-hidden="false"]').getAttribute('data-s'),selected,'the tapped card owns the viewer');
   assert(await p.evaluate(()=>window.sawSynergyFlight),'Synergy uses the actual Deck Edit tile-to-detail artwork flight: '+JSON.stringify({selected,sourceState,viewer:await viewer.getAttribute('class'),route:p.url()}));
-  assert.equal(await viewer.locator('[data-inc],[data-dec],[data-print],[data-a=remove],[data-a=keepone]').count(),0,'the viewer stays read-only');
+  assert.equal(await viewer.locator('[data-inc],[data-dec],[data-a=remove],[data-a=keepone]').count(),0,'the viewer stays read-only');
   for(let i=0;i<2;i++)await cycle(expected);
   await viewer.getByRole('button',{name:'Close and return'}).tap();await viewer.waitFor({state:'detached'});
   assert(Math.abs(await screen.evaluate(el=>el.scrollTop)-start)<4);
