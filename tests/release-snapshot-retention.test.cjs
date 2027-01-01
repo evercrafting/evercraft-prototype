@@ -33,27 +33,30 @@ function fixture(at=JAN1,storage={record:null,writes:0}){
   static now(){return time}
  }
  const sandbox={
-  Date:Clock,AbortController,
+  Date:Clock,AbortController,Response,
   setTimeout:()=>0,clearTimeout:()=>{},sharedCardData:"https://example.test/",bundledReleaseUrl:"bundle",officialProductUrl:"products",
   sharedPrintingsCache:"public-fixture",releaseFeedActive:()=>true,
   sharedPrintingsRecord:async payload=>{
    if(payload===undefined)return storage.record;
-   storage.writes++;storage.record=structuredClone(payload);return true;
+   storage.writes++;
+   if(storage.pauseWrite){const pending=storage.pauseWrite;storage.pauseWrite=null;await pending;}
+   if(storage.failWrites){storage.failWrites--;return false;}
+   storage.record=structuredClone(payload);return true;
   },
-  caches:{open:async()=>({match:async()=>null,put:async()=>assert.fail("unexpected fallback write")})},
+  caches:{open:async()=>({match:async()=>storage.cacheRecord?new Response(JSON.stringify(storage.cacheRecord)):null,put:async(_url,response)=>{storage.cacheWrites=(storage.cacheWrites||0)+1;if(!storage.cacheOK)throw Error("synthetic cache unavailable");storage.cacheRecord=await response.json();}})},
   fetchCurrentJson:async url=>url.endsWith("releases.json")?incoming:null,
   saveOfficialProducts:()=>false,validBundledReleases:()=>false,
   retrySharedPrintings:()=>retries++,applyReleaseFeed:()=>paints++,mergedReleaseFeed:()=>({}),
   mt:true,appendScanNames:()=>scans++,liveScanNames:()=>[]
  };
  const runtime=runInNewContext(`let sharedReleaseFeed,sharedReleaseSignature,lastReleaseCheck,lastBundledReleaseCheck,bundledReleaseFeed={error:0},sharedReleaseRestore;
- let sharedReleaseSnapshotDay,sharedReleaseSnapshotSignature;
+ let sharedReleaseSnapshotDay,sharedReleaseSnapshotSignature,sharedReleaseSnapshotWrite;
  let sharedReleaseStale=false,sharedReleaseRetry=null,sharedReleaseRetryAttempt=0,bundledReleaseRetry=null,bundledReleaseRetryAttempt=0;
  ${actual}
  ({read:()=>readSharedReleases(false),restore:()=>restoreSharedPrintings(),current:()=>sharedReleaseFeed})`,sandbox);
  return {
   storage,
-  async read(next,now=time){incoming=next;time=now;await runtime.read();await Promise.resolve();},
+  async read(next,now=time){incoming=next;time=now;await runtime.read();await new Promise(setImmediate);},
   restore:runtime.restore,current:runtime.current,
   stats:()=>({paints,scans,retries})
  };
@@ -128,4 +131,40 @@ test("a restored current complete snapshot and alternating partial heartbeats do
  await f.read(feed(JAN1+DAY,{coverage:20}),JAN1+DAY);
  await f.read(feed(JAN1+DAY),JAN1+DAY);
  assert.equal(stored.writes,1);
+});
+
+test("a failed durable snapshot write retries on the next ordinary heartbeat without repaint",async()=>{
+ const f=fixture(JAN1,{record:null,writes:0,failWrites:1});
+ await f.read(feed(JAN1));
+ assert.equal(f.storage.record,null);
+ assert.equal(f.storage.writes,1);
+ assert.equal(f.storage.cacheWrites,1);
+ const before=f.stats();
+ await f.read(feed(JAN1,{checked:JAN1+30*60000}),JAN1+30*60000);
+ assert.equal(f.storage.writes,2);
+ assert.equal(f.storage.record.asOf,iso(JAN1));
+ assert.deepEqual(f.stats(),before);
+ await f.read(feed(JAN1,{checked:JAN1+60*60000}),JAN1+60*60000);
+ assert.equal(f.storage.writes,2);
+});
+
+test("a successful existing Cache Storage fallback is retained without repeated writes",async()=>{
+ const f=fixture(JAN1,{record:null,writes:0,failWrites:1,cacheOK:true});
+ await f.read(feed(JAN1));
+ assert.equal(f.storage.cacheRecord.asOf,iso(JAN1));
+ await f.read(feed(JAN1,{checked:JAN1+30*60000}),JAN1+30*60000);
+ assert.equal(f.storage.writes,1);assert.equal(f.storage.cacheWrites,1);
+ const cold=fixture(JAN1,f.storage);await cold.restore();assert.equal(cold.current()?.asOf,iso(JAN1));
+});
+test("an identical refresh cannot duplicate an in-flight durable write",async()=>{
+ let finish;const pauseWrite=new Promise(resolve=>finish=resolve);
+ const f=fixture(JAN1,{record:null,writes:0,pauseWrite});
+ await f.read(feed(JAN1));
+ assert.equal(f.storage.record,null);
+ await f.read(feed(JAN1,{checked:JAN1+30*60000}),JAN1+30*60000);
+ assert.equal(f.storage.writes,1);
+ finish();await new Promise(setImmediate);
+ assert.equal(f.storage.record?.asOf,iso(JAN1));
+ await f.read(feed(JAN1,{checked:JAN1+60*60000}),JAN1+60*60000);
+ assert.equal(f.storage.writes,1);
 });
