@@ -114,12 +114,20 @@ async function checkGridTileCaptions(page,label){
       page.on("pageerror",e=>errors.push(e.message));
 
       // 1. Card Directory: single-line ellipsis tiles + unified viewer + Change printing + compact square + button beside cart
+      // Freeze the fixture date so the bundled release window never ages into a different cohort.
+      await page.clock.setFixedTime(new Date("2026-12-31T18:00:00Z"));
       await page.goto(server.base+"#/cards",{waitUntil:"domcontentloaded"});
       await page.waitForSelector(".directory-grid .directory-card");
       await checkGridTileCaptions(page,spec.name+" Card Directory");
 
-      await page.locator(".directory-grid .directory-card").first().click();
+      // The default shelf can legitimately fall back to future cards. Exercise the
+      // positive price and quick-add contract on an explicitly released card.
+      await page.locator("#cq").fill("Sol Ring");
+      const released=page.locator('.directory-grid .directory-card[data-cxpick="sol-ring"]').first();
+      await released.waitFor({state:"visible"});
+      await released.click();
       await page.waitForSelector(".viewer.decklist-card-viewer.browse-card-viewer #vinfo");
+      assert.match(await page.locator(".viewer #vname").textContent(),/Sol Ring/,spec.name+": released fixture identity");
       const dirState=await page.evaluate(()=>{
         const viewer=document.querySelector(".viewer.decklist-card-viewer.browse-card-viewer");
         const oldSheet=document.querySelector(".cdsheet");
@@ -173,6 +181,18 @@ async function checkGridTileCaptions(page,label){
       assert(afterPrint&&(afterPrint.includes("SLD")||afterPrint.includes("CMM")),spec.name+": picking printing must update Change printing row (got: "+afterPrint+")");
 
       // Close browse viewer
+      await page.locator(".viewer .v-close").click();
+      await page.waitForFunction(()=>!document.querySelector(".viewer"));
+
+      // Verify the complementary release guard on the actual bundled future tile.
+      await page.locator("#cq").fill("");
+      await page.locator("[role=tab]",{hasText:"Upcoming"}).first().click();
+      const upcoming=page.locator('.directory-grid .directory-card[data-cxpick="the-noble-serpent"]').first();
+      await upcoming.waitFor({state:"visible"});
+      await upcoming.click();
+      await page.waitForSelector(".viewer.decklist-card-viewer.browse-card-viewer #vinfo");
+      assert.match(await page.locator(".viewer #vname").textContent(),/The Noble Serpent/,spec.name+": upcoming fixture identity");
+      assert.equal(await page.locator(".viewer .ec-add-to-deck-icon[data-a='cdtargets']").count(),0,spec.name+": unreleased card must not offer Add to deck");
       await page.locator(".viewer .v-close").click();
       await page.waitForFunction(()=>!document.querySelector(".viewer"));
 
