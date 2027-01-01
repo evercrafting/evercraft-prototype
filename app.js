@@ -5040,6 +5040,9 @@ function updatePrimaryDockItems(rail,html){
   const same=(a,b)=>a.tagName===b.tagName&&a.getAttribute("href")===b.getAttribute("href")&&
     a.getAttribute("data-a")===b.getAttribute("data-a")&&a.children.length===b.children.length;
   if(!next.every((node,index)=>same(node,current[index])))return false;
+  // The deck dock cover keeps its mounted image only while it shows the same art.
+  const sameCover=(node,item)=>{const a=node.querySelector("img.dthumb"),b=item.querySelector("img.dthumb");return !a&&!b||!!a&&!!b&&a.getAttribute("src")===b.getAttribute("src");};
+  if(!next.every((node,index)=>sameCover(node,current[index])))return false;
   next.forEach((node,index)=>{
     const item=current[index];
     const cls=node.getAttribute("class")||"";
@@ -5067,7 +5070,7 @@ function bindDeckDockCover(root){
   image.addEventListener("error",update);
   update();
 }
-var ri="";function Tn(e){if(accountShellDocument&&(!accountShellDocument.editor||!["editing","saving"].includes(accountShellDocument.editor.phase))&&!(accountShellDocument.state==="ready"&&accountShellDocument.primary===M.base)){hideMountedAccountDock();return}if(M.base==="import"&&importUnderlay?.screen?.isConnected)return;var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();replaceDockItems(i,'<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"><span class="dock-cover-fallback" aria-hidden="true">'+m.decks+'</span></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]||n==="upgrades"&&v[0]==="synergy"?"on":"")+'"'+(n===v[0]||n==="upgrades"&&v[0]==="synergy"?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join("")),bindDeckDockCover(i),document.getElementById("capnav").className="cap"}else if(r){const dockMarkup=ac.map(function(v){
+var ri="";function Tn(e){if(accountShellDocument&&(!accountShellDocument.editor||!["editing","saving"].includes(accountShellDocument.editor.phase))&&!(accountShellDocument.state==="ready"&&accountShellDocument.primary===M.base)){hideMountedAccountDock();return}if(M.base==="import"&&importUnderlay?.screen?.isConnected)return;var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();const deckDockMarkup='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"><span class="dock-cover-fallback" aria-hidden="true">'+m.decks+'</span></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]||n==="upgrades"&&v[0]==="synergy"?"on":"")+'"'+(n===v[0]||n==="upgrades"&&v[0]==="synergy"?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join("");if(!updatePrimaryDockItems(i,deckDockMarkup)){replaceDockItems(i,deckDockMarkup);bindDeckDockCover(i)};document.getElementById("capnav").className="cap"}else if(r){const dockMarkup=ac.map(function(v){
   var current=c===v[0];
   return v[0]==="explore"?'<button type="button" class="explore-toggle'+(current?' on':'')+'" data-a="explore" aria-label="Explore" aria-haspopup="dialog" aria-expanded="'+(explorePanel?.phase==="open")+'"'+(current?' aria-current="page"':'')+'>'+exploreGlyph()+'<span>Explore</span></button>':
     '<a href="#/'+v[0]+'" class="'+(current?"on":"")+'"'+(current?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>";
@@ -13906,7 +13909,9 @@ function Kt(){
     header.querySelector(".bar a")?.focus({preventScroll:true});
     ve(0,{behavior:decklistScrollBehavior()});
   });
-  sync();
+  // The return control starts hidden. At the top it stays hidden, so the
+  // header height only needs measuring when the list opens already scrolled.
+  if(main.scrollTop>0)sync();
 }
 function pd(section){
   var target=document.getElementById("sec-"+section),main=document.getElementById("listmain");
@@ -30129,7 +30134,7 @@ function H(e){cancelSharedTapPress();if(accountShellDocument){renderMountedAccou
    }
  }
 }function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;
- if(M.base==="collections"&&mountedCollectionsRouteActive()&&collectionRouteController&&!collectionRouteController.signal.aborted)return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function recordDeckOpen(deck){
+ if(M.base==="collections"&&mountedCollectionsRouteActive()&&collectionRouteController&&!collectionRouteController.signal.aborted)return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(Bt),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function recordDeckOpen(deck){
   deck.opened=X();
   if(accountShellDocument)accountShellDocument.actions.saveDeckOpen?.(deck.id,deck.opened);
   else P();
@@ -33526,6 +33531,16 @@ document.addEventListener("visibilitychange",()=>{
 (function(){
   const RAIL=".seg.magic-tabs,.seg.directory-tabs,.seg.commander-tabs,.library-layout-switch,.directory-layout,.decklist-option-view";
   const memory=new Map(),painted=new Map(),moving=new Map();
+  const freshRailGeometry=new Map();
+  let railViewport=(globalThis.innerWidth||0)+"x"+(globalThis.innerHeight||0);
+  addEventListener("resize",()=>{railViewport=(globalThis.innerWidth||0)+"x"+(globalThis.innerHeight||0);freshRailGeometry.clear();},{passive:true});
+  function railGeometryKey(rail,btn){
+    const list=items(rail);
+    // Match the active tab by its selected state, not object identity: some
+    // hosts rebuild the child list on each read, which would make indexOf miss.
+    const index=list.findIndex(n=>n.classList.contains("on")||n.getAttribute("aria-selected")==="true"||n.getAttribute("aria-pressed")==="true");
+    return kindOf(rail)+"|"+railViewport+"|"+index+"|"+list.map(n=>String(n.textContent||"").trim()).join("|")+"|"+(rail.getAttribute("aria-label")||"");
+  }
   let paintFrame=0;
   // A rerender can replace a pill mid-glide. Remember the last presented
   // geometry only while moving; never poll every rail on an idle frame.
@@ -33576,16 +33591,30 @@ document.addEventListener("visibilitychange",()=>{
     pill.style.width=g.w+"px";pill.style.height=g.h+"px";pill.style.transform="translate3d("+g.x+"px,"+g.y+"px,0)";
     return true;
   }
+  // getClientRects() forces style and layout of the freshly mounted screen.
+  // Rails hidden by the hidden attribute (including an ancestor) are skipped without layout.
   function sync(rail){
-    if(!rail.isConnected||!rail.getClientRects().length)return;
+    if(!rail.isConnected||rail.closest("[hidden]"))return;
     let pill=rail.querySelector(":scope > .ec-seg-indicator");
     const fresh=!pill;
-    if(fresh){pill=document.createElement("span");pill.className="ec-seg-indicator";pill.setAttribute("aria-hidden","true");rail.prepend(pill);}
     const btn=activeOf(rail),kind=kindOf(rail);
-    if(!btn){stopPaint(kind);pill.style.opacity="0";pill.removeAttribute("data-ready");return;}
-    if(pill.style.opacity)pill.style.opacity="";
-    const g=geometry(rail,btn),key=items(rail).indexOf(btn);
+    if(!btn){
+      stopPaint(kind);
+      if(fresh){pill=document.createElement("span");pill.className="ec-seg-indicator";pill.setAttribute("aria-hidden","true");rail.prepend(pill);}
+      pill.style.opacity="0";pill.removeAttribute("data-ready");return;
+    }
+    // Measure geometry before mutating the rail with a fresh pill so mounting a
+    // screen triggers at most one layout pass instead of three.
+    // A freshly mounted rail whose tabs match an earlier measurement at the same
+    // viewport reuses that geometry, so the new screen is laid out once for paint
+    // instead of once here and again for paint. The settled check after paint
+    // corrects any difference.
+    const freshKey=fresh?railGeometryKey(rail,btn):null;
+    const cachedFresh=freshKey?freshRailGeometry.get(freshKey):null;
+    const g=cachedFresh||geometry(rail,btn),key=items(rail).indexOf(btn);
+    if(freshKey&&!cachedFresh)freshRailGeometry.set(freshKey,g);
     if(fresh){
+      pill=document.createElement("span");pill.className="ec-seg-indicator";pill.setAttribute("aria-hidden","true");
       let prev=memory.get(kind);
       // Start from wherever the previous pill was last painted, so a second
       // re-render mid-slide (async Commander results) carries the motion on
@@ -33594,17 +33623,28 @@ document.addEventListener("visibilitychange",()=>{
       stopPaint(kind);
       const slide=!!from&&Math.abs(from.railW-g.railW)<1&&!reduce()&&(Math.abs(from.x-g.x)>1||Math.abs(from.y-g.y)>1||Math.abs(from.w-g.w)>1||Math.abs(from.h-g.h)>1);
       if(slide)prev={...prev,...from};
+      const initial=slide?prev:g;
       pill.dataset.still="1";
       if(slide)pill.dataset.pending="1";
-      apply(pill,slide?prev:g);
+      apply(pill,initial);
       pill.dataset.ready="1";
-      // Keep transitions off through the first painted frame so a new pill never
-      // grows or slides in from zero on first paint.
-      void pill.offsetWidth;
-      rememberPaint(rail,pill);
+      rail.prepend(pill);
+      // A fresh pill enters the DOM with data-still="1" already set and holds it
+      // across two animation frames, so it does not need a forced reflow or a
+      // post-insert geometry read to seed its painted coordinates.
+      painted.set(kind,{x:initial.x,y:initial.y,w:initial.w,h:initial.h,railW:g.railW});
       const release=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
         if(!pill.isConnected||pill.dataset.ready!=="1")return;
         pill.removeAttribute("data-still");
+        if(cachedFresh&&!slide){
+          const selected=activeOf(rail);
+          if(selected){
+            const actual=geometry(rail,selected);
+            freshRailGeometry.set(freshKey,actual);
+            if(apply(pill,actual))followPaint(rail,pill);
+            memory.set(kind,{...actual,key:items(rail).indexOf(selected),at:performance.now()});
+          }
+        }
         if(slide){
           pill.removeAttribute("data-pending");
           // The active tab may have changed a second time before first paint.
@@ -33615,6 +33655,7 @@ document.addEventListener("visibilitychange",()=>{
       }));
       release();
     }else if(pill.dataset.ready!=="1"){
+      if(pill.style.opacity)pill.style.opacity="";
       stopPaint(kind);
       pill.dataset.still="1";apply(pill,g);pill.dataset.ready="1";void pill.offsetWidth;
       rememberPaint(rail,pill);
@@ -33622,6 +33663,7 @@ document.addEventListener("visibilitychange",()=>{
     }else if(pill.dataset.still==="1"&&pill.dataset.pending==="1"){
       // A replacement pill is holding the previous position until its slide starts.
     }else{
+      if(pill.style.opacity)pill.style.opacity="";
       // Selection can land while a fresh pill still has transitions disabled for
       // its first paint; re-enable them before moving so the pill glides.
       if(pill.dataset.still==="1"){void pill.offsetWidth;pill.removeAttribute("data-still");}
@@ -33677,7 +33719,7 @@ document.addEventListener("visibilitychange",()=>{
     }
     return changed.some(node=>node.nodeType===1&&(watched.has(node)||node.matches(RAIL)||node.querySelector(RAIL)));
   }
-  new MutationObserver(records=>{if(records.some(railMutation)){watch();schedule();}}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-selected","aria-pressed"]});
+  new MutationObserver(records=>{const relevant=records.filter(railMutation);if(!relevant.length)return;watch();schedule();}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-selected","aria-pressed"]});
   addEventListener("resize",syncAll,{passive:true});
   addEventListener("pageshow",syncAll);
   const preference=matchMedia("(prefers-reduced-motion: reduce)");
@@ -33953,23 +33995,45 @@ function motionSurfaceChanged(records,previous,current){
 })();
 
 /* Decklist section tabs: slide the existing underline to the active section, adjusting its width. */
+const jumpGeometryCache=new Map();
+let jumpViewport=(globalThis.innerWidth||0)+"x"+(globalThis.innerHeight||0);
+addEventListener("resize",()=>{jumpViewport=(globalThis.innerWidth||0)+"x"+(globalThis.innerHeight||0);jumpGeometryCache.clear();},{passive:true});
+function jumpGeometryKey(rail,btn){return jumpViewport+"|"+[...rail.querySelectorAll(":scope > button[data-jump]")].map(b=>b.dataset.jump).join("|")+"|"+btn.dataset.jump;}
+
 (function(){
   const railNow=()=>document.getElementById("jump");
   function sync(){
     const rail=railNow();
-    if(!rail||!rail.getClientRects().length)return;
+    if(!rail||rail.closest("[hidden]"))return;
     let line=rail.querySelector(":scope > .ec-jump-indicator");
     const fresh=!line;
     if(fresh){line=document.createElement("span");line.className="ec-jump-indicator";line.setAttribute("aria-hidden","true");rail.append(line);}
     const btn=rail.querySelector(":scope > button[data-jump].on")||rail.querySelector(":scope > button[data-jump][aria-current='true']");
     if(!btn){line.style.opacity="0";line.removeAttribute("data-ready");return;}
-    const x=btn.offsetLeft,w=btn.offsetWidth;
+    // A newly mounted jump rail repeats the same section buttons at the same
+    // viewport, so reuse the last measured underline box and let the new list
+    // lay out once for paint. The check after paint corrects any difference.
+    const jumpKey=fresh?jumpGeometryKey(rail,btn):null;
+    const cachedJump=jumpKey?jumpGeometryCache.get(jumpKey):null;
+    const x=cachedJump?cachedJump.x:btn.offsetLeft,w=cachedJump?cachedJump.w:btn.offsetWidth;
+    if(jumpKey&&!cachedJump)jumpGeometryCache.set(jumpKey,{x,w});
     if(fresh||line.dataset.ready!=="1"){
       line.dataset.still="1";
       line.style.width=w+"px";line.style.transform="translate3d("+x+"px,0,0)";
       line.dataset.ready="1";line.style.opacity="";
-      void line.offsetWidth;
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{if(line.isConnected)line.removeAttribute("data-still");}));
+      // data-still already disables the underline transition, so no forced reflow is needed.
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        if(!line.isConnected)return;
+        line.removeAttribute("data-still");
+        if(cachedJump){
+          const current=rail.querySelector(":scope > button[data-jump].on")||rail.querySelector(":scope > button[data-jump][aria-current='true']");
+          if(current===btn){
+            const ax=btn.offsetLeft,aw=btn.offsetWidth;
+            jumpGeometryCache.set(jumpKey,{x:ax,w:aw});
+            if(Math.abs(ax-x)>.5||Math.abs(aw-w)>.5){line.style.width=aw+"px";line.style.transform="translate3d("+ax+"px,0,0)";}
+          }
+        }
+      }));
       return;
     }
     line.style.width=w+"px";line.style.transform="translate3d("+x+"px,0,0)";
