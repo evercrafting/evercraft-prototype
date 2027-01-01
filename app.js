@@ -14226,9 +14226,12 @@ const analysisEvidenceViews=new WeakMap();
 const analysisUnmatchedRoleEvidence="Saved card evidence is incomplete. Reanalyze to refresh the breakdown.";
 function analysisEvidenceView(run,deck){
   const cached=analysisEvidenceViews.get(run);
-  if(cached?.deck===deck)return cached;
-  const roles={};
   const rows=Ve(run.list,deck);
+  // Saved runs outlive the hydrated catalog. Reuse role classification only
+  // within this synchronous render pass and only for the same resolved rows.
+  if(cached?.deck===deck&&cached.rows.length===rows.length&&
+    rows.every((row,index)=>row.c===cached.rows[index].c&&row.q===cached.rows[index].q))return cached;
+  const roles={};
   rows.forEach(row=>{
     const detected=run.evidence?.cards?.[row.c.s]?.roles??deckCardEvidence(row.c,deck).roles;
     detected.forEach(role=>{if(_e[role])(roles[role]||=[]).push(row)});
@@ -14246,6 +14249,9 @@ function analysisEvidenceView(run,deck){
   }
   const view={deck,roles,rows,counts,savedEngineRoles,unmatchedEngineRoles};
   analysisEvidenceViews.set(run,view);
+  queueMicrotask(()=>{
+    if(analysisEvidenceViews.get(run)===view)analysisEvidenceViews.delete(run);
+  });
   return view;
 }
 function analysisArtworkGroup(rows,context,layout=true,warmCount=0){
