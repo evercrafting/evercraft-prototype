@@ -49,7 +49,7 @@ const fixtures=[
    return route.fulfill({status:404,headers,body:"{}"});
   });
   const page=await ctx.newPage();page.setDefaultTimeout(15000);const errors=[];page.on("pageerror",e=>errors.push(e.message));
-  scryfall.attach(page);
+  await scryfall.attach(page);
   await page.goto(base+"?test=#/list/gisa");
   const tokens=page.locator("#sec-Tokens");await tokens.waitFor({state:"attached"});
   const contracts=tokens.locator(".tk[data-token-name^=Contract]"),spirits=tokens.locator('.tk[data-token-name="Spirit"]');

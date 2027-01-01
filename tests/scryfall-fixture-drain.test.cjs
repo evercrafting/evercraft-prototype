@@ -1,65 +1,85 @@
 const assert=require("node:assert/strict");
 const {test}=require("node:test");
-const {EventEmitter}=require("node:events");
-const {scryfallFixtureDrain}=require("./support/scryfall-fixture-drain.cjs");
+const vm=require("node:vm");
+const {scryfallFixtureDrain,installScryfallFetchObserver}=require("./support/scryfall-fixture-drain.cjs");
 
+function browser(original){
+  const window={fetch:original};
+  const context=vm.createContext({window,location:{href:"https://fixture.test/"},URL});
+  vm.runInContext("("+installScryfallFetchObserver.toString()+")()",context);
+  return window;
+}
 function fixture(events=[]){
-  let t=0;
-  const page=new EventEmitter();
+  let t=0,activity=0;
+  const active=new Map();
+  const start=id=>{active.set(id,{method:"GET",path:"/cards/search"});activity++};
+  const finish=id=>{active.delete(id);activity++};
+  const page={addInitScript:async()=>{},evaluate:async()=>({activity,active:[...active.values()]})};
   const tracker=scryfallFixtureDrain({now:()=>t,pause:async ms=>{
     t+=ms;
-    for(const [at,fn] of events)if(at===t)await fn(page);
+    for(const [at,fn] of events)if(at===t)await fn();
   }});
-  tracker.attach(page);
-  return {page,tracker,now:()=>t};
+  return {page,tracker,start,finish,now:()=>t};
 }
-const req=host=>({url:()=>`https://${host}/cards/collection`});
-test("a delayed paced request resets the whole quiet window",async()=>{
-  const a=req("api.scryfall.com"),b=req("api.scryfall.com");
-  const {tracker,now,page}=fixture([
-    [100,p=>p.emit("requestfinished",a)],
-    [600,p=>p.emit("request",b)],
-    [700,p=>p.emit("requestfinished",b)],
-  ]);
-  page.emit("request",a);
-  await tracker.drain("reload");
-  assert.equal(now(),1950);
-});
-test("an intercepted handler is tracked until fulfillment resolves",async()=>{
+test("actual browser fetch observer tracks lifetime and returns successful response unchanged",async()=>{
   let finish;
-  const events=[[100,()=>finish()]];
-  const {tracker,now}=fixture(events);
-  const response=tracker.fulfill({},()=>new Promise(resolve=>{finish=resolve}));
-  await tracker.drain("reload");
-  await response;
-  assert.equal(now(),1350);
+  const response={ok:true};
+  const w=browser(()=>new Promise(resolve=>{finish=resolve}));
+  const result=w.fetch("https://api.scryfall.com/cards/search?q=token");
+  assert.equal(w.__ecScryfallFixtureFetch.active.size,1);
+  finish(response);
+  assert.equal(await result,response);
+  assert.equal(w.__ecScryfallFixtureFetch.active.size,0);
+  assert.equal(w.__ecScryfallFixtureFetch.activity,2);
 });
-test("an unresolved browser request fails loudly rather than allowing reload",async()=>{
-  const {tracker,page}=fixture();
-  page.emit("request",req("api.scryfall.com"));
-  await assert.rejects(tracker.drain("before reload",{timeoutMs:150}),/before reload.*1 pending browser requests/);
+test("browser observer propagates rejection rather than masking a page error",async()=>{
+  const error=new Error("CORS error");
+  const w=browser(()=>Promise.reject(error));
+  await assert.rejects(w.fetch("https://api.scryfall.com/cards/collection"),e=>e===error);
+  assert.equal(w.__ecScryfallFixtureFetch.active.size,0);
 });
-test("an unresolved intercepted handler fails loudly even without a browser event",async()=>{
-  const {tracker}=fixture();
+test("other origins receive exactly the original fetch promise",async()=>{
+  const promise=Promise.resolve({ok:true});
+  const w=browser(()=>promise);
+  assert.equal(w.fetch("https://fixture.test/card.json"),promise);
+  assert.equal(w.__ecScryfallFixtureFetch.activity,0);
+});
+test("a delayed paced fetch resets the full quiet window",async()=>{
+  let f;
+  f=fixture([[100,()=>f.finish("a")],[600,()=>f.start("b")],[700,()=>f.finish("b")]]);
+  await f.tracker.attach(f.page);f.start("a");
+  await f.tracker.drain("reload");
+  assert.equal(f.now(),1950);
+});
+test("intercepted handler is tracked until fulfillment resolves",async()=>{
   let finish;
-  const response=tracker.fulfill({},()=>new Promise(resolve=>{finish=resolve}));
-  await assert.rejects(tracker.drain("context close",{timeoutMs:150}),/1 route handlers/);
+  const f=fixture([[100,()=>finish()]]);
+  await f.tracker.attach(f.page);
+  const response=f.tracker.fulfill({},()=>new Promise(resolve=>{finish=resolve}));
+  await f.tracker.drain("reload");await response;
+  assert.equal(f.now(),1350);
+});
+test("an unresolved fetch fails loudly with method and path",async()=>{
+  const f=fixture();
+  await f.tracker.attach(f.page);f.start("a");
+  await assert.rejects(f.tracker.drain("before reload",{timeoutMs:150}),/before reload.*1 active fetches.*GET.*\/cards\/search/);
+});
+test("an unresolved intercepted handler fails loudly",async()=>{
+  const f=fixture();
+  await f.tracker.attach(f.page);
+  let finish;
+  const response=f.tracker.fulfill({},()=>new Promise(resolve=>{finish=resolve}));
+  await assert.rejects(f.tracker.drain("context close",{timeoutMs:150}),/1 route handlers/);
   finish();await response;
 });
 test("route failure propagates and is not turned into success",async()=>{
   const {tracker}=fixture();
   await assert.rejects(tracker.fulfill({},async()=>{throw new Error("route failure")}),/route failure/);
 });
-test("requestfailed settles tracking, but not until a full quiet window",async()=>{
-  const a=req("api.scryfall.com");
-  const {tracker,now,page}=fixture([[200,p=>p.emit("requestfailed",a)]]);
-  page.emit("request",a);
-  await tracker.drain("before reload");
-  assert.equal(now(),1450);
-});
-test("non-Scryfall traffic does not block this fixture-specific drain",async()=>{
-  const {tracker,now,page}=fixture();
-  page.emit("request",req("example.test"));
-  await tracker.drain("before reload");
-  assert.equal(now(),1250);
+test("missing page or missing injected observer fails closed",async()=>{
+  const f=fixture();
+  await assert.rejects(f.tracker.drain("reload"),/missing Scryfall fixture page/);
+  f.page.evaluate=async()=>null;
+  await f.tracker.attach(f.page);
+  await assert.rejects(f.tracker.drain("reload"),/observer missing/);
 });

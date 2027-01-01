@@ -134,7 +134,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
       }));
 
       const page=await context.newPage();
-      scryfall.attach(page);
+      await scryfall.attach(page);
       const errors=[];
       page.setDefaultTimeout(20000);
       page.on("pageerror",e=>errors.push(e.message));

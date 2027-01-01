@@ -1,37 +1,62 @@
 const {performance}=require("node:perf_hooks");
 const {setTimeout:sleep}=require("node:timers/promises");
 
-// WebKit can report a CORS page error if a cross-origin fetch or preflight
-// outlives its document. Track browser requests AND intercepted responses.
-// Network-idle alone uses a 500ms window, the same as the app's slow API pacing.
+// Injected only into isolated browser tests, before app startup. Track the
+// actual public API fetch promise. Return a rejecting promise on rejection,
+// not a catch/empty result: pageerror and every app assertion remain strict.
+// Playwright network events can omit a terminal event for an intercepted
+// preflight, so they cannot establish whether the document's fetch is alive.
+function installScryfallFetchObserver(){
+  const original=window.fetch;
+  const state={active:new Map(),serial:0,activity:0};
+  Object.defineProperty(window,"__ecScryfallFixtureFetch",{value:state});
+  window.fetch=function(...args){
+    let url;
+    try{url=new URL(args[0]?.url??args[0],location.href)}
+    catch{return Reflect.apply(original,this,args)}
+    if(url.hostname!=="api.scryfall.com")return Reflect.apply(original,this,args);
+    const id=++state.serial;
+    state.active.set(id,{method:args[1]?.method||args[0]?.method||"GET",path:url.pathname});
+    state.activity++;
+    const settle=()=>{state.active.delete(id);state.activity++};
+    try{return Reflect.apply(original,this,args).finally(settle)}
+    catch(error){settle();throw error}
+  };
+}
+
+// Track both app fetch lifetime and intercepted response fulfillment, with
+// real Node monotonic time independent of page.clock.setFixedTime.
 function scryfallFixtureDrain({now=()=>performance.now(),pause=sleep}={}){
-  const pending=new Set(),routes=new Set();
-  let lastActivity=now();
-  const isScryfall=req=>new URL(req.url()).hostname==="api.scryfall.com";
-  function attach(page){
-    page.on("request",req=>{
-      if(isScryfall(req)){pending.add(req);lastActivity=now()}
-    });
-    const finished=req=>{if(pending.delete(req))lastActivity=now()};
-    page.on("requestfinished",finished);
-    page.on("requestfailed",finished);
+  const routes=new Set();
+  let page,lastRouteActivity=now();
+  async function attach(target){
+    if(page)throw new Error("Scryfall fixture observer already attached");
+    page=target;
+    await page.addInitScript(installScryfallFetchObserver);
   }
   async function fulfill(route,handler){
-    routes.add(route);lastActivity=now();
+    routes.add(route);lastRouteActivity=now();
     try{return await handler(route)}
-    finally{routes.delete(route);lastActivity=now()}
+    finally{routes.delete(route);lastRouteActivity=now()}
   }
   async function drain(label,{quietMs=1250,timeoutMs=15000}={}){
+    if(!page)throw new Error(label+": missing Scryfall fixture page");
     const start=now();
-    // Always wait a full quiet window after the caller's last interaction,
-    // including requests scheduled by the app but not yet visible to Playwright.
+    let lastActivity=start,revision,active=[];
     while(now()-start<timeoutMs){
-      if(!pending.size&&!routes.size&&now()-Math.max(start,lastActivity)>=quietMs)return;
+      const snapshot=await page.evaluate(()=>{
+        const state=window.__ecScryfallFixtureFetch;
+        return state?{activity:state.activity,active:[...state.active.values()]}:null;
+      });
+      if(!snapshot)throw new Error(label+": Scryfall fetch observer missing from document");
+      active=snapshot.active;
+      if(snapshot.activity!==revision){revision=snapshot.activity;lastActivity=now()}
+      if(!active.length&&!routes.size&&now()-Math.max(lastActivity,lastRouteActivity)>=quietMs)return;
       await pause(50);
     }
     throw new Error(label+": Scryfall fixture did not drain before document boundary ("+
-      pending.size+" pending browser requests, "+routes.size+" route handlers)");
+      active.length+" active fetches "+JSON.stringify(active)+", "+routes.size+" route handlers)");
   }
   return {attach,fulfill,drain};
 }
-module.exports={scryfallFixtureDrain};
+module.exports={scryfallFixtureDrain,installScryfallFetchObserver};
