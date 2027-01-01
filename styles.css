@@ -10835,6 +10835,8 @@ body.has-dock.chrome #app>main.screen.deck-overview,
 /* MME-221: Analyze deck kept a 13% white box. Separate it by fill only. */
 .deck-readiness .deck-readiness-action{border-color:transparent}
 .analysis-screen [data-a="confirm-commander-target"]{border-color:transparent}
+/* Keep the confirmation face distinct from its preceding native select. */
+.analysis-screen [data-commander-target-panel] > .fld + [data-a="confirm-commander-target"]{margin-block-start:8px}
 
 /* Names wrap between words. Only a word wider than its tile is ellipsized. */
 #app :is(.directory-card-name .ec-name-word,.home-commander-grid .ec-name-word,.community-style-label .community-style-word){
