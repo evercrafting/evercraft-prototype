@@ -665,7 +665,7 @@ function be(card,options){
   const deckTile=(options.deckTile||options.evidencePrinting)?deckTileSource(card,url,deckTilePrinting(card,E)):null;
   const deckPrinting=deckTile?.id;
   if(deckTile)url=deckTile.url;
-  if(!options.thumb||options.lg||options.upgrade||(innerWidth<=600?innerWidth*.33:240)*(devicePixelRatio||1)>146)url=fullCardArtworkSource(url,options.lg||options.upgrade?"large":"normal");
+  if(!options.thumb||options.lg||options.upgrade||((typeof layoutViewportWidth==="function"?layoutViewportWidth():innerWidth)<=600?(typeof layoutViewportWidth==="function"?layoutViewportWidth():innerWidth)*.33:240)*(devicePixelRatio||1)>146)url=fullCardArtworkSource(url,options.lg||options.upgrade?"large":"normal");
   const upgradePrinting=options.upgrade?upgradeArtworkPrinting(card,url):null;
   if(upgradePrinting)url=recoveredPrintingArt.get(artworkRecoveryKey(url,upgradePrinting,"large"))||url;
   var responsive=!options.upgrade&&options.thumb&&!options.lg&&responsiveCardTile(card,url);
@@ -692,6 +692,11 @@ function deckCommanderImage(deck){
   }
   return printing?.normal||card.remote?.normal||(card.sid?We(card.sid):"img/"+card.s+".webp");
 }
+// innerWidth forces pending style and layout to be flushed. The viewport width
+// only changes on resize, so reuse the last value between resizes.
+let cachedLayoutViewportWidth=0;
+function layoutViewportWidth(){return cachedLayoutViewportWidth||(cachedLayoutViewportWidth=innerWidth);}
+addEventListener("resize",()=>{cachedLayoutViewportWidth=0;},{passive:true});
 function warmDeckArt(deck,count){
   if(!deck||navigator.connection?.saveData)return;
   const draft=Ua[deck.id]?.qty, saved=deck.cards||{};
@@ -700,7 +705,7 @@ function warmDeckArt(deck,count){
     .sort(decklistCardOrder)
     .map(card=>({card,section:fn.indexOf(Ms(card,deck))}))
     .sort((a,b)=>a.section-b.section).map(entry=>entry.card);
-  const useThumb=(innerWidth<=600?innerWidth*.33:240)*(devicePixelRatio||1)<=244;
+  const useThumb=((typeof layoutViewportWidth==="function"?layoutViewportWidth():innerWidth)<=600?(typeof layoutViewportWidth==="function"?layoutViewportWidth():innerWidth)*.33:240)*(devicePixelRatio||1)<=244;
   const urls=cards.slice(0,count).map(card=>{
     const selected=deckTilePrinting(card,deck);
     const url=deckTileSource(card,Te(card,false,deck,selected),selected).url;
@@ -5029,7 +5034,7 @@ function ensureMountedAccountSaveBar(dock){
   bar.innerHTML='<div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn ec-action ec-action--secondary" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn ec-action ec-action--primary" data-a="save" type="button" aria-describedby="ubc">Save</button></div>';
   bar.querySelector("[data-a=save]").setAttribute("id","ubsave");dock.prepend(bar);
 }
-function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib ec-floating-control" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","synergy","settings","profileedit","utilities"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+(e.hideMenu?"":ai(e.menuIcon)):inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'"'+(M.base==="synergy"?' data-shell-material="shared"':"")+'>'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["list","Deck",m.grid],["analysis","Analysis",m.bars],["synergy","Synergy",m.swap]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr){ensureMountedAccountSaveBar(gr);return gr;}var e=document.createElement("div");return e.id="dock",e.innerHTML='<nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),ensureMountedAccountSaveBar(e),e}// Keep the single highlight mounted while rebuilding navigation destinations.
+function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+accountAvatarSyncMarkup()+"</a>"}function ae(e){var t=e.back?'<a class="ib ec-floating-control" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","synergy","settings","profileedit","utilities"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+(e.hideMenu?"":ai(e.menuIcon)):inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'"'+(M.base==="synergy"?' data-shell-material="shared"':"")+'>'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["list","Deck",m.grid],["analysis","Analysis",m.bars],["synergy","Synergy",m.swap]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr){ensureMountedAccountSaveBar(gr);return gr;}var e=document.createElement("div");return e.id="dock",e.innerHTML='<nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),ensureMountedAccountSaveBar(e),e}// Keep the single highlight mounted while rebuilding navigation destinations.
 function updatePrimaryDockItems(rail,html){
   if(!rail)return false;
   const template=document.createElement("template");
@@ -6816,10 +6821,24 @@ function homeGreetingForSession(){
 function updateHomeGreeting(){
   const greeting=document.getElementById("home-greeting-time");
   if(!greeting)return;
-  const name=document.getElementById("home-greeting-name"),entry=homeGreetingForSession();
+  const held=homeGreetingHeld();
+  const name=document.getElementById("home-greeting-name"),entry=held?{text:"\u00a0",name:""}:homeGreetingForSession();
+  const line=document.getElementById("greet");
+  if(line){if(held)line.setAttribute("aria-hidden","true");else line.removeAttribute("aria-hidden");}
   if(greeting.textContent!==entry.text)greeting.textContent=entry.text;
   if(name&&name.textContent!==entry.name)name.textContent=entry.name;
 }
+window.addEventListener("evercraft:home-account-state",()=>{
+  if(accountShellDocument)return;
+  const home=Bt.querySelector("main.home-page");
+  if(!home)return;
+  updateHomeGreeting();
+  const workspace=home.querySelector(":scope > .home-workspace");
+  if(workspace&&!Object.values(h.decks).some(homeOwnedDeck)){
+    const next=homeDeckEmptyState();
+    if(workspace.innerHTML!==next)workspace.innerHTML=next;
+  }
+});
 const textMotionPreference=matchMedia("(prefers-reduced-motion: reduce)");
 const textReveals=new WeakMap();
 textMotionPreference.addEventListener("change",event=>{
@@ -7010,12 +7029,51 @@ function renderRecentDeck(deck,{analysis=false,priority=false}={}) {
     (!analysis&&when?'<time class="when" datetime="'+o(new Date(deck.opened).toISOString())+'">'+o(when)+'</time>':"")+'</div><span class="recent-deck-next" aria-hidden="true">'+m.next+'</span>'+
     (showcase ? '</button>' : '</a>');
 }
+// Presentation only. The stored session is never an authorization decision.
+function homeAccountState(){
+  const mounted=accountShellDocument;
+  if(mounted){
+    if(mounted.state==="unavailable")return "unavailable";
+    if(mounted.state!=="ready")return "checking";
+    if(Object.values(h.decks).some(homeOwnedDeck))return "";
+    if(mounted.homeCloud==="known")return "";
+    if(mounted.homeCloud==="unavailable")return "unavailable";
+    // Other account views that do not provide the installed sync lifecycle
+    // retain their existing behavior.
+    return mounted.syncAvatar?"checking":"";
+  }
+  const account=window.EvercraftAccount?.snapshot?.();
+  if(account?.state==="signed-out")return "";
+  let session=false;
+  try{session=!!window.localStorage.getItem("evercraft:installed-pilot:v1:session");}catch{}
+  if(account?.state==="signed-in"){
+    const admitted=window.EvercraftAccountHomeState?.();
+    if(admitted==="device")return "";
+    if(admitted==="unavailable")return "unavailable";
+    return window.EvercraftAccountHomeState?"checking":"";
+  }
+  if(!session)return "";
+  const auth=account?.state||document.documentElement.dataset.evercraftAuth;
+  if(auth==="unavailable")return "unavailable";
+  if(!account){
+    const production=(location.origin==="https://joinevercraft.com"&&location.pathname==="/")||
+      (location.origin==="https://evercrafting.github.io"&&location.pathname==="/evercraft-prototype/");
+    if(!production)return "";
+  }
+  return auth==="checking"?"checking":"";
+}
+function homeGreetingHeld(state=homeAccountState()){
+  return state==="checking"||state==="unavailable"&&!homeGreetingDisplayName();
+}
 function emptyStateAction(action,icon,label,detail){
   return '<button type="button" class="ec-empty-action" data-a="'+o(action)+'"><span class="ec-empty-icon" aria-hidden="true">'+icon+'</span>'+
     '<span class="ec-empty-label"><strong>'+o(label)+'</strong><small>'+o(detail)+'</small></span>'+
     '<span class="ec-empty-next" aria-hidden="true">'+m.next+'</span></button>';
 }
 function homeDeckEmptyState(){
+  const state=homeAccountState();
+  if(state==="checking")return '<p role="status" aria-busy="true" data-home-account-loading class="ec-empty-state ec-empty-state--message">Checking your account library…</p>';
+  if(state==="unavailable")return '<p role="status" data-home-account-loading class="ec-empty-state ec-empty-state--message">Account library is unavailable. Your saved device data has not changed.</p>';
   return '<section class="home-onboarding ec-empty-state" aria-labelledby="home-empty-title">'+
     '<h2 id="home-empty-title">Start your first deck</h2><p>Build a Commander deck or bring in a decklist you already have.</p>'+
     '<div class="ec-empty-actions">'+emptyStateAction("newdeck",m.newd,"Create a deck","Start fresh with a commander")+
@@ -7025,8 +7083,9 @@ function vc(){
   const decks=Object.values(h.decks).filter(homeOwnedDeck);
   const recent=decks.filter(deck=>Number.isFinite(deck.opened)&&deck.opened>0).sort((a,b)=>b.opened-a.opened||a.id.localeCompare(b.id));
   const featured=recent.shift();
-  const welcome=homeGreetingForSession();
-  const caption='<div class="hello primary-banner-caption"><p class="eyebrow" id="greet" data-illustrated-subtitle><span id="home-greeting-time">'+o(welcome.text)+'</span> <bdi id="home-greeting-name">'+o(welcome.name)+'</bdi></p><h1 id="home-title">Home</h1></div>';
+  const greetingHeld=homeGreetingHeld();
+  const welcome=greetingHeld?{text:"\u00a0",name:""}:homeGreetingForSession();
+  const caption='<div class="hello primary-banner-caption"><p class="eyebrow" id="greet" data-illustrated-subtitle'+(greetingHeld?' aria-hidden="true"':'')+'><span id="home-greeting-time">'+o(welcome.text)+'</span> <bdi id="home-greeting-name">'+o(welcome.name)+'</bdi></p><h1 id="home-title">Home</h1></div>';
   return ae({})+'<main class="screen home-page primary-five">'+primaryArtwork("home","home-original-art home-masthead",caption)+
     '<div class="home-workspace">'+(featured?'<section class="home-resume-section" aria-label="Last Opened"><p class="resume-l"><i style="background:'+qs(featured)+'"></i>Last Opened</p>'+ca(featured,{lead:true,resume:true})+'</section>':"")+(!decks.length?homeDeckEmptyState():
       '<div class="home-workspace-actions" role="group" aria-label="Deck actions">'+
@@ -8743,6 +8802,7 @@ function fetchDirectorySetIndex(force=false){
     const snapshot={at:Date.now(),rows:normalizeDirectorySetIndex(body.data)};
     directorySetSnapshot=snapshot;directorySetIcons.clear();for(const row of snapshot.rows)directorySetIcons.set(row.code,row.icon);
     try{localStorage.setItem(directorySetIndexKey,JSON.stringify(snapshot))}catch{}
+    if(typeof syncCardPrintSetIcons==="function")syncCardPrintSetIcons();
     return snapshot;
   }).finally(()=>{directorySetRequest=null});
   return directorySetRequest;
@@ -13854,6 +13914,7 @@ function decklistHeaderInset(){
 function decklistScrollBehavior(){
   return matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth";
 }
+let decklistMountedAtTop=false;
 function Kt(){
   refreshDecklistSelection();
   var main=document.getElementById("listmain"),header=document.getElementById("listchrome");
@@ -13911,7 +13972,9 @@ function Kt(){
   });
   // The return control starts hidden. At the top it stays hidden, so the
   // header height only needs measuring when the list opens already scrolled.
-  if(main.scrollTop>0)sync();
+  // A list that was just mounted without a restored scroll position is at the
+  // top, so skip the scroll read that would force the new list to lay out.
+  if(!(typeof decklistMountedAtTop!=="undefined"&&decklistMountedAtTop)&&main.scrollTop>0)sync();
 }
 function pd(section){
   var target=document.getElementById("sec-"+section),main=document.getElementById("listmain");
@@ -13940,6 +14003,28 @@ function ha(){
   if(M.base!=="list")return;
   const main=document.getElementById("listmain");
   if(!main)return;
+  if(typeof decklistMountedAtTop!=="undefined"&&decklistMountedAtTop&&!qn.jump){
+    // Freshly mounted at the top: the first category is the active one, and the
+    // new rail already marks it current at scrollLeft 0. Select it without the
+    // section and rail geometry reads that would force the new list to lay out.
+    decklistMountedAtTop=false;
+    const first=document.querySelector("#jump [data-jump]:not([data-jump='Tokens'])");
+    if(first){
+      const rail=document.getElementById("jump"),section=first.dataset.jump;
+      if(!(qn.active===section&&rail?.querySelector('[aria-current="true"]')?.dataset.jump===section)){
+        qn.active=section;
+        const previous=rail?.querySelector('[aria-current="true"]');
+        if(previous&&previous!==first){
+          previous.classList.remove("on");
+          previous.setAttribute("aria-current","false");
+        }
+        first.classList.add("on");
+        first.setAttribute("aria-current","true");
+      }
+      return;
+    }
+  }
+  decklistMountedAtTop=false;
   const scrollTop=main.scrollTop;
   if(qn.jump?.main===main){
     if(Math.abs(scrollTop-qn.jump.goal)>1)return;
@@ -14927,6 +15012,9 @@ let compositionWorkspace, compositionViewerReturn;
 function syncAnalysisPillWrap(pill){
   const strategy=pill.querySelector(":scope > span:first-child");
   const bracket=pill.querySelector(":scope > .analysis-pill-bracket");
+  // Measure the layout with the divider present; hiding it can make the pill
+  // fit on one line and then immediately wrap again when the divider returns.
+  if(pill.classList.contains("analysis-pill-wrapped"))pill.classList.remove("analysis-pill-wrapped");
   const wrapped=!!(strategy&&bracket&&pill.querySelector(":scope > .analysis-pill-divider")&&bracket.offsetTop>strategy.offsetTop+2);
   pill.classList.toggle("analysis-pill-wrapped",wrapped);
 }
@@ -22948,13 +23036,41 @@ function cardPrintIdentity(card){
   const lang=directoryMetadataText(card?.lang);
   return {code,cn,language:/^[a-z]{2,3}$/i.test(lang)&&lang.toLowerCase()!=="en"?lang.toUpperCase():"",name:directoryMetadataText(card?.setName||card?.set_name)||code.toUpperCase()};
 }
+let cardPrintSetIconRequest=null,cardPrintSetIconFailed=false,cardPrintSetIconStyle=null;
+const cardPrintPendingSetIcons=new Set();
+function syncCardPrintSetIcons(){
+  if(typeof document==="undefined")return;
+  // CSS also fills pending markup that is mounted after the set index arrives.
+  let css="";
+  for(const code of cardPrintPendingSetIcons){
+    const uri=directorySetIcons.get(code);
+    if(uri)css+='[data-print-set="'+code+'"]>.ec-set-symbol[data-set-icon-pending]{--ec-set-symbol:url('+uri+')}';
+  }
+  if(css){
+    if(!cardPrintSetIconStyle){cardPrintSetIconStyle=document.createElement("style");document.head.append(cardPrintSetIconStyle);}
+    if(cardPrintSetIconStyle.textContent!==css)cardPrintSetIconStyle.textContent=css;
+  }
+}
+function cardPrintSetIcon(code){
+  const snapshot=cachedDirectorySetIndex(),uri=directorySetIcons.get(code);
+  if(uri)return setIconMarkup(code,uri);
+  cardPrintPendingSetIcons.add(code);
+  if(typeof document!=="undefined"&&!cardPrintSetIconRequest&&!cardPrintSetIconFailed&&
+     (!snapshot||Date.now()-snapshot.at>=directorySetIndexTTL)){
+    cardPrintSetIconRequest=Promise.resolve().then(()=>fetchDirectorySetIndex()).then(()=>{
+      syncCardPrintSetIcons();
+    }).catch(()=>{cardPrintSetIconFailed=true;}).finally(()=>{cardPrintSetIconRequest=null;});
+  }
+  // Reserve the icon's space without requesting a guessed URL.
+  return '<span class="ec-set-symbol " data-set-icon-pending="" aria-hidden="true"></span>';
+}
 function cardPrintMetadata(card,{fullName=false,pending=false,synergy=false}={}){
   const identity=cardPrintIdentity(card),{code,cn,language,name}=identity;
   const text=[fullName?name:code.toUpperCase(),cn?"#"+cn:"",language].filter(Boolean).join(" · ");
   const title=[name,cn?"#"+cn:"",language].filter(Boolean).join(" · ");
   return '<span class="directory-print-id ec-card-print-meta"'+(synergy?' data-synergy-print-meta data-print-identity="'+o([code,cn,language].join("|"))+'"':"")+(code?' data-print-set="'+o(code)+'"':"")+
     (cn?' data-print-collector="'+o(cn)+'"':"")+' title="'+o(title||"Printing unavailable")+'">'+
-    (code?setIconMarkup(code,directorySetIcons.get(code)):'<span class="ec-set-symbol-space" aria-hidden="true"></span>')+
+    (code?cardPrintSetIcon(code):'<span class="ec-set-symbol-space" aria-hidden="true"></span>')+
     '<span>'+o(text|| (pending?"Printing pending":"Printing unavailable"))+'</span></span>';
 }
 function synergyPrintSubject(card){
@@ -29913,7 +30029,7 @@ function routeArtworkKey(image,scope){
   // Responsive resource selection is part of identity. Never reuse a tiny
   // scan for a wider grid or carry a previous edition/face through a refresh.
   const layer=image.parentElement?.closest("[data-commander-cover-deck]");
-  return JSON.stringify([scope,innerWidth,devicePixelRatio||1,
+  return JSON.stringify([scope,(typeof layoutViewportWidth==="function"?layoutViewportWidth():innerWidth),devicePixelRatio||1,
     layer?.dataset.commanderCoverDeck||"",layer?.dataset.commanderCoverPresentation||"",
     layer?.dataset.commanderCoverSurface||"",
     ...["src","srcset","sizes","crossorigin","referrerpolicy","class","data-sid","data-import-printing",
@@ -30059,6 +30175,16 @@ function mountClassicMarkup(markup){
     else clearAnalysisPress();
   }
 }
+// Returning to the deck list usually rebuilds byte-identical markup. Keep the
+// parsed template for that markup so the identical list is cloned instead of
+// parsed again. The template is never inserted, so clones match a fresh parse.
+let decklistParsedMarkup=null;
+function parseClassicScreenMarkup(markup){
+  if(M.base==="list"&&decklistParsedMarkup&&decklistParsedMarkup.markup===markup)return document.importNode(decklistParsedMarkup.template.content,true);
+  const template=document.createElement("template");template.innerHTML=markup;
+  if(M.base==="list")decklistParsedMarkup={markup,template};
+  return document.importNode(template.content,true);
+}
 function mountClassicScreenMarkup(markup){
   const route=illustratedDestination(M),old=Bt.querySelector("main.primary-five > .primary-five-banner");
   const scope=M.base+":"+(M.id||"");
@@ -30067,8 +30193,7 @@ function mountClassicScreenMarkup(markup){
   if(!old&&!primaryBanners[route]&&(Bt.querySelector(routeArtworkSelector)||
      markup.includes('data-exact-feed-art')||markup.includes('data-im="1"')||
      markup.includes('data-deck-decoration')||markup.includes('data-commander-full-card'))){
-    const template=document.createElement("template");template.innerHTML=markup;
-    replaceClassicArtworkContent(document.importNode(template.content,true),scope);return;
+    replaceClassicArtworkContent(parseClassicScreenMarkup(markup),scope);return;
   }
   if(!old&&!primaryBanners[route])routeArtworkScope=scope;
   if(!old&&!primaryBanners[route]){Bt.innerHTML=markup;return}
@@ -30135,7 +30260,7 @@ function H(e){cancelSharedTapPress();if(accountShellDocument){renderMountedAccou
    }
  }
 }function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;
- if(M.base==="collections"&&mountedCollectionsRouteActive()&&collectionRouteController&&!collectionRouteController.signal.aborted)return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(Bt),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function recordDeckOpen(deck){
+ if(M.base==="collections"&&mountedCollectionsRouteActive()&&collectionRouteController&&!collectionRouteController.signal.aborted)return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),decklistMountedAtTop=M.base==="list"&&!(e&&t>0),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(Bt),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function recordDeckOpen(deck){
   deck.opened=X();
   if(accountShellDocument)accountShellDocument.actions.saveDeckOpen?.(deck.id,deck.opened);
   else P();
@@ -31136,18 +31261,60 @@ function accountSyncMessage(message){
   }
   return null;
 }
+function accountSyncSummary(states){
+  if(states.includes("conflict"))return "conflict";
+  if(states.some(state=>["queued","delete-pending","recovering","unavailable"].includes(state)))return "pending";
+  return "synced";
+}
+function accountAvatarSyncState(mounted){
+  if(accountSyncMessage(mounted.message))return "pending";
+  if(typeof mounted.message==="string"&&mounted.message.startsWith("Saved on this device · cloud conflict needs review"))return "conflict";
+  if(!mounted.message&&accountSyncMessage(mounted.savedMessage))return "pending";
+  const state=mounted.syncStatus||"checking";
+  if(state==="synced"&&mounted.homeCloud!=="known"&&!mounted.states?.some(row=>row.state!=="deleted"))return "checking";
+  return state;
+}
+function accountAvatarSyncAttributes(state){
+  const label=state==="synced"?"Saved to cloud":state==="conflict"?"Cloud conflict needs review":
+    state==="pending"?"Saved on this device · cloud sync pending":"Checking your account library…";
+  return {label,glyph:state==="synced"?"online":state==="conflict"?"dnd":"online"};
+}
+function accountAvatarSyncMarkup(){
+  const mounted=accountShellDocument;
+  if(!mounted?.syncAvatar||mounted.state==="retired"||!mounted.guard())return "";
+  const state=accountAvatarSyncState(mounted),attrs=accountAvatarSyncAttributes(state);
+  return '<span class="ec-presence-symbol ec-header-presence ec-header-sync" role="img" data-state="'+attrs.glyph+'" data-account-sync="'+state+'" aria-label="'+attrs.label+'"></span>';
+}
+function paintAccountSyncDot(){
+  if(typeof document==="undefined"||typeof document.querySelectorAll!=="function")return;
+  const mounted=accountShellDocument;
+  for(const link of document.querySelectorAll('.bar .avbtn[href="#/profile"]')){
+    let dot=link.querySelector(":scope > .ec-header-sync");
+    if(!mounted?.syncAvatar||mounted.state==="retired"||!mounted.guard()){dot?.remove();continue;}
+    const state=accountAvatarSyncState(mounted),attrs=accountAvatarSyncAttributes(state);
+    if(!dot){
+      dot=document.createElement("span");dot.className="ec-presence-symbol ec-header-presence ec-header-sync";
+      dot.setAttribute("role","img");link.append(dot);
+    }
+    if(dot.dataset.state!==attrs.glyph)dot.dataset.state=attrs.glyph;
+    if(dot.dataset.accountSync!==state)dot.dataset.accountSync=state;
+    if(dot.getAttribute("aria-label")!==attrs.label)dot.setAttribute("aria-label",attrs.label);
+  }
+}
 async function refreshMountedAccountSyncMessage(mounted=accountShellDocument){
   if(!mounted||accountShellDocument!==mounted||mounted.state==="retired"||!mounted.guard()||
      typeof mounted.actions?.readSyncStates!=="function")return;
-  if(!accountSyncMessage(mounted.message)&&!accountSyncMessage(mounted.savedMessage))return;
+  const tracksBanner=!!(accountSyncMessage(mounted.message)||accountSyncMessage(mounted.savedMessage));
+  if(!tracksBanner&&!mounted.syncAvatar)return;
   const ticket=mounted.syncMessageRead=(mounted.syncMessageRead||0)+1;
   let states;
   try{states=await mounted.actions.readSyncStates();}catch{return;}
   if(accountShellDocument!==mounted||mounted.state==="retired"||!mounted.guard()||
      ticket!==mounted.syncMessageRead||!Array.isArray(states))return;
-  const conflict=states.includes("conflict");
-  const pending=states.some(state=>["queued","delete-pending","recovering","unavailable"].includes(state));
-  if(!conflict&&pending)return;
+  const sync=accountSyncSummary(states),conflict=sync==="conflict",pending=sync==="pending";
+  mounted.syncStatus=sync;
+  if(!tracksBanner){paintAccountSyncDot();return;}
+  if(!conflict&&pending){paintAccountSyncDot();return;}
   const replace=message=>{
     const base=accountSyncMessage(message);
     if(!base)return message;
@@ -31162,14 +31329,16 @@ async function refreshMountedAccountSyncMessage(mounted=accountShellDocument){
   mounted.savedMessage=replace(mounted.savedMessage);
   const status=Bt.querySelector("[data-account-library-message]");
   if(status&&status.textContent===previous&&next!==previous)status.textContent=next;
+  paintAccountSyncDot();
 }
 function renderedMountedAccountSyncMessage(message){
   const mounted=accountShellDocument;
   if(mounted&&(accountSyncMessage(message)||accountSyncMessage(mounted.savedMessage))){
     // A newly displayed local save invalidates any earlier asynchronous read.
     mounted.syncMessageRead=(mounted.syncMessageRead||0)+1;
+    paintAccountSyncDot();
     queueMicrotask(()=>{void refreshMountedAccountSyncMessage(mounted);});
-  }
+  }else if(mounted?.syncAvatar)paintAccountSyncDot();
 }
 function mountedAccountMessage(message){
   const mounted=accountShellDocument;
@@ -32329,8 +32498,13 @@ function renderMountedAccountLibrary(keep=false,background=false){
     if(libraryEntry&&!libraryReload)void revealPrimaryDestination({base:"decks"},offset);
     restrictMountedAccountControls();
   }else{
-    Bt.innerHTML='<main class="screen decks-screen"><h1>Library</h1><p role="status" class="ec-empty-state ec-empty-state--message"></p></main>';
-    Bt.querySelector('[role="status"]').textContent=mounted.state==="retired"?
+    // Keep the public shell visible without exposing a retired account.
+    const header=mounted.state!=="retired"&&mounted.guard()?ae({}):
+      '<header class="bar" data-shell-chrome="primary"><div class="bar-row">'+tc()+'</div></header>';
+    Bt.innerHTML=header+'<main class="screen decks-screen"><h1>Library</h1><p role="status" class="ec-empty-state ec-empty-state--message"></p></main>';
+    document.body.classList.add("chrome");
+    restrictMountedAccountControls();
+    Bt.querySelector('main [role="status"]').textContent=mounted.state==="retired"?
       "Account changed. Reopen EverCraft to continue.":mounted.state==="unavailable"?
       "Account library is unavailable. Your saved device data has not changed.":"Checking your account library…";
   }
@@ -32576,12 +32750,12 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       },
       seal(){
         if(accountShellDocument)throw Error("Account document already mounted");
-        accountShellDocument={state:"checking",states:[],guard,actions,editor:null,operation:null,message:"",savedMessage:"",collectionSurface:installedCollectionSurface,collectionOverlay:null};
+        accountShellDocument={state:"checking",syncAvatar:typeof actions?.readSyncStates==="function",syncStatus:"checking",homeCloud:"checking",states:[],guard,actions,editor:null,operation:null,message:"",savedMessage:"",collectionSurface:installedCollectionSurface,collectionOverlay:null};
         clearMountedAccountState();
         try{accountShellDocument.device=actions.readDeviceState();applyMountedDeviceState(accountShellDocument);}catch{accountShellDocument.device=null;}
         for(const type of ["click","submit","input","change","keydown"])
           window.addEventListener(type,block,{capture:true,passive:false});
-        observer=new MutationObserver(()=>{if(accountShellDocument?.state==="ready")restrictMountedAccountControls();});
+        observer=new MutationObserver(()=>{if(accountShellDocument?.state==="ready"){paintAccountSyncDot();restrictMountedAccountControls();}});
         observer.observe(document.body,{childList:true,subtree:true});
         renderMountedAccountLibrary();
       },
@@ -32594,9 +32768,22 @@ window.EvercraftAccountSyncPorts=Object.freeze({
         const opens=mounted.actions.readDeckOpens?.();
         if(opens)for(const [id,at] of opens)if(Object.hasOwn(h.decks,id))h.decks[id].opened=at;
         if(mounted.preferences){h.prefs={...h.prefs,...mounted.preferences};Y.budget=h.prefs.budget;}mounted.states=states;mounted.state="ready";
-        renderMountedAccountLibrary(false,true);syncExploreGrimoireAccess();return true;
+        if(mounted.homeCloudNext){
+          // A partial result with no rendered decks is not proof of an empty library.
+          mounted.homeCloud=mounted.homeCloudNext;
+          if(mounted.homeCloud==="known"&&states.some(row=>!["cached","deleted"].includes(row.state))&&!Object.values(h.decks).some(homeOwnedDeck))
+            mounted.homeCloud="unavailable";
+        }
+        renderMountedAccountLibrary(false,true);syncExploreGrimoireAccess();
+        if(mounted.syncAvatar)void refreshMountedAccountSyncMessage(mounted);
+        return true;
       },
-      publishSyncStatus(){
+      publishSyncStatus(state){
+        const mounted=accountShellDocument;
+        if(mounted&&mounted.state!=="retired"&&mounted.guard()&&
+           ["checked","partial","pending","conflict","unavailable"].includes(state)){
+          mounted.homeCloudNext=state==="unavailable"?"unavailable":"known";
+        }
         void refreshMountedAccountSyncMessage(accountShellDocument);
       },
       publishProfile(profile,media){
@@ -33956,7 +34143,8 @@ function motionSurfaceChanged(records,previous,current){
   const dockGeometryCache=new WeakMap();
   let dockGeometryRail=null;
   function cachedGeometry(rail,btn){
-    if(!rail.parentElement.classList.contains("tabs"))return geometry(rail,btn);
+    // Deck workspace items are also updated in place, so their boxes are reused
+    // the same way while switching Deck, Analysis and Synergy.
     const hit=dockGeometryCache.get(btn);
     if(hit&&dockGeometryRail===rail&&hit.rail===rail)return hit.g;
     const g=geometry(rail,btn);
@@ -34059,6 +34247,7 @@ function motionSurfaceChanged(records,previous,current){
 
 /* Decklist section tabs: slide the existing underline to the active section, adjusting its width. */
 const jumpGeometryCache=new Map();
+let jumpPlaced=null;
 let jumpViewport=(globalThis.innerWidth||0)+"x"+(globalThis.innerHeight||0);
 addEventListener("resize",()=>{jumpViewport=(globalThis.innerWidth||0)+"x"+(globalThis.innerHeight||0);jumpGeometryCache.clear();},{passive:true});
 function jumpGeometryKey(rail,btn){return jumpViewport+"|"+[...rail.querySelectorAll(":scope > button[data-jump]")].map(b=>b.dataset.jump).join("|")+"|"+btn.dataset.jump;}
@@ -34078,8 +34267,12 @@ function jumpGeometryKey(rail,btn){return jumpViewport+"|"+[...rail.querySelecto
     // lay out once for paint. The check after paint corrects any difference.
     const jumpKey=fresh?jumpGeometryKey(rail,btn):null;
     const cachedJump=jumpKey?jumpGeometryCache.get(jumpKey):null;
-    const x=cachedJump?cachedJump.x:btn.offsetLeft,w=cachedJump?cachedJump.w:btn.offsetWidth;
+    // A follow-up sync of the same freshly mounted rail and button, before the
+    // next paint, reuses the box already placed instead of measuring again.
+    const placedJump=!fresh&&jumpPlaced&&jumpPlaced.rail===rail&&jumpPlaced.btn===btn&&line.dataset.ready==="1"?jumpPlaced:null;
+    const x=cachedJump?cachedJump.x:placedJump?placedJump.x:btn.offsetLeft,w=cachedJump?cachedJump.w:placedJump?placedJump.w:btn.offsetWidth;
     if(jumpKey&&!cachedJump)jumpGeometryCache.set(jumpKey,{x,w});
+    if(fresh){jumpPlaced={rail,btn,x,w};requestAnimationFrame(()=>{jumpPlaced=null;});}
     if(fresh||line.dataset.ready!=="1"){
       line.dataset.still="1";
       line.style.width=w+"px";line.style.transform="translate3d("+x+"px,0,0)";

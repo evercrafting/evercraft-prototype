@@ -16,7 +16,7 @@ function home(decks, name){
     o, h:{decks}, deckSaveRecord:value=>!!value&&typeof value==='object'&&!Array.isArray(value), N:{sample:starter.cards}, qs:()=>'',
     ca:deck=>'<a href="#/deck/'+o(deck.id)+'">Fixture deck</a>',
     renderRecentDeck:deck=>'<a href="#/deck/'+o(deck.id)+'">Recent deck</a>', m:{newd:'[new]',imp:'[import]',next:'[next]'}, homeGreetingForSession:()=>({text:'Welcome',name}),
-    ae:()=>'', primaryArtwork:(_page,_class,caption)=>caption, homeDiscoverCommanders:()=>'',Qo:()=>true
+    homeAccountState:()=>'',homeGreetingHeld:()=>false,ae:()=>'', primaryArtwork:(_page,_class,caption)=>caption, homeDiscoverCommanders:()=>'',Qo:()=>true
   });
 }
 test('fresh guest or signed-in zero-deck Home uses the same accessible first-use actions',()=>{

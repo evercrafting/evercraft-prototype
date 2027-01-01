@@ -72,7 +72,7 @@ async function scenario(browser,viewport){
     verified=true;return json(200,{data:[{relationship:'self',id:subject,display_name:'Test player',handle:'fixture_handle',discoverable:true,accepts_requests:true}]});
    }
    if(action==='accountDecks.mode'){
-    assert(verified);modeReads++;return json(200,{data:{subject,data:{mode:activeMode}}});
+    assert.equal((await req.allHeaders()).authorization,"Bearer "+"a".repeat(43));modeReads++;return json(200,{data:{subject,data:{mode:activeMode}}});
    }
    if(action==='accountDecks.inventoryPage'){
     assert.equal(activeMode,'canonical');assert(verified);inventoryReads++;

@@ -51,7 +51,7 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
       verified=true;return json(200,{data:[{relationship:'self',id:A,display_name:'Test player',handle:'fixture_handle',discoverable:true,accepts_requests:true}]});
     }
     if(action==='accountDecks.mode'){
-     assert(verified);assert.deepEqual(params,{action,device:'d'.repeat(43)});modeReads++;
+     assert.equal((await req.allHeaders()).authorization,"Bearer "+"a".repeat(43));assert.deepEqual(params,{action,device:'d'.repeat(43)});modeReads++;
      return json(200,{data:{subject:A,data:{mode}}});
     }
     if(action.startsWith('accountDecks.')){
@@ -161,8 +161,21 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
   assert(copied);assert.equal(copied.deck.account_sync_details.native.notes[0].text,'retained note');
   assert.equal(receipts.size,1);
   assert.equal(await page.evaluate(()=>localStorage.ec5),transferBytes);
-  await page.getByRole('button',{name:'More for Private transfer fixture',exact:true}).click();
-  await page.getByRole('button',{name:'Rename deck',exact:true}).click();
+  // The retained device-only tile and the copied canonical tile display the
+  // same name. Admission=false also covers the pending account transition.
+  // Click the actual copied remote identity, not any outgoing same-name tile.
+  assert.notEqual(copied.deck.id,'transfer','canonical copied deck needs its own identity');
+  const more=page.getByRole('button',{name:'More for Private transfer fixture',exact:true})
+   .and(page.locator('button[data-dmore="'+copied.deck.id+'"]'));
+  try{
+   await more.click();
+   await page.getByRole('button',{name:'Rename deck',exact:true}).click();
+  }catch(error){
+   const state=await page.evaluate(()=>({hash:location.hash,admission:window.EvercraftAccountLibraryAdmission?.(),
+    tiles:[...document.querySelectorAll('button[data-dmore]')].map(b=>({id:b.dataset.dmore,disabled:b.disabled,ariaDisabled:b.getAttribute('aria-disabled')})),
+    sheet:[...document.querySelectorAll('.sheet:not([data-dismissing])')].map(s=>({title:s.querySelector('h3')?.textContent,rename:!!s.querySelector('[data-account-op=rename]')}))}));
+   console.error('CANONICAL_TRANSFER_MENU_TRACE',JSON.stringify(state));throw error;
+  }
   await page.getByLabel('Deck name').fill('Synchronized transfer fixture');
   const acknowledgment=page.waitForResponse(response=>response.url()===broker+'/account/decks/mutate'&&response.request().postDataJSON()?.deckId===copied.deck.id&&response.ok());
   await page.getByRole('button',{name:'Save',exact:true}).click();
