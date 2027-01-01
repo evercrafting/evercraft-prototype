@@ -20749,6 +20749,7 @@ const releaseRefreshInterval=30*60*1000;
 const bundledReleaseRetryDelays=[700,2600,8000];
 let bundledReleaseRetry,bundledReleaseRetryAttempt=0;
 let lastReleaseCheck=0,lastBundledReleaseCheck=0,bundledReleaseFeed,sharedReleaseFeed,sharedReleaseSignature;
+let sharedReleaseSnapshotDay,sharedReleaseSnapshotSignature;
 function fetchCurrentJson(url,signal){
   return fetch(url,{cache:"no-cache",signal}).then(response=>{
     if(!response.ok)throw new Error("JSON request failed: "+response.status);
@@ -20906,6 +20907,7 @@ async function restoreSharedPrintings(){
     if(!sharedReleaseFeed&&validSharedReleaseFeed(feed)&&feed.printingCoverageDays===releaseWindows.printings&&
        recentlyReleased(feed.asOf,releaseWindows.printings)){
       sharedReleaseFeed=feed;sharedReleaseSignature=JSON.stringify([feed.previews,feed.prints,feed.previewPrints??null,feed.firstPaperReleases??null]);
+      sharedReleaseSnapshotDay=releaseDay(feed.asOf);sharedReleaseSnapshotSignature=sharedReleaseSignature;
       sharedReleaseStale=true;
       applyReleaseFeed(mergedReleaseFeed(),true);
     }
@@ -21025,9 +21027,17 @@ async function readSharedReleases(checkBundled,onlyBundled=false){
       clearTimeout(sharedReleaseRetry);sharedReleaseRetry=null;
       const signature=JSON.stringify([next.previews,next.prints,next.previewPrints??null,next.firstPaperReleases??null]);
       sharedReleaseFeed=next;
+      // Track the admitted complete offline snapshot separately from live content.
+      // Same-content UTC-day refreshes extend its lifetime without repainting;
+      // partial snapshots cannot reset the marker or cause duplicate writes.
+      const snapshotDay=releaseDay(next.asOf);
+      if(next.printingCoverageDays===releaseWindows.printings&&
+         (snapshotDay!==sharedReleaseSnapshotDay||signature!==sharedReleaseSnapshotSignature)){
+        sharedReleaseSnapshotDay=snapshotDay;sharedReleaseSnapshotSignature=signature;
+        storeSharedPrintings(next);
+      }
       if(signature!==sharedReleaseSignature){
         sharedReleaseSignature=signature;
-        storeSharedPrintings(next);
         if(mt)appendScanNames(mt,liveScanNames());
         changed=true;
       }
