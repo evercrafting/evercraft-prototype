@@ -12743,7 +12743,8 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
   color:var(--muted);font-size:var(--ec-type-caption);font-weight:var(--ec-weight-500);
 }
 
-/* Decklist / Deck Edit grid: full-word orange "Game Changer" pill, bottom-left, lifted just above the card menu so it never overlaps it. At 320 the two words wrap onto two lines inside the card. */
+/* Decklist / Deck Edit grid: opaque flame-orange full-word "Game Changer" pill.
+   Narrow cards keep it above the card menu; wider cards fit it into the bottom-left corner. */
 #listmain[data-decklist-layout=grid] #decklist-results .ec-card-grid-gc > .ec-gc-abbr{display:none}
 #listmain[data-decklist-layout=grid] #decklist-results .ec-card-grid-gc > .ec-gc-full{display:inline}
 :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc),
@@ -12751,7 +12752,18 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
   inset:auto auto 50px 4px;max-inline-size:calc(100% - 8px);
 }
 :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators .ec-card-grid-gc{
-  height:auto;min-height:18px;padding:1px 6px;white-space:normal;text-align:center;
+  height:auto;min-height:22px;padding:1px 6px;white-space:normal;text-align:center;
+  background:#f45b24;color:var(--ink);font-family:var(--font);
+  border:0;border-radius:999px;box-shadow:none;outline:none;
+  font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);font-weight:var(--ec-weight-600);
+}
+@media (min-width:768px){
+  :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
+    inset:auto auto 8px 8px;max-inline-size:calc(100% - 16px);
+  }
+  :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){
+    bottom:32px;left:8px;
+  }
 }
 
 /* Signed-in Home holds its greeting until the account library state is known. */
