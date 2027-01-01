@@ -68,6 +68,17 @@ Measure PR-open to first gate start, reconciliation attempts, mandatory check ex
 
 ### Queue recovery and validation diagnostics
 
+**Prevent avoidable repeated mobile failures before admission.** An added, expanded or previously failing browser case is pretested against the exact candidate on both pinned browser engines (real touch/locators, stable named fixtures, deterministic dates/data, explicit readiness instead of guessed sleeps). Use the current-base and preceding registry job logs with the read-only worker helper:
+
+```sh
+node scripts/mobile-regression-readiness.mjs --log /tmp/pixel-shard.log --log /tmp/iphone-shard.log --focus changed-case.browser.cjs
+```
+
+Supply all available shard logs separately (for example, the GitHub Actions registry-job logs downloaded by the worker). Repeat `--focus` for affected cases; run from the exact checkout with the normal pinned browser setup. The helper reports completed versus assigned cases, observed assertion failures or aggregate timeout, and a conservative per-engine/shard projection from the maximum observed time for each case and the candidate's complete sorted case inventory. It uses the current trusted matrix (four Chromium shards at 360 seconds, three WebKit shards at 720 seconds) and flags less than 15% estimated headroom, unknown case durations, and cases near the existing 120-second per-case limit. If the trusted matrix changes, keep the diagnostic profile aligned; it never configures or authorizes the gate. A focused run failure remains a failure, and a historical estimate or missing browser installation is not a pass. The projection is an early warning, not a mandatory new gate or a guaranteed hosted runtime. Resolve real determinism or capacity defects with measured evidence, preserve every assertion and existing timing/security bound, and avoid changing file names merely to move a slow case. If a truly transient failure merits the existing precise retry exception, record the actual transient signature and new evidence; otherwise fix the failing input first. Keep ordinary unrelated passing releases moving. Do not dispatch a competing protected run, cancel running work, or delay a passing release just to run this diagnostic.
+
+The Dec 31 incident (runs 53066444168 and 53073964293) demonstrated why: the last Chromium shard completed 32/33 before its 360-second aggregate timeout; observed case maxima project 359.2 seconds in that shard, and the separate WebKit native-save case failed before the viewer check on a detached tile. Scope the two corrections to their actual failure modes, rather than weakening controls, increasing timeouts by guesswork or rerunning the same revision.
+
+
 A recorded terminal gate failure explicitly wakes the existing sweep. The handoff waits only for its exact trusted predecessor run to finish, then applies all ordinary candidate admission, active-gate, receipt and prior-live checks. It does not replay the failed head, admit a draft, or change protected review. If wakeup is unavailable, the existing event/schedule backstop remains.
 
 A repeated dispatch that was queued before a trusted same-head/base mandatory-test failure is skipped at resolution, using the existing Actions run and status timestamps. A new head, base, intentional post-failure dispatch, rerun attempt, or unclear chronology remains on the normal protected path. No running gate is cancelled and no new manual approval is introduced.
