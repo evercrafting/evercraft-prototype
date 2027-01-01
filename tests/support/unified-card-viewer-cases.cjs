@@ -489,7 +489,8 @@ module.exports=async function runUnifiedCardViewerCases(part){
         assert(deckHdr.dy<=1.2,tag+": Deck Edit … center-y must match name first-line center within 1px (dy="+deckHdr.dy.toFixed(2)+")");
         assert(deckHdr.dr<=1.0,tag+": Deck Edit … right edge must align with cart right edge within 1px (dr="+deckHdr.dr.toFixed(2)+")");
         await page.locator(".viewer .v-close").click();
-        await page.waitForFunction(()=>!document.querySelector(".viewer"));
+        // Closing a deck viewer removes it before asynchronous history returns to the deck.
+        await page.waitForFunction(()=>!document.querySelector(".viewer")&&location.hash==="#/list/gisa");
       }
       if(originalViewport)await page.setViewportSize(originalViewport);
 
@@ -745,7 +746,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
         assert.deepEqual(m.dividers,[],vp.label+": card viewer panel has no divider lines");
       }
       await page.locator(".viewer .v-close").click();
-      await page.waitForFunction(()=>!document.querySelector(".viewer"));
+      await page.waitForFunction(()=>!document.querySelector(".viewer")&&location.hash==="#/list/gisa");
 
       // Check on Card Directory (Necropotence -> verifies Game Changer pill on browse viewer too!)
       await page.setViewportSize(spec.name==="Desktop 1440"?{width:1440,height:900}:{width:390,height:844});
@@ -831,7 +832,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
         }
         assert.equal(drag.added+drag.removed,0,label+": no element added to or removed from the viewer during drag");
         await page.locator(".viewer .v-close").click();
-        await page.waitForFunction(()=>!document.querySelector(".viewer"));
+        await page.waitForFunction(()=>!document.querySelector(".viewer")&&location.hash==="#/list/gisa");
       }
 
       // 11. Commander singleton: plain "1 copy" removed, basic lands keep the stepper and can add copies.
@@ -844,7 +845,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
       assert.equal(single.qty,"",spec.name+": singleton card shows no '1 copy' label in the deck-edit viewer");
       assert.equal(single.stepper,false,spec.name+": singleton card has no copies stepper");
       await page.locator(".viewer .v-close").click();
-      await page.waitForFunction(()=>!document.querySelector(".viewer"));
+      await page.waitForFunction(()=>!document.querySelector(".viewer")&&location.hash==="#/list/gisa");
       await page.evaluate(()=>document.querySelector("#g-swamp .open").click());
       await page.waitForSelector(".viewer.decklist-card-viewer #vinfo .v-leg");
       await page.waitForFunction(()=>!document.querySelector(".viewer.decklist-shared-transition"));
@@ -856,7 +857,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
       await page.locator(".viewer .card-panel-market .stepper [data-dec]").click();
       await page.waitForFunction(n=>Number(document.querySelector(".viewer #vqty")?.textContent)===n,before);
       await page.locator(".viewer .v-close").click();
-      await page.waitForFunction(()=>!document.querySelector(".viewer"));
+      await page.waitForFunction(()=>!document.querySelector(".viewer")&&location.hash==="#/list/gisa");
 
       // 12. Deck Edit panel rows keep identical positions while swiping, and panel text stays inside the panel and unclipped.
       if(spec.name!=="Desktop 1440"){
@@ -917,7 +918,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
           }
           assert(prints.size>=3,label+": swiped across several different printings "+JSON.stringify([...prints]));
           await page.locator(".viewer .v-close").click();
-          await page.waitForFunction(()=>!document.querySelector(".viewer"));
+          await page.waitForFunction(()=>!document.querySelector(".viewer")&&location.hash==="#/list/gisa");
           // Released deck-edit cards have no reserved Upcoming band above the name.
           await page.evaluate(()=>document.querySelector("#g-grave-pact .open").click());
           await page.waitForSelector(".viewer.decklist-card-viewer #vinfo .v-leg");
@@ -931,7 +932,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
           assert(released.gap<=16,label+": name row starts at the top of the panel (gap "+released.gap.toFixed(1)+")");
           assert.match(released.leg,/^Commander · /,label+": released card shows Commander legality under the name");
           await page.locator(".viewer .v-close").click();
-          await page.waitForFunction(()=>!document.querySelector(".viewer"));
+          await page.waitForFunction(()=>!document.querySelector(".viewer")&&location.hash==="#/list/gisa");
           // Unreleased deck-edit cards: "Upcoming · date" sits in the legality slot, bell is the header control.
           await page.evaluate(()=>document.querySelector("#g-swamp .open").click());
           await page.waitForSelector(".viewer.decklist-card-viewer #vinfo .v-leg");
@@ -952,7 +953,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
           assert(unreleased.legBelow&&unreleased.legLines,label+": Upcoming line sits directly under the name on one line");
           assert(unreleased.bell&&unreleased.bellRight&&unreleased.bellCy<=2,label+": bell is the top-right header control beside the name "+JSON.stringify(unreleased));
           await page.locator(".viewer .v-close").click();
-          await page.waitForFunction(()=>!document.querySelector(".viewer"));
+          await page.waitForFunction(()=>!document.querySelector(".viewer")&&location.hash==="#/list/gisa");
         }
       }
 
