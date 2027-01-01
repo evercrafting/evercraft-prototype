@@ -15012,6 +15012,9 @@ let compositionWorkspace, compositionViewerReturn;
 function syncAnalysisPillWrap(pill){
   const strategy=pill.querySelector(":scope > span:first-child");
   const bracket=pill.querySelector(":scope > .analysis-pill-bracket");
+  // Measure the layout with the divider present; hiding it can make the pill
+  // fit on one line and then immediately wrap again when the divider returns.
+  if(pill.classList.contains("analysis-pill-wrapped"))pill.classList.remove("analysis-pill-wrapped");
   const wrapped=!!(strategy&&bracket&&pill.querySelector(":scope > .analysis-pill-divider")&&bracket.offsetTop>strategy.offsetTop+2);
   pill.classList.toggle("analysis-pill-wrapped",wrapped);
 }
