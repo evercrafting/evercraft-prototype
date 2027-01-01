@@ -10,7 +10,8 @@ assert(["chromium","webkit"].includes(engine));
  const server=await serveHomeScreen(()=>process.cwd());let browser;
  try{
   browser=engine==="webkit"?await webkit.launch():await chromium.launch({args:["--no-sandbox"],executablePath:process.env.EVERCRAFT_QA_CHROMIUM});
-  for(const [width,height,reducedMotion] of [[320,568,"reduce"],[390,844,"no-preference"],[430,932,"no-preference"]]){
+  const viewportCases=[[320,568,"reduce"],[390,844,"no-preference"],[430,932,"no-preference"]];
+  async function runViewport([width,height,reducedMotion]){
    const context=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height},deviceScaleFactor:1,reducedMotion,serviceWorkers:"block"});
    try{
     await useLocalLibrary(context,"Header QA");
@@ -109,6 +110,15 @@ assert(["chromium","webkit"].includes(engine));
     assert.deepEqual(errors,[]);
     console.log(engine,width,reducedMotion,"static cinematic headers, no selection/lift, stationary artwork, accessible controls and Explore PASS");
    }finally{await context.close()}
+  }
+  if(engine==="chromium"){
+   // Each viewport has its own browser context and runs the complete set of checks.
+   const results=await Promise.allSettled(viewportCases.map(runViewport));
+   const failures=results.filter(result=>result.status==="rejected").map(result=>result.reason);
+   if(failures.length===1)throw failures[0];
+   if(failures.length>1)throw new AggregateError(failures,"Static header viewports failed");
+  }else{
+   for(const viewport of viewportCases)await runViewport(viewport);
   }
  }finally{await browser?.close();await server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -36,7 +36,7 @@ function installScryfallFetchObserver(fixtureOrigin){
 
 // Track both app fetch lifetime and intercepted response fulfillment, with
 // real Node monotonic time independent of page.clock.setFixedTime.
-function scryfallFixtureDrain({now=()=>performance.now(),pause=sleep,fixtureOrigin,externalSnapshot=()=>({activity:0,active:0})}={}){
+function scryfallFixtureDrain({now=()=>performance.now(),pause=sleep,fixtureOrigin,externalSnapshot=()=>({activity:0,active:0}),observeExternal=false}={}){
   const routes=new Set();
   let page,lastRouteActivity=now();
   async function attach(target){
@@ -52,22 +52,30 @@ function scryfallFixtureDrain({now=()=>performance.now(),pause=sleep,fixtureOrig
   async function drain(label,{quietMs=1250,timeoutMs=15000}={}){
     if(!page)throw new Error(label+": missing Scryfall fixture page");
     const start=now();
-    let lastActivity=start,revision,httpRevision,active=[],httpActive=0;
+    let lastActivity=start,revision,httpRevision,externalRevision,active=[],httpActive=0,externalPending=0;
     while(now()-start<timeoutMs){
-      const snapshot=await page.evaluate(()=>{
+      const snapshot=await page.evaluate(includeExternal=>{
         const state=window.__ecScryfallFixtureFetch;
-        return state?{activity:state.activity,active:[...state.active.values()]}:null;
-      });
+        return state?{activity:state.activity,active:[...state.active.values()],
+          ...(includeExternal?{external:window.__viewerExternalRequests??null}:{})}:null;
+      },observeExternal);
       if(!snapshot)throw new Error(label+": Scryfall fetch observer missing from document");
       active=snapshot.active;
       if(snapshot.activity!==revision){revision=snapshot.activity;lastActivity=now()}
+      if(observeExternal){
+        const external=snapshot.external;
+        if(!external||!Number.isSafeInteger(external.pending)||external.pending<0||
+           !Number.isSafeInteger(external.activity))throw new Error(label+": external fetch/body observer missing or invalid");
+        externalPending=external.pending;
+        if(external.activity!==externalRevision){externalRevision=external.activity;lastActivity=now()}
+      }
       const http=externalSnapshot();httpActive=http.active;
       if(http.activity!==httpRevision){httpRevision=http.activity;lastActivity=now()}
-      if(!active.length&&!routes.size&&!httpActive&&now()-Math.max(lastActivity,lastRouteActivity)>=quietMs)return;
+      if(!active.length&&!routes.size&&!httpActive&&!externalPending&&now()-Math.max(lastActivity,lastRouteActivity)>=quietMs)return;
       await pause(50);
     }
     throw new Error(label+": Scryfall fixture did not drain before document boundary ("+
-      active.length+" active fetches "+JSON.stringify(active)+", "+routes.size+" route handlers, "+httpActive+" HTTP fixture responses)");
+      active.length+" active fetches "+JSON.stringify(active)+", "+routes.size+" route handlers, "+httpActive+" HTTP fixture responses, "+externalPending+" external fetch/body reads)");
   }
   return {attach,fulfill,drain};
 }

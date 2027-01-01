@@ -110,3 +110,18 @@ test("real HTTP response activity also resets the quiet interval",async()=>{
   await tracker.attach(page);await tracker.drain("reload");
   assert.equal(time,1950);
 });
+
+test("viewer drain includes all cross-origin fetch and response-body activity",async()=>{
+  let t=0,pending=1,activity=1;
+  const page={addInitScript:async()=>{},evaluate:async(_fn,enabled)=>{
+    assert.equal(enabled,true);return {activity:0,active:[],external:{pending,activity}};
+  }};
+  const tracker=scryfallFixtureDrain({observeExternal:true,now:()=>t,pause:async ms=>{
+    t+=ms;if(t===100){pending=0;activity++}if(t===600){pending=1;activity++}if(t===700){pending=0;activity++}
+  }});
+  await tracker.attach(page);await tracker.drain("reload");assert.equal(t,1950);
+  pending=1;activity++;
+  await assert.rejects(tracker.drain("reload",{timeoutMs:150}),/1 external fetch\/body reads/);
+  page.evaluate=async()=>({activity:0,active:[],external:null});
+  await assert.rejects(tracker.drain("reload"),/external fetch\/body observer missing/);
+});
