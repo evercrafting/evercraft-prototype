@@ -4,6 +4,7 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
 const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cjs");
 const {scryfallFixtureDrain}=require("./scryfall-fixture-drain.cjs");
 const {serveViewerScryfallFixture}=require("./viewer-scryfall-http-fixture.cjs");
+const {installViewerReleaseClock}=require("./viewer-release-clock.cjs");
 const {commanderBrowserFixture}=require("../support/commander-policy-browser.cjs");
 
 async function checkGridTileCaptions(page,label){
@@ -43,7 +44,7 @@ async function checkGridTileCaptions(page,label){
 }
 
 module.exports=async function runUnifiedCardViewerCases(part){
-  assert(["journey","fold","followups"].includes(part),"unknown unified viewer case part: "+part);
+  assert(["journey","fold","followups","release-date"].includes(part),"unknown unified viewer case part: "+part);
   const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
   const server=await serveHomeScreen(()=>path.resolve(__dirname,"../.."));
   let browser,scryfallHttp;
@@ -76,9 +77,11 @@ module.exports=async function runUnifiedCardViewerCases(part){
 
       const page=await context.newPage();
       await scryfall.attach(page);
+      if(part==="release-date")await page.addInitScript(installViewerReleaseClock,Date.parse("2026-12-31T18:00:00Z"));
       const errors=[];
+      let phase=part+":startup";
       page.setDefaultTimeout(20000);
-      page.on("pageerror",e=>errors.push(e.message));
+      page.on("pageerror",e=>{errors.push(e.message);console.error("Viewer pageerror during "+phase+":",e.stack||e.message)});
       // Serve the optional analysis-contribution endpoint locally so opening Synergy stays deterministic offline.
       await context.route("**/functions/v1/analysis-contributions*",route=>route.fulfill({status:200,contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:"{}"}));
 
@@ -396,13 +399,6 @@ module.exports=async function runUnifiedCardViewerCases(part){
 
 
       }
-      if(part==="followups"){
-      // Sections 1-6 leave the Directory search on "Sol Ring"; start this half from that same state.
-      await page.goto(server.base+"#/cards",{waitUntil:"domcontentloaded"});
-      await page.waitForSelector("#cq");
-      await page.locator("#cq").fill("Sol Ring");
-      await page.locator('.directory-grid .directory-card[data-cxpick="sol-ring"]').first().waitFor();
-      // 7. Plain prices, header + placement, and unreleased cards before/after the local release date.
       const plainPrice=/^\$\d[\d,]*\.\d{2}$/;
       const bannedPriceText=/≈|\best\.|No price|Price unavailable|No USD price|No EUR price|other printing|Cardmarket|Official source|Upcoming release/i;
       const tilePrices=async(label)=>{
@@ -442,6 +438,14 @@ module.exports=async function runUnifiedCardViewerCases(part){
           emptySections,
         };
       });
+      if(part==="followups"){
+      // Sections 1-6 leave the Directory search on "Sol Ring"; start this half from that same state.
+      await page.goto(server.base+"#/cards",{waitUntil:"domcontentloaded"});
+      await page.waitForSelector("#cq");
+      await page.locator("#cq").fill("Sol Ring");
+      await page.locator('.directory-grid .directory-card[data-cxpick="sol-ring"]').first().waitFor();
+      // 7. Plain prices and header + placement (real wall clock).
+      phase="followups:plain-price";
       await page.goto(server.base+"#/cards",{waitUntil:"domcontentloaded"});
       await page.waitForSelector(".directory-grid .directory-card");
       if(part==="followups"&&(await page.locator("#cq").inputValue())!=="Sol Ring"){
@@ -467,10 +471,19 @@ module.exports=async function runUnifiedCardViewerCases(part){
       await page.locator(".viewer .v-close").click();
       await page.waitForFunction(()=>!document.querySelector(".viewer"));
 
-      // Unreleased card, before release (Dec 31, 2026 local).
-      await scryfall.drain(spec.name+": before date change and Upcoming reload");
-      await page.clock.setFixedTime(new Date("2026-12-31T18:00:00Z"));
-      await page.reload({waitUntil:"domcontentloaded"});
+      }
+      if(part==="release-date"){
+      // A fresh document starts at a progressing pre-release wall clock. Native
+      // timers, fetch and performance.now remain real. Never move the clock
+      // backward in a document with outstanding paced Scryfall work.
+      phase="release-date:pre-release";
+      await page.goto(server.base+"#/cards",{waitUntil:"domcontentloaded"});
+      const elapsed=await page.evaluate(async()=>{
+        const wall=Date.now(),mono=performance.now();
+        await new Promise(resolve=>setTimeout(resolve,80));
+        return {wall:Date.now()-wall,mono:performance.now()-mono};
+      });
+      assert(elapsed.wall>0&&Math.abs(elapsed.wall-elapsed.mono)<=5,spec.name+": release QA wall clock must advance with real elapsed time "+JSON.stringify(elapsed));
       await page.waitForSelector(".directory-grid .directory-card");
       await page.locator("[role=tab]",{hasText:"Upcoming"}).first().click();
       const upcomingTile=page.locator('.directory-card[data-cxpick="the-noble-serpent"]').first();
@@ -479,7 +492,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
       await page.waitForSelector(".viewer.browse-card-viewer #vinfo");
       await page.waitForSelector(".viewer .ec-viewer-remind");
       await page.waitForFunction(()=>!!document.querySelector(".viewer .card-panel-upcoming-label")?.textContent?.trim());
-      audit=await viewerAudit();
+      let audit=await viewerAudit();
       assert.equal(audit.firstPart,"card-panel-upcoming-slot",spec.name+": unreleased panel starts with the Upcoming row");
       assert.match(audit.upcoming,/^Upcoming · Feb\s5,\s2027$/,spec.name+": Upcoming row shows the release date, got "+JSON.stringify(audit.upcoming));
       assert(audit.upcomingFont>=13&&audit.upcomingFont<=15,spec.name+": Upcoming label uses 13–15pt tokens, got "+audit.upcomingFont);
@@ -506,6 +519,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
       const reminderId=await page.locator(".viewer .ec-viewer-remind").getAttribute("data-v");
       assert.equal(await page.evaluate(id=>!!JSON.parse(localStorage.ec5).feed?.alerts?.[id],reminderId),true,spec.name+": reminder is saved");
       await scryfall.drain(spec.name+": before reminder-persistence reload");
+      phase="release-date:reminder-reload";
       await page.reload({waitUntil:"domcontentloaded"});
       await page.waitForSelector(".viewer .ec-viewer-remind, .directory-grid .directory-card, [role=tab]");
       if(!(await page.locator(".viewer .ec-viewer-remind").count())){
@@ -519,7 +533,8 @@ module.exports=async function runUnifiedCardViewerCases(part){
 
       // Release day (Feb 5, 2027 local): the Upcoming row disappears and + takes the header slot.
       await scryfall.drain(spec.name+": before release-day clock change");
-      await page.clock.setFixedTime(new Date("2027-02-05T18:00:00Z"));
+      phase="release-date:release-day";
+      await page.evaluate(ms=>window.__ecViewerReleaseClock.advanceTo(ms),Date.parse("2027-02-05T18:00:00Z"));
       await page.evaluate(()=>{location.hash="#/cards";window.dispatchEvent(new Event("pageshow"));});
       await page.waitForSelector("#cq");
       await page.locator("#cq").fill("The Noble Serpent");
@@ -540,9 +555,10 @@ module.exports=async function runUnifiedCardViewerCases(part){
       assert.doesNotMatch(audit.text,/Upcoming|Official source|No price/,spec.name+": released card shows no release text");
       await page.locator(".viewer .v-close").click();
       await page.waitForFunction(()=>!document.querySelector(".viewer"));
-      await scryfall.drain(spec.name+": before restoring clock");
-      await page.clock.setFixedTime(new Date());
-
+      await scryfall.drain(spec.name+": release-day complete");
+      }
+      if(part==="followups"){
+      phase="followups:viewport";
       // 9. Single-screen non-scrolling viewer + no type/mana row + Game Changer pill across 320x568, 375x667, 390x844, 430x932, and Desktop 1440x900
       const checkNoScrollViewport=async(vpLabel,width,height)=>{
         await page.setViewportSize({width,height});
@@ -685,6 +701,10 @@ module.exports=async function runUnifiedCardViewerCases(part){
 
       }
 
+      // The three original cases continue to run all their shared follow-up
+      // assertions. The additional date-only case owns just the isolated clock journey.
+      if(part!=="release-date"){
+      phase=part+":drag";
       // 10. Drag-to-dismiss fades side cards, panel and controls with the finger and restores them in sync on cancel.
       if(spec.name!=="Desktop 1440"){
         await page.setViewportSize({width:390,height:844});
@@ -739,6 +759,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
         await page.waitForFunction(()=>!document.querySelector(".viewer"));
       }
 
+      phase=part+":singleton";
       // 11. Commander singleton: plain "1 copy" removed, basic lands keep the stepper and can add copies.
       await page.goto(server.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
       await page.waitForSelector("#decklist-results .gc .open");
@@ -763,6 +784,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
       await page.locator(".viewer .v-close").click();
       await page.waitForFunction(()=>!document.querySelector(".viewer"));
 
+      phase=part+":panel-swipe";
       // 12. Deck Edit panel rows keep identical positions while swiping, and panel text stays inside the panel and unclipped.
       if(spec.name!=="Desktop 1440"){
         const panelGeometry=()=>page.evaluate(()=>{
@@ -861,6 +883,8 @@ module.exports=async function runUnifiedCardViewerCases(part){
         }
       }
 
+      }
+      phase=part+":final-drain";
       await scryfall.drain(spec.name+": final viewer checks");
       assert.deepEqual(errors,[],spec.name+": zero page errors expected, got: "+errors.join("; "));
       await context.close();
