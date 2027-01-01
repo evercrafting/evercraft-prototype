@@ -214,15 +214,24 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
       entry.finished=true;return value;
     }catch(e){if(e.status===409)entry.finished=true;throw e;}finally{entry.running=false;}
   }
-  async function prepareVisibility(deckId,{signal}={}){
+  async function prepareVisibility(deckId,{signal,reusable=false}={}){
     const s=scope(),state=await call('visibilityState',{deckId},signal,s);fence(s,signal);
-    const handle=Object.freeze({deckId,...state});visibilityHandles.set(handle,{scope:s,state,deckId});
+    const handle=Object.freeze({deckId,...state});visibilityHandles.set(handle,{scope:s,state,deckId,reusable:reusable===true});
     return handle;
   }
   async function confirmVisibility(handle,{visibility,signal}={}){
     const entry=visibilityHandles.get(handle);
-    if(!entry||entry.finished||!visibilities.includes(visibility))throw error(400,'confirmation_required');
+    if(!entry||!visibilities.includes(visibility))throw error(400,'confirmation_required');
     fence(entry.scope,signal);
+    // The shared sheet stays open after a confirmed change. A new explicit
+    // choice starts from that confirmed version; the server still checks CAS.
+    if(entry.finished&&entry.reusable&&entry.completed&&!entry.running&&entry.params.visibility!==visibility){
+      const previous=entry.completed;
+      if(previous.currentVersion!==previous.version)throw error(409,'stale_publication');
+      entry.state={...entry.state,version:previous.version};
+      entry.params=null;entry.completed=null;entry.finished=false;
+    }
+    if(entry.finished)throw error(400,'confirmation_required');
     if(!entry.params){
       const requestId=newId();if(!id(requestId))throw error(503);
       entry.params=Object.freeze({deckId:entry.deckId,expectedVersion:entry.state.version,visibility,requestId});
@@ -234,7 +243,7 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
     try{
       const value=await call('setVisibility',entry.params,signal,entry.scope);fence(entry.scope,signal);
       need(value.version===entry.state.version+1&&value.visibility===visibility);
-      entry.finished=true;return value;
+      entry.finished=true;entry.completed=value;return value;
     }catch(e){if(e.status===409)entry.finished=true;throw e;}finally{entry.running=false;}
   }
   return Object.freeze({

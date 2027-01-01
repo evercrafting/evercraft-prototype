@@ -26772,7 +26772,7 @@ async function persistMountedScannedCard(session,card,delta,printing){
   // Even if the scanner was dismissed, a completed local transaction must
   // reopen a fresh editor handle. Never change the consumed handle in place.
   if(!accountEditorActive(mounted,editor)){session.accountSaving=false;return;}
-  editor.phase="reloading";mounted.savedMessage="Saved on this device · cloud sync pending";
+  editor.phase="reloading";mounted.savedMessage="Saved on this device · cloud sync pending";mounted.syncMessageRead=(mounted.syncMessageRead||0)+1;
   const refreshed=await mounted.actions.refresh().catch(()=>false),next=mounted.editor;
   if(refreshed&&next?.id===receipt.deckId&&await next.ready&&accountEditorActive(mounted,next)){
     if(current()){
@@ -31113,12 +31113,65 @@ function mountedAccountPrimaryRoute(hash=location.hash){
 function mountedAccountPath(hash){
   if(location.hash!==hash)history.replaceState(history.state,"",location.pathname+location.search+hash);
 }
+const accountSyncedMessages=new Map([
+  ["Saved on this device · cloud sync pending","Saved to cloud"],
+  ["Deletion saved on this device · cloud sync pending","Deletion synced to cloud"],
+  ["Imported on this device · cloud sync pending","Imported and saved to cloud"],
+  ["Private changes kept on this device · cloud sync pending","Changes synced to cloud"],
+  ["Saved on this device · verifying cloud copy","Saved to cloud"],
+  ["Account deck · changes save to this device first","Saved to cloud"]
+]);
+function accountSyncMessage(message){
+  if(accountSyncedMessages.has(message))return message;
+  const suffix=" · reopen to continue";
+  if(typeof message==="string"&&message.endsWith(suffix)){
+    const base=message.slice(0,-suffix.length);
+    if(accountSyncedMessages.has(base))return base;
+  }
+  return null;
+}
+async function refreshMountedAccountSyncMessage(mounted=accountShellDocument){
+  if(!mounted||accountShellDocument!==mounted||mounted.state==="retired"||!mounted.guard()||
+     typeof mounted.actions?.readSyncStates!=="function")return;
+  if(!accountSyncMessage(mounted.message)&&!accountSyncMessage(mounted.savedMessage))return;
+  const ticket=mounted.syncMessageRead=(mounted.syncMessageRead||0)+1;
+  let states;
+  try{states=await mounted.actions.readSyncStates();}catch{return;}
+  if(accountShellDocument!==mounted||mounted.state==="retired"||!mounted.guard()||
+     ticket!==mounted.syncMessageRead||!Array.isArray(states))return;
+  const conflict=states.includes("conflict");
+  const pending=states.some(state=>["queued","delete-pending","recovering","unavailable"].includes(state));
+  if(!conflict&&pending)return;
+  const replace=message=>{
+    const base=accountSyncMessage(message);
+    if(!base)return message;
+    if(conflict){
+      if(base==="Account deck · changes save to this device first")return message;
+      return "Saved on this device · cloud conflict needs review"+message.slice(base.length);
+    }
+    return accountSyncedMessages.get(base)+message.slice(base.length);
+  };
+  const previous=mounted.message,next=replace(previous);
+  mounted.message=next;
+  mounted.savedMessage=replace(mounted.savedMessage);
+  const status=Bt.querySelector("[data-account-library-message]");
+  if(status&&status.textContent===previous&&next!==previous)status.textContent=next;
+}
+function renderedMountedAccountSyncMessage(message){
+  const mounted=accountShellDocument;
+  if(mounted&&(accountSyncMessage(message)||accountSyncMessage(mounted.savedMessage))){
+    // A newly displayed local save invalidates any earlier asynchronous read.
+    mounted.syncMessageRead=(mounted.syncMessageRead||0)+1;
+    queueMicrotask(()=>{void refreshMountedAccountSyncMessage(mounted);});
+  }
+}
 function mountedAccountMessage(message){
   const mounted=accountShellDocument;
   if(!mounted?.guard())return;
   mounted.message=message;
   const status=Bt.querySelector("[data-account-library-message]");
   if(status)status.textContent=message;
+  renderedMountedAccountSyncMessage(message);
 }
 function mountedAccountStatus(main,message){
   let status=main.querySelector("[data-account-library-message]");
@@ -31129,6 +31182,7 @@ function mountedAccountStatus(main,message){
   }
   status.textContent=message;
   status.classList.toggle("vh",main.matches(".analysis-compact")&&message==="Account deck");
+  renderedMountedAccountSyncMessage(message);
 }
 function accountEditorActive(mounted,editor){
   return accountShellDocument===mounted&&mounted.guard()&&mounted.editor===editor;
@@ -31494,6 +31548,7 @@ async function commitAccountOperation(mounted,op){
   }
   if(!accountOperationActive(mounted,op))return;
   mounted.operation=null;K();
+  mounted.syncMessageRead=(mounted.syncMessageRead||0)+1;
   mounted.message=receipt.state==="conflict"?"Saved on this device · cloud conflict needs review":
     kind==="delete"?"Deletion saved on this device · cloud sync pending":
     kind==="recover"?"Recovery requested · cloud copy pending":
@@ -31554,6 +31609,7 @@ async function saveMountedScratchDeck(){
   if(!accountOperationActive(mounted,op))return false;
   deckCreationDrafts?.delete(isScan?"scan":"scratch");Z={};
   mounted.operation=null;K();
+  mounted.syncMessageRead=(mounted.syncMessageRead||0)+1;
   mounted.message=mounted.savedMessage="Saved on this device · cloud sync pending";
   mountedAccountPath("#/list/"+receipt.deckId);
   const refreshed=await mounted.actions.refresh({settleLatest:true});
@@ -31611,6 +31667,7 @@ async function saveMountedAccountImport(field){
   if(!accountOperationActive(mounted,op))return false;
   cancelImportWork();resetImportReview("");mounted.importDraft="";
   mounted.operation=null;K();
+  mounted.syncMessageRead=(mounted.syncMessageRead||0)+1;
   mounted.message=mounted.savedMessage="Imported on this device · cloud sync pending";
   mountedAccountPath("#/list/"+receipt.deckId);
   try{await mounted.actions.refresh();}catch{}
@@ -31927,6 +31984,7 @@ function renderMountedAccountEditor(mounted,editor,keep){
     hideMountedAccountDock();
     Bt.innerHTML='<main class="screen"><h1>Decklist</h1><p role="status" data-account-library-message class="mut"></p></main>';
     Bt.querySelector("[data-account-library-message]").textContent=mounted.message||"Opening account deck…";
+    renderedMountedAccountSyncMessage(mounted.message);
   }
   restrictMountedAccountControls();
 }
@@ -32063,6 +32121,7 @@ async function saveMountedAccountDeck(){
 async function completeMountedAccountSave(mounted,editor,receipt){
   // Only the durable LOCAL transaction is confirmed. Reopen a fresh handle.
   editor.phase="reloading";
+  mounted.syncMessageRead=(mounted.syncMessageRead||0)+1;
   mounted.savedMessage=receipt.state==="conflict"?"Saved on this device · cloud conflict needs review":
     receipt.state==="synced-awaiting-read"?"Saved on this device · verifying cloud copy":
     "Saved on this device · cloud sync pending";
@@ -32530,6 +32589,9 @@ window.EvercraftAccountSyncPorts=Object.freeze({
         if(opens)for(const [id,at] of opens)if(Object.hasOwn(h.decks,id))h.decks[id].opened=at;
         if(mounted.preferences){h.prefs={...h.prefs,...mounted.preferences};Y.budget=h.prefs.budget;}mounted.states=states;mounted.state="ready";
         renderMountedAccountLibrary(false,true);syncExploreGrimoireAccess();return true;
+      },
+      publishSyncStatus(){
+        void refreshMountedAccountSyncMessage(accountShellDocument);
       },
       publishProfile(profile,media){
         const mounted=accountShellDocument;
