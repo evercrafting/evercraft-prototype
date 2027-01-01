@@ -109,8 +109,6 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
   await page.getByRole('button',{name:'New Deck',exact:true}).click();
   await page.getByLabel('Deck name').fill('QA Test Sync 2');
   await page.getByRole('button',{name:'Create deck',exact:true}).click();
-  await page.waitForFunction(()=>[...document.querySelectorAll('[data-dmore]')].some(e=>e.getAttribute('aria-label')==='More for QA Test Sync 2')||location.hash.startsWith('#/list/'))
-    .catch(()=>{});
   await page.waitForTimeout(500);
   await page.evaluate(()=>location.hash='#/decks');
   await page.getByRole('button',{name:'More for QA Test Sync 2',exact:true}).waitFor({state:'attached'});
