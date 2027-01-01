@@ -20944,21 +20944,36 @@ function sharedPrintingsRecord(payload,slot="latest"){
 }
 async function restoreSharedPrintings(){
   try{
-    let feed=await sharedPrintingsRecord();
-    if(!feed){
-      const cache=await caches.open(sharedPrintingsCache);
-      const cached=await cache.match(sharedCardData+"releases.json");
-      if(!cached)return;
-      feed=await cached.json();
-    }
-    if(!sharedReleaseFeed&&validSharedReleaseFeed(feed)&&feed.printingCoverageDays===releaseWindows.printings&&
-       recentlyReleased(feed.asOf,releaseWindows.printings)){
+    // Both existing public storage paths are bounded and read in parallel.
+    // A successful fallback can be newer than an older nonempty IDB record.
+    const [record,cached]=await Promise.all([sharedPrintingsRecord(),cachedSharedPrintings()]);
+    const admitted=feed=>validSharedReleaseFeed(feed)&&feed.printingCoverageDays===releaseWindows.printings&&
+      recentlyReleased(feed.asOf,releaseWindows.printings);
+    const checked=feed=>{
+      const time=Date.parse(feed.checkedAt||"");
+      return Number.isFinite(time)&&time<=Date.now()+60000?time:-Infinity;
+    };
+    let feed=admitted(record)?record:null;
+    if(admitted(cached)&&(!feed||
+       (releaseDay(cached.asOf)>releaseDay(feed.asOf)||
+        releaseDay(cached.asOf)===releaseDay(feed.asOf)&&checked(cached)>checked(feed))&&
+       coversRetainedPrintings(cached,feed)))feed=cached;
+    if(!sharedReleaseFeed&&feed){
       sharedReleaseFeed=feed;sharedReleaseSignature=JSON.stringify([feed.previews,feed.prints,feed.previewPrints??null,feed.firstPaperReleases??null]);
       sharedReleaseSnapshotDay=releaseDay(feed.asOf);sharedReleaseSnapshotSignature=sharedReleaseSignature;
       sharedReleaseStale=true;
       applyReleaseFeed(mergedReleaseFeed(),true);
     }
   }catch{}
+}
+function cachedSharedPrintings(){
+  return new Promise(resolve=>{
+    let finished=false;
+    const finish=value=>{if(finished)return;finished=true;clearTimeout(timer);resolve(value);};
+    const timer=setTimeout(()=>finish(null),1000);
+    Promise.resolve().then(()=>caches.open(sharedPrintingsCache)).then(cache=>
+      cache.match(sharedCardData+"releases.json")).then(cached=>cached?cached.json():null).then(finish,()=>finish(null));
+  });
 }
 function storeSharedPrintings(feed){
   if(feed.printingCoverageDays!==releaseWindows.printings)return Promise.resolve(null);
