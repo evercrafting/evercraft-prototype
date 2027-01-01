@@ -665,7 +665,7 @@ function be(card,options){
   const deckTile=(options.deckTile||options.evidencePrinting)?deckTileSource(card,url,deckTilePrinting(card,E)):null;
   const deckPrinting=deckTile?.id;
   if(deckTile)url=deckTile.url;
-  if(!options.thumb||options.lg||options.upgrade||(innerWidth<=600?innerWidth*.33:240)*(devicePixelRatio||1)>146)url=fullCardArtworkSource(url,options.lg||options.upgrade?"large":"normal");
+  if(!options.thumb||options.lg||options.upgrade||((typeof layoutViewportWidth==="function"?layoutViewportWidth():innerWidth)<=600?(typeof layoutViewportWidth==="function"?layoutViewportWidth():innerWidth)*.33:240)*(devicePixelRatio||1)>146)url=fullCardArtworkSource(url,options.lg||options.upgrade?"large":"normal");
   const upgradePrinting=options.upgrade?upgradeArtworkPrinting(card,url):null;
   if(upgradePrinting)url=recoveredPrintingArt.get(artworkRecoveryKey(url,upgradePrinting,"large"))||url;
   var responsive=!options.upgrade&&options.thumb&&!options.lg&&responsiveCardTile(card,url);
@@ -692,6 +692,11 @@ function deckCommanderImage(deck){
   }
   return printing?.normal||card.remote?.normal||(card.sid?We(card.sid):"img/"+card.s+".webp");
 }
+// innerWidth forces pending style and layout to be flushed. The viewport width
+// only changes on resize, so reuse the last value between resizes.
+let cachedLayoutViewportWidth=0;
+function layoutViewportWidth(){return cachedLayoutViewportWidth||(cachedLayoutViewportWidth=innerWidth);}
+addEventListener("resize",()=>{cachedLayoutViewportWidth=0;},{passive:true});
 function warmDeckArt(deck,count){
   if(!deck||navigator.connection?.saveData)return;
   const draft=Ua[deck.id]?.qty, saved=deck.cards||{};
@@ -700,7 +705,7 @@ function warmDeckArt(deck,count){
     .sort(decklistCardOrder)
     .map(card=>({card,section:fn.indexOf(Ms(card,deck))}))
     .sort((a,b)=>a.section-b.section).map(entry=>entry.card);
-  const useThumb=(innerWidth<=600?innerWidth*.33:240)*(devicePixelRatio||1)<=244;
+  const useThumb=((typeof layoutViewportWidth==="function"?layoutViewportWidth():innerWidth)<=600?(typeof layoutViewportWidth==="function"?layoutViewportWidth():innerWidth)*.33:240)*(devicePixelRatio||1)<=244;
   const urls=cards.slice(0,count).map(card=>{
     const selected=deckTilePrinting(card,deck);
     const url=deckTileSource(card,Te(card,false,deck,selected),selected).url;
@@ -6111,11 +6116,11 @@ function exactCommanderFullCard(source,surface){
   // These are the same intact public front renditions used by the Card Viewer.
   return {source:We(id,["recent","discovery"].includes(surface)?"small":"normal"),retry:We(id,["recent","discovery"].includes(surface)?"normal":"small")};
 }
-function commanderCoverCaption(art,deck){
+function commanderCoverCaption(art,deck,includeCredit=true){
   if(!deck||deck.kind==="showcase"||!deck.cmd?.[0])return "";
   const reason=art?null:commanderArtworkFallbackReason(deck);
   const unavailable=reason==="held"?"Matching commander artwork has not been approved":"Matching commander artwork unavailable";
-  return commanderRightsCredit(art)+
+  return (includeCredit?commanderRightsCredit(art):"")+
     '<span class="commander-cover-status" data-full-card-caption'+(reason==="held"?' data-artwork-held':"")+'>'+
       (reason==="held"?"Artwork on hold · full card":"Selected printing · full card")+'</span>'+
     (art?'<span class="commander-cover-status" data-deck-load-status>Matching commander artwork couldn’t load</span>':
@@ -6138,6 +6143,17 @@ function refreshCommanderDecorationLayer(layer,deck,{retryFailed=false}={}){
     !(retryFailed&&art&&layer.querySelector("img[data-deck-decoration][data-deck-art-failed]")))return;
   const owner=layer.closest(surface==="overview"?".lay":surface==="decklist"?".list-chrome":surface==="recent"?".recent-deck":".dtile");
   const caption=owner?.querySelector("[data-commander-cover-caption]");
+  const homeCredit=owner?.querySelector("[data-home-recent-credit]");
+  const refreshCaption=()=>{
+    if(caption){
+      const content=commanderCoverCaption(art,deck,!homeCredit);
+      if(caption.innerHTML!==content)caption.innerHTML=content;
+    }
+    if(homeCredit){
+      const credit=homeRecentArtworkCredit(art,deck);
+      if(homeCredit.innerHTML!==credit)homeCredit.innerHTML=credit;
+    }
+  };
   const template=document.createElement("template");
   template.innerHTML=decorativeDeckImage(deck,art,surface,{priority:layer.dataset.commanderCoverPriority==="1"});
   const next=template.content.firstElementChild;
@@ -6145,11 +6161,11 @@ function refreshCommanderDecorationLayer(layer,deck,{retryFailed=false}={}){
   if(oldImage&&nextImage&&!retryFailed&&!oldImage.hasAttribute("data-deck-art-failed")&&oldImage.getAttribute("src")===nextImage.getAttribute("src")&&oldImage.dataset.fullCardSource===nextImage.dataset.fullCardSource&&oldImage.getAttribute("data-commander-frame")===nextImage.getAttribute("data-commander-frame")){
     oldImage.toggleAttribute("data-provider-artwork-fallback",nextImage.hasAttribute("data-provider-artwork-fallback"));
     layer.dataset.commanderCoverPresentation=marker;
-    if(caption&&caption.innerHTML!==commanderCoverCaption(art,deck))caption.innerHTML=commanderCoverCaption(art,deck);
+    refreshCaption();
     return;
   }
   layer.replaceWith(next);
-  if(caption)caption.innerHTML=commanderCoverCaption(art,deck);
+  refreshCaption();
   bindCommanderCoverFraming(next);
 }
 function exactDeckCardPreview(card,printing){
@@ -7010,6 +7026,9 @@ function finishPrimaryMotionOnHide(){
 document.addEventListener("visibilitychange",()=>{if(document.hidden)finishPrimaryMotionOnHide()});
 window.addEventListener("pagehide",finishPrimaryMotionOnHide);
 textMotionPreference.addEventListener("change",event=>{if(event.matches)cancelPrimaryEntrance()});
+function homeRecentArtworkCredit(art,deck){
+  return deck&&deck.kind!=="showcase"&&deck.cmd?.[0]?commanderRightsCredit(art):"";
+}
 function renderRecentDeck(deck,{analysis=false,priority=false}={}) {
   var art = deckCommanderCoverPresentation(deck), cover = art?.source;
   var showcase = deck.kind === "showcase";
@@ -7019,8 +7038,10 @@ function renderRecentDeck(deck,{analysis=false,priority=false}={}) {
   var elapsed = deck.opened ? Math.max(0, (Date.now()-deck.opened)/60000) : null;
   var when = elapsed === null ? "" : elapsed < 1 ? "Just now" : elapsed < 60 ? Math.floor(elapsed)+" m ago" : elapsed < 1440 ? Math.floor(elapsed/60)+" h ago" : Math.floor(elapsed/1440)+" d ago";
   return '<'+tag+' class="row-deck recent-deck" id="recent-'+o(deck.id)+'">'+
-    decorativeDeckImage(deck,art,"recent",{full:!analysis,priority})+
-    '<div class="recent-deck-name"><b>'+o(deck.name)+'</b>'+deckCommanderLabel(commander,colors,true)+'<span data-commander-cover-caption>'+commanderCoverCaption(art,deck)+'</span>'+
+    (analysis?decorativeDeckImage(deck,art,"recent",{full:false,priority}):
+      '<span class="recent-deck-cover">'+decorativeDeckImage(deck,art,"recent",{full:true,priority})+
+      '<span data-home-recent-credit>'+homeRecentArtworkCredit(art,deck)+'</span></span>')+
+    '<div class="recent-deck-name"><b>'+o(deck.name)+'</b>'+deckCommanderLabel(commander,colors,true)+'<span data-commander-cover-caption>'+commanderCoverCaption(art,deck,analysis)+'</span>'+
     (!analysis&&when?'<time class="when" datetime="'+o(new Date(deck.opened).toISOString())+'">'+o(when)+'</time>':"")+'</div><span class="recent-deck-next" aria-hidden="true">'+m.next+'</span>'+
     (showcase ? '</button>' : '</a>');
 }
@@ -13908,6 +13929,7 @@ function decklistHeaderInset(){
 function decklistScrollBehavior(){
   return matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth";
 }
+let decklistMountedAtTop=false;
 function Kt(){
   refreshDecklistSelection();
   var main=document.getElementById("listmain"),header=document.getElementById("listchrome");
@@ -13965,7 +13987,9 @@ function Kt(){
   });
   // The return control starts hidden. At the top it stays hidden, so the
   // header height only needs measuring when the list opens already scrolled.
-  if(main.scrollTop>0)sync();
+  // A list that was just mounted without a restored scroll position is at the
+  // top, so skip the scroll read that would force the new list to lay out.
+  if(!(typeof decklistMountedAtTop!=="undefined"&&decklistMountedAtTop)&&main.scrollTop>0)sync();
 }
 function pd(section){
   var target=document.getElementById("sec-"+section),main=document.getElementById("listmain");
@@ -13994,6 +14018,28 @@ function ha(){
   if(M.base!=="list")return;
   const main=document.getElementById("listmain");
   if(!main)return;
+  if(typeof decklistMountedAtTop!=="undefined"&&decklistMountedAtTop&&!qn.jump){
+    // Freshly mounted at the top: the first category is the active one, and the
+    // new rail already marks it current at scrollLeft 0. Select it without the
+    // section and rail geometry reads that would force the new list to lay out.
+    decklistMountedAtTop=false;
+    const first=document.querySelector("#jump [data-jump]:not([data-jump='Tokens'])");
+    if(first){
+      const rail=document.getElementById("jump"),section=first.dataset.jump;
+      if(!(qn.active===section&&rail?.querySelector('[aria-current="true"]')?.dataset.jump===section)){
+        qn.active=section;
+        const previous=rail?.querySelector('[aria-current="true"]');
+        if(previous&&previous!==first){
+          previous.classList.remove("on");
+          previous.setAttribute("aria-current","false");
+        }
+        first.classList.add("on");
+        first.setAttribute("aria-current","true");
+      }
+      return;
+    }
+  }
+  decklistMountedAtTop=false;
   const scrollTop=main.scrollTop;
   if(qn.jump?.main===main){
     if(Math.abs(scrollTop-qn.jump.goal)>1)return;
@@ -29966,7 +30012,7 @@ function routeArtworkKey(image,scope){
   // Responsive resource selection is part of identity. Never reuse a tiny
   // scan for a wider grid or carry a previous edition/face through a refresh.
   const layer=image.parentElement?.closest("[data-commander-cover-deck]");
-  return JSON.stringify([scope,innerWidth,devicePixelRatio||1,
+  return JSON.stringify([scope,(typeof layoutViewportWidth==="function"?layoutViewportWidth():innerWidth),devicePixelRatio||1,
     layer?.dataset.commanderCoverDeck||"",layer?.dataset.commanderCoverPresentation||"",
     layer?.dataset.commanderCoverSurface||"",
     ...["src","srcset","sizes","crossorigin","referrerpolicy","class","data-sid","data-import-printing",
@@ -30112,6 +30158,16 @@ function mountClassicMarkup(markup){
     else clearAnalysisPress();
   }
 }
+// Returning to the deck list usually rebuilds byte-identical markup. Keep the
+// parsed template for that markup so the identical list is cloned instead of
+// parsed again. The template is never inserted, so clones match a fresh parse.
+let decklistParsedMarkup=null;
+function parseClassicScreenMarkup(markup){
+  if(M.base==="list"&&decklistParsedMarkup&&decklistParsedMarkup.markup===markup)return document.importNode(decklistParsedMarkup.template.content,true);
+  const template=document.createElement("template");template.innerHTML=markup;
+  if(M.base==="list")decklistParsedMarkup={markup,template};
+  return document.importNode(template.content,true);
+}
 function mountClassicScreenMarkup(markup){
   const route=illustratedDestination(M),old=Bt.querySelector("main.primary-five > .primary-five-banner");
   const scope=M.base+":"+(M.id||"");
@@ -30120,8 +30176,7 @@ function mountClassicScreenMarkup(markup){
   if(!old&&!primaryBanners[route]&&(Bt.querySelector(routeArtworkSelector)||
      markup.includes('data-exact-feed-art')||markup.includes('data-im="1"')||
      markup.includes('data-deck-decoration')||markup.includes('data-commander-full-card'))){
-    const template=document.createElement("template");template.innerHTML=markup;
-    replaceClassicArtworkContent(document.importNode(template.content,true),scope);return;
+    replaceClassicArtworkContent(parseClassicScreenMarkup(markup),scope);return;
   }
   if(!old&&!primaryBanners[route])routeArtworkScope=scope;
   if(!old&&!primaryBanners[route]){Bt.innerHTML=markup;return}
@@ -30188,7 +30243,7 @@ function H(e){cancelSharedTapPress();if(accountShellDocument){renderMountedAccou
    }
  }
 }function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;
- if(M.base==="collections"&&mountedCollectionsRouteActive()&&collectionRouteController&&!collectionRouteController.signal.aborted)return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(Bt),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function recordDeckOpen(deck){
+ if(M.base==="collections"&&mountedCollectionsRouteActive()&&collectionRouteController&&!collectionRouteController.signal.aborted)return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),decklistMountedAtTop=M.base==="list"&&!(e&&t>0),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(Bt),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function recordDeckOpen(deck){
   deck.opened=X();
   if(accountShellDocument)accountShellDocument.actions.saveDeckOpen?.(deck.id,deck.opened);
   else P();
@@ -34071,7 +34126,8 @@ function motionSurfaceChanged(records,previous,current){
   const dockGeometryCache=new WeakMap();
   let dockGeometryRail=null;
   function cachedGeometry(rail,btn){
-    if(!rail.parentElement.classList.contains("tabs"))return geometry(rail,btn);
+    // Deck workspace items are also updated in place, so their boxes are reused
+    // the same way while switching Deck, Analysis and Synergy.
     const hit=dockGeometryCache.get(btn);
     if(hit&&dockGeometryRail===rail&&hit.rail===rail)return hit.g;
     const g=geometry(rail,btn);
@@ -34174,6 +34230,7 @@ function motionSurfaceChanged(records,previous,current){
 
 /* Decklist section tabs: slide the existing underline to the active section, adjusting its width. */
 const jumpGeometryCache=new Map();
+let jumpPlaced=null;
 let jumpViewport=(globalThis.innerWidth||0)+"x"+(globalThis.innerHeight||0);
 addEventListener("resize",()=>{jumpViewport=(globalThis.innerWidth||0)+"x"+(globalThis.innerHeight||0);jumpGeometryCache.clear();},{passive:true});
 function jumpGeometryKey(rail,btn){return jumpViewport+"|"+[...rail.querySelectorAll(":scope > button[data-jump]")].map(b=>b.dataset.jump).join("|")+"|"+btn.dataset.jump;}
@@ -34193,8 +34250,12 @@ function jumpGeometryKey(rail,btn){return jumpViewport+"|"+[...rail.querySelecto
     // lay out once for paint. The check after paint corrects any difference.
     const jumpKey=fresh?jumpGeometryKey(rail,btn):null;
     const cachedJump=jumpKey?jumpGeometryCache.get(jumpKey):null;
-    const x=cachedJump?cachedJump.x:btn.offsetLeft,w=cachedJump?cachedJump.w:btn.offsetWidth;
+    // A follow-up sync of the same freshly mounted rail and button, before the
+    // next paint, reuses the box already placed instead of measuring again.
+    const placedJump=!fresh&&jumpPlaced&&jumpPlaced.rail===rail&&jumpPlaced.btn===btn&&line.dataset.ready==="1"?jumpPlaced:null;
+    const x=cachedJump?cachedJump.x:placedJump?placedJump.x:btn.offsetLeft,w=cachedJump?cachedJump.w:placedJump?placedJump.w:btn.offsetWidth;
     if(jumpKey&&!cachedJump)jumpGeometryCache.set(jumpKey,{x,w});
+    if(fresh){jumpPlaced={rail,btn,x,w};requestAnimationFrame(()=>{jumpPlaced=null;});}
     if(fresh||line.dataset.ready!=="1"){
       line.dataset.still="1";
       line.style.width=w+"px";line.style.transform="translate3d("+x+"px,0,0)";
