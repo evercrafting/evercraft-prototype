@@ -53,3 +53,19 @@ This is not an automatic retry scheduler or a new approval workflow. No
 permission, credential, native-review setting, environment, required test,
 or deployment target changes. Product and security-sensitive errors still
 require exact corrected revisions and the existing protected review.
+
+### Keep ordinary release admission serialized
+
+A fresh ready owner-authored PR, or an ordinary candidate whose only trusted
+terminal receipt is on an older main, already signals the existing release
+sweep. A positively identified first-attempt direct owner dispatch for such
+a candidate exits at resolution without starting any expensive mandatory jobs
+or native review. Its normal completion wakes the same sweep. The owner can
+also dispatch that existing **Release gate sweep** workflow rather than selecting
+a newer ordinary PR directly. This preserves ascending eligible admission and
+prevents manually dispatched work from overtaking the infrastructure or product
+queue. Trusted sweep dispatches, owner rollback intent (still independently
+verified by the final writer), drafts used for diagnostics, current-base
+incident receipts, reruns, and ambiguous evidence retain the existing resolution
+behavior. No new approvals, permissions, queue, pipeline, checks, or deployment
+authority are introduced.
