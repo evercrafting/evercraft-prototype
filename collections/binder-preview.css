@@ -125,11 +125,22 @@
 #collections-preview button.binder-list-card-open img{grid-row:auto;inline-size:100%;block-size:100%;object-fit:contain}
 #collections-preview [data-binder-card-open][aria-busy=true]{cursor:progress}
 
+/* Grimoire has a visible, non-interactive page title. Inventory and binders
+   are separate section headings, not separate routes or acquisition flows. */
+.collections-page #collections-preview > div > header > h1{
+  margin-block:0 .8rem;
+  font-size:var(--ec-type-title1);font-weight:var(--ec-type-page-weight);
+  line-height:var(--ec-leading-title1);letter-spacing:var(--ec-type-page-tracking);
+  overflow-wrap:break-word;
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+}
+#collections-preview .collection-inventory-heading{
+  margin-block:0 .25rem;
+  font-size:var(--ec-type-title2);font-weight:var(--ec-type-section-weight);
+  line-height:var(--ec-leading-title2);
+}
 /* Original digital binder material: the same nine physical sleeves even on
    a partially filled or empty page. No cover artwork or artificial cards. */
-.collections-page #collections-preview > div > header > h1{
-  position:absolute;inline-size:1px;block-size:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
-}
 #collections-preview .collection-binder-heading{font-size:var(--ec-type-headline);margin-block:1rem .25rem}
 #collections-preview nav.collection-binder-nav{
   /* Binders wrap onto the next line so a long binder name is never cut at the screen edge. */
