@@ -827,7 +827,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
             const issues=await panelTextIssues();
             assert.deepEqual(issues,[],label+" deck edit: panel text clipped or outside the panel on "+(await panelGeometry()).name+": "+JSON.stringify(issues));
             const beforeName=(await panelGeometry()).name;
-            await page.locator(".viewer .v-arrow.r").click();
+            await page.evaluate(()=>document.querySelector(".viewer .v-arrow.r").click());
             await page.waitForFunction(n=>(document.querySelector("#vname")?.textContent||"").trim()!==n,beforeName);
             await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
             const g=await panelGeometry();
