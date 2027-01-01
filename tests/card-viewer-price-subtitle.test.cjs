@@ -16,6 +16,6 @@ test("Card Viewer price block renders no repeated Scryfall/finish subtitle",()=>
 test("Card Viewer keeps the bottom-right Scryfall credit link and Change printing finish",()=>{
   assert.match(app,/setViewerDetailPart\(parts,"credit",'<p class="credit">[\s\S]{0,400}>Scryfall<\/a><\/p>'\)/,
     "panel credit keeps the Scryfall link");
-  assert.match(app,/<b>Change printing<\/b><small id="vprint">'\+o\(basePrintingName\)\+finishHtml/,
-    "Change printing row keeps set, number and finish");
+  assert.equal(app.split(`<b>Change printing</b><small id="vprint"><span class="card-panel-print-set">'+o(viewerPrintingSetLabel(basePrintingName))+'</span><span class="card-panel-print-meta">'+o(viewerPrintingNumberLabel(basePrintingName))+finishHtml+'</span></small>`).length-1,2,
+    "Change printing row keeps set, number and finish, with the set name in its own ellipsizing span");
 });

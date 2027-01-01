@@ -8,13 +8,16 @@ function fixture(){
  const start=source.indexOf("var wt={");
  const end=source.indexOf("function gc(){",start);
  assert(start>=0&&end>start);
- const field={value:"",isConnected:true};
+ const clear={hidden:false};
+ const field={value:"",isConnected:true,closest:selector=>{assert.equal(selector,".library-search");return {querySelector:selector=>{assert.equal(selector,'[data-ec-search-clear="library"]');return clear}}}};
  let rendered=0;
  const context=vm.createContext({window:{},deckLibraryBatchSize:24,
   document:{getElementById:id=>id==="dq"?field:id==="dlist"?{}:null},
   renderDeckLibraryResults:()=>rendered++});
- vm.runInContext(source.slice(start,end),context);
- return {field,context,rendered:()=>rendered,run:code=>vm.runInContext(code,context)};
+ const helperStart=source.indexOf("function syncSearchClearButton("),helperEnd=source.indexOf("function commitSearchClear(",helperStart);
+ assert(helperStart>=0&&helperEnd>helperStart);
+ vm.runInContext(source.slice(helperStart,helperEnd)+source.slice(start,end),context);
+ return {field,clear,context,rendered:()=>rendered,run:code=>vm.runInContext(code,context)};
 }
 test("Library context is not cleared merely because the shared route changes",()=>{
  const start=source.indexOf("function Gn(hashEvent=false)");
@@ -35,7 +38,7 @@ test("identity change clears retained private query and window, including mounte
  f.run('syncDeckLibraryIdentity(1);wt.q="fixture";wt.limit=72');
  f.field.value="fixture";
  f.run("syncDeckLibraryIdentity(2)");
- assert.equal(f.run("wt.q"),"");assert.equal(f.run("wt.limit"),24);assert.equal(f.field.value,"");assert.equal(f.rendered(),1);
+ assert.equal(f.run("wt.q"),"");assert.equal(f.run("wt.limit"),24);assert.equal(f.field.value,"");assert.equal(f.rendered(),1);assert.equal(f.clear.hidden,true,"private query clearance also hides its control");
  assert.match(source,/evercraft:account-changed[^\n]*\n\s*if\(accountShellDocument\)\{renderMountedAccountLibrary\(\);return;\}\s*syncDeckLibraryIdentity\(/);
  // Mounted private account documents have a separate lifecycle; no retained
  // search or render from the guest/device library may cross seal/withdraw.
