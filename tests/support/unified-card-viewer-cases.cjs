@@ -573,7 +573,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
           const sr=slide?slide.getBoundingClientRect():null;
           const pr=panel?panel.getBoundingClientRect():null;
           const vleg=viewer.querySelector(".v-leg");
-          const gc=viewer.querySelector(".v-leg .gcword");
+          const gc=viewer.querySelector(".card-panel-market .gcword");
           const cmd=viewer.querySelector(".v-leg .cmdleg");
           return {
             vh:window.innerHeight,
@@ -588,9 +588,28 @@ module.exports=async function runUnifiedCardViewerCases(part){
               borderTop:getComputedStyle(gc).borderTopWidth,
               fontSize:getComputedStyle(gc).fontSize,
               bg:getComputedStyle(gc).backgroundColor,
-              sameLine:Math.abs((gc.getBoundingClientRect().top+gc.getBoundingClientRect().height/2)-(cmd.getBoundingClientRect().top+cmd.getBoundingClientRect().height/2))<6,
+              inPriceRow:(()=>{const m=viewer.querySelector('.card-panel-market').getBoundingClientRect(),g=gc.getBoundingClientRect();return g.top>=m.top-1&&g.bottom<=m.bottom+1&&Math.abs((g.top+g.bottom)/2-(m.top+m.bottom)/2)<3;})(),
+              leftOfPrice:(()=>{const pr=viewer.querySelector('#vprice');return !pr||gc.getBoundingClientRect().right<=pr.getBoundingClientRect().left+1;})(),
+              legPill:!!viewer.querySelector('.v-leg .gcword'),
             }:null,
-            vlegText:(vleg?.textContent||"").trim(),
+            vlegText:(vleg?.textContent||'').trim(),
+            legVisible:(()=>{
+              if(!cmd)return null;
+              const c=cmd.getBoundingClientRect(),l=vleg.getBoundingClientRect(),n=viewer.querySelector('#vname').getBoundingClientRect();
+              const range=document.createRange();range.selectNodeContents(cmd);
+              const text=[...range.getClientRects()];
+              const inside=c.top>=l.top-0.5&&c.bottom<=l.bottom+0.5&&c.left>=l.left-0.5&&c.right<=l.right+0.5;
+              const textInside=text.every(t=>t.top>=l.top-0.5&&t.bottom<=l.bottom+0.5);
+              const hit=document.elementFromPoint((c.left+c.right)/2,(c.top+c.bottom)/2);
+              return {inside,textInside,belowName:l.top>=n.bottom-1,pad:getComputedStyle(cmd).padding,font:getComputedStyle(cmd).fontSize,hit:!!hit&&(hit===cmd||cmd.contains(hit))};
+            })(),
+            dividers:[...panel.querySelectorAll('*')].filter(el=>{
+              if(el.tagName==='HR')return true;
+              if(el.closest('.stepper,.printbtn,.card-panel-mini,.tcgi,.gcword,.ec-viewer-remind,button,a'))return false;
+              const cs=getComputedStyle(el);
+              const line=(w,st)=>parseFloat(w)>0&&st!=='none';
+              return line(cs.borderTopWidth,cs.borderTopStyle)||line(cs.borderBottomWidth,cs.borderBottomStyle);
+            }).map(el=>el.className||el.tagName),
             hdr:(()=>{
               const n=viewer.querySelector("#vname"),ctrl=viewer.querySelector(".v-h > button"),cart=viewer.querySelector("#vtcg");
               if(!n||!ctrl||!cart)return null;
@@ -632,8 +651,18 @@ module.exports=async function runUnifiedCardViewerCases(part){
         if(m.gc){
           assert.equal(m.gc.borderTop,"0px",vp.label+": Game Changer pill must have zero border");
           assert.equal(m.gc.fontSize,"13px",vp.label+": Game Changer pill must use 13px caption token");
-          assert.equal(m.gc.sameLine,true,vp.label+": Game Changer pill must sit on the same line vertically centered with legality");
+          assert.equal(m.gc.inPriceRow,true,vp.label+": Game Changer pill must sit inside the price row, vertically centered");
+          assert.equal(m.gc.leftOfPrice,true,vp.label+": Game Changer pill must sit left of the price");
+          assert.equal(m.gc.legPill,false,vp.label+": Game Changer pill must not sit on the legality line");
         }
+        if(m.legVisible){
+          const lv=m.legVisible;
+          assert(lv.inside&&lv.textInside&&lv.hit,vp.label+": Commander legality line must be fully visible ("+JSON.stringify(lv)+")");
+          assert.equal(lv.pad,"0px",vp.label+": legality text must not inherit page-footer padding");
+          assert.equal(lv.font,"15px",vp.label+": legality line uses the 15pt secondary token");
+          assert(lv.belowName,vp.label+": legality line sits directly under the card name");
+        }
+        assert.deepEqual(m.dividers,[],vp.label+": card viewer panel has no divider lines");
       }
       await page.locator(".viewer .v-close").click();
       await page.waitForFunction(()=>!document.querySelector(".viewer"));
@@ -652,14 +681,103 @@ module.exports=async function runUnifiedCardViewerCases(part){
           if(m.gc){
             assert.equal(m.gc.borderTop,"0px",vp.label+": Game Changer pill must have zero border");
             assert.equal(m.gc.fontSize,"13px",vp.label+": Game Changer pill must use 13px caption token");
-            assert.equal(m.gc.sameLine,true,vp.label+": Game Changer pill must sit on the same line vertically centered with legality");
+            assert.equal(m.gc.inPriceRow,true,vp.label+": Game Changer pill must sit inside the price row, vertically centered");
+          assert.equal(m.gc.leftOfPrice,true,vp.label+": Game Changer pill must sit left of the price");
+          assert.equal(m.gc.legPill,false,vp.label+": Game Changer pill must not sit on the legality line");
           }
+        if(m.legVisible){
+          const lv=m.legVisible;
+          assert(lv.inside&&lv.textInside&&lv.hit,vp.label+": Commander legality line must be fully visible ("+JSON.stringify(lv)+")");
+          assert.equal(lv.pad,"0px",vp.label+": legality text must not inherit page-footer padding");
+          assert.equal(lv.font,"15px",vp.label+": legality line uses the 15pt secondary token");
+          assert(lv.belowName,vp.label+": legality line sits directly under the card name");
+        }
+        assert.deepEqual(m.dividers,[],vp.label+": card viewer panel has no divider lines");
         }
         await page.locator(".viewer .v-close").click();
         await page.waitForFunction(()=>!document.querySelector(".viewer"));
       }
 
       }
+
+      // 10. Drag-to-dismiss fades side cards, panel and controls with the finger and restores them in sync on cancel.
+      if(spec.name!=="Desktop 1440"){
+        await page.setViewportSize({width:390,height:844});
+        await page.goto(server.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
+        await page.waitForSelector("#decklist-results .gc .open");
+        await page.evaluate(()=>document.querySelector("#g-champion-of-the-perished .open").click());
+        await page.waitForSelector(".viewer.decklist-card-viewer #vinfo .v-leg");
+        await page.waitForFunction(()=>!document.querySelector(".viewer.decklist-shared-transition"));
+        await page.waitForFunction(()=>[...document.querySelectorAll(".viewer #vinfo,.viewer .v-top,.viewer .v-close,.viewer .v-arrow,.viewer .slot.side .slide")].filter(el=>el.getBoundingClientRect().width>0).every(el=>Number(getComputedStyle(el).opacity)>=0.999));
+        const drag=await page.evaluate(async()=>{
+          const v=document.querySelector(".viewer");
+          const card=v.querySelector(".slot:not(.side) .slide");
+          const b=card.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2;
+          const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+          const tracked=[...v.querySelectorAll("#vinfo,.v-top,.v-close,.v-arrow,.slot.side .slide")].filter(el=>el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0);
+          let added=0,removed=0;
+          const mo=new MutationObserver(records=>{for(const r of records){added+=r.addedNodes.length;removed+=r.removedNodes.length;}});
+          mo.observe(v,{childList:true,subtree:true});
+          const eff=el=>{let o=1,e=el;while(e&&e!==document.documentElement){const cs=getComputedStyle(e);o*=Number(cs.opacity);if(cs.visibility==="hidden"||cs.display==="none")o=0;e=e.parentElement}return +o.toFixed(3);};
+          const sample=()=>tracked.map(eff);
+          const touch=(type,y)=>{
+            const t={identifier:7,target:card,clientX:cx,clientY:y,pageX:cx,pageY:cy};
+            const end=type==="touchend";
+            const ev=new Event(type,{bubbles:true,cancelable:true});Object.defineProperties(ev,{touches:{value:end?[]:[t]},targetTouches:{value:end?[]:[t]},changedTouches:{value:[t]}});card.dispatchEvent(ev);
+          };
+          const rest=sample();
+          const restChain=(()=>{const out=[];let e=v;while(e){const cs=getComputedStyle(e);out.push((e.id||String(e.className)).slice(0,50)+":"+cs.opacity+":"+cs.animationName+":"+cs.transitionProperty);e=e.parentElement}return out.join(" < ")+" anims="+document.getAnimations().map(a=>(a.animationName||"")+":"+a.playState+":"+(a.effect&&a.effect.target&&(a.effect.target.id||a.effect.target.className))).join(",")})();
+          touch("touchstart",cy);
+          const steps=[];
+          for(let i=1;i<=6;i++){touch("touchmove",cy+10+i*8);await frame();steps.push(sample());}
+          touch("touchend",cy+58);
+          let restored=null;
+          for(let i=0;i<120;i++){await frame();if(!v.classList.contains("is-card-pulling")){restored=sample();break;}}
+          await frame();
+          mo.disconnect();
+          return {probe:[document.getAnimations().length, tracked.map(el=>getComputedStyle(el).opacity+':'+getComputedStyle(el).visibility+':'+getComputedStyle(el).display).join(','), typeof document.documentElement],names:tracked.map(el=>{let chain=[],e=el;while(e&&e!==document.body){const cs=getComputedStyle(e);if(Number(cs.opacity)<0.999||cs.visibility!=='visible')chain.push((e.id||e.className)+':'+cs.opacity+'/'+cs.visibility);e=e.parentElement}return (el.id||el.className)+' <'+chain.join(' <')}),rest,steps,restored:restored||sample(),added,removed,count:tracked.length,open:!!document.querySelector(".viewer #vinfo")};
+        });
+        const label=spec.name+" drag";
+        console.log("RESTCHAIN",restChain);console.log("DRAGNAMES",JSON.stringify(drag.probe)+JSON.stringify(drag.names),JSON.stringify(drag.rest));assert.equal(drag.open,true,label+": cancelled drag keeps the viewer open");
+        assert(drag.count>=5,label+": tracked panel, top chrome, close, arrows and side cards ("+drag.count+")");
+        for(let k=0;k<drag.count;k++){
+          const series=drag.steps.map(st=>st[k]);
+          const show=JSON.stringify([drag.rest[k],...series]);
+          for(let i=1;i<series.length;i++)assert(series[i]<=series[i-1]+0.02,label+": element "+k+" opacity never jumps up mid-drag "+show);
+          assert(series[1]<drag.rest[k]-0.05,label+": element "+k+" starts fading early in the drag "+show);
+          assert(series[1]>0.3,label+": element "+k+" does not vanish instantly "+show);
+          assert(series[3]>0.05,label+": element "+k+" is still partially visible midway "+show);
+          assert(drag.restored[k]>=0.99,label+": element "+k+" restored after cancel ("+drag.restored[k]+")");
+        }
+        assert.equal(drag.added+drag.removed,0,label+": no element added to or removed from the viewer during drag");
+        await page.locator(".viewer .v-close").click();
+        await page.waitForFunction(()=>!document.querySelector(".viewer"));
+      }
+
+      // 11. Commander singleton: plain "1 copy" removed, basic lands keep the stepper and can add copies.
+      await page.goto(server.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
+      await page.waitForSelector("#decklist-results .gc .open");
+      await page.evaluate(()=>document.querySelector("#g-champion-of-the-perished .open").click());
+      await page.waitForSelector(".viewer.decklist-card-viewer #vinfo .v-leg");
+      await page.waitForFunction(()=>!document.querySelector(".viewer.decklist-shared-transition"));
+      const single=await page.evaluate(()=>({qty:(document.querySelector(".viewer .card-panel-quantity")?.textContent||"").trim(),stepper:!!document.querySelector(".viewer .card-panel-market .stepper")}));
+      assert.equal(single.qty,"",spec.name+": singleton card shows no '1 copy' label in the deck-edit viewer");
+      assert.equal(single.stepper,false,spec.name+": singleton card has no copies stepper");
+      await page.locator(".viewer .v-close").click();
+      await page.waitForFunction(()=>!document.querySelector(".viewer"));
+      await page.evaluate(()=>document.querySelector("#g-swamp .open").click());
+      await page.waitForSelector(".viewer.decklist-card-viewer #vinfo .v-leg");
+      await page.waitForFunction(()=>!document.querySelector(".viewer.decklist-shared-transition"));
+      const basic=await page.evaluate(()=>({stepper:!!document.querySelector(".viewer .card-panel-market .stepper"),qty:document.querySelector(".viewer #vqty")?.textContent}));
+      assert.equal(basic.stepper,true,spec.name+": basic land keeps its copies stepper");
+      const before=Number(basic.qty);
+      await page.locator(".viewer .card-panel-market .stepper [data-inc]").click();
+      await page.waitForFunction(n=>Number(document.querySelector(".viewer #vqty")?.textContent)===n+1,before);
+      await page.locator(".viewer .card-panel-market .stepper [data-dec]").click();
+      await page.waitForFunction(n=>Number(document.querySelector(".viewer #vqty")?.textContent)===n,before);
+      await page.locator(".viewer .v-close").click();
+      await page.waitForFunction(()=>!document.querySelector(".viewer"));
+
       assert.deepEqual(errors,[],spec.name+": zero page errors expected, got: "+errors.join("; "));
       await context.close();
       console.log("PASS:",spec.name);

@@ -12577,3 +12577,89 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
   --sw:clamp(88px,min(272px,66cqw,calc((100cqh - 12px) / 1.395)),272px);
   left:calc(50% - var(--sw) / 2)!important;
 }
+
+/* Card viewer panel (Dec 31, 2026): legality line fully visible directly under the name, Game Changer pill in the price row, no divider lines. */
+/* .legal (page footer padding) also matched .cmdleg.legal and pushed the legality text out of its line. */
+:root body .viewer .card-panel-identity .v-leg{
+  block-size:auto;min-block-size:20px;overflow:visible;margin-block:0;
+  font-size:var(--ec-type-subhead);line-height:var(--ec-leading-caption);
+}
+:root body .viewer .card-panel-identity .v-leg .cmdleg{
+  padding:0;margin:0;overflow:visible;
+  font-size:var(--ec-type-subhead);line-height:var(--ec-leading-caption);
+}
+:root body .viewer .v-info.card-detail-panel{gap:10px}
+:root body .viewer .v-info.card-detail-panel .card-panel-market{
+  position:relative;border-block:0;padding-block:0;margin-block:0;
+}
+.viewer .card-panel-market > .gcword{
+  display:inline-flex;align-items:center;justify-self:start;align-self:center;flex:none;
+  height:22px;margin:0;padding:0 9px;border-radius:999px;border:0;box-shadow:none;
+  background:rgba(244,91,36,.16);color:#ff9a6c;
+  font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);font-weight:var(--ec-weight-600);
+  white-space:nowrap;pointer-events:none;
+}
+.viewer .card-panel-market > .gcword.gcword-mid{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+}
+/* Price row keeps two tracks even when the quantity slot is empty, so price and cart stay right-aligned. */
+.viewer .card-panel-market:has(.card-panel-quantity:empty){
+  grid-template-columns:minmax(116px,.8fr) minmax(0,1.2fr);
+}
+@media(max-width:370px){
+  .viewer .card-panel-market:has(.card-panel-quantity:empty){grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+}
+.viewer .card-panel-market .card-panel-quantity:empty{display:none}
+.viewer.synergy-card-viewer .card-panel-attribution{border-block-start:0}
+.viewer .card-panel-market > .prc{grid-column:2}
+
+/* Change printing subtitle is always one line: the set name ellipsizes, the collector number and finish stay fully visible. */
+:root body .viewer .card-panel-printing .card-panel-printbtn small#vprint{
+  display:flex;align-items:baseline;min-inline-size:0;max-inline-size:100%;
+  white-space:nowrap;overflow:hidden;-webkit-line-clamp:unset;overflow-wrap:normal;
+}
+.viewer .card-panel-printbtn small#vprint > .card-panel-print-set{
+  flex:0 1 auto;min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.viewer .card-panel-printbtn small#vprint > .card-panel-print-meta{flex:none;white-space:nowrap;}
+.viewer .card-panel-printing .card-panel-printbtn > span:not(.card-panel-mini){min-inline-size:0;flex:1 1 auto;}
+/* "In this deck" role section: 15pt sentence-case label, one non-wrapping row of tags. */
+:root body .viewer .card-panel-role .why h3{
+  text-transform:none;letter-spacing:0;font-size:var(--ec-type-subhead);color:var(--muted);
+}
+:root body .viewer .card-panel-role .why .tags{flex-wrap:nowrap;overflow:hidden;}
+:root body .viewer .card-panel-role .why .tags > .tag{flex:none;}
+
+/* Decklist grid Game Changer badge (Dec 31, 2026): the viewer's premium orange "Game Changer" pill, bottom-left inside the card art. */
+.ec-card-grid-gc > .ec-gc-full{display:none}
+:root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
+  inset:auto auto 6px 6px;max-inline-size:calc(100% - 12px);
+}
+:root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){
+  bottom:32px;
+}
+:root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators .ec-card-grid-gc{
+  display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+  height:22px;min-height:22px;max-inline-size:100%;padding:0 8px;border:0;border-radius:999px;
+  background:linear-gradient(rgba(244,91,36,.16),rgba(244,91,36,.16)),rgba(16,16,16,.9);
+  color:#ff9a6c;font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);font-weight:var(--ec-weight-600);
+  letter-spacing:0;white-space:nowrap;box-shadow:none;outline:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible;
+}
+#listmain[data-decklist-layout=grid] #decklist-results .ec-card-grid-gc > .ec-gc-abbr{display:none}
+#listmain[data-decklist-layout=grid] #decklist-results .ec-card-grid-gc > .ec-gc-full{display:inline}
+/* Narrow tiles: tighten the inset and padding; the 13pt text never shrinks or truncates. */
+@media (max-width:389px){
+  :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
+    inset:auto auto 4px 4px;max-inline-size:calc(100% - 8px);
+  }
+  :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){bottom:32px}
+  :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators .ec-card-grid-gc{padding:0 4px}
+}
+@media (max-width:359px){
+  :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
+    inset:auto auto 3px 1px;max-inline-size:calc(100% - 2px);
+  }
+  :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){bottom:32px}
+  :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators .ec-card-grid-gc{padding:0 1px}
+}

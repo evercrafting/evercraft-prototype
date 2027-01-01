@@ -1320,7 +1320,7 @@ function Cl(){var e=[].slice.call(document.querySelectorAll(".pair .duel figure 
   // Older saved catalog snapshots may only have the verified modal marker.
   if(card.mdfcLand===true&&!back&&(!card.layout||card.layout==="modal_dfc"))return "mdfc";
   return null;
-}function tr(e){return/\bBasic\b/.test(we(e))&&bt(e)}function Fe(e){var t=e.ot||"";if(tr(e)||/A deck can have any number of cards named/.test(t))return 999;var n=t.match(/A deck can have up to (\w+) cards named/);return n&&({two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9}[n[1]]||parseInt(n[1],10))||1}function Nt(e){return/Legendary/.test(we(e))&&/Enchantment/.test(we(e))&&/Background/.test(we(e))}function yt(e){if(!e)return!1;var t=we(e);return/can be your commander/i.test(e.ot||"")?!0:/Legendary/.test(t)?!!(/Creature/.test(t)||(/Vehicle|Spacecraft/.test(t)&&e.pt)||/Planeswalker/.test(t)&&/isn['’]t on the battlefield, it['’]s a[^.]*creature/i.test(e.ot||"")):!1}function ea(e){var t=[];return String(e.ot||"").split(`
+}function tr(e){return/\bBasic\b/.test(we(e))&&bt(e)}function Fe(e){var t=(e.ot||"")+(e.faces&&e.faces.length?"\n"+e.faces.map(function(f){return f&&f.ot||""}).join("\n"):"");if(tr(e)||/A deck can have any number of cards named/.test(t))return 999;var n=t.match(/A deck can have up to (\w+) cards named/);return n&&({two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9}[n[1]]||parseInt(n[1],10))||1}function Nt(e){return/Legendary/.test(we(e))&&/Enchantment/.test(we(e))&&/Background/.test(we(e))}function yt(e){if(!e)return!1;var t=we(e);return/can be your commander/i.test(e.ot||"")?!0:/Legendary/.test(t)?!!(/Creature/.test(t)||(/Vehicle|Spacecraft/.test(t)&&e.pt)||/Planeswalker/.test(t)&&/isn['’]t on the battlefield, it['’]s a[^.]*creature/i.test(e.ot||"")):!1}function ea(e){var t=[];return String(e.ot||"").split(`
 `).forEach(function(n){var a;n=n.trim(),/^Partner(\s*\(|$)/.test(n)?t.push({k:"partner"}):(a=n.match(/^Partner with ([^(]+?)\s*(\(|$)/))?t.push({k:"with",name:a[1].trim()}):(a=n.match(/^Partner\s*[—-]\s*([^(]+?)\s*(\(|$)/))?t.push({k:"text",t:a[1].trim().toLowerCase()}):/^Friends forever(\s*\(|$)/i.test(n)?t.push({k:"text",t:"friends forever"}):/^Choose a Background(\s*\(|$)/i.test(n)?t.push({k:"bg"}):/^Doctor['’]s companion(\s*\(|$)/i.test(n)&&t.push({k:"doc"})}),t}function Ns(e){var t=we(e);return/Legendary/.test(t)&&/Creature/.test(t)&&/—\s*Time Lord Doctor\s*$/.test(t)}function nr(e,t){var n=ea(e),a=ea(t),r=function(f,p){return f.some(function(y){return y.k===p})};if(r(n,"bg")&&Nt(t))return{ok:!0,rule:"702.124k",label:"Choose a Background"};if(r(a,"bg")&&Nt(e))return{ok:!0,rule:"702.124k",label:"Choose a Background"};if(r(n,"doc")&&Ns(t)&&/Creature/.test(we(e)))return{ok:!0,rule:"702.124m",label:"Doctor\u2019s companion"};if(r(a,"doc")&&Ns(e)&&/Creature/.test(we(t)))return{ok:!0,rule:"702.124m",label:"Doctor\u2019s companion"};if(r(n,"partner")&&r(a,"partner"))return{ok:!0,rule:"702.124h",label:"Partner"};for(var s=n.filter(function(f){return f.k==="text"}),i=a.filter(function(f){return f.k==="text"}),l=0;l<s.length;l++)for(var c=0;c<i.length;c++)if(s[l].t===i[c].t)return{ok:!0,rule:"702.124i",label:"Partner\u2014"+s[l].t.replace(/\b\w/g,function(f){return f.toUpperCase()})};var u=n.filter(function(f){return f.k==="with"}),d=a.filter(function(f){return f.k==="with"});return u.some(function(f){return f.name===t.n})&&d.some(function(f){return f.name===e.n})?{ok:!0,rule:"702.124j",label:"Partner with"}:{ok:!1,rule:"702.124f",msg:e.n+" and "+t.n+" can\u2019t be commanders together. Both need the same partner ability, or one needs Choose a Background and the other must be a Background."}}function Fs(e){var t=ea(e);if(!t.length)return null;var n=t[0];return n.k==="bg"?{label:"Add a Background",q:"t:background t:legendary"}:n.k==="doc"?{label:"Add a Time Lord Doctor",q:'t:"time lord" t:doctor t:legendary'}:n.k==="with"?{label:"Add "+n.name,q:'!"'+n.name+'"'}:n.k==="text"?{label:"Add a partner",q:'o:"partner\u2014'+n.t+'"'}:{label:"Add a partner",q:'keyword:partner -o:"partner with" -o:"partner\u2014" is:commander'}}function Ft(e){var t={};return e.forEach(function(n){(n.ci||[]).forEach(function(a){t[a]=1})}),"WUBRG".split("").filter(function(n){return t[n]})}function El(e){return e===1?"1 card":e+" cards"}function ta(e,t){t=t||{};var n=[],a=[],r=0,s=0,i=[],l=[];e.forEach(function(T){if(T.zone==="side"){r+=T.q;return}if(T.zone==="maybe"){s+=T.q;return}T.c||i.push(T),(T.zone==="cmd"?a:n).push(T)}),!a.length&&t.cmd&&t.cmd.length&&t.cmd.forEach(function(T){var z=n.findIndex(function(fe){return fe.c&&fe.c.n===T});if(z>-1){var J=n[z];if(J.q>1){
   n[z]={...J,q:J.q-1};
   a.push({...J,q:1,zone:"cmd"});
@@ -1749,7 +1749,7 @@ function cardGridIndicators(gameChanger,finish,{layout="",gridOnly=false,retainF
   if(!gameChanger&&!sparkle&&!retainFinish)return "";
   return '<span class="ec-card-grid-indicators'+(layout?' '+layout:'')+(gridOnly?' ec-card-grid-indicators-grid-only':'')+
     '"'+(!gameChanger&&!sparkle?' hidden':'')+'>'+
-    (gameChanger?'<span class="ec-card-grid-gc" title="Game Changer"><span aria-hidden="true">GC</span><span class="vh">Game Changer</span></span>':'')+
+    (gameChanger?'<span class="ec-card-grid-gc" title="Game Changer"><span class="ec-gc-abbr" aria-hidden="true">GC</span><span class="ec-gc-full" aria-hidden="true">Game Changer</span><span class="vh">Game Changer</span></span>':'')+
     (retainFinish?'<span class="grid-finish"'+(!sparkle?' hidden':'')+'>'+sparkle+'</span>':sparkle)+'</span>';
 }
 function kaaliaPayloadEvidence(card,deck,rule){
@@ -11526,7 +11526,8 @@ function Wc(){
     if(!item.c||(item.zone!=="main"&&item.zone!=="cmd"))continue;
     const slug=item.c.s;
     qt(item.c);
-    cards[slug]=(cards[slug]||0)+item.q;
+    // Commander singleton: a pasted list never creates more copies than the card allows.
+    cards[slug]=Math.min((cards[slug]||0)+item.q,Math.max(Fe(item.c),cards[slug]||0));
     if(item.printing&&!pr[slug])pr[slug]=item.printing;
   }
   return {name:result.cmds.map(card=>card.n.split(",")[0]).join(" & ")+" (imported)",kind:"import",cmd:result.cmds.map(card=>card.s),cards,pr,cover:null,runs:[],plan:null,status:result.ok?"complete":"draft",commanderBracketTarget:null};
@@ -17155,14 +17156,16 @@ function decklistViewerPullChrome(viewer){
   return [...decklistViewerChrome(viewer),viewer?.querySelector("#vinfo")].filter(Boolean);
 }
 function decklistPullSidePreviews(viewer){
-  if(!viewer?.classList.contains("decklist-shared-viewer"))return [];
+  // Every card viewer (shared-element open or not) fades its peek cards and arrows with the drag.
+  if(!viewer?.classList.contains("viewer"))return [];
   return [
     ...L.slots.filter(slot=>slot.k&&viewer.contains(slot.el)).map(slot=>({el:slot.el.querySelector(".slide"),direction:Math.sign(slot.k),card:true})),
     ...Array.from(viewer.querySelectorAll(".v-arrow")).map(el=>({el,direction:el.classList.contains("l")?-1:1,card:false}))
   ];
 }
 function decklistPullSidePose(side,shade){
-  return "translate3d("+(side.direction*(1-shade)*100)+"vw,0,0)"+(side.card?" scale(.9)":"");
+  const gone=1-Math.max(0,Math.min(1,shade));
+  return "translate3d("+(side.direction*gone*18)+"px,0,0)"+(side.card?" scale("+(0.9-0.04*gone).toFixed(4)+")":gone?" scale("+(1-0.06*gone).toFixed(4)+")":"");
 }
 function paintDecklistViewerChrome(viewer,opacity,details=false){
   if(!viewer?.classList.contains("decklist-card-viewer"))return;
@@ -17197,6 +17200,8 @@ function paintCardPull(panel,backdrop,frame){
   for(const side of decklistPullSidePreviews(viewer)){
     side.el.style.transition="none";
     side.el.style.transform=decklistPullSidePose(side,frame.chrome??frame.shade);
+    const level=frame.chrome??frame.shade;
+    side.el.style.opacity=level>=.999?"":String(Math.max(0,level));
   }
 }
 function readCardPull(panel,backdrop){
@@ -17216,21 +17221,28 @@ function settleCardPull(panel,backdrop,from,to,dismiss,velocity,done,{sharedReve
     const ease=dismiss?1-(1-t)**1.55:(1-(1+k*t)*Math.exp(-k*t))/(1-(1+k)*Math.exp(-k));
     const mix=(a,b)=>a+(b-a)*ease;
     return {offset:t,transform:cardPullTransform(mix(from.y,to.y),mix(from.scale,to.scale)),
-      shade:mix(from.shade,to.shade),opacity:dismiss?1-ease:1};
+      shade:mix(from.shade,to.shade),opacity:dismiss?1-ease:1,ease};
   });
   const options={duration,fill:"both"};
   const motion=panel.animate(keys.map(({offset,transform,opacity})=>({offset,transform,opacity})),options);
   const handoff=cardFlightHandoff(!dismiss,from.shade,Math.max(0,...chrome.map(el=>Number(getComputedStyle(el).opacity))));
   const background=backdrop.animate(sharedReveal?cardFlightOpacityFrames(from.shade,to.shade,"matte",!dismiss,handoff):keys.map(({offset,shade:opacity})=>({offset,opacity})),options);
-  const fades=chrome.map(el=>el.animate(sharedReveal?cardFlightOpacityFrames(Number(getComputedStyle(el).opacity),to.shade,"content",!dismiss,handoff):keys.map(({offset,shade:opacity})=>({offset,opacity})),options));
+  const chromeTarget=dismiss?0:1;
+  const fades=chrome.map(el=>{
+    const start=Number(getComputedStyle(el).opacity);
+    return el.animate(sharedReveal?keys.map(({offset,ease})=>({offset,opacity:start+(chromeTarget-start)*ease})):keys.map(({offset,shade:opacity})=>({offset,opacity})),options);
+  });
   if(underlay)fades.push(underlay.animate(sharedReveal?cardFlightOpacityFrames(1-from.shade,1-to.shade,"matte",!dismiss,handoff):keys.map(({offset,shade})=>({offset,opacity:1-shade})),options));
   for(const side of sides){
-    const start=decklistPullSidePose(side,from.chrome??from.shade),end=decklistPullSidePose(side,to.shade);
-    const frames=sharedReveal&&!dismiss?[...cardFlightForegroundStartFrames(start,handoff),{offset:1,transform:end}]:
-      keys.map(({offset,shade})=>({offset,transform:decklistPullSidePose(side,shade)}));
+    const sideFrom=from.chrome??from.shade,sideTo=dismiss?0:1;
+    const sideStart=Number(getComputedStyle(side.el).opacity);
+    const frames=keys.map(({offset,ease})=>{
+      const level=sideFrom+(sideTo-sideFrom)*ease;
+      return {offset,transform:decklistPullSidePose(side,level),opacity:sideStart+(sideTo-sideStart)*ease};
+    });
     fades.push(side.el.animate(frames,options));
   }
-  const cancelEffects=()=>{for(const side of sides){side.el.style.transition="none";side.el.style.transform="";}motion.cancel();background.cancel();for(const fade of fades)fade.cancel();requestAnimationFrame(()=>{for(const side of sides){if(side.el.isConnected)side.el.style.transition="";}});};
+  const cancelEffects=()=>{for(const side of sides){side.el.style.transition="none";side.el.style.transform="";side.el.style.opacity="";}motion.cancel();background.cancel();for(const fade of fades)fade.cancel();requestAnimationFrame(()=>{for(const side of sides){if(side.el.isConnected)side.el.style.transition="";}});};
   let retired=false,watchdog;
   function clear(){
     clearTimeout(watchdog);
@@ -17262,7 +17274,7 @@ function bindViewerPullToClose(carousel){
   // This panel contains text and controls: translate to follow the finger but do not rescale their raster.
   const reset=()=>{
     panel.style.transform="";backdrop.style.opacity="";paintDecklistViewerChrome(viewer,1,true);
-    for(const side of decklistPullSidePreviews(viewer)){side.el.style.transform="";side.el.style.transition="";}
+    for(const side of decklistPullSidePreviews(viewer)){side.el.style.transform="";side.el.style.transition="";side.el.style.opacity="";}
   };
   function navigate(){
     // Retire the actual DOM portal before canceling finished compositor effects.
@@ -17474,6 +17486,10 @@ function viewerPanelArtwork(card,selected){
   const source=deckTileSource(card,Te(card,false,E,selected),selected).url;
   return responsiveCardTile(card,source)?Is(source):source;
 }
+// Change printing subtitle: the set name may ellipsize, the collector number never does.
+function viewerPrintingNumberIndex(text){const m=String(text||'').match(/ · #[^·]*$/);return m?m.index:-1;}
+function viewerPrintingSetLabel(text){const i=viewerPrintingNumberIndex(text);return i<0?String(text||''):String(text).slice(0,i);}
+function viewerPrintingNumberLabel(text){const i=viewerPrintingNumberIndex(text);return i<0?'':String(text).slice(i);}
 function setViewerDetailPart(parts,name,markup){
   const part=parts[name];
   if(part.markup===markup)return;
@@ -17494,7 +17510,7 @@ function viewerDeckRolePills(intelligence){
   const compact={draw:"Draw",token:"Tokens",wipe:"Wipe",stax:"Tax/lock",rebuild:"Rebuild",altwin:"Alt win",mld:"Land denial"};
   const roles=[...new Set((intelligence?.roles||[]).filter(role=>typeof role==="string"&&Object.hasOwn(_e,role)))];
   if(!roles.length)return "";
-  return '<div class="why"><h3>In This Deck</h3><div class="tags" aria-label="Analyzed roles">'+roles.map(role=>
+  return '<div class="why"><h3>In this deck</h3><div class="tags" aria-label="Analyzed roles">'+roles.map(role=>
     '<span class="tag" title="'+o(_e[role])+'">'+o(compact[role]||_e[role])+'</span>').join("")+'</div></div>';
 }
 function synergyMarketPrice(card,unresolved){
@@ -17563,18 +17579,24 @@ function Xt(){
   setViewerDetailPart(parts,"identity",'<div class="v-h"><h2 class="card-panel-name" id="vname" title="'+o(card.n)+'">'+o(card.n)+'</h2>'+
     (viewerCardUnreleased(card)?"":M.base==="synergy"&&!L.ctx?.synergyStandalone&&!L.ctx?.synergyProvisional&&!Xl(card)?viewerAddToDeckButtonMarkup("synergy-quick-add"):L.ctx?.synergyStandalone||M.base==="synergy"?"":cardQuickTrigger(card,"viewer"))+'</div>'+
     (card.tl?'<span class="vh">'+o(card.tl)+'</span>':"")+
-    '<p class="v-leg">'+(L.ctx?.synergyProvisional?'Commander · Legality unverified':Zs(card))+
-    (gameChanger?' <span class="gcword">Game Changer</span>':"")+'</p>');
+    '<p class="v-leg">'+(L.ctx?.synergyProvisional?'Commander · Legality unverified':Zs(card))+'</p>');
 
-  const countLabel=inDeck&&!commander?(limit>1&&!readOnly?'<div class="stepper" role="group" aria-label="Copies in deck">'+
+  // Commander singleton: a plain "1 copy" label carries no information, so the
+  // left of the price row is free for the Game Changer pill. Steppers (cards that
+  // allow more copies), "Commander", "Removed" and existing duplicate counts stay.
+  const stepper=inDeck&&!commander&&limit>1&&!readOnly;
+  const plainSingle=inDeck&&!commander&&!stepper&&count===1;
+  const countLabel=inDeck&&!commander?(stepper?'<div class="stepper" role="group" aria-label="Copies in deck">'+
     '<button data-dec="'+card.s+'" aria-label="Remove a copy"'+(!count?" disabled":"")+'>'+m.minus+'</button><span class="n" id="vqty">'+count+
     '</span><button data-inc="'+card.s+'" aria-label="Add a copy"'+(count>=limit?" disabled":"")+'>'+m.plus+'</button></div>':
-    '<span class="tag n" id="vqty">'+(!count?"Removed":count+(count===1?" copy":" copies"))+"</span>"):
+    plainSingle?"":'<span class="tag n" id="vqty">'+(!count?"Removed":count+(count===1?" copy":" copies"))+"</span>"):
     commander?'<span class="tag">Commander</span>':"";
+  const pillAtLeft=!countLabel;
+  const gcPill=gameChanger?'<span class="gcword'+(pillAtLeft?"":" gcword-mid")+'">Game Changer</span>':"";
   const marketUnresolved=(L.ctx?.synergy||L.ctx?.synergySnapshot)&&synergyPrintingId(card)!==card.sid&&!selected;
   // The finish and printing already appear in the Change printing row, and the
   // panel credit links to Scryfall, so the price carries no repeated subtitle.
-  setViewerDetailPart(parts,"market",'<div class="card-panel-quantity">'+countLabel+'</div>'+(synergyAdd?synergyMarketPrice(card,marketUnresolved):vl(card,null,marketUnresolved?false:null,"vprice","vtcg","")));
+  setViewerDetailPart(parts,"market",(pillAtLeft?gcPill:"")+'<div class="card-panel-quantity">'+countLabel+'</div>'+(pillAtLeft?"":gcPill)+(synergyAdd?synergyMarketPrice(card,marketUnresolved):vl(card,null,marketUnresolved?false:null,"vprice","vtcg","")));
 
   setViewerDetailPart(parts,"duplicate",!readOnly&&count>limit?'<div class="dupfix" role="alert">'+m.warn+
     '<div><b>'+o(card.n)+" has "+count+" copies. Keep "+(limit===1?"one":limit)+
@@ -17594,7 +17616,7 @@ function Xt(){
     '<p class="credit">Selected printing: '+o(basePrintingName)+finishHtml+'</p>':inDeck||synergyViewer?'<button class="printbtn card-panel-printbtn" data-print="" data-cur="1" id="vprintbtn">'+
     '<span class="card-panel-mini" aria-hidden="true">'+m.layers+
     (printArt?'<img src="'+o(printArt)+'" alt="" width="32" height="45" decoding="async" fetchpriority="low" draggable="false">':"")+
-    '</span><span><b>Change printing</b><small id="vprint">'+o(basePrintingName)+finishHtml+'</small></span>'+m.next+'</button>':"");
+    '</span><span><b>Change printing</b><small id="vprint"><span class="card-panel-print-set">'+o(viewerPrintingSetLabel(basePrintingName))+'</span><span class="card-panel-print-meta">'+o(viewerPrintingNumberLabel(basePrintingName))+finishHtml+'</span></small></span>'+m.next+'</button>':"");
   const intelligence=currentInDeckIntelligence(E,card);
   // Keep the Synergy viewer strictly aligned with the plain Deck Edit layout:
   // no "Why It Fits", interaction rules list, or disclaimer blocks inside the viewer.
@@ -17667,8 +17689,7 @@ function renderBrowseViewerPanel(host,card){
   setViewerDetailPart(parts,"identity",'<div class="v-h"><h2 class="card-panel-name" id="vname" title="'+o(n.n)+'">'+o(n.n)+'</h2>'+
     (viewerCardUnreleased(n,i)?"":showMenu&&canAddHeader?viewerAddToDeckButtonMarkup(q.adderSource?"adderdetailadd":"cdtargets"):M.base==="list"&&showMenu?cardQuickTrigger(n,"viewer"):"")+'</div>'+
     (identity.tl?'<span class="vh">'+o(identity.tl)+'</span>':"")+
-    '<p class="v-leg" id="cdleg">'+Zs(n,true)+
-    (gameChanger?' <span class="gcword">Game Changer</span>':"")+'</p>');
+    '<p class="v-leg" id="cdleg">'+Zs(n,true)+'</p>');
   const browseAddBtn=parts.identity.node.querySelector(".ec-add-to-deck-icon[data-a='cdtargets']");
   if(browseAddBtn)browseAddBtn.disabled=!browseDetailQuickAddReady(q);
 
@@ -17677,7 +17698,7 @@ function renderBrowseViewerPanel(host,card){
   const showPrice=cameraPriceVisible();
   const priceHtml=q.collectionInspect?collectionInspectPriceMarkup(n,p,fin):
     livePriceMarkup(n,p,fin,{tag:"b",id:"vprice",split:true,directoryDetail:q.directory,preorder:n.preview||i&&i.status==="preview"});
-  setViewerDetailPart(parts,"market",'<div class="card-panel-quantity"></div>'+
+  setViewerDetailPart(parts,"market",(gameChanger?'<span class="gcword">Game Changer</span>':"")+'<div class="card-panel-quantity"></div>'+
     '<div class="prc"><span class="prc-r"'+(q.cameraMatch&&!showPrice?' id="scan-confirmed-price" hidden':"")+'>'+
     '<span id="cdtcgw">'+$a(n,Or(),"vtcg")+'</span>'+
     priceHtml+'</span></div>');
@@ -17695,7 +17716,7 @@ function renderBrowseViewerPanel(host,card){
     '<button type="button" class="printbtn card-panel-printbtn" data-print="" data-cur="1" id="vprintbtn">'+
     '<span class="card-panel-mini" aria-hidden="true">'+m.layers+
     (printArt?'<img src="'+o(printArt)+'" alt="" width="32" height="45" decoding="async" fetchpriority="low" draggable="false">':"")+
-    '</span><span><b>Change printing</b><small id="vprint">'+o(basePrintingName)+finishHtml+'</small></span>'+m.next+'</button>');
+    '</span><span><b>Change printing</b><small id="vprint"><span class="card-panel-print-set">'+o(viewerPrintingSetLabel(basePrintingName))+'</span><span class="card-panel-print-meta">'+o(viewerPrintingNumberLabel(basePrintingName))+finishHtml+'</span></small></span>'+m.next+'</button>');
 
   setViewerDetailPart(parts,"upcoming",viewerUpcomingRowMarkup(n,i));
   const releaseHtml="";
@@ -19487,7 +19508,9 @@ function cardFlightForegroundStartFrames(from,handoff){
 }
 function cardFlightPullLayers(y){
   const p=Math.max(0,Math.min(1,y/76)),handoff=CARD_ARTWORK_FLIGHT.pullHandoff;
-  return {shade:1-Math.max(0,(p-handoff)/(1-handoff)),chrome:1-Math.min(1,p/handoff)};
+  // Side cards, panel and controls follow the finger continuously: fully faded only
+  // once the pull reaches the distance where the backdrop has fully cleared.
+  return {shade:1-Math.max(0,(p-handoff)/(1-handoff)),chrome:1-p};
 }
 function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo,controlFrom,duration,returningSwipe=false,done}){
   stopSharedMotion(view);
@@ -32507,7 +32530,7 @@ function refreshDecklistPolicyIndicators(){
     let indicators=tile.querySelector(":scope > .deck-card-indicators");
     const badge=indicators?.querySelector(":scope > .ec-card-grid-gc");
     if(gameChanger&&!badge){
-      const markup='<span class="ec-card-grid-gc" title="Game Changer"><span aria-hidden="true">GC</span><span class="vh">Game Changer</span></span>';
+      const markup='<span class="ec-card-grid-gc" title="Game Changer"><span class="ec-gc-abbr" aria-hidden="true">GC</span><span class="ec-gc-full" aria-hidden="true">Game Changer</span><span class="vh">Game Changer</span></span>';
       if(!indicators)tile.insertAdjacentHTML("beforeend",cardGridIndicators(true,hn(card),{layout:"deck-card-indicators",retainFinish:true}));
       else{indicators.hidden=false;indicators.insertAdjacentHTML("afterbegin",markup);}
     }else if(!gameChanger&&badge){
