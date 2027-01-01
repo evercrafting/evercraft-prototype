@@ -372,6 +372,12 @@ async function exerciseInstantPicker(page,selector,option,expected){
  });
  assert.equal(startup.error,undefined,'signed-in startup browser execution failed');
  assert.equal(startup.status,0,'signed-in startup browser regression failed');
+ const reloadReads=spawnSync(process.execPath,[path.join(__dirname,'account-reload-parallel-reads.browser.cjs')],{
+   cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:
+     process.env.EVERCRAFT_ACCOUNT_QA_ENGINE||(process.env.EVERCRAFT_SIGNIN_DEVICE==='iPhone 13'?'webkit':'chromium')}
+ });
+ assert.equal(reloadReads.error,undefined,'signed-in reload reads browser execution failed');
+ assert.equal(reloadReads.status,0,'signed-in reload parallel reads regression failed');
  // Mandatory cross-engine overlay behavior, using the browser already installed
  // by the existing mobile job. No new workflow, schedule, account, or release gate.
  const engine=process.env.EVERCRAFT_ACCOUNT_QA_ENGINE||
