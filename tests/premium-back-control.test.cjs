@@ -1,0 +1,58 @@
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs"),path=require("node:path");
+const read=file=>fs.readFileSync(path.join(__dirname,"..",file),"utf8");
+const app=read("app.js"),css=read("styles.css");
+const marker="/* Compact Back navigation.";
+const start=css.indexOf(marker);
+const back=css.slice(start);
+const selector=':is(#app .bar-row>a[data-ec-context-back],.adder .ad-chrome .ad-back.ec-floating-control,#staging-friends .social-exit[data-social-exit])';
+const rule=sel=>{
+ const i=back.indexOf(sel+"{");assert(i>=0,"missing "+sel);
+ return back.slice(i+sel.length+1,back.indexOf("}",i));
+};
+test("actual Back entry points narrowly share a transparent surface without changing navigation source",()=>{
+ assert(start>=0);
+ assert.match(app,/class="ib ec-floating-control" data-ec-context-back href=/);
+ assert.match(app,/class="ib ad-back ec-floating-control" type="button" data-a="closeadder" aria-label="Back to decklist"/);
+ const social=fs.readdirSync(path.join(__dirname,"../installed-social/installed-ui")).filter(f=>/^friends(?:-[a-z]+)?\.mjs$/.test(f)&&read("installed-social/installed-ui/"+f).includes('data-social-exit aria-label="Back to Evercraft"'));
+ assert(social.length>=10,"versioned installed Social Back entries");
+ const base=rule(selector);
+ assert.match(base,/background:transparent;border:0;box-shadow:none/);
+ assert.match(base,/backdrop-filter:none/);
+ assert.doesNotMatch(base,/color:|(?:min-)?(?:inline-size|block-size|width|height):|padding:|margin:|position:/,"inherit the approved glyph, palette and 44px geometry");
+ const selectors=back.replace(/\/\*[\s\S]*?\*\//g,"");
+ assert.doesNotMatch(selectors,/\.v-arrow|\.decklist-return|\.ec-card-quick-trigger|\[aria-label=["']Close|\.social-threads-back|\.directory-set-back/);
+});
+test("overlay Back paints only the existing inset 30px contrast surface; no residual 44px Overview slab",()=>{
+ const overlay=rule("#app .bar.over .bar-row>a[data-ec-context-back]::before");
+ assert.match(overlay,/inset:7px;border-radius:50%/);
+ assert.match(overlay,/background:var\(--ec-back-contrast,var\(--ec-floating-glass\)\);pointer-events:none/);
+ assert.equal(44-7*2,30);
+ const overview=css.slice(css.indexOf("/* Overview owns one compact Back"),css.indexOf(".deck-overview > .lay,"));
+ assert.match(overview,/inline-size:44px;block-size:44px/);
+ assert.match(overview,/background:transparent!important/);
+ assert.match(overview,/--ec-back-contrast:var\(--overview-back-paint\)/);
+ assert.doesNotMatch(overview,/background:var\(--overview-back-paint\)/);
+ // Worst-case light artwork behind the existing smoked-glass material.
+ const material=css.match(/--ec-floating-glass:rgb\((\d+) (\d+) (\d+) \/ (\d+)%\)/);
+ const ink=css.match(/--ec-floating-ink:#([0-9a-f]{6})/i);
+ assert(material&&ink);
+ const rgb=material.slice(1,4).map(Number),alpha=Number(material[4])/100;
+ const fg=ink[1].match(/../g).map(x=>parseInt(x,16));
+ const bg=rgb.map(c=>c*alpha+255*(1-alpha));
+ const luminance=v=>v.map(c=>c/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4).reduce((a,c,i)=>a+c*[.2126,.7152,.0722][i],0);
+ assert((luminance(fg)+.05)/(luminance(bg)+.05)>=4.5,"contrast remains readable on maximum-white artwork");
+});
+test("Back press retains the hit box and contrast; existing glyph tokens and reduced motion only",()=>{
+ const active=selector+':active:not(:disabled):not([aria-disabled="true"])';
+ assert.match(rule(active),/scale:none;transform:none;background:transparent/);
+ assert.match(rule(active+">svg"),/scale:var\(--ec-tap-scale\);opacity:var\(--ec-tap-icon-opacity\)/);
+ assert.match(rule(selector+">svg"),/transition:scale var\(--ec-motion-feedback\)/);
+ const reduced=back.slice(back.indexOf("@media(prefers-reduced-motion:reduce)"),back.indexOf("@media(forced-colors:active)"));
+ assert(reduced.includes(selector+">svg{transition:none}"));
+ assert(reduced.includes(active+">svg{scale:none}"));
+ assert.match(back,/@media\(forced-colors:active\)[\s\S]*border:1px solid ButtonText/);
+ assert.match(css,/inline-size:44px;block-size:44px;min-inline-size:44px;min-block-size:44px/);
+ assert.match(css,/inline-size:var\(--ec-floating-glyph,18px\);block-size:var\(--ec-floating-glyph,18px\)/);
+});
