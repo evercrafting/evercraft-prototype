@@ -7043,6 +7043,7 @@ function syncDeckLibraryIdentity(generation=window.EvercraftAccount?.snapshot?.(
   const field=document.getElementById("dq");
   if(field?.isConnected&&document.getElementById("dlist")){
     field.value="";
+    syncSearchClearButton(field,field.closest(".library-search").querySelector('[data-ec-search-clear="library"]'));
     renderDeckLibraryResults();
   }
 }
@@ -7228,12 +7229,66 @@ I["deck-library-more"]=function(){
   bindDeckCoverPrices();
   document.getElementById("dt-"+rows.decks[start].id)?.querySelector(".dt-hit,button")?.focus({preventScroll:true});
 };
+// Reuse the field's existing query handler; clearing never waits for animation.
+function syncSearchClearButton(input,button){
+  if(button)button.hidden=!input.value||input.disabled||input.readOnly;
+}
+function commitSearchClear(input,button,event,onClear,sync=()=>{}){
+  if(!input?.isConnected||input.disabled||input.readOnly||button.disabled||!input.value)return false;
+  event.preventDefault();
+  // Keyboard activation returns focus before the empty control disappears;
+  // pointer activation does not open a previously closed keyboard.
+  if(event.detail===0&&input.ownerDocument.activeElement===button)input.focus({preventScroll:true});
+  input.value="";
+  sync();
+  onClear();
+  return true;
+}
+function bindSearchClearButton(input,button,onClear){
+  if(!input||!button)return;
+  const sync=()=>syncSearchClearButton(input,button);
+  const keepFocus=event=>{if(event.button===0)event.preventDefault()};
+  button.addEventListener("pointerdown",keepFocus);
+  button.addEventListener("mousedown",keepFocus);
+  button.addEventListener("click",event=>commitSearchClear(input,button,event,onClear,sync));
+  input.addEventListener("input",sync);
+  input.addEventListener("compositionend",sync);
+  sync();
+}
 var deckSearchOpen={};
+// Other shell routes share the same clear transaction. Their query already
+// lives in the native input handler, including async cancellation.
+function sharedSearchClearMarkup(){
+  return '<button type="button" class="ec-search-clear" aria-label="Clear search"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></span></button>';
+}
+function sharedSearchClearField(button){
+  const host=button?.parentElement;
+  if(!host?.matches(".ec-search-clear-host")||!button.matches("button.ec-search-clear"))return null;
+  return host.querySelector(':scope > input[type="search"],:scope > .ec-search-clear-label > input[type="search"]');
+}
+function preserveSearchClearFocus(event){
+  const button=event.target.closest?.(".ec-search-clear-host>button.ec-search-clear");
+  const input=sharedSearchClearField(button);
+  if(input&&event.button===0)event.preventDefault();
+}
+function activateSharedSearchClear(event){
+  const button=event.target.closest?.(".ec-search-clear-host>button.ec-search-clear");
+  if(!button||event.defaultPrevented)return;
+  const input=sharedSearchClearField(button);
+  // The mounted-account capture guard remains authoritative. This action
+  // may only clear an actual field already admitted by that guard.
+  if(accountShellDocument&&!accountEditorControls(button))return;
+  commitSearchClear(input,button,event,()=>input.dispatchEvent(new Event("input",{bubbles:true})));
+}
+document.addEventListener("pointerdown",preserveSearchClearFocus,true);
+document.addEventListener("mousedown",preserveSearchClearFocus,true);
+document.addEventListener("click",activateSharedSearchClear);
+
 function deckSearch(id,label,placeholder,query){
   var open=!!deckSearchOpen[id];
-  return '<div class="search deck-search'+(open?' is-open':'')+'">'+
+  return '<div class="search deck-search ec-search-clear-host'+(open?' is-open':'')+'">'+
     '<button type="button" class="deck-search-toggle" aria-controls="'+id+'" aria-expanded="'+open+'" aria-label="'+o(open?"Close search":label)+'">'+m.search+'</button>'+
-    '<input id="'+id+'" type="search" aria-label="'+o(label)+'" placeholder="'+o(placeholder)+'" value="'+o(query)+'" autocomplete="off" enterkeyhint="search"'+(open?"":" disabled")+'></div>';
+    '<input id="'+id+'" type="search" aria-label="'+o(label)+'" placeholder="'+o(placeholder)+'" value="'+o(query)+'" autocomplete="off" enterkeyhint="search"'+(open?"":" disabled")+'>'+sharedSearchClearMarkup()+'</div>';
 }
 function bindDeckSearch(id,label){
   var input=document.getElementById(id),wrap=input?.closest(".deck-search");
@@ -7573,8 +7628,9 @@ function bc(){
   return ae({})+'<main class="screen decks-screen primary-five" data-library-layout="'+layout+'">'+primaryArtwork("decks","library-original-art",title)+'<section class="deck-masthead" aria-labelledby="deck-library-title">'+
     '<div class="deck-masthead-row"><div class="deck-library-count">Decks <span class="n cnt">'+Object.keys(h.decks).length+'</span></div>'+deckLibraryLayoutControls(layout)+
     '<button class="btn deck-create" data-a="newdeck">'+m.newd+'<span>New Deck</span></button></div>'+
-    '<div class="libtools"><label class="search library-search">'+m.search+
+    '<div class="libtools"><div class="search library-search"><label class="library-search-label">'+m.search+
     '<span class="vh">Search decks</span><input id="dq" type="search" placeholder="Search decks" value="'+o(wt.q)+'" autocomplete="off" enterkeyhint="search"></label>'+
+    '<button type="button" class="ec-search-clear" data-ec-search-clear="library" aria-label="Clear search"'+(wt.q?'':' hidden')+'>'+m.x+'</button></div>'+
     '<label class="sortsel">'+m.sort+'<span class="vh">Sort decks</span><select id="dsort">'+options.map(function(option){
       return '<option value="'+option[0]+'"'+(wt.sort===option[0]?' selected':'')+'>'+option[1]+'</option>';
     }).join("")+'</select></label></div><div class="library-view-row"><span id="library-results-count" class="'+(!wt.q.trim()&&rows.decks.length<=wt.limit?'is-total':'')+'" aria-live="polite">'+o(deckLibraryResultCount(rows))+'</span></div></section>'+
@@ -7833,7 +7889,7 @@ function toolTile(route,icon,title,description){
     '<span class="tools-tile-icon" aria-hidden="true">'+icon+'</span><div class="tools-tile-copy">'+
     '<h2>'+title+'</h2><p>'+description+'</p></div><span class="tools-tile-arrow" aria-hidden="true">'+m.next+'</span></a>';
 }
-function hi(){return ae({back:"#/utilities",backLabel:"Tools",title:"Card Price Scanner",sub:"Camera, photo, or name"})+'<main class="screen tools-page tool-workspace tool-workspace-scan"><section class="sec tool-form"><p class="prose">Find a card and choose its printing and finish.</p><p class="credit scanner-source">Card and price data from <a class="link" href="https://scryfall.com">Scryfall</a>. <a class="link" href="./privacy.html#artwork-credits">Legal &amp; Credits</a></p><div class="racts"><button class="btn ec-action ec-action--primary" data-a="scan" data-m="detail" id="scango">'+m.scan+'Open camera</button><label class="btn upl">'+m.image+'Upload Photo<input type="file" accept="image/*" id="rup" class="vh"></label></div><label class="search" style="margin-top:12px">'+m.search+'<span class="vh">Search a card name</span><input id="rq" type="search" placeholder="Search a card name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><div id="rres" class="rres"></div><div id="rcards"></div><div id="price-history">'+priceHistoryMarkup()+'</div></section>'+"</main>"}function nf(){xo()}var Tr={cache:new Map(),pending:new Map()},In={next:{slow:0,fast:0},lock:0};function checkScryfallCooldown(){
+function hi(){return ae({back:"#/utilities",backLabel:"Tools",title:"Card Price Scanner",sub:"Camera, photo, or name"})+'<main class="screen tools-page tool-workspace tool-workspace-scan"><section class="sec tool-form"><p class="prose">Find a card and choose its printing and finish.</p><p class="credit scanner-source">Card and price data from <a class="link" href="https://scryfall.com">Scryfall</a>. <a class="link" href="./privacy.html#artwork-credits">Legal &amp; Credits</a></p><div class="racts"><button class="btn ec-action ec-action--primary" data-a="scan" data-m="detail" id="scango">'+m.scan+'Open camera</button><label class="btn upl">'+m.image+'Upload Photo<input type="file" accept="image/*" id="rup" class="vh"></label></div><div class="search ec-search-clear-host" style="margin-top:12px"><label class="ec-search-clear-label">'+m.search+'<span class="vh">Search a card name</span><input id="rq" type="search" placeholder="Search a card name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+sharedSearchClearMarkup()+'</div><div id="rres" class="rres"></div><div id="rcards"></div><div id="price-history">'+priceHistoryMarkup()+'</div></section>'+"</main>"}function nf(){xo()}var Tr={cache:new Map(),pending:new Map()},In={next:{slow:0,fast:0},lock:0};function checkScryfallCooldown(){
   const remaining=In.lock-Date.now();
   if(remaining>0)throw new Error("Scryfall asked us to slow down. Try again in "+Math.ceil(remaining/1000)+" s.");
 }
@@ -8590,7 +8646,6 @@ function directorySearchResults(cards,query,filters,error,limit=24,more=false,na
       shown.length?'<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory-search">'+shown.map(({card,matches},i)=>directoryCard(card,list,matches,i)).join("")+'</ul>':
       directoryEmpty(query?'No matches for “'+query+'”':'No matching cards',
         h.prefs.cxFits?(more?"No checked deck fits in this page. Load more cards, show all cards or choose other decks.":"No checked deck fits in these results. Show all cards or choose other decks."):"Try a shorter name or fewer filters.",
-        (query?'<button class="btn sm" data-a="cxclear">Clear search</button>':"")+
         (Object.keys(filters).length?'<button class="btn sm" data-a="cxclearfilters">Clear filters</button>':"")+
         (h.prefs.cxFits?'<button class="btn sm" data-a="cxshowall">Show all cards</button>':"")))+
     (!error&&(matching.length>limit||more)?progressiveBrowseMarkup("cxsearchmore","Load more cards",false):"")+'</section>';
@@ -9296,7 +9351,7 @@ function bindDirectorySearch(input, results){
     else search(term,filters,signature,revision,false,0,natural,false);
   }
   Et.refresh=update;
-  input.addEventListener("input",()=>{if(Et.discoverySelection&&input.value!==Et.discoverySelection.label)Et.discoverySelection=null;pendingScroll=0;Et.scroll=0;screen.scrollTop=0;update(130)});
+  input.addEventListener("input",()=>{if(Et.discoverySelection&&input.value!==Et.discoverySelection.label)Et.discoverySelection=null;pendingScroll=0;Et.scroll=0;screen.scrollTop=0;update(input.value.trim()?130:0)});
   results.addEventListener("keydown",event=>{
     const tab=event.target.closest("[role=tab][data-v]");
     if(!tab||!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
@@ -9363,8 +9418,8 @@ function Bc(){
     '<button class="ib ad-back ec-floating-control" type="button" data-a="closeadder" aria-label="Back to decklist">'+m.back+'</button>'+
     '<div class="ad-t"><h2 id="add-title">Add cards</h2><small class="dk">'+o(E.name)+'</small></div>'+
     '<span id="adcount" class="ad-count ec-control-glass"></span></div>'+
-    '<div class="ad-controls"><label class="search ad-s ec-control-glass">'+m.search+
-    '<span class="vh">Search cards</span><input id="aq" type="search" placeholder="Search by card name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
+    '<div class="ad-controls"><div class="search ad-s ec-control-glass ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+
+    '<span class="vh">Search cards</span><input id="aq" type="search" placeholder="Search by card name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+sharedSearchClearMarkup()+'</div>'+
     '<button class="ib deck-scan-trigger ad-scan ec-control-glass" type="button" data-a="scan" data-m="adder" aria-label="Scan into this deck">'+m.scan+'</button></div></header>'+
     '<div class="ad-layout" role="group" aria-label="Card result view"><button type="button" data-ad-layout="grid" aria-pressed="false">Grid</button>'+
     '<button type="button" data-ad-layout="list" aria-pressed="false">List</button></div>'+
@@ -9978,7 +10033,7 @@ function publicCommanderMarkup(){
   return ae({back:"#/cards",title:"Commander Discovery",hideMenu:true,right:'<button type="button" class="ib ec-floating-control" data-a="commander-public-saved" aria-label="Saved Decks">'+commanderJourneyIcons.save+'</button>'})+
     '<main class="screen cards-page directory-page primary-five directory-archive commander-public-page" data-archive-mode="commanders">'+
     primaryArtwork("commanders","directory-hero",'<div class="primary-banner-caption archive-title"><span class="commander-hero-eyebrow" data-illustrated-subtitle>Community Decks</span><h1 id="cards-title">Commander Discovery</h1></div>')+
-    '<div class="sec cards-surface directory-surface"><section class="directory-masthead archive-masthead" aria-labelledby="cards-title"><div class="directory-search archive-search"><label class="search big">'+m.search+'<span class="vh">'+o(placeholder)+'</span><input id="cq" type="search" maxlength="160" placeholder="'+o(placeholder)+'" value="'+o(publicCommanderState.query)+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><button type="button" class="directory-filter-button" data-a="commander-public-filter" aria-label="Advanced filters" aria-haspopup="dialog">'+directoryIcon("filters")+'</button></div>'+
+    '<div class="sec cards-surface directory-surface"><section class="directory-masthead archive-masthead" aria-labelledby="cards-title"><div class="directory-search archive-search"><div class="search big ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+'<span class="vh">'+o(placeholder)+'</span><input id="cq" type="search" maxlength="160" placeholder="'+o(placeholder)+'" value="'+o(publicCommanderState.query)+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+sharedSearchClearMarkup()+'</div><button type="button" class="directory-filter-button" data-a="commander-public-filter" aria-label="Advanced filters" aria-haspopup="dialog">'+directoryIcon("filters")+'</button></div>'+
     '<div class="community-feed-tabs public-feed-tabs" role="group" aria-label="Community Decks feed" style="--public-index:'+publicCommanderTabs.findIndex(([id])=>id===publicCommanderState.feed)+'">'+publicCommanderTabs.map(([id,label])=>'<button type="button" data-a="commander-public-tab" data-feed="'+id+'" aria-pressed="'+(id===publicCommanderState.feed)+'">'+label+'</button>').join("")+'</div></section>'+
     publicCommanderOwnerMarkup()+
     '<section id="cres" class="commander-community-slot commander-journey journey-discovery" data-commander-community-slot><div class="journey-community" data-community-admission-state="pending"><p role="status" aria-live="polite">Loading public decks…</p></div></section>'+
@@ -10033,7 +10088,7 @@ function bindPublicCommanderDiscovery(input,slot){
   },12000);
   slot.communityPublicFeed=()=>publicCommanderState.feed;
   slot.communityStyleSelection=id=>{publicCommanderState.strategy=publicCommanderState.strategy===id?"":id;sync()};
-  input.addEventListener("input",()=>{publicCommanderState.query=input.value;clearTimeout(timer);timer=setTimeout(sync,140)});
+  input.addEventListener("input",()=>{publicCommanderState.query=input.value;clearTimeout(timer);if(input.value.trim())timer=setTimeout(sync,140);else sync()});
   Et.refresh=sync;
   Et.refreshCommanderPolicy=()=>{};
   sync();
@@ -10093,8 +10148,8 @@ function qc(){
   }
   return ae(commanders?{back:"#/cards",title:"Commander Discovery",hideMenu:true,right:'<button type="button" class="ib ec-floating-control" data-a="commander-public-saved" aria-label="Saved Decks">'+commanderJourneyIcons.save+'</button>'}:{})+'<main class="screen cards-page directory-page primary-five directory-archive" data-archive-mode="'+(commanders?"commanders":"cards")+'">'+primaryArtwork(commanders?"commanders":"cards","directory-hero",'<div class="primary-banner-caption archive-title">'+(commanders?'<span class="commander-hero-eyebrow" data-illustrated-subtitle>Community Decks</span>':"")+'<h1 id="cards-title">'+(commanders?"Commander Discovery":"Sanctuary")+'</h1></div>')+
     '<div class="sec cards-surface directory-surface"><section class="directory-masthead archive-masthead" aria-labelledby="cards-title">'+
-    '<div class="directory-search archive-search"><label class="search big">'+m.search+'<span class="vh">'+o(placeholder)+'</span><input id="cq" type="search" placeholder="'+o(placeholder)+'" value="'+o(commanders?commanderBrowse.query:Et.q)+
-    '" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
+    '<div class="directory-search archive-search"><div class="search big ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+'<span class="vh">'+o(placeholder)+'</span><input id="cq" type="search" placeholder="'+o(placeholder)+'" value="'+o(commanders?commanderBrowse.query:Et.q)+
+    '" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+sharedSearchClearMarkup()+'</div>'+
     '<button type="button" class="directory-filter-button" data-a="cxfilter" aria-label="Advanced filters" aria-haspopup="dialog">'+directoryFilterButton()+'</button></div>'+
     commanderBrowseLinks()+'</section>'+
     (commanders?'<section class="commander-community-slot commander-journey journey-discovery" data-commander-community-slot hidden><div class="journey-community"><h2>Community Decks</h2><p>Public deck discovery is not available yet. Your unpublished decks stay private.</p></div></section>':"")+
@@ -10758,7 +10813,7 @@ function openDiscoveryDeckPicker(button,detail,context,selection,sourceCurrent,e
   dialog.innerHTML='<div class="discovery-selector-frame"><div class="ec-sheet-chrome discovery-selector-chrome">'+sheetGripMarkup()+
     '<header class="pk-head"><div><h2 id="discovery-deck-selector-title" class="ec-dialog-entry-heading" tabindex="-1" autofocus>Add to Deck</h2><small></small></div>'+
     '<button type="button" class="ec-floating-control ib ec-sheet-close" aria-label="Close deck selection">'+m.x+'</button></header></div>'+
-    '<label class="search">'+m.search+'<span class="vh">Search decks</span><input type="search" placeholder="Search decks" autocomplete="off"></label>'+
+    '<div class="search ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+'<span class="vh">Search decks</span><input type="search" placeholder="Search decks" autocomplete="off"></label>'+sharedSearchClearMarkup()+'</div>'+
     '<div class="discovery-selector-scroll"><div class="discovery-selector-decks" role="group" aria-label="Destination decks"></div></div>'+
     '<footer><p role="status">Choose a deck to add this card.</p></footer></div>';
   dialog.querySelector("header small").textContent=selection.card.n+" · "+selection.print.set.toUpperCase()+" #"+selection.print.cn+" · "+Ne[selection.print.finish];
@@ -11022,8 +11077,8 @@ function Nc(){
     '<h3 id="scratch-title">'+(scan?"Scan a deck":"Build from scratch")+'</h3><button class="ec-floating-control ib ec-sheet-close" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
     '<div class="scratch-form">'+(scan?"":'<label class="fld"><span>Deck name <small>Optional</small></span>'+
     '<input id="ndname" type="text" placeholder="Name your deck" maxlength="60" autocomplete="off"></label>')+
-    (accountOperation?accountCreationDisclosure(accountOperation.mounted,accountOperation.op):"")+'<div id="ndsel"></div><div id="nd-search">'+(scan?'<div class="scan-commander-row">':"")+'<label class="search">'+m.search+
-    '<span class="vh">Search commanders</span><input id="ndq" type="search" placeholder="Search commanders" autocomplete="off" autocapitalize="off" spellcheck="false"></label>'+
+    (accountOperation?accountCreationDisclosure(accountOperation.mounted,accountOperation.op):"")+'<div id="ndsel"></div><div id="nd-search">'+(scan?'<div class="scan-commander-row">':"")+'<div class="search ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+
+    '<span class="vh">Search commanders</span><input id="ndq" type="search" placeholder="Search commanders" autocomplete="off" autocapitalize="off" spellcheck="false"></label>'+sharedSearchClearMarkup()+'</div>'+
     (scan?'<button class="btn deck-scan-trigger" type="button" id="nd-scan-commander" data-a="scan-commander" aria-label="Scan commander" title="Scan commander">'+m.scan+'</button></div>':"")+
     '<div id="ndres" class="ad-res inline" aria-live="polite"></div></div></div>'+
     (scan?"":'<div class="pk-foot scratch-actions"><button class="btn ec-action ec-action--primary" data-a="ndcreate" id="ndgo" disabled>Create deck</button></div>'),"picker newdeck scratch-builder new-deck-gesture",{motion:"notifications",gesture:{chromeOnly:true},onDismiss:accountOperation?()=>closeAccountOperation(accountOperation.mounted,accountOperation.op):null});
@@ -12105,8 +12160,8 @@ function Jc(){
   ];
   return ae({back:resourceParent("#/help"),backLabel:"Back",title:"Help & Feedback"})+
     '<main class="screen help-feedback"><section class="sec"><section class="feedback-help" aria-labelledby="feedback-help-title">'+
-    '<h1 id="feedback-help-title">Help topics</h1><label class="search big feedback-search">'+m.search+
-    '<span class="vh">Search help topics</span><input type="search" placeholder="Search help topics" data-feedback-search aria-controls="feedback-topics" enterkeyhint="search"></label>'+
+    '<h1 id="feedback-help-title">Help topics</h1><div class="search big feedback-search ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+
+    '<span class="vh">Search help topics</span><input type="search" placeholder="Search help topics" data-feedback-search aria-controls="feedback-topics" enterkeyhint="search"></label>'+sharedSearchClearMarkup()+'</div>'+
     '<div class="feedback-topics" id="feedback-topics">'+topics.map(([title,text])=>'<details><summary>'+o(title)+m.next+
     '</summary><p>'+o(text)+'</p></details>').join("")+'</div><p class="feedback-no-results" role="status" hidden>No matching topics. Try a different word, or send us feedback below.</p></section>'+
     '<section class="feedback-send" aria-labelledby="feedback-send-title"><h2 id="feedback-send-title">Send feedback</h2>'+installedFeedbackForm(true)+'</section>'+
@@ -13081,7 +13136,7 @@ function bindDecklistQuickAdd(input){
     const find=state.mode==="find";
     input.setAttribute("aria-label",find?"Find in Deck":"Quick add cards");
     input.placeholder=find?"Find in Deck":"Search cards";
-    clear.hidden=!input.value;
+    syncSearchClearButton(input,clear);
   };
   const owner=input.closest(".decklist-quick-add"),main=input.closest("#listmain");
   const life=new AbortController(),events={signal:life.signal,passive:true};
@@ -13218,7 +13273,7 @@ function bindDecklistQuickAdd(input){
     search();
     input.focus({preventScroll:true});
   });
-  clear.addEventListener("click",()=>{input.value="";search();input.focus({preventScroll:true})});
+  bindSearchClearButton(input,clear,search);
   input.addEventListener("input",event=>{if(!event.isComposing)search()});
   input.addEventListener("keydown",event=>{
     if(event.isComposing)return;
@@ -15717,8 +15772,8 @@ I["upgrade-synergy-browse"]=function(_data,trigger){
   const state=upgradeSynergyState();
   if(!state)return;
   const sheet=le(upgradeSheetHeading("Browse all synergies")+
-    '<div class="up-browse-toolbar"><label class="search up-synergy-search">'+m.search+
-    '<input type="search" aria-label="Search synergies" placeholder="Search synergies" value="'+o(state.query)+'"></label>'+
+    '<div class="up-browse-toolbar"><div class="search up-synergy-search ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+
+    '<input type="search" aria-label="Search synergies" placeholder="Search synergies" value="'+o(state.query)+'"></label>'+sharedSearchClearMarkup()+'</div>'+
     '<div class="up-browse-controls"><select aria-label="Synergy release status" data-browse-filter="type"><option value="all">All cards</option><option value="released">Released</option><option value="preview">Previews</option></select>'+
     '<select aria-label="Sort synergies" data-browse-filter="sort"><option value="match">Best match</option><option value="name">Name A–Z</option></select>'+
     '<div class="directory-layout" role="group" aria-label="Synergy layout"'+(state.scope==="combos"?" hidden":"")+'>'+["list","grid"].map(mode=>
@@ -15997,7 +16052,7 @@ I["analysis-deck-combos"]=function(_data,button){
   const sheet=le('<div class="pk-head"><h3>Deck combos &amp; engines</h3><button type="button" class="ib ec-floating-control" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
     (run.engine?.comboFlags?.length?'<div class="analysis-detail-group"><h4>Potential interactions flagged by analysis</h4>'+run.engine.comboFlags.map(flag=>'<div class="combo-result"><p><b>'+o((flag.cards||[]).join(" + "))+'</b> · '+o(gd(flag))+'</p><div class="combo-cards" aria-label="Cards involved">'+(flag.cards||[]).map(name=>synergyFlagCardMarkup(deck,run,name)).join("")+'</div></div>').join("")+'</div>':"")+
     '<p class="analysis-detail-copy">Partial coverage. No match is not proof that the deck has no combos.</p>'+
-    '<div class="directory-search"><label class="search big">'+m.search+'<input id="analysis-combo-query" type="search" aria-label="Search deck combos" placeholder="Find a combo or card" autocomplete="off"></label></div><div class="analysis-combo-browser" role="region" aria-label="Reviewed deck combos"><p role="status">Checking reviewed combos…</p></div>',
+    '<div class="directory-search"><div class="search big ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+'<input id="analysis-combo-query" type="search" aria-label="Search deck combos" placeholder="Find a combo or card" autocomplete="off"></label>'+sharedSearchClearMarkup()+'</div></div><div class="analysis-combo-browser" role="region" aria-label="Reviewed deck combos"><p role="status">Checking reviewed combos…</p></div>',
     "picker analysis-deck-combo-sheet",{returnFocus:button,onDismiss:()=>{disposeBrowse?.();K()}});
   synergyFlagSheetOwners.set(sheet,{deck,run,account});
   const host=sheet.querySelector(".analysis-combo-browser"),scroll=sheet.querySelector(".sheet-scroll"),search=sheet.querySelector("#analysis-combo-query");
@@ -16061,7 +16116,7 @@ function renderSynergyPage(){
   const state=synergyPageState(deck);
   return header+'<main class="screen synergy-screen" data-directory-grid-columns="'+state.density+'"><section class="sec synergy-discovery">'+
     '<header class="synergy-heading"><h1>Best Synergies</h1></header>'+synergyDeckComboEntry()+
-    '<div class="directory-search synergy-search"><label class="search big">'+m.search+'<input type="search" id="deck-synergy-query" placeholder="Find a card or interaction" aria-label="Search deck synergies" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="'+o(state.query)+'"></label></div>'+
+    '<div class="directory-search synergy-search"><div class="search big ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+'<input type="search" id="deck-synergy-query" placeholder="Find a card or interaction" aria-label="Search deck synergies" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="'+o(state.query)+'"></label>'+sharedSearchClearMarkup()+'</div></div>'+
     '<div class="synergy-controls"><label class="synergy-role-choice"><span class="vh">Filter synergies by effect</span><select id="synergy-role-filter" aria-label="Filter synergies by effect">'+synergyRoleOptions(state)+'</select></label>'+
     synergyLayoutMarkup(state)+'</div>'+
     '<div id="deck-synergy-results">'+synergyPageResults(state)+'</div>'+
@@ -17595,7 +17650,7 @@ function Xt(){
     }
     panel.append(extra);
     // Browse evidence belongs above source attribution, including keyboard order.
-    if(host.closest(".synergy-card-viewer"))panel.append(parts.credit.node);
+    panel.append(parts.credit.node);
     panel.addEventListener("error",event=>{
       if(event.target.matches(".card-panel-mini img"))event.target.hidden=true;
     },true);
@@ -17706,6 +17761,7 @@ function renderBrowseViewerPanel(host,card){
       parts[name]={node};
     }
     panel.append(extra);
+    panel.append(parts.credit.node);
     panel.addEventListener("error",event=>{
       if(event.target.matches(".card-panel-mini img"))event.target.hidden=true;
     },true);
@@ -21113,8 +21169,8 @@ I.cxfitmanage=function(){
   const available=discoveryDecks().length;
   le('<div class="pk-head"><div><h3>Decks to Match</h3><small>Only decks with current analysis appear here.</small></div>'+
     '<button class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
-    (available?'<label class="search fit-deck-search-row">'+m.search+'<span class="vh">Find a deck</span>'+
-      '<input id="fit-deck-search" type="search" placeholder="Find a deck" autocomplete="off" autocapitalize="off" spellcheck="false"></label>':'')+
+    (available?'<div class="search fit-deck-search-row ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+'<span class="vh">Find a deck</span>'+
+      '<input id="fit-deck-search" type="search" placeholder="Find a deck" autocomplete="off" autocapitalize="off" spellcheck="false"></label>'+sharedSearchClearMarkup()+'</div>':'')+
     '<div id="fit-deck-options">'+directoryFitOptions()+'</div>',"picker fit-deck-sheet");
 };
 function filterDirectoryFitOptions(){
@@ -21949,7 +22005,7 @@ function openCommanderFacetExplorer(trigger,onSelect){
     '<div class="commander-facet-content"><div class="seg commander-facet-groups" role="group" aria-label="Category type">'+
     [["creatureType","Creature types"],["mechanic","Mechanics"],["strategy","Strategies"]].map(([key,label])=>
       '<button type="button" data-facet-group="'+key+'" aria-pressed="'+(group===key)+'">'+label+'</button>').join("")+'</div>'+
-    '<label class="vh" for="commander-facet-search">Search categories</label><input type="search" id="commander-facet-search" class="ptext" placeholder="Search categories" autocomplete="off" maxlength="120">'+
+    '<label class="vh" for="commander-facet-search">Search categories</label><div class="ec-search-clear-host ec-search-clear-standalone"><input type="search" id="commander-facet-search" class="ptext" placeholder="Search categories" autocomplete="off" maxlength="120">'+sharedSearchClearMarkup()+'</div>'+
     '<div class="commander-facet-list" aria-live="polite" aria-busy="true">'+catalogStatus("Loading categories…",true)+'</div></div>',
     "picker commander-facet-sheet",{returnFocus:trigger,onDismiss:()=>{dispose();K()}});
   owner.observe(sheet.parentNode,{childList:true});
@@ -22412,7 +22468,7 @@ function bindCommanderBrowse(input,results){
     event.detail.changed=true;
     if(lastPool)render(lastPool,lastMissing);
   });
-  input.addEventListener("input",()=>{commanderBrowse.facet=null;commanderBrowse.pathRole="";journey.view="discover";commanderBrowse.query=input.value;commanderBrowse.scroll=0;screen.scrollTop=0;update(130)});
+  input.addEventListener("input",()=>{commanderBrowse.facet=null;commanderBrowse.pathRole="";journey.view="discover";commanderBrowse.query=input.value;commanderBrowse.scroll=0;screen.scrollTop=0;update(input.value.trim()?130:0)});
   results.addEventListener("click",event=>{
     const control=event.target.closest("[data-journey]");
     if(control){
@@ -23503,8 +23559,8 @@ function Zd(e){return e=String(e).replace(/^[^:]{0,60}:\s*/,""),e.length>140?e.s
   placeholder=placeholder||"Search cards";
   hint=hint||"Commander legality is shown on each result.";
   return '<section class="cards-masthead" aria-labelledby="cards-title"><h1 id="cards-title">'+o(title)+'</h1>'+
-    '<label class="search big">'+m.search+'<span class="vh">'+o(placeholder)+'</span>'+
-    '<input id="cq" type="search" placeholder="'+o(placeholder)+'" value="'+o(query)+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
+    '<div class="search big ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+'<span class="vh">'+o(placeholder)+'</span>'+
+    '<input id="cq" type="search" placeholder="'+o(placeholder)+'" value="'+o(query)+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+sharedSearchClearMarkup()+'</div>'+
     '<p class="credit cards-hint">'+o(hint)+'</p></section>';
 }
 var fo={previews:"Upcoming Sets",revealed:"Recently Revealed",precons:"Commander Precons",sl:"Secret Lair"};
@@ -23560,7 +23616,7 @@ function magicSearchResults(query,routeTab,preferredTab){
     }).filter(Boolean).sort((a,b)=>a.rank-b.rank||a.entry.title.localeCompare(b.entry.title));
     return {category:category,matches:matches};
   }).filter(group=>group.matches.length);
-  if(!groups.length)return {tab:routeTab,categories:[],html:'<div class="empty">No recent releases match “'+o(query)+'”. <button type="button" class="btn sm" data-a="magic-clear-search">Clear search</button></div>'};
+  if(!groups.length)return {tab:routeTab,categories:[],html:'<div class="empty">No recent releases match “'+o(query)+'”.</div>'};
   groups.sort((a,b)=>a.matches[0].rank-b.matches[0].rank||Number(b.category===routeTab)-Number(a.category===routeTab));
   var category=groups.some(group=>group.category===preferredTab)?preferredTab:groups[0].category;
   groups.sort((a,b)=>Number(b.category===category)-Number(a.category===category));
@@ -23844,8 +23900,8 @@ function Qd(route){
   const caption='<div class="primary-banner-caption"><p class="magic-kicker" data-illustrated-subtitle>WHAT’S NEXT</p><h1 id="cards-title">New Releases</h1></div>'+magicReminderManager();
   return ae({})+'<main class="screen cards-page magic-screen primary-five">'+primaryArtwork("new","magic-original-art",caption)+'<div class="sec cards-surface">'+
     '<section class="cards-masthead magic-masthead" aria-labelledby="cards-title">'+
-    '<label class="search big">'+m.search+'<span class="vh">Search new releases</span>'+
-    '<input id="cq" type="search" placeholder="Search new releases" value="'+o(magicSearch)+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label></section>'+
+    '<div class="search big ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+'<span class="vh">Search new releases</span>'+
+    '<input id="cq" type="search" placeholder="Search new releases" value="'+o(magicSearch)+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+sharedSearchClearMarkup()+'</div></section>'+
     '<div class="cxbar"><div class="seg magic-tabs" role="tablist" aria-label="New Releases">'+
       Object.keys(fo).map(function(key){
         return '<a role="tab" id="magic-tab-'+key+'" aria-controls="cres" tabindex="'+(tab===key?"0":"-1")+
@@ -28751,8 +28807,8 @@ function playtestTokens(available){
   return '<details class="sec pt-extra" data-playtest-detail="tokens"'+(S.expanded.has("tokens")?" open":"")+'><summary>Tokens</summary>'+
     '<div id="pt-deck-tokens">'+playtestDeckTokenButtons(available)+
     (_.st==="error"?'<button class="btn sm" data-a="tkretry">Retry deck tokens</button>':"")+'</div>'+
-    '<div class="tk-add pt-tkadd"><label class="search">'+m.search+
-    '<span class="vh">Add Token</span><input id="tkq" type="search" placeholder="Search for a token" autocomplete="off" enterkeyhint="search"></label><ul class="tk-res" id="tkres"></ul></div></details>';
+    '<div class="tk-add pt-tkadd"><div class="search ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+
+    '<span class="vh">Add Token</span><input id="tkq" type="search" placeholder="Search for a token" autocomplete="off" enterkeyhint="search"></label>'+sharedSearchClearMarkup()+'</div><ul class="tk-res" id="tkres"></ul></div></details>';
 }
 
 function playtestLab(){
@@ -30583,7 +30639,7 @@ function openProfileGiphy(key){
   var draft=dn,banner=key==="banner";
   var sheet=le('<div class="pk-head profile-menu-head"><h3 id="pf-media-title">'+(banner?"GIPHY banner":"GIPHY profile photo")+
     '</h3><button class="ec-floating-control ib ec-sheet-close" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
-    '<form class="profile-giphy-search"><label class="fld"><span>Search GIPHY</span><input type="search" name="query" maxlength="100" placeholder="Search GIFs" autocomplete="off"></label>'+
+    '<form class="profile-giphy-search"><div class="fld"><span><label for="profile-giphy-query">Search GIPHY</label></span><div class="ec-search-clear-host ec-search-clear-standalone"><input id="profile-giphy-query" type="search" name="query" maxlength="100" placeholder="Search GIFs" autocomplete="off">'+sharedSearchClearMarkup()+'</div></div>'+
     '<button class="btn ec-action ec-action--primary" type="submit">Search</button></form>'+
     '<img class="profile-giphy-brand" src="brand/powered-by-giphy.png" alt="Powered by GIPHY">'+
     '<p class="credit" role="status" hidden></p><div class="profile-giphy-grid"></div>'+
@@ -30679,12 +30735,12 @@ function openProfileGiphy(key){
       if(!controller.signal.aborted&&request===controller&&current())message("GIPHY is unavailable. Try searching again.");
     });
   }
-  if(!giphyWebKeys[key]){message("GIPHY search is awaiting setup.");input.disabled=true;form.querySelector("button").disabled=true;return}
+  if(!giphyWebKeys[key]){message("GIPHY search is awaiting setup.");input.disabled=true;form.querySelector('button[type="submit"]').disabled=true;return}
   input.addEventListener("input",function(){
     clearTimeout(timer);
     request?.abort();
     more.hidden=true;
-    timer=setTimeout(()=>search(false),350);
+    if(input.value.trim())timer=setTimeout(()=>search(false),350);else search(false);
   });
   form.addEventListener("submit",function(event){event.preventDefault();search(false)});
   more.addEventListener("click",()=>search(true));
@@ -30866,7 +30922,7 @@ function bindProfileMedia(preview){
     };
   });
 }
-function _u(){const quick=document.getElementById("deck-quick-query");if(quick)bindDecklistQuickAdd(quick);var t=document.getElementById("dq");t&&(t.oninput=function(){wt.q=t.value,renderDeckLibraryResults()});var n=document.getElementById("dsort");n&&n.addEventListener("change",function(){wt.sort=n.value,renderDeckLibraryResults({reorder:true})});bindInstantPicker(n);bindInstantPicker(document.getElementById("deck-search-mode"));var a=document.getElementById("cq");if(a){
+function _u(){const quick=document.getElementById("deck-quick-query");if(quick)bindDecklistQuickAdd(quick);var t=document.getElementById("dq");if(t){const update=()=>{wt.q=t.value;renderDeckLibraryResults()};t.oninput=update;bindSearchClearButton(t,t.closest(".library-search").querySelector('[data-ec-search-clear="library"]'),update);}var n=document.getElementById("dsort");n&&n.addEventListener("change",function(){wt.sort=n.value,renderDeckLibraryResults({reorder:true})});bindInstantPicker(n);bindInstantPicker(document.getElementById("deck-search-mode"));var a=document.getElementById("cq");if(a){
   var results=document.getElementById("cres");
   if(M.base==="new"){
     var route=M.id;
@@ -31717,6 +31773,12 @@ function accountEditorControls(node){
   const pickerOwner=instantPickerOwners.get(node);
   if(pickerOwner)return pickerOwner.isConnected&&!pickerOwner.disabled&&accountEditorControls(pickerOwner);
   const mounted=accountShellDocument,editor=mounted?.editor;
+  // A presentation-only clear control can act only on its exact native
+  // search field, under the same route/account admission as that field.
+  if(node.matches?.(".ec-search-clear-host>button.ec-search-clear")){
+    const field=sharedSearchClearField(node);
+    return !!field?.isConnected&&accountEditorControls(field);
+  }
   if(mountedSocialAllows(node)||mountedUsernameAllows(node)||mountedSettingsAllows(node)||accountAnalysisFeedbackControl(node))return true;
   if(!mounted||mounted.state!=="ready"||!mounted.guard())return false;
   if(mountedCollectionsRouteActive()&&(mounted.collectionSurface.allowsEvent({type:"click",target:node})||mountedCollectionOverlayAllows(node)))return true;
@@ -31785,7 +31847,7 @@ function accountEditorControls(node){
       if(node.closest?.(".profile-discard-sheet,.profile-exposure-sheet")&&node.matches?.("[data-a='closesheet'],[data-profile-discard],[data-profile-public]"))return true;
     }
     if(mounted.primary==="decks"&&node.closest?.("main.decks-screen")&&
-      node.matches?.("#dq,#dsort,[data-a='deck-library-layout'],[data-a='deck-library-more']"))return true;
+      node.matches?.("#dq,#dsort,.library-search>button[data-ec-search-clear='library'],[data-a='deck-library-layout'],[data-a='deck-library-more']"))return true;
     if(node.matches?.("[data-a='newdeck'],[data-account-deleted],a[href='#/settings/account']"))return true;
     if(node.matches?.("[data-dmore]"))return mounted.states.some(row=>row.deckId===node.dataset.dmore&&row.editable);
     if(node.matches?.("[data-account-conflict]"))return mounted.states.some(row=>row.deckId===node.dataset.accountConflict&&row.state==="conflict");
