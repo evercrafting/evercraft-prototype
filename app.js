@@ -31124,7 +31124,7 @@ const accountSyncedMessages=new Map([
   ["Imported on this device · cloud sync pending","Imported and saved to cloud"],
   ["Private changes kept on this device · cloud sync pending","Changes synced to cloud"],
   ["Saved on this device · verifying cloud copy","Saved to cloud"],
-  ["Account deck · changes save to this device first","Saved to cloud"]
+  ["Account deck · changes save to this device first",""]
 ]);
 function accountSyncMessage(message){
   if(accountSyncedMessages.has(message))return message;

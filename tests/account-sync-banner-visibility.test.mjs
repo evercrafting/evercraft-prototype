@@ -29,7 +29,7 @@ for(const [pending,synced] of [
  ['Deletion saved on this device · cloud sync pending','Deletion synced to cloud'],
  ['Imported on this device · cloud sync pending','Imported and saved to cloud'],
  ['Saved on this device · verifying cloud copy','Saved to cloud'],
- ['Account deck · changes save to this device first','Saved to cloud']
+ ['Account deck · changes save to this device first','']
 ])test('banner updates in place after outbox drains: '+pending,async()=>{
  const b=banner();
  b.set([pending.startsWith('Deletion')?'delete-pending':'queued','cached']);
