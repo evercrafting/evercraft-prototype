@@ -1,3 +1,4 @@
+import {bindSocialSearchClear} from './search-clear.mjs';
 import {privateVoiceTransport} from './voice-transport.mjs';
 import {mountVoiceConversation} from './voice-conversation.mjs';
 import {privateGroupMediaTransport} from './group-media-transport.mjs';
@@ -253,13 +254,15 @@ import { installedVoiceReleased, installedGroupDmReleased, installedGroupMediaRe
     return input;
   }
   function search(parent, label, value = '') {
-    const wrapper = node('label', null, parent, {class:'search social-search-field'});
+    const clearHost=node('div',null,parent,{class:'social-search-clear-field'});
+    const wrapper = node('label', null, clearHost, {class:'search social-search-field'});
     sectionIcon(node('span',null,wrapper,{'aria-hidden':'true'}),'search');
     const input = node('input', null, wrapper, {
       type:'search', placeholder:label, 'aria-label':label, maxlength:'80', autocomplete:'off',
       enterkeyhint:'search', class:'social-search'
     });
     input.value = value;
+    bindSocialSearchClear(input,clearHost,{signal:request?.signal});
     return input;
   }
   const matchesSearch = (term, ...fields) => {
@@ -606,6 +609,7 @@ import { installedVoiceReleased, installedGroupDmReleased, installedGroupMediaRe
         void scanFriendCamera({ video, signal: scan.signal, found(code) {
           stopCamera();
           lookup.value = code;
+          lookupClear.sync();
           friendState.textContent = 'Code scanned. Finding your friend…';
           form.requestSubmit();
         }, failed(message) {
@@ -628,7 +632,9 @@ import { installedVoiceReleased, installedGroupDmReleased, installedGroupMediaRe
       window.addEventListener('pagehide', stopCamera, { signal:viewing.signal });
       document.addEventListener('visibilitychange', () => { if (document.hidden) stopCamera(); }, { signal:viewing.signal });
       const form = node('form', null, find,{class:'social-connect-lookup'});
-      const lookup = field(form, 'Friend code, link, or @username', { maxlength:350,required:'',autocapitalize:'none',autocomplete:'off',spellcheck:'false',placeholder:'@username, friend code, or link',enterkeyhint:'search' });
+      const lookupHost=node('div',null,form,{class:'social-search-clear-field'});
+      const lookup = field(lookupHost, 'Friend code, link, or @username', { maxlength:350,required:'',autocapitalize:'none',autocomplete:'off',spellcheck:'false',placeholder:'@username, friend code, or link',enterkeyhint:'search' });
+      const lookupClear=bindSocialSearchClear(lookup,lookupHost,{signal:viewing.signal,active:current});
       const lookupSubmit=node('button','Find',form,{type:'submit',class:'btn',hidden:''});
       const syncLookupSubmit=()=>{lookupSubmit.hidden=!lookup.value.trim();};
       lookup.addEventListener('input',syncLookupSubmit);
@@ -731,7 +737,7 @@ import { installedVoiceReleased, installedGroupDmReleased, installedGroupMediaRe
         event.preventDefault();
         void runLookup();
       });
-      if (socialInvite) { lookup.value = socialInvite; form.requestSubmit(); }
+      if (socialInvite) { lookup.value = socialInvite; lookupClear.sync(); form.requestSubmit(); }
     } else {
       node('p','Friend lookup is not available in this build.',add);
     }
@@ -1051,8 +1057,8 @@ import { installedVoiceReleased, installedGroupDmReleased, installedGroupMediaRe
       if(!requestTabs||state===activeRequest)restoredProfileFallback=requestTabs?requestPanels.get(state).tab:groupTitle;
       let focus = groupTitle;
       node('span', String(members.length), groupTitle, { class: 'social-count', 'aria-label': members.length + ' entries' });
-      const filter = state==='friend' && members.length ? search(group, 'Search friends') : null;
-      if(filter){friendFilter=filter;filter.value=profileRestore?.filter??restored?.filter??'';}
+      const filter = state==='friend' && members.length ? search(group, 'Search friends',profileRestore?.filter??restored?.filter??'') : null;
+      if(filter){friendFilter=filter;}
       const entries = node('div', null, group);
       const renderFriends = () => {
         entries.replaceChildren();

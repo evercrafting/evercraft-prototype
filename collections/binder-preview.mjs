@@ -394,6 +394,25 @@ export function createPreviewMutationAttempt({send,reload,prepare,newOperation=(
   });
 }
 
+// A registered native button invokes the existing input handler exactly once.
+// Keep pointer focus in the search field and never reopen an inactive keyboard.
+export function bindCollectionSearchClear(input,button,current=()=>true){
+  const sync=()=>{button.hidden=!input.value||input.disabled||input.readOnly;};
+  const preserveFocus=event=>{if(event.button===0)event.preventDefault();};
+  button.addEventListener("pointerdown",preserveFocus);
+  button.addEventListener("mousedown",preserveFocus);
+  button.addEventListener("click",event=>{
+    if(!current()||!input.isConnected||!button.isConnected||input.disabled||input.readOnly||button.disabled||!input.value)return;
+    event.preventDefault();
+    if(event.detail===0&&input.ownerDocument.activeElement===button)input.focus({preventScroll:true});
+    input.value="";
+    sync();
+    input.dispatchEvent(new input.ownerDocument.defaultView.Event("input",{bubbles:true}));
+  });
+  input.addEventListener("input",sync);
+  input.addEventListener("compositionend",sync);
+  sync();
+}
 export function mountBinderPreview(host,api,{signal,registerRefresh,registerControl}={}){
   if(signal?.aborted)return Promise.resolve();
   const current=()=>!signal?.aborted;
@@ -463,6 +482,23 @@ export function mountBinderPreview(host,api,{signal,registerRefresh,registerCont
     control.id="collections-entry-"+crypto.randomUUID();title.htmlFor=control.id;
     return control;
   }
+  function searchClear(input,field){
+    field.classList.add("collection-search-clear-host");
+    const clear=add(field,"button");clear.type="button";clear.className="collection-search-clear";
+    clear.setAttribute("aria-label","Clear search");
+    const icon=doc.createElementNS("http://www.w3.org/2000/svg","svg");
+    icon.setAttribute("viewBox","0 0 24 24");icon.setAttribute("aria-hidden","true");
+    icon.setAttribute("fill","none");icon.setAttribute("stroke","currentColor");
+    icon.setAttribute("stroke-width","2");icon.setAttribute("stroke-linecap","round");
+    const lines=doc.createElementNS(icon.namespaceURI,"path");lines.setAttribute("d","m6 6 12 12M18 6 6 18");
+    icon.append(lines);clear.append(icon);
+    bindCollectionSearchClear(input,clear,current);
+  }
+  function wrapEntrySearch(input){
+    const field=input.parentElement;
+    const row=add(field,"div");row.className="collection-entry-search";
+    row.appendChild(input);searchClear(input,row);
+  }
   function searchField(parent,label,value,change){
     const field=add(parent,"div");field.className="collection-browse-search search";
     const title=add(field,"label",label);title.className="collection-visually-hidden";
@@ -476,7 +512,7 @@ export function mountBinderPreview(host,api,{signal,registerRefresh,registerCont
     icon.append(circle,handle);field.appendChild(icon);
     const input=add(field,"input");input.type="search";input.value=value;input.autocomplete="off";
     input.id="collection-browse-"+crypto.randomUUID();title.htmlFor=input.id;input.placeholder=label;
-    input.addEventListener("input",()=>change(input.value));return input;
+    input.addEventListener("input",()=>change(input.value));searchClear(input,field);return input;
   }
   async function refresh(minimumVersion=0){
     if(!current())return;
@@ -754,8 +790,9 @@ export function mountBinderPreview(host,api,{signal,registerRefresh,registerCont
       const entry=add(workspaceActions,"section");entry.setAttribute("aria-label","Add cards");
       add(entry,"h2","Add cards").tabIndex=-1;
       let selection=null,epoch=0;
-      const search=add(entry,"form"), searchLabel=add(search,"label","Find exact printing ");
-      const term=add(searchLabel,"input");term.type="search";term.required=true;term.maxLength=100;term.autocomplete="off";term.spellcheck=false;term.enterKeyHint="search";
+      const search=add(entry,"form");
+      const term=entryField(search,"Find exact printing","input");term.type="search";term.required=true;term.maxLength=100;term.autocomplete="off";term.spellcheck=false;term.enterKeyHint="search";
+      wrapEntrySearch(term);
       const go=add(search,"button","Find printings");go.type="submit";
       const results=add(entry,"div"), entryStatus=add(entry,"p");
       draftChecks.push(()=>term.value!==""||results.childElementCount>0);
@@ -854,7 +891,7 @@ export function mountBinderPreview(host,api,{signal,registerRefresh,registerCont
         let filter,matchStatus;
         if(matches.length>12){
           filter=entryField(results,"Filter printings by set, number or language","input");
-          filter.type="search";filter.autocomplete="off";filter.maxLength=100;
+          filter.type="search";filter.autocomplete="off";filter.maxLength=100;wrapEntrySearch(filter);
           matchStatus=add(results,"p");matchStatus.setAttribute("role","status");
         }
         const printing=entryField(results,"Exact printing","select");
