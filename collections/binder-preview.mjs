@@ -669,6 +669,7 @@ export function mountBinderPreview(host,api,{signal,registerRefresh,registerCont
     body.replaceChildren();
     const draftChecks=[];let displayedCopyReview=null;
     const intro=add(body,"header");add(intro,"h1","Grimoire");
+    const inventoryHeading=add(intro,"h2","Collections");inventoryHeading.className="collection-inventory-heading";
     const ownership=collectionOwnership(state.cards);
     const stats=add(intro,"dl");stats.className="collection-stats";stats.setAttribute("aria-label","Collection totals");
     for(const [label,value] of [["Owned copies",countText(ownership.totalCopies)],
