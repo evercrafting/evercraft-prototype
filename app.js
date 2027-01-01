@@ -17490,6 +17490,25 @@ function viewerPanelArtwork(card,selected){
 function viewerPrintingNumberIndex(text){const m=String(text||'').match(/ · #[^·]*$/);return m?m.index:-1;}
 function viewerPrintingSetLabel(text){const i=viewerPrintingNumberIndex(text);return i<0?String(text||''):String(text).slice(0,i);}
 function viewerPrintingNumberLabel(text){const i=viewerPrintingNumberIndex(text);return i<0?'':String(text).slice(i);}
+/* Role tags stay on one row: tags that do not fit are hidden and a "+N" chip takes their place. */
+function fitViewerRoleTags(scope){
+  const tags=scope?.querySelector?.(".card-panel-role .why .tags");
+  if(!tags)return;
+  const chips=[...tags.querySelectorAll(":scope > .tag:not(.tag-more)")];
+  let more=tags.querySelector(":scope > .tag-more");
+  for(const chip of chips)chip.hidden=false;
+  if(more)more.remove();
+  if(tags.scrollWidth<=tags.clientWidth+1)return;
+  more=document.createElement("span");
+  more.className="tag tag-more";more.setAttribute("aria-hidden","true");
+  tags.appendChild(more);
+  let hidden=0;
+  for(let i=chips.length-1;i>=0&&tags.scrollWidth>tags.clientWidth+1;i--){
+    chips[i].hidden=true;hidden++;
+    more.textContent="+"+hidden;
+  }
+  more.title=chips.filter(c=>c.hidden).map(c=>c.title||c.textContent).join(", ");
+}
 function setViewerDetailPart(parts,name,markup){
   const part=parts[name];
   if(part.markup===markup)return;
@@ -17500,6 +17519,7 @@ function setViewerDetailPart(parts,name,markup){
   part.markup=markup;
   part.node.hidden=!markup&&name!=="printing"&&name!=="actions";
   part.node.innerHTML=markup;
+  if(name==="role")fitViewerRoleTags(part.node);
   const replacement=id?document.getElementById(id):step?[...part.node.querySelectorAll(plus?"[data-inc]":"[data-dec]")]
     .find(control=>control.getAttribute(plus?"data-inc":"data-dec")===step):null;
   if(replacement&&!replacement.disabled)replacement.focus({preventScroll:true});
@@ -17579,7 +17599,7 @@ function Xt(){
   setViewerDetailPart(parts,"identity",'<div class="v-h"><h2 class="card-panel-name" id="vname" title="'+o(card.n)+'">'+o(card.n)+'</h2>'+
     (viewerCardUnreleased(card)?"":M.base==="synergy"&&!L.ctx?.synergyStandalone&&!L.ctx?.synergyProvisional&&!Xl(card)?viewerAddToDeckButtonMarkup("synergy-quick-add"):L.ctx?.synergyStandalone||M.base==="synergy"?"":cardQuickTrigger(card,"viewer"))+'</div>'+
     (card.tl?'<span class="vh">'+o(card.tl)+'</span>':"")+
-    '<p class="v-leg">'+(L.ctx?.synergyProvisional?'Commander · Legality unverified':Zs(card))+'</p>');
+    '<p class="v-leg">'+(L.ctx?.synergyProvisional?'Commander · Legality unverified':Zs(card,!!viewerUpcomingRowMarkup(card)))+'</p>');
 
   // Commander singleton: a plain "1 copy" label carries no information, so the
   // left of the price row is free for the Game Changer pill. Steppers (cards that
@@ -17650,6 +17670,7 @@ function Xt(){
       parts.transition=parts.identity.node.animate([{opacity:.84},{opacity:1}],{duration:120,easing:"ease-out"});
   }
   syncViewerCardSize();
+  fitViewerRoleTags(parts.role.node);
 }
 function renderBrowseViewerPanel(host,card){
   const n=q?.c||card,p=q?.p||null,fin=q?.fin||n.fin?.[0]||"nonfoil";
@@ -17750,6 +17771,7 @@ function renderBrowseViewerPanel(host,card){
       parts.transition=parts.identity.node.animate([{opacity:.84},{opacity:1}],{duration:120,easing:"ease-out"});
   }
   syncViewerCardSize();
+  fitViewerRoleTags(parts.role.node);
 }
 function freezeViewerArtwork(viewer){
   if(!viewer)return;

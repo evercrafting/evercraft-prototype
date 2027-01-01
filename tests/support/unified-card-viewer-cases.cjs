@@ -708,6 +708,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
         await page.evaluate(()=>document.querySelector("#g-champion-of-the-perished .open").click());
         await page.waitForSelector(".viewer.decklist-card-viewer #vinfo .v-leg");
         await page.waitForFunction(()=>!document.querySelector(".viewer.decklist-shared-transition"));
+        await page.waitForFunction(()=>{const v=document.querySelector(".viewer");return !!v&&Number(getComputedStyle(v).opacity)>=0.999&&!v.getAnimations().some(a=>a.playState==="running");});
         await page.waitForFunction(()=>[...document.querySelectorAll(".viewer #vinfo,.viewer .v-top,.viewer .v-close,.viewer .v-arrow,.viewer .slot.side .slide")].filter(el=>el.getBoundingClientRect().width>0).every(el=>Number(getComputedStyle(el).opacity)>=0.999));
         const drag=await page.evaluate(async()=>{
           const v=document.querySelector(".viewer");
@@ -726,7 +727,6 @@ module.exports=async function runUnifiedCardViewerCases(part){
             const ev=new Event(type,{bubbles:true,cancelable:true});Object.defineProperties(ev,{touches:{value:end?[]:[t]},targetTouches:{value:end?[]:[t]},changedTouches:{value:[t]}});card.dispatchEvent(ev);
           };
           const rest=sample();
-          const restChain=(()=>{const out=[];let e=v;while(e){const cs=getComputedStyle(e);out.push((e.id||String(e.className)).slice(0,50)+":"+cs.opacity+":"+cs.animationName+":"+cs.transitionProperty);e=e.parentElement}return out.join(" < ")+" anims="+document.getAnimations().map(a=>(a.animationName||"")+":"+a.playState+":"+(a.effect&&a.effect.target&&(a.effect.target.id||a.effect.target.className))).join(",")})();
           touch("touchstart",cy);
           const steps=[];
           for(let i=1;i<=6;i++){touch("touchmove",cy+10+i*8);await frame();steps.push(sample());}
@@ -738,7 +738,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
           return {probe:[document.getAnimations().length, tracked.map(el=>getComputedStyle(el).opacity+':'+getComputedStyle(el).visibility+':'+getComputedStyle(el).display).join(','), typeof document.documentElement],names:tracked.map(el=>{let chain=[],e=el;while(e&&e!==document.body){const cs=getComputedStyle(e);if(Number(cs.opacity)<0.999||cs.visibility!=='visible')chain.push((e.id||e.className)+':'+cs.opacity+'/'+cs.visibility);e=e.parentElement}return (el.id||el.className)+' <'+chain.join(' <')}),rest,steps,restored:restored||sample(),added,removed,count:tracked.length,open:!!document.querySelector(".viewer #vinfo")};
         });
         const label=spec.name+" drag";
-        console.log("RESTCHAIN",restChain);console.log("DRAGNAMES",JSON.stringify(drag.probe)+JSON.stringify(drag.names),JSON.stringify(drag.rest));assert.equal(drag.open,true,label+": cancelled drag keeps the viewer open");
+        assert.equal(drag.open,true,label+": cancelled drag keeps the viewer open");
         assert(drag.count>=5,label+": tracked panel, top chrome, close, arrows and side cards ("+drag.count+")");
         for(let k=0;k<drag.count;k++){
           const series=drag.steps.map(st=>st[k]);
@@ -777,6 +777,69 @@ module.exports=async function runUnifiedCardViewerCases(part){
       await page.waitForFunction(n=>Number(document.querySelector(".viewer #vqty")?.textContent)===n,before);
       await page.locator(".viewer .v-close").click();
       await page.waitForFunction(()=>!document.querySelector(".viewer"));
+
+      // 12. Deck Edit panel rows keep identical positions while swiping, and panel text stays inside the panel and unclipped.
+      if(spec.name!=="Desktop 1440"){
+        const panelGeometry=()=>page.evaluate(()=>{
+          const panel=document.querySelector(".viewer #vinfo .card-detail-panel");
+          const pr=panel.getBoundingClientRect();
+          const rows=[...panel.children].filter(e=>!e.hidden||getComputedStyle(e).display!=="none").map(e=>{const r=e.getBoundingClientRect();return (e.className.split(" ")[0])+":"+(r.top-pr.top).toFixed(1)+"/"+r.height.toFixed(1);});
+          return {name:(document.querySelector("#vname")?.textContent||"").trim(),print:(document.querySelector("#vprint")?.textContent||"").trim(),panelTop:pr.top,rows:rows.join(" ")};
+        });
+        const panelTextIssues=()=>page.evaluate(()=>{
+          const panel=document.querySelector(".viewer #vinfo .card-detail-panel");
+          const pr=panel.getBoundingClientRect(),pb=parseFloat(getComputedStyle(panel).paddingBottom);
+          const issues=[];
+          const walker=document.createTreeWalker(panel,NodeFilter.SHOW_TEXT);
+          while(walker.nextNode()){
+            const t=walker.currentNode;if(!t.textContent.trim())continue;
+            const el=t.parentElement;if(el.closest(".vh,[hidden]"))continue;
+            const cs=getComputedStyle(el);if(cs.display==="none"||cs.visibility==="hidden")continue;
+            const range=document.createRange();range.selectNodeContents(t);
+            for(const r of range.getClientRects()){
+              if(!r.width||!r.height)continue;
+              if(r.bottom>pr.bottom-pb+0.5||r.top<pr.top-0.5)issues.push(t.textContent.trim().slice(0,40)+" outside panel vertically");
+              const ellipsis=getComputedStyle(el).textOverflow==="ellipsis"||[...function*(){let e=el;while(e&&e!==panel){yield e;e=e.parentElement}}()].some(e=>getComputedStyle(e).textOverflow==="ellipsis");
+              if(!ellipsis&&(r.right>pr.right+0.5||r.left<pr.left-0.5))issues.push(t.textContent.trim().slice(0,40)+" outside panel horizontally");
+            }
+            for(let e=el;e&&e!==panel.parentElement;e=e.parentElement){
+              const c=getComputedStyle(e);
+              if(c.overflowY!=="visible"&&e.scrollHeight>e.clientHeight+1)issues.push(t.textContent.trim().slice(0,40)+" clipped vertically in "+(e.className||e.tagName));
+              if(c.overflowX!=="visible"&&e.scrollWidth>e.clientWidth+1&&c.textOverflow!=="ellipsis")issues.push(t.textContent.trim().slice(0,40)+" clipped horizontally in "+(e.className||e.tagName));
+              if(e.matches(".card-panel-print-meta,.v-leg,.why h3")&&e.scrollWidth>e.clientWidth+1)issues.push(t.textContent.trim().slice(0,40)+" truncated in "+e.className);
+            }
+          }
+          const print=panel.querySelector("#vprint");
+          if(print&&print.getBoundingClientRect().height>24)issues.push("Change printing subtitle wraps");
+          return issues;
+        });
+        for(const [w,h] of [[320,568],[375,667],[390,844],[430,932]]){
+          await page.setViewportSize({width:w,height:h});
+          await page.goto(server.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
+          await page.waitForSelector("#decklist-results .gc .open");
+          await page.evaluate(()=>document.querySelector("#g-ghoulish-procession .open").click());
+          await page.waitForSelector(".viewer.decklist-card-viewer #vinfo .v-leg");
+          await page.waitForFunction(()=>{const v=document.querySelector(".viewer");return !!v&&Number(getComputedStyle(v).opacity)>=0.999&&!v.getAnimations().some(a=>a.playState==="running");});
+          const label=spec.name+" "+w+"x"+h;
+          const first=await panelGeometry();
+          const prints=new Set([first.print]);
+          for(let i=0;i<12;i++){
+            const issues=await panelTextIssues();
+            assert.deepEqual(issues,[],label+" deck edit: panel text clipped or outside the panel on "+(await panelGeometry()).name+": "+JSON.stringify(issues));
+            const beforeName=(await panelGeometry()).name;
+            await page.locator(".viewer .v-arrow.r").click();
+            await page.waitForFunction(n=>(document.querySelector("#vname")?.textContent||"").trim()!==n,beforeName);
+            await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+            const g=await panelGeometry();
+            prints.add(g.print);
+            assert.equal(g.rows,first.rows,label+": panel rows moved or resized on "+g.name+" vs "+first.name+"\n"+g.rows+"\n"+first.rows);
+            assert(Math.abs(g.panelTop-first.panelTop)<=0.5,label+": panel top moved on "+g.name);
+          }
+          assert(prints.size>=3,label+": swiped across several different printings "+JSON.stringify([...prints]));
+          await page.locator(".viewer .v-close").click();
+          await page.waitForFunction(()=>!document.querySelector(".viewer"));
+        }
+      }
 
       assert.deepEqual(errors,[],spec.name+": zero page errors expected, got: "+errors.join("; "));
       await context.close();
