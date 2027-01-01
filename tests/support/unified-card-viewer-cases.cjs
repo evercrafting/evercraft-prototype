@@ -63,11 +63,13 @@ module.exports=async function runUnifiedCardViewerCases(part){
         if(url.startsWith("https://cards.scryfall.io/"))return route.fulfill({path:artPath,contentType:"image/webp",headers});
         return route.fallback();
       });
-      const appOrigin=new URL(server.base).origin;
+      // Scryfall is a public credential-free API. Mirror its wildcard CORS
+      // contract for the offline fixture, including WebKit preflight/navigation
+      // contexts; do not depend on a particular ephemeral loopback origin.
       await context.route("https://api.scryfall.com/**",async route=>{
-        const url=route.request().url();
-        const corsHeaders={"access-control-allow-origin":appOrigin,"access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":route.request().headers()["access-control-request-headers"]||"accept, content-type, cache-control, pragma","vary":"Origin, Access-Control-Request-Headers","cache-control":"no-store"};
-        if(route.request().method()==="OPTIONS")return route.fulfill({status:204,headers:corsHeaders});
+        const request=route.request(),url=request.url();
+        const corsHeaders={"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":request.headers()["access-control-request-headers"]||"accept, content-type, cache-control, pragma","access-control-max-age":"0","cache-control":"no-store"};
+        if(request.method()==="OPTIONS")return route.fulfill({status:204,headers:corsHeaders});
         if(url.includes("/cards/collection"))return route.fulfill({status:200,contentType:"application/json",headers:corsHeaders,body:JSON.stringify({object:"list",data:[],not_found:[]})});
         if(url.includes("/cards/search")){
           const decoded=decodeURIComponent(url);
@@ -314,14 +316,19 @@ module.exports=async function runUnifiedCardViewerCases(part){
         await page.waitForSelector(".viewer.synergy-card-viewer #vinfo");
         await page.waitForFunction(()=>{const v=document.querySelector(".viewer.synergy-card-viewer");return !!v?.querySelector("#vprintbtn")&&!!v.querySelector(".card-panel-name")&&!!v.querySelector("#vtcg");});
       };
-      // Standalone Synergy close removes the viewer synchronously but owns an
-      // asynchronous history.back(). Wait for the actual return entry before
-      // starting another route, otherwise WebKit can traverse back over it.
+      // Synergy has two genuine viewer routes: a standalone same-hash
+      // history entry and a card-specific URL. Both close asynchronously.
+      // Capture the actual mode and wait for the original route before the
+      // next layout journey, without requiring a standalone-only attribute.
       const closeSynergyViewer=async()=>{
-        const token=await page.locator(".viewer.synergy-card-viewer").getAttribute("data-synergy-standalone");
-        assert(token,spec.name+": Synergy viewer owns its history entry");
+        const entry=await page.locator(".viewer.synergy-card-viewer").evaluate(viewer=>({
+          token:viewer.dataset.synergyStandalone||null,
+          route:location.hash,
+          historyToken:history.state?.evercraftSynergyViewer||null
+        }));
+        assert(entry.token?entry.historyToken===entry.token&&entry.route==="#/synergy/gisa":entry.route.startsWith("#/synergy/gisa/c/"),spec.name+": Synergy viewer owns its history entry or card route: "+JSON.stringify(entry));
         await page.locator(".viewer .v-close").click();
-        await page.waitForFunction(t=>!document.querySelector(".viewer")&&location.hash==="#/synergy/gisa"&&history.state?.evercraftSynergyViewer!==t,token);
+        await page.waitForFunction(({token})=>!document.querySelector(".viewer")&&location.hash==="#/synergy/gisa"&&(!token||history.state?.evercraftSynergyViewer!==token),entry);
       };
       await openSynergyViewer();
       const synPrint=await page.evaluate(()=>{
