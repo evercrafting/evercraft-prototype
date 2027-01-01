@@ -3,6 +3,7 @@ const path=require("node:path");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cjs");
 const {scryfallFixtureDrain}=require("./scryfall-fixture-drain.cjs");
+const {serveViewerScryfallFixture}=require("./viewer-scryfall-http-fixture.cjs");
 const {commanderBrowserFixture}=require("../support/commander-policy-browser.cjs");
 
 async function checkGridTileCaptions(page,label){
@@ -45,11 +46,12 @@ module.exports=async function runUnifiedCardViewerCases(part){
   assert(["journey","fold","followups"].includes(part),"unknown unified viewer case part: "+part);
   const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
   const server=await serveHomeScreen(()=>path.resolve(__dirname,"../.."));
-  let browser;
+  let browser,scryfallHttp;
   const specs=wk
     ?[{name:"iPhone 13",opts:{...devices["iPhone 13"],serviceWorkers:"block"}}]
     :[{name:"Pixel 7",opts:{...devices["Pixel 7"],serviceWorkers:"block"}},{name:"Desktop 1440",opts:{viewport:{width:1440,height:900},serviceWorkers:"block"}}];
   try{
+    scryfallHttp=await serveViewerScryfallFixture();
     browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
     for(const spec of specs){
       const context=await browser.newContext(spec.opts);
@@ -57,7 +59,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
       // Mock Scryfall printing list & card search so tests are fast and deterministic offline/online
       const cmdFixture=await commanderBrowserFixture();
       const artPath=path.resolve(__dirname,"../../img/sol-ring-lg.webp");
-      await context.route("**/*",route=>{
+      await context.route(url=>url.origin!==scryfallHttp.origin,route=>{
         const url=route.request().url(),payload=cmdFixture.routes.get(url);
         const headers={"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":route.request().headers()["access-control-request-headers"]||"accept,content-type,cache-control,pragma"};
         if(route.request().method()==="OPTIONS"&&(url.startsWith("https://api.github.com/")||url.startsWith("https://raw.githubusercontent.com/")||payload))return route.fulfill({status:204,headers});
@@ -66,74 +68,11 @@ module.exports=async function runUnifiedCardViewerCases(part){
         if(url.startsWith("https://cards.scryfall.io/"))return route.fulfill({path:artPath,contentType:"image/webp",headers});
         return route.fallback();
       });
-      // Scryfall is a public credential-free API. Mirror its wildcard CORS
-      // contract for the offline fixture, including WebKit preflight/navigation
-      // contexts; do not depend on a particular ephemeral loopback origin.
-      const scryfall=scryfallFixtureDrain();
-      await context.route("https://api.scryfall.com/**",route=>scryfall.fulfill(route,async route=>{
-        const request=route.request(),url=request.url();
-        const corsHeaders={"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":request.headers()["access-control-request-headers"]||"accept, content-type, cache-control, pragma","access-control-max-age":"0","cache-control":"no-store"};
-        if(request.method()==="OPTIONS")return route.fulfill({status:204,headers:corsHeaders});
-        if(url.includes("/cards/collection"))return route.fulfill({status:200,contentType:"application/json",headers:corsHeaders,body:JSON.stringify({object:"list",data:[],not_found:[]})});
-        if(url.includes("/cards/search")){
-          const decoded=decodeURIComponent(url);
-          const oidMatch=decoded.match(/oracleid:([0-9a-f-]+)/i);
-          if(!oidMatch&&/noble[+ ]serpent/i.test(decoded)){
-            return route.fulfill({status:200,contentType:"application/json",headers:corsHeaders,body:JSON.stringify({object:"list",has_more:false,data:[{id:"a1510c0a-30d8-48b3-857f-6214f5e0efaf",oracle_id:"71112e61-a9af-47a9-9798-5bace5b2886c",games:["paper"],legalities:{commander:"legal"},color_identity:["B","G","U"],name:"The Noble Serpent",set:"nau",set_name:"Nau",collector_number:"1",lang:"en",released_at:"2027-02-05",finishes:["nonfoil"],prices:{usd:null},artist:"QA Artist",type_line:"Legendary Creature — Serpent Noble",mana_cost:"{5}{B}{G}{U}",scryfall_uri:"https://scryfall.com/card/nau/1",image_uris:{small:"https://cards.scryfall.io/small/front/a/1/a1510c0a.jpg",normal:"https://cards.scryfall.io/normal/front/a/1/a1510c0a.jpg",large:"https://cards.scryfall.io/large/front/a/1/a1510c0a.jpg"}}]})});
-          }
-          if(!oidMatch&&!/sol[+ ]ring/i.test(decoded))return route.fulfill({status:404,contentType:"application/json",headers:corsHeaders,body:JSON.stringify({object:"error",code:"not_found",status:404})});
-          const oid=oidMatch?oidMatch[1]:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-          const body=JSON.stringify({
-            object:"list",
-            has_more:false,
-            data:[
-              {
-                id:"11111111-1111-4111-8111-111111111111",
-                oracle_id:oid,games:["paper"],legalities:{commander:"legal"},color_identity:[],
-                name:"Sol Ring",
-                set:"cmm",
-                set_name:"Commander Masters",
-                collector_number:"410",
-                lang:"en",
-                finishes:["nonfoil","foil"],
-                prices:{usd:"1.85",usd_foil:"3.20"},
-                artist:"Mike Bierek",
-                type_line:"Artifact",
-                mana_cost:"{1}",
-                scryfall_uri:"https://scryfall.com/card/cmm/410",
-                image_uris:{
-                  small:"https://cards.scryfall.io/small/front/e/c/ec0001.jpg",
-                  normal:"https://cards.scryfall.io/normal/front/e/c/ec0001.jpg",
-                  large:"https://cards.scryfall.io/large/front/e/c/ec0001.jpg",
-                },
-              },
-              {
-                id:"22222222-2222-4222-8222-222222222222",
-                oracle_id:oid,games:["paper"],legalities:{commander:"legal"},color_identity:[],
-                name:"Sol Ring",
-                set:"sld",
-                set_name:"Secret Lair Drop",
-                collector_number:"999",
-                lang:"en",
-                finishes:["nonfoil","foil"],
-                prices:{usd:"14.50",usd_foil:"22.00"},
-                artist:"Rebecca Guay",
-                type_line:"Artifact",
-                mana_cost:"{1}",
-                scryfall_uri:"https://scryfall.com/card/sld/999",
-                frame_effects:["showcase"],
-                image_uris:{
-                  small:"https://cards.scryfall.io/small/front/e/c/ec0002.jpg",
-                  normal:"https://cards.scryfall.io/normal/front/e/c/ec0002.jpg",
-                  large:"https://cards.scryfall.io/large/front/e/c/ec0002.jpg",
-                },
-              },
-            ],
-          });
-          return route.fulfill({status:200,contentType:"application/json",headers:corsHeaders,body});
-        }
-        return route.fulfill({status:404,contentType:"application/json",headers:corsHeaders,body:JSON.stringify({object:"error",code:"not_found",status:404})});
-      }));
+      // All viewer Scryfall data comes from the real cross-origin loopback
+      // fixture. Any unredirected public Scryfall request is an explicit failure,
+      // never a live network call. Other existing mocks are unchanged.
+      const scryfall=scryfallFixtureDrain({fixtureOrigin:scryfallHttp.origin,externalSnapshot:scryfallHttp.snapshot});
+      await context.route("https://api.scryfall.com/**",route=>route.abort("blockedbyclient"));
 
       const page=await context.newPage();
       await scryfall.attach(page);
@@ -933,6 +872,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
     const cleanup=await Promise.allSettled([
       Promise.resolve().then(()=>browser?.close()),
       Promise.resolve().then(()=>server.close()),
+      Promise.resolve().then(()=>scryfallHttp?.close()),
     ]);
     const failures=cleanup.filter(result=>result.status==="rejected");
     if(failures.length)throw new AggregateError(failures.map(result=>result.reason),"unified viewer cleanup failed");

@@ -3,10 +3,10 @@ const {test}=require("node:test");
 const vm=require("node:vm");
 const {scryfallFixtureDrain,installScryfallFetchObserver}=require("./support/scryfall-fixture-drain.cjs");
 
-function browser(original){
+function browser(original,fixtureOrigin){
   const window={fetch:original};
   const context=vm.createContext({window,location:{href:"https://fixture.test/"},URL});
-  vm.runInContext("("+installScryfallFetchObserver.toString()+")()",context);
+  vm.runInContext("("+installScryfallFetchObserver.toString()+")("+JSON.stringify(fixtureOrigin)+")",context);
   return window;
 }
 function fixture(events=[]){
@@ -82,4 +82,31 @@ test("missing page or missing injected observer fails closed",async()=>{
   f.page.evaluate=async()=>null;
   await f.tracker.attach(f.page);
   await assert.rejects(f.tracker.drain("reload"),/observer missing/);
+});
+test("viewer transport maps only Scryfall to loopback and preserves method, options and failure",async()=>{
+  const calls=[],error=new Error("native fetch rejection");
+  const original=(...args)=>{calls.push(args);return Promise.reject(error)};
+  const w=browser(original,"http://127.0.0.1:42001");
+  const options={method:"POST",headers:{"content-type":"application/json"},body:"{}",signal:new AbortController().signal};
+  await assert.rejects(w.fetch("https://api.scryfall.com/cards/collection?q=a%20b",options),e=>e===error);
+  assert.equal(calls[0][0],"http://127.0.0.1:42001/cards/collection?q=a%20b");
+  assert.equal(calls[0][1],options);
+  assert.equal(w.__ecScryfallFixtureFetch.active.size,0);
+  await assert.rejects(w.fetch(new URL("https://api.scryfall.com/cards/search?q=a")),e=>e===error);
+  assert.equal(calls[1][0],"http://127.0.0.1:42001/cards/search?q=a");
+  assert.throws(()=>w.fetch({url:"https://api.scryfall.com/cards/search"}),/Unsupported Scryfall fixture request input/);
+  await assert.rejects(w.fetch("https://cards.scryfall.io/image.jpg"),e=>e===error);
+  assert.equal(calls[2][0],"https://cards.scryfall.io/image.jpg");
+});
+test("real HTTP response activity also resets the quiet interval",async()=>{
+  let time=0,activity=1,active=1;
+  const page={addInitScript:async()=>{},evaluate:async()=>({activity:0,active:[]})};
+  const tracker=scryfallFixtureDrain({now:()=>time,externalSnapshot:()=>({activity,active}),pause:async ms=>{
+    time+=ms;
+    if(time===100){activity++;active=0}
+    if(time===600){activity++;active=1}
+    if(time===700){activity++;active=0}
+  }});
+  await tracker.attach(page);await tracker.drain("reload");
+  assert.equal(time,1950);
 });

@@ -6,7 +6,7 @@ const {setTimeout:sleep}=require("node:timers/promises");
 // not a catch/empty result: pageerror and every app assertion remain strict.
 // Playwright network events can omit a terminal event for an intercepted
 // preflight, so they cannot establish whether the document's fetch is alive.
-function installScryfallFetchObserver(){
+function installScryfallFetchObserver(fixtureOrigin){
   const original=window.fetch;
   const state={active:new Map(),serial:0,activity:0};
   Object.defineProperty(window,"__ecScryfallFixtureFetch",{value:state});
@@ -15,6 +15,16 @@ function installScryfallFetchObserver(){
     try{url=new URL(args[0]?.url??args[0],location.href)}
     catch{return Reflect.apply(original,this,args)}
     if(url.hostname!=="api.scryfall.com")return Reflect.apply(original,this,args);
+    // Only viewer tests opt into the real local HTTP fixture. Keep the native
+    // fetch, method, headers, body and signal; only translate the mock URL.
+    // Reject an unfamiliar Request-shaped call rather than silently bypassing
+    // the fixture. EverCraft's provider transport supplies URL strings.
+    if(fixtureOrigin){
+      if(typeof args[0]!=="string"&&!(args[0] instanceof URL))throw new Error("Unsupported Scryfall fixture request input");
+      const mapped=new URL(fixtureOrigin);
+      mapped.pathname=url.pathname;mapped.search=url.search;
+      args[0]=mapped.href;
+    }
     const id=++state.serial;
     state.active.set(id,{method:args[1]?.method||args[0]?.method||"GET",path:url.pathname});
     state.activity++;
@@ -26,13 +36,13 @@ function installScryfallFetchObserver(){
 
 // Track both app fetch lifetime and intercepted response fulfillment, with
 // real Node monotonic time independent of page.clock.setFixedTime.
-function scryfallFixtureDrain({now=()=>performance.now(),pause=sleep}={}){
+function scryfallFixtureDrain({now=()=>performance.now(),pause=sleep,fixtureOrigin,externalSnapshot=()=>({activity:0,active:0})}={}){
   const routes=new Set();
   let page,lastRouteActivity=now();
   async function attach(target){
     if(page)throw new Error("Scryfall fixture observer already attached");
     page=target;
-    await page.addInitScript(installScryfallFetchObserver);
+    await page.addInitScript(installScryfallFetchObserver,fixtureOrigin);
   }
   async function fulfill(route,handler){
     routes.add(route);lastRouteActivity=now();
@@ -42,7 +52,7 @@ function scryfallFixtureDrain({now=()=>performance.now(),pause=sleep}={}){
   async function drain(label,{quietMs=1250,timeoutMs=15000}={}){
     if(!page)throw new Error(label+": missing Scryfall fixture page");
     const start=now();
-    let lastActivity=start,revision,active=[];
+    let lastActivity=start,revision,httpRevision,active=[],httpActive=0;
     while(now()-start<timeoutMs){
       const snapshot=await page.evaluate(()=>{
         const state=window.__ecScryfallFixtureFetch;
@@ -51,11 +61,13 @@ function scryfallFixtureDrain({now=()=>performance.now(),pause=sleep}={}){
       if(!snapshot)throw new Error(label+": Scryfall fetch observer missing from document");
       active=snapshot.active;
       if(snapshot.activity!==revision){revision=snapshot.activity;lastActivity=now()}
-      if(!active.length&&!routes.size&&now()-Math.max(lastActivity,lastRouteActivity)>=quietMs)return;
+      const http=externalSnapshot();httpActive=http.active;
+      if(http.activity!==httpRevision){httpRevision=http.activity;lastActivity=now()}
+      if(!active.length&&!routes.size&&!httpActive&&now()-Math.max(lastActivity,lastRouteActivity)>=quietMs)return;
       await pause(50);
     }
     throw new Error(label+": Scryfall fixture did not drain before document boundary ("+
-      active.length+" active fetches "+JSON.stringify(active)+", "+routes.size+" route handlers)");
+      active.length+" active fetches "+JSON.stringify(active)+", "+routes.size+" route handlers, "+httpActive+" HTTP fixture responses)");
   }
   return {attach,fulfill,drain};
 }
