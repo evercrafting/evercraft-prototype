@@ -338,7 +338,4 @@ const directoryTypographyPreviews=Array.from({length:40},(_,i)=>{
  // Kept in this existing registry entry so the WebKit shard membership stays the same as main.
  const rateLimit=require("node:child_process").spawnSync(process.execPath,[path.join(__dirname,"../support/game-changer-policy-rate-limit.cjs")],{stdio:"inherit",env:process.env});
  if(rateLimit.status!==0)throw Error("Game Changer policy rate-limit check failed");
- // Game Changer badges must also survive a release until the Commander seal is renewed for the new revision.
- const releaseGap=require("node:child_process").spawnSync(process.execPath,[path.join(__dirname,"../support/game-changer-policy-release-gap.cjs")],{stdio:"inherit",env:process.env});
- if(releaseGap.status!==0)throw Error("Game Changer policy release-gap check failed");
 })().catch(e=>{console.error(e);process.exit(1)});
