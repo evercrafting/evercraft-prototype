@@ -1,0 +1,112 @@
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { test } = require("node:test");
+const { runInNewContext } = require("node:vm");
+
+const app = readFileSync("app.js", "utf8");
+const start = app.indexOf("/* Unified segmented sub-navigation:");
+assert(start >= 0);
+const end = app.indexOf("\n})();", start) + 6;
+assert(end > start);
+const source = app.slice(start, end);
+
+test("fresh segmented rail mount measures rail geometry once without forced offsetWidth reflow and schedules childList mounts on rAF", () => {
+  const rails = [];
+  const micro = [];
+  const frames = [];
+  let mutation;
+  let pillOffsetReads = 0;
+
+  function makeRail() {
+    let pill = null;
+    const rail = {
+      nodeType: 1,
+      isConnected: true,
+      clientLeft: 0,
+      clientTop: 0,
+      scrollLeft: 0,
+      scrollTop: 0,
+      rectReads: 0,
+      classList: { contains: (s) => s === "library-layout-switch" },
+      matches: (s) => s !== ".ec-seg-indicator",
+      closest: () => null,
+      getAttribute: () => null,
+      getClientRects: () => [{}],
+      getBoundingClientRect() {
+        this.rectReads++;
+        return { left: 0, top: 0, width: 200, height: 40 };
+      },
+      querySelector: () => pill,
+      prepend(p) {
+        pill = p;
+      },
+      children: [0, 1].map((i) => ({
+        matches: () => true,
+        classList: { contains: (s) => s === "on" && i === 0 },
+        getAttribute: () => null,
+        getBoundingClientRect: () => ({ left: i * 100, top: 0, width: 100, height: 40 }),
+      })),
+    };
+    return rail;
+  }
+
+  runInNewContext(source, {
+    document: {
+      readyState: "complete",
+      documentElement: {},
+      querySelectorAll: () => rails,
+      createElement: () => {
+        const el = {
+          dataset: {},
+          style: {},
+          isConnected: true,
+          setAttribute() {},
+          removeAttribute(k) { delete this.dataset[k.replace(/^data-/, "")]; },
+          getBoundingClientRect() { return { left: 0, top: 0, width: 100, height: 40 }; },
+        };
+        Object.defineProperty(el, "offsetWidth", {
+          get() { pillOffsetReads++; return 100; },
+        });
+        return el;
+      },
+      addEventListener() {},
+      fonts: null,
+    },
+    addEventListener() {},
+    performance: { now: () => 0 },
+    matchMedia: () => ({ matches: false }),
+    requestAnimationFrame: (fn) => { frames.push(fn); return frames.length; },
+    cancelAnimationFrame: () => {},
+    queueMicrotask: (fn) => micro.push(fn),
+    MutationObserver: class { constructor(fn) { mutation = fn; } observe() {} },
+    ResizeObserver: class { observe() {} unobserve() {} },
+  });
+
+  // Simulate mounting a new route containing a fresh segmented rail via childList.
+  const rail = makeRail();
+  rails.push(rail);
+  const root = { nodeType: 1, matches: () => false, closest: () => null, querySelector: () => rail };
+  mutation([{ type: "childList", target: root, addedNodes: [rail], removedNodes: [] }]);
+
+  assert.equal(micro.length, 0, "childList-only route mount does not force syncAll in hashchange microtask");
+  assert.equal(frames.length, 1, "childList-only route mount schedules syncAll on animation frame");
+
+  // Run the scheduled animation frame.
+  const frame = frames.shift();
+  frame(16);
+
+  assert.equal(rail.rectReads, 1, "fresh rail mount reads rail layout geometry at most once");
+  assert.equal(pillOffsetReads, 0, "fresh rail mount never forces a post-insert offsetWidth reflow");
+  const pill = rail.querySelector();
+  assert.ok(pill, "fresh pill was inserted");
+  assert.equal(pill.dataset.ready, "1", "fresh pill is marked ready on first frame");
+  assert.equal(pill.dataset.still, "1", "fresh pill keeps transitions disabled on first paint");
+});
+
+test("primary dock route helpers keep memoization caches for Home and Card Directory", () => {
+  assert.match(app, /let commanderForYouLeadCache=null;/, "commanderForYouLead cache present");
+  assert.match(app, /let directoryBrowseCache=null;/, "Jd directory browse cache present");
+  assert.match(app, /let homeFitsCache=null;/, "Xd home fits cache present");
+  assert.match(app, /let homeComingSoonCache=null;/, "homeComingSoon cache present");
+  assert.match(app, /typeof Qa=="function"&&Qa\(Bt\)/, "renderClassicScreen scopes Qa to #app");
+});

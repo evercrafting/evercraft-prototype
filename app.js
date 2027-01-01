@@ -5040,6 +5040,9 @@ function updatePrimaryDockItems(rail,html){
   const same=(a,b)=>a.tagName===b.tagName&&a.getAttribute("href")===b.getAttribute("href")&&
     a.getAttribute("data-a")===b.getAttribute("data-a")&&a.children.length===b.children.length;
   if(!next.every((node,index)=>same(node,current[index])))return false;
+  // The deck dock cover keeps its mounted image only while it shows the same art.
+  const sameCover=(node,item)=>{const a=node.querySelector("img.dthumb"),b=item.querySelector("img.dthumb");return !a&&!b||!!a&&!!b&&a.getAttribute("src")===b.getAttribute("src");};
+  if(!next.every((node,index)=>sameCover(node,current[index])))return false;
   next.forEach((node,index)=>{
     const item=current[index];
     const cls=node.getAttribute("class")||"";
@@ -5067,7 +5070,7 @@ function bindDeckDockCover(root){
   image.addEventListener("error",update);
   update();
 }
-var ri="";function Tn(e){if(accountShellDocument&&(!accountShellDocument.editor||!["editing","saving"].includes(accountShellDocument.editor.phase))&&!(accountShellDocument.state==="ready"&&accountShellDocument.primary===M.base)){hideMountedAccountDock();return}if(M.base==="import"&&importUnderlay?.screen?.isConnected)return;var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();replaceDockItems(i,'<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"><span class="dock-cover-fallback" aria-hidden="true">'+m.decks+'</span></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]||n==="upgrades"&&v[0]==="synergy"?"on":"")+'"'+(n===v[0]||n==="upgrades"&&v[0]==="synergy"?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join("")),bindDeckDockCover(i),document.getElementById("capnav").className="cap"}else if(r){const dockMarkup=ac.map(function(v){
+var ri="";function Tn(e){if(accountShellDocument&&(!accountShellDocument.editor||!["editing","saving"].includes(accountShellDocument.editor.phase))&&!(accountShellDocument.state==="ready"&&accountShellDocument.primary===M.base)){hideMountedAccountDock();return}if(M.base==="import"&&importUnderlay?.screen?.isConnected)return;var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();const deckDockMarkup='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"><span class="dock-cover-fallback" aria-hidden="true">'+m.decks+'</span></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]||n==="upgrades"&&v[0]==="synergy"?"on":"")+'"'+(n===v[0]||n==="upgrades"&&v[0]==="synergy"?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join("");if(!updatePrimaryDockItems(i,deckDockMarkup))replaceDockItems(i,deckDockMarkup);bindDeckDockCover(i),document.getElementById("capnav").className="cap"}else if(r){const dockMarkup=ac.map(function(v){
   var current=c===v[0];
   return v[0]==="explore"?'<button type="button" class="explore-toggle'+(current?' on':'')+'" data-a="explore" aria-label="Explore" aria-haspopup="dialog" aria-expanded="'+(explorePanel?.phase==="open")+'"'+(current?' aria-current="page"':'')+'>'+exploreGlyph()+'<span>Explore</span></button>':
     '<a href="#/'+v[0]+'" class="'+(current?"on":"")+'"'+(current?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>";
@@ -6892,8 +6895,12 @@ function primePrimaryCaption(plans,signal){
     }
   },{once:true});
 }
+let homeFeedFrame=0;
 Me.home=function(){
-  updateHomeCardFeed();
+  if(homeFeedFrame){cancelAnimationFrame(homeFeedFrame);homeFeedFrame=0;}
+  const run=()=>{homeFeedFrame=0;if(M.base==="home")updateHomeCardFeed();};
+  if(typeof requestAnimationFrame==="function")homeFeedFrame=requestAnimationFrame(run);
+  else run();
   refreshHomeReleases();
 };
 function deckLibraryDisplayName(){
@@ -21636,10 +21643,23 @@ function commanderBrowseRows(cards,{context=commanderDeckContext(),excludeUsed=t
   return rows;
 }
 function commanderStarterPool(){return commanderSamples.map(([key])=>ee(key)).filter(Boolean)}
+let commanderForYouLeadCache=null;
 function commanderForYouLead(context=commanderDeckContext()){
+  const key=[
+    [...context.colors].sort().join(","),
+    [...context.themes].sort().join(","),
+    [...context.tribes].sort().join(","),
+    [...context.used].sort().join(","),
+    context.mainboard?.size||0,
+    context.profiles?.length||0,
+    Object.keys(N.cards).length,
+    Object.keys(h.decks).length
+  ].join("|");
+  if(commanderForYouLeadCache?.key===key)return commanderForYouLeadCache.rows;
   const pool=[...commanderStarterPool(),...Object.values(N.cards)];
-  const rows=commanderBrowseRows(pool,{context}).filter(row=>row.eligibility==="solo"||row.eligibility==="optional-pair");
-  return rows.slice(0,3);
+  const rows=commanderBrowseRows(pool,{context}).filter(row=>row.eligibility==="solo"||row.eligibility==="optional-pair").slice(0,3);
+  commanderForYouLeadCache={key,rows};
+  return rows;
 }
 // Prime the unfiltered For You list from the identical local shelf before
 // catalog hydration. New catalog results may extend, not reshuffle, its lead.
@@ -22555,12 +22575,16 @@ function homeDiscoverCommanders(){
         '<b>'+wholeWordNameMarkup(card.n)+'</b></button></li>';
     }).join("")+'</ul></section>';
 }
+let homeComingSoonCache=null;
 function homeComingSoon(){
   if(!G||G.error)return "";
+  const cacheKey=[todayReleaseDay(),releaseAlertsCacheKey(),revealImages.size].join("|");
+  if(homeComingSoonCache&&homeComingSoonCache.feed===G&&homeComingSoonCache.key===cacheKey)return homeComingSoonCache.markup;
   const next=magicNextFeaturedRelease(true);
-  if(!next)return "";
-  return '<section class="home-coming magic-screen" aria-labelledby="home-coming-title"><h2 class="vh2" id="home-coming-title"><span class="home-coming-label">Coming Soon</span> <a class="link" href="#/new">View New Releases '+m.next+'</a></h2>'+
-    magicFeaturedRelease(next,{home:true})+'</section>';
+  const markup=next?'<section class="home-coming magic-screen" aria-labelledby="home-coming-title"><h2 class="vh2" id="home-coming-title"><span class="home-coming-label">Coming Soon</span> <a class="link" href="#/new">View New Releases '+m.next+'</a></h2>'+
+    magicFeaturedRelease(next,{home:true})+'</section>':"";
+  homeComingSoonCache={feed:G,key:cacheKey,markup};
+  return markup;
 }
 function feedAlternateThumbnail(card){
   const images=revealImage(card);
@@ -23307,6 +23331,14 @@ function directoryPrintingPreference(a,b){
     Number((b.finishes||[]).includes("nonfoil"))-Number((a.finishes||[]).includes("nonfoil"))||
     String(a.cn).localeCompare(String(b.cn),undefined,{numeric:true});
 }
+let directoryBrowseCache=null;
+function directoryDecksCacheKey(allDecks,decks){
+  return allDecks.map(d=>d.id+":"+(ue(d)?.key||"")+":"+(d.name||"")+":"+(d.cmd||[]).join(",")).join(";")+"|"+decks.map(d=>d.id).join(",");
+}
+function releaseAlertsCacheKey(){
+  const alerts=h.feed?.alerts;
+  return alerts?Object.keys(alerts).filter(k=>alerts[k]).sort().join(","):"";
+}
 function Jd(){
   Et.exactCards??=new Map();
   Et.exactCards.clear();
@@ -23316,6 +23348,13 @@ function Jd(){
   const decks=directoryFitDecks(allDecks);
   if(!G){Xr();return directoryToolbar(view,allDecks,decks,null)+catalogStatus('Loading new releases…',true)}
   if(G.error)return directoryToolbar(view,allDecks,decks,null)+directoryEmpty("What’s new didn’t load","You can still search the full card catalog.");
+  const cacheKey=[view,list?1:0,fits?1:0,limit,allMode?1:0,h.prefs.printingsFits?1:0,sharedReleaseStale?1:0,todayReleaseDay(),directoryGridDensity(false),M.base,revealImages.size,directoryDecksCacheKey(allDecks,decks),releaseAlertsCacheKey()].join("|");
+  if(directoryBrowseCache&&directoryBrowseCache.feed===G&&directoryBrowseCache.key===cacheKey){
+    for(const [k,v] of directoryBrowseCache.exactCards)Et.exactCards.set(k,v);
+    Et.releaseViewer=directoryBrowseCache.releaseViewer;
+    Et.viewerResults=directoryBrowseCache.viewerResults;
+    return directoryBrowseCache.markup;
+  }
   const exactCoverage=Array.isArray(G.previewPrints);
   const cards=view==="printings"?(exactCoverage?Qr({forDecks:!!h.prefs.printingsFits}):directoryUniqueCards(Qr({forDecks:!!h.prefs.printingsFits}),printing=>printing.card,directoryPrintingPreference)).map(printing=>({card:printing.card,printing,matches:[]})):
     (exactCoverage&&view==="upcoming"?exactUpcomingCards():directoryUniqueCards(view==="upcoming"?Ma():lo())).map(card=>({card,matches:card.reprint?[]:De(card,decks)}));
@@ -23332,7 +23371,7 @@ function Jd(){
     directoryEmpty("Nothing here yet",view==="printings"?"Newly released printings will appear here. You can turn off Fits my decks to see every printing.":"Try another tab or search the full card catalog.",
       '<button class="btn sm" data-a="cxsearchfocus">Search cards</button>');
   const recommended=!allMode&&!fits&&view!=="printings"?directoryUniqueCards(matched,row=>row.card).sort((a,b)=>(b.matches[0].strength==="strong")-(a.matches[0].strength==="strong")||b.matches[0].score-a.matches[0].score).slice(0,3):[];
-  return directoryToolbar(view,allDecks,decks,matched.length,view==="printings"&&sharedReleaseStale?"Showing available printings. Checking for updates.":!fits&&view!=="printings"&&!decks.length?(allDecks.length?"Choose analyzed decks to check for fits.":"Analyze a saved deck to check for fits."):"")+'<section class="directory-section" id="directory-panel" role="tabpanel" aria-labelledby="directory-tab-'+view+'">'+
+  const __jdOut=directoryToolbar(view,allDecks,decks,matched.length,view==="printings"&&sharedReleaseStale?"Showing available printings. Checking for updates.":!fits&&view!=="printings"&&!decks.length?(allDecks.length?"Choose analyzed decks to check for fits.":"Analyze a saved deck to check for fits."):"")+'<section class="directory-section" id="directory-panel" role="tabpanel" aria-labelledby="directory-tab-'+view+'">'+
     '<div class="directory-heading-row"><h2 class="directory-heading" tabindex="-1">'+(upcomingFallback.length?La.upcoming:La[view])+'</h2>'+
     (upcomingFallback.length?'<button type="button" class="link" data-a="cxv" data-v="upcoming">See all '+m.next+'</button>':
       size>limit&&!allMode?'<button type="button" class="link" data-a="cxallbrowse" aria-controls="directory-panel">See all '+m.next+'</button>':"")+'</div>'+
@@ -23344,6 +23383,8 @@ function Jd(){
         '<p class="directory-browse-note">No recent releases. <button class="link" data-a="cxsearchfocus">Search all cards</button></p>':empty)+'</section>'+
     (recommended.length?'<section class="directory-section directory-personal"><h2 class="directory-heading">Recommended for you</h2><ul class="directory-results directory-recommendations">'+
       recommended.map(({card,matches})=>directoryCard(card,true,matches,12,null,true)).join("")+'</ul></section>':"");
+  directoryBrowseCache={feed:G,key:cacheKey,markup:__jdOut,exactCards:new Map(Et.exactCards),releaseViewer:Et.releaseViewer,viewerResults:Et.viewerResults};
+  return __jdOut;
 }
 I.cxallbrowse=function(){
   if(M.base!=="cards"||!Object.hasOwn(La,h.prefs.cxView)||M.id==="commanders")return;
@@ -23475,6 +23516,7 @@ function homeDiscoveryMatches(card,decks=homeDiscoveryDecks()){
   const keys=commanderIdentityKeys(card);
   return De(card,decks.filter(entry=>!keys.some(key=>entry.adopted.has(key))),{homeReveal:true});
 }
+let homeFitsCache=null;
 function Xd(){
   if(!G){Aa();return ""}
   if(G.error)return "";
@@ -23482,6 +23524,11 @@ function Xd(){
   homeReleaseRenderDay=todayReleaseDay();
   homeExactCards.clear();
   if(!decks.length)return "";
+  const cacheKey=[homeReleaseRenderDay,getHomeReleaseCache().cards.length,revealImages.size,directoryDecksCacheKey(decks,decks),releaseAlertsCacheKey()].join("|");
+  if(homeFitsCache&&homeFitsCache.feed===G&&homeFitsCache.key===cacheKey){
+    for(const [k,v] of homeFitsCache.exactCards)homeExactCards.set(k,v);
+    return homeFitsCache.markup;
+  }
   const recent=new Map();
   // Keep both classes from the retained verified feed ahead of the legacy
   // outage cache. A cached Oracle alias must not mask a confirmed preview.
@@ -23507,9 +23554,9 @@ function Xd(){
     }
     return picked.length===3;
   });
-  if(!picked.length)return "";
+  if(!picked.length){homeFitsCache={feed:G,key:cacheKey,markup:"",exactCards:new Map()};return "";}
   const heading='<h2 class="vh2" id="home-fits-title">New for Your Decks <a class="link" href="#/cards">Browse cards '+m.next+'</a></h2>';
-  return '<section class="home-fits magic-screen" aria-labelledby="home-fits-title">'+heading+'<ul class="home-fit-list'+(picked.length>1?" directory-grid home-fit-grid":"")+'">'+picked.map(({card,fit})=>{
+  const __xdOut='<section class="home-fits magic-screen" aria-labelledby="home-fits-title">'+heading+'<ul class="home-fit-list'+(picked.length>1?" directory-grid home-fit-grid":"")+'">'+picked.map(({card,fit})=>{
     const key=card.sid||card.set+"/"+card.cn+":"+card.s;
     homeExactCards.set(key,card);
     const strategy=directoryCardStrategy(card);
@@ -23520,6 +23567,8 @@ function Xd(){
       (strategy.shortWarning?'<small class="home-fit-warning">'+o(strategy.shortWarning)+'</small>':"")+'</span></button>'+
       (card.preview&&card.feedId?releaseReminder({id:card.feedId,n:card.n},card.released):"")+'</li>';
   }).join("")+'</ul></section>';
+  homeFitsCache={feed:G,key:cacheKey,markup:__xdOut,exactCards:new Map(homeExactCards)};
+  return __xdOut;
 }
 const homeExactCards=new Map();
 
@@ -30129,7 +30178,7 @@ function H(e){cancelSharedTapPress();if(accountShellDocument){renderMountedAccou
    }
  }
 }function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;
- if(M.base==="collections"&&mountedCollectionsRouteActive()&&collectionRouteController&&!collectionRouteController.signal.aborted)return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function recordDeckOpen(deck){
+ if(M.base==="collections"&&mountedCollectionsRouteActive()&&collectionRouteController&&!collectionRouteController.signal.aborted)return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(Bt),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function recordDeckOpen(deck){
   deck.opened=X();
   if(accountShellDocument)accountShellDocument.actions.saveDeckOpen?.(deck.id,deck.opened);
   else P();
@@ -33526,6 +33575,13 @@ document.addEventListener("visibilitychange",()=>{
 (function(){
   const RAIL=".seg.magic-tabs,.seg.directory-tabs,.seg.commander-tabs,.library-layout-switch,.directory-layout,.decklist-option-view";
   const memory=new Map(),painted=new Map(),moving=new Map();
+  const freshRailGeometry=new Map();
+  let railViewport=innerWidth+"x"+innerHeight;
+  addEventListener("resize",()=>{railViewport=innerWidth+"x"+innerHeight;freshRailGeometry.clear();},{passive:true});
+  function railGeometryKey(rail,btn){
+    const list=items(rail);
+    return kindOf(rail)+"|"+railViewport+"|"+list.indexOf(btn)+"|"+list.map(n=>n.textContent.trim()).join("|")+"|"+(rail.getAttribute("aria-label")||"");
+  }
   let paintFrame=0;
   // A rerender can replace a pill mid-glide. Remember the last presented
   // geometry only while moving; never poll every rail on an idle frame.
@@ -33576,16 +33632,31 @@ document.addEventListener("visibilitychange",()=>{
     pill.style.width=g.w+"px";pill.style.height=g.h+"px";pill.style.transform="translate3d("+g.x+"px,"+g.y+"px,0)";
     return true;
   }
+  // getClientRects() forces style and layout of the freshly mounted screen.
+  // A rail is undisplayed only when it or an ancestor is display:none (or disconnected).
+  const railDisplayed=rail=>{for(let node=rail;node;node=node.parentElement){if(getComputedStyle(node).display==="none")return false;}return true;};
   function sync(rail){
-    if(!rail.isConnected||!rail.getClientRects().length)return;
+    if(!rail.isConnected||!railDisplayed(rail))return;
     let pill=rail.querySelector(":scope > .ec-seg-indicator");
     const fresh=!pill;
-    if(fresh){pill=document.createElement("span");pill.className="ec-seg-indicator";pill.setAttribute("aria-hidden","true");rail.prepend(pill);}
     const btn=activeOf(rail),kind=kindOf(rail);
-    if(!btn){stopPaint(kind);pill.style.opacity="0";pill.removeAttribute("data-ready");return;}
-    if(pill.style.opacity)pill.style.opacity="";
-    const g=geometry(rail,btn),key=items(rail).indexOf(btn);
+    if(!btn){
+      stopPaint(kind);
+      if(fresh){pill=document.createElement("span");pill.className="ec-seg-indicator";pill.setAttribute("aria-hidden","true");rail.prepend(pill);}
+      pill.style.opacity="0";pill.removeAttribute("data-ready");return;
+    }
+    // Measure geometry before mutating the rail with a fresh pill so mounting a
+    // screen triggers at most one layout pass instead of three.
+    // A freshly mounted rail whose tabs match an earlier measurement at the same
+    // viewport reuses that geometry, so the new screen is laid out once for paint
+    // instead of once here and again for paint. The settled check after paint
+    // corrects any difference.
+    const freshKey=fresh?railGeometryKey(rail,btn):null;
+    const cachedFresh=freshKey?freshRailGeometry.get(freshKey):null;
+    const g=cachedFresh||geometry(rail,btn),key=items(rail).indexOf(btn);
+    if(freshKey&&!cachedFresh)freshRailGeometry.set(freshKey,g);
     if(fresh){
+      pill=document.createElement("span");pill.className="ec-seg-indicator";pill.setAttribute("aria-hidden","true");
       let prev=memory.get(kind);
       // Start from wherever the previous pill was last painted, so a second
       // re-render mid-slide (async Commander results) carries the motion on
@@ -33594,17 +33665,28 @@ document.addEventListener("visibilitychange",()=>{
       stopPaint(kind);
       const slide=!!from&&Math.abs(from.railW-g.railW)<1&&!reduce()&&(Math.abs(from.x-g.x)>1||Math.abs(from.y-g.y)>1||Math.abs(from.w-g.w)>1||Math.abs(from.h-g.h)>1);
       if(slide)prev={...prev,...from};
+      const initial=slide?prev:g;
       pill.dataset.still="1";
       if(slide)pill.dataset.pending="1";
-      apply(pill,slide?prev:g);
+      apply(pill,initial);
       pill.dataset.ready="1";
-      // Keep transitions off through the first painted frame so a new pill never
-      // grows or slides in from zero on first paint.
-      void pill.offsetWidth;
-      rememberPaint(rail,pill);
+      rail.prepend(pill);
+      // A fresh pill enters the DOM with data-still="1" already set and holds it
+      // across two animation frames, so it does not need a forced reflow or a
+      // post-insert geometry read to seed its painted coordinates.
+      painted.set(kind,{x:initial.x,y:initial.y,w:initial.w,h:initial.h,railW:g.railW});
       const release=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
         if(!pill.isConnected||pill.dataset.ready!=="1")return;
         pill.removeAttribute("data-still");
+        if(cachedFresh&&!slide){
+          const selected=activeOf(rail);
+          if(selected){
+            const actual=geometry(rail,selected);
+            freshRailGeometry.set(freshKey,actual);
+            if(apply(pill,actual))followPaint(rail,pill);
+            memory.set(kind,{...actual,key:items(rail).indexOf(selected),at:performance.now()});
+          }
+        }
         if(slide){
           pill.removeAttribute("data-pending");
           // The active tab may have changed a second time before first paint.
@@ -33615,6 +33697,7 @@ document.addEventListener("visibilitychange",()=>{
       }));
       release();
     }else if(pill.dataset.ready!=="1"){
+      if(pill.style.opacity)pill.style.opacity="";
       stopPaint(kind);
       pill.dataset.still="1";apply(pill,g);pill.dataset.ready="1";void pill.offsetWidth;
       rememberPaint(rail,pill);
@@ -33622,6 +33705,7 @@ document.addEventListener("visibilitychange",()=>{
     }else if(pill.dataset.still==="1"&&pill.dataset.pending==="1"){
       // A replacement pill is holding the previous position until its slide starts.
     }else{
+      if(pill.style.opacity)pill.style.opacity="";
       // Selection can land while a fresh pill still has transitions disabled for
       // its first paint; re-enable them before moving so the pill glides.
       if(pill.dataset.still==="1"){void pill.offsetWidth;pill.removeAttribute("data-still");}
@@ -33630,8 +33714,10 @@ document.addEventListener("visibilitychange",()=>{
     memory.set(kind,{...g,key,at:performance.now()});
   }
   const syncAll=()=>document.querySelectorAll(RAIL).forEach(sync);
-  let queued=false;
-  const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;syncAll();});};
+  let queued=false,queuedFrame=0;
+  const flushSync=()=>{queued=false;if(queuedFrame){cancelAnimationFrame(queuedFrame);queuedFrame=0;}syncAll();};
+  const schedule=()=>{if(queued)return;queued=true;queueMicrotask(flushSync);};
+  const scheduleFrame=()=>{if(queued||queuedFrame)return;if(typeof requestAnimationFrame==="function")queuedFrame=requestAnimationFrame(flushSync);else schedule();};
   // Own observations only for mounted rails and their direct controls. Resize
   // delivery must not resample unrelated rails or retired route elements.
   const watched=new Map();
@@ -33677,7 +33763,7 @@ document.addEventListener("visibilitychange",()=>{
     }
     return changed.some(node=>node.nodeType===1&&(watched.has(node)||node.matches(RAIL)||node.querySelector(RAIL)));
   }
-  new MutationObserver(records=>{if(records.some(railMutation)){watch();schedule();}}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-selected","aria-pressed"]});
+  new MutationObserver(records=>{const relevant=records.filter(railMutation);if(!relevant.length)return;watch();if(relevant.some(record=>record.type==="attributes"))schedule();else scheduleFrame();}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-selected","aria-pressed"]});
   addEventListener("resize",syncAll,{passive:true});
   addEventListener("pageshow",syncAll);
   const preference=matchMedia("(prefers-reduced-motion: reduce)");
@@ -33953,11 +34039,13 @@ function motionSurfaceChanged(records,previous,current){
 })();
 
 /* Decklist section tabs: slide the existing underline to the active section, adjusting its width. */
+function railDisplayedJump(rail){for(let node=rail;node;node=node.parentElement){if(getComputedStyle(node).display==="none")return false;}return true;}
+
 (function(){
   const railNow=()=>document.getElementById("jump");
   function sync(){
     const rail=railNow();
-    if(!rail||!rail.getClientRects().length)return;
+    if(!rail||!railDisplayedJump(rail))return;
     let line=rail.querySelector(":scope > .ec-jump-indicator");
     const fresh=!line;
     if(fresh){line=document.createElement("span");line.className="ec-jump-indicator";line.setAttribute("aria-hidden","true");rail.append(line);}
