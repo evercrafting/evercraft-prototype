@@ -665,7 +665,7 @@ function be(card,options){
   const deckTile=(options.deckTile||options.evidencePrinting)?deckTileSource(card,url,deckTilePrinting(card,E)):null;
   const deckPrinting=deckTile?.id;
   if(deckTile)url=deckTile.url;
-  if(!options.thumb||options.lg||options.upgrade||(innerWidth<=600?innerWidth*.33:240)*(devicePixelRatio||1)>146)url=fullCardArtworkSource(url,options.lg||options.upgrade?"large":"normal");
+  if(!options.thumb||options.lg||options.upgrade||((typeof layoutViewportWidth==="function"?layoutViewportWidth():innerWidth)<=600?(typeof layoutViewportWidth==="function"?layoutViewportWidth():innerWidth)*.33:240)*(devicePixelRatio||1)>146)url=fullCardArtworkSource(url,options.lg||options.upgrade?"large":"normal");
   const upgradePrinting=options.upgrade?upgradeArtworkPrinting(card,url):null;
   if(upgradePrinting)url=recoveredPrintingArt.get(artworkRecoveryKey(url,upgradePrinting,"large"))||url;
   var responsive=!options.upgrade&&options.thumb&&!options.lg&&responsiveCardTile(card,url);
@@ -692,6 +692,11 @@ function deckCommanderImage(deck){
   }
   return printing?.normal||card.remote?.normal||(card.sid?We(card.sid):"img/"+card.s+".webp");
 }
+// innerWidth forces pending style and layout to be flushed. The viewport width
+// only changes on resize, so reuse the last value between resizes.
+let cachedLayoutViewportWidth=0;
+function layoutViewportWidth(){return cachedLayoutViewportWidth||(cachedLayoutViewportWidth=innerWidth);}
+addEventListener("resize",()=>{cachedLayoutViewportWidth=0;},{passive:true});
 function warmDeckArt(deck,count){
   if(!deck||navigator.connection?.saveData)return;
   const draft=Ua[deck.id]?.qty, saved=deck.cards||{};
@@ -700,7 +705,7 @@ function warmDeckArt(deck,count){
     .sort(decklistCardOrder)
     .map(card=>({card,section:fn.indexOf(Ms(card,deck))}))
     .sort((a,b)=>a.section-b.section).map(entry=>entry.card);
-  const useThumb=(innerWidth<=600?innerWidth*.33:240)*(devicePixelRatio||1)<=244;
+  const useThumb=((typeof layoutViewportWidth==="function"?layoutViewportWidth():innerWidth)<=600?(typeof layoutViewportWidth==="function"?layoutViewportWidth():innerWidth)*.33:240)*(devicePixelRatio||1)<=244;
   const urls=cards.slice(0,count).map(card=>{
     const selected=deckTilePrinting(card,deck);
     const url=deckTileSource(card,Te(card,false,deck,selected),selected).url;
@@ -12113,7 +12118,8 @@ function settingsDetail(id){
     const releaseDate=document.querySelector('meta[name="evercraft-release-date"]')?.content;
     return '<div class="settings-about"><div class="settings-red-brand"><img src="brand/evercraft-icon-small-red.svg" width="32" height="32" alt=""><img class="settings-brand" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft"></div><p class="settings-note">Independent Commander companion</p>'+
       (appVersion?'<p class="settings-version">Version '+o(appVersion)+'</p>':"")+
-      '<p class="settings-build-label">Build '+o(shortBuild)+(releaseDate?' · '+o(Ot(releaseDate)):'')+'</p>'+
+      '<p class="settings-build-label" title="App asset identity and metadata date">Build '+o(shortBuild)+(releaseDate?' · '+o(Ot(releaseDate)):'')+'</p>'+
+      '<p class="settings-note settings-loaded-shell">Loaded shell: '+o(version.length<=2050&&/^ec5\.0\.release-[a-z0-9.-]+$/i.test(version)?(version.length>120?version.slice(0,72)+"…"+version.slice(-40):version):"Unavailable")+'</p>'+
       '<button type="button" class="settings-copy-diagnostics" data-a="copy-diagnostics">'+m.paste+' Copy Diagnostics</button>'+
       '<textarea id="settings-diagnostics" class="ptext" aria-label="Diagnostic report to copy" readonly hidden></textarea></div>'+
       settingsGroup("Support &amp; legal",row("Help &amp; Feedback","","#/help",false,"support")+
@@ -13925,6 +13931,7 @@ function decklistHeaderInset(){
 function decklistScrollBehavior(){
   return matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth";
 }
+let decklistMountedAtTop=false;
 function Kt(){
   refreshDecklistSelection();
   var main=document.getElementById("listmain"),header=document.getElementById("listchrome");
@@ -13982,7 +13989,9 @@ function Kt(){
   });
   // The return control starts hidden. At the top it stays hidden, so the
   // header height only needs measuring when the list opens already scrolled.
-  if(main.scrollTop>0)sync();
+  // A list that was just mounted without a restored scroll position is at the
+  // top, so skip the scroll read that would force the new list to lay out.
+  if(!(typeof decklistMountedAtTop!=="undefined"&&decklistMountedAtTop)&&main.scrollTop>0)sync();
 }
 function pd(section){
   var target=document.getElementById("sec-"+section),main=document.getElementById("listmain");
@@ -14011,6 +14020,28 @@ function ha(){
   if(M.base!=="list")return;
   const main=document.getElementById("listmain");
   if(!main)return;
+  if(typeof decklistMountedAtTop!=="undefined"&&decklistMountedAtTop&&!qn.jump){
+    // Freshly mounted at the top: the first category is the active one, and the
+    // new rail already marks it current at scrollLeft 0. Select it without the
+    // section and rail geometry reads that would force the new list to lay out.
+    decklistMountedAtTop=false;
+    const first=document.querySelector("#jump [data-jump]:not([data-jump='Tokens'])");
+    if(first){
+      const rail=document.getElementById("jump"),section=first.dataset.jump;
+      if(!(qn.active===section&&rail?.querySelector('[aria-current="true"]')?.dataset.jump===section)){
+        qn.active=section;
+        const previous=rail?.querySelector('[aria-current="true"]');
+        if(previous&&previous!==first){
+          previous.classList.remove("on");
+          previous.setAttribute("aria-current","false");
+        }
+        first.classList.add("on");
+        first.setAttribute("aria-current","true");
+      }
+      return;
+    }
+  }
+  decklistMountedAtTop=false;
   const scrollTop=main.scrollTop;
   if(qn.jump?.main===main){
     if(Math.abs(scrollTop-qn.jump.goal)>1)return;
@@ -14195,9 +14226,12 @@ const analysisEvidenceViews=new WeakMap();
 const analysisUnmatchedRoleEvidence="Saved card evidence is incomplete. Reanalyze to refresh the breakdown.";
 function analysisEvidenceView(run,deck){
   const cached=analysisEvidenceViews.get(run);
-  if(cached?.deck===deck)return cached;
-  const roles={};
   const rows=Ve(run.list,deck);
+  // Saved runs outlive the hydrated catalog. Reuse role classification only
+  // within this synchronous render pass and only for the same resolved rows.
+  if(cached?.deck===deck&&cached.rows.length===rows.length&&
+    rows.every((row,index)=>row.c===cached.rows[index].c&&row.q===cached.rows[index].q))return cached;
+  const roles={};
   rows.forEach(row=>{
     const detected=run.evidence?.cards?.[row.c.s]?.roles??deckCardEvidence(row.c,deck).roles;
     detected.forEach(role=>{if(_e[role])(roles[role]||=[]).push(row)});
@@ -14215,6 +14249,9 @@ function analysisEvidenceView(run,deck){
   }
   const view={deck,roles,rows,counts,savedEngineRoles,unmatchedEngineRoles};
   analysisEvidenceViews.set(run,view);
+  queueMicrotask(()=>{
+    if(analysisEvidenceViews.get(run)===view)analysisEvidenceViews.delete(run);
+  });
   return view;
 }
 function analysisArtworkGroup(rows,context,layout=true,warmCount=0){
@@ -20766,6 +20803,7 @@ const releaseRefreshInterval=30*60*1000;
 const bundledReleaseRetryDelays=[700,2600,8000];
 let bundledReleaseRetry,bundledReleaseRetryAttempt=0;
 let lastReleaseCheck=0,lastBundledReleaseCheck=0,bundledReleaseFeed,sharedReleaseFeed,sharedReleaseSignature;
+let sharedReleaseSnapshotDay,sharedReleaseSnapshotSignature,sharedReleaseSnapshotWrite;
 function fetchCurrentJson(url,signal){
   return fetch(url,{cache:"no-cache",signal}).then(response=>{
     if(!response.ok)throw new Error("JSON request failed: "+response.status);
@@ -20913,27 +20951,43 @@ function sharedPrintingsRecord(payload,slot="latest"){
 }
 async function restoreSharedPrintings(){
   try{
-    let feed=await sharedPrintingsRecord();
-    if(!feed){
-      const cache=await caches.open(sharedPrintingsCache);
-      const cached=await cache.match(sharedCardData+"releases.json");
-      if(!cached)return;
-      feed=await cached.json();
-    }
-    if(!sharedReleaseFeed&&validSharedReleaseFeed(feed)&&feed.printingCoverageDays===releaseWindows.printings&&
-       recentlyReleased(feed.asOf,releaseWindows.printings)){
+    // Both existing public storage paths are bounded and read in parallel.
+    // A successful fallback can be newer than an older nonempty IDB record.
+    const [record,cached]=await Promise.all([sharedPrintingsRecord(),cachedSharedPrintings()]);
+    const admitted=feed=>validSharedReleaseFeed(feed)&&feed.printingCoverageDays===releaseWindows.printings&&
+      recentlyReleased(feed.asOf,releaseWindows.printings);
+    const checked=feed=>{
+      const time=Date.parse(feed.checkedAt||"");
+      return Number.isFinite(time)&&time<=Date.now()+60000?time:-Infinity;
+    };
+    let feed=admitted(record)?record:null;
+    if(admitted(cached)&&(!feed||
+       (releaseDay(cached.asOf)>releaseDay(feed.asOf)||
+        releaseDay(cached.asOf)===releaseDay(feed.asOf)&&checked(cached)>checked(feed))&&
+       coversRetainedPrintings(cached,feed)))feed=cached;
+    if(!sharedReleaseFeed&&feed){
       sharedReleaseFeed=feed;sharedReleaseSignature=JSON.stringify([feed.previews,feed.prints,feed.previewPrints??null,feed.firstPaperReleases??null]);
+      sharedReleaseSnapshotDay=releaseDay(feed.asOf);sharedReleaseSnapshotSignature=sharedReleaseSignature;
       sharedReleaseStale=true;
       applyReleaseFeed(mergedReleaseFeed(),true);
     }
   }catch{}
 }
+function cachedSharedPrintings(){
+  return new Promise(resolve=>{
+    let finished=false;
+    const finish=value=>{if(finished)return;finished=true;clearTimeout(timer);resolve(value);};
+    const timer=setTimeout(()=>finish(null),1000);
+    Promise.resolve().then(()=>caches.open(sharedPrintingsCache)).then(cache=>
+      cache.match(sharedCardData+"releases.json")).then(cached=>cached?cached.json():null).then(finish,()=>finish(null));
+  });
+}
 function storeSharedPrintings(feed){
-  if(feed.printingCoverageDays!==releaseWindows.printings)return;
+  if(feed.printingCoverageDays!==releaseWindows.printings)return Promise.resolve(null);
   const payload=JSON.stringify(feed);
-  if(payload.length>1024*1024)return;
-  void sharedPrintingsRecord(feed).then(saved=>saved||caches.open(sharedPrintingsCache).then(cache=>
-    cache.put(sharedCardData+"releases.json",new Response(payload,{headers:{"Content-Type":"application/json"}})))).catch(()=>{});
+  if(payload.length>1024*1024)return Promise.resolve(null);
+  return sharedPrintingsRecord(feed).then(saved=>saved?true:caches.open(sharedPrintingsCache).then(cache=>
+    cache.put(sharedCardData+"releases.json",new Response(payload,{headers:{"Content-Type":"application/json"}}))).then(()=>true)).catch(()=>false);
 }
 function retrySharedPrintings(){
   const delay=[20000,90000][sharedReleaseRetryAttempt];
@@ -21042,9 +21096,26 @@ async function readSharedReleases(checkBundled,onlyBundled=false){
       clearTimeout(sharedReleaseRetry);sharedReleaseRetry=null;
       const signature=JSON.stringify([next.previews,next.prints,next.previewPrints??null,next.firstPaperReleases??null]);
       sharedReleaseFeed=next;
+      // Track the admitted complete offline snapshot separately from live content.
+      // Same-content UTC-day refreshes extend its lifetime without repainting;
+      // partial snapshots cannot reset the marker or cause duplicate writes.
+      const snapshotDay=releaseDay(next.asOf);
+      if(next.printingCoverageDays===releaseWindows.printings&&
+         (snapshotDay!==sharedReleaseSnapshotDay||signature!==sharedReleaseSnapshotSignature)){
+        sharedReleaseSnapshotDay=snapshotDay;sharedReleaseSnapshotSignature=signature;
+        const write={};
+        sharedReleaseSnapshotWrite=write;
+        // A failed durable write is not a retained snapshot. Keep the in-flight
+        // marker to coalesce identical refreshes, then allow the next ordinary
+        // refresh to retry only if both existing storage paths failed.
+        void storeSharedPrintings(next).then(saved=>{
+          if(sharedReleaseSnapshotWrite!==write)return;
+          sharedReleaseSnapshotWrite=null;
+          if(saved===false){sharedReleaseSnapshotDay=undefined;sharedReleaseSnapshotSignature=undefined;}
+        });
+      }
       if(signature!==sharedReleaseSignature){
         sharedReleaseSignature=signature;
-        storeSharedPrintings(next);
         if(mt)appendScanNames(mt,liveScanNames());
         changed=true;
       }
@@ -29983,7 +30054,7 @@ function routeArtworkKey(image,scope){
   // Responsive resource selection is part of identity. Never reuse a tiny
   // scan for a wider grid or carry a previous edition/face through a refresh.
   const layer=image.parentElement?.closest("[data-commander-cover-deck]");
-  return JSON.stringify([scope,innerWidth,devicePixelRatio||1,
+  return JSON.stringify([scope,(typeof layoutViewportWidth==="function"?layoutViewportWidth():innerWidth),devicePixelRatio||1,
     layer?.dataset.commanderCoverDeck||"",layer?.dataset.commanderCoverPresentation||"",
     layer?.dataset.commanderCoverSurface||"",
     ...["src","srcset","sizes","crossorigin","referrerpolicy","class","data-sid","data-import-printing",
@@ -30129,6 +30200,16 @@ function mountClassicMarkup(markup){
     else clearAnalysisPress();
   }
 }
+// Returning to the deck list usually rebuilds byte-identical markup. Keep the
+// parsed template for that markup so the identical list is cloned instead of
+// parsed again. The template is never inserted, so clones match a fresh parse.
+let decklistParsedMarkup=null;
+function parseClassicScreenMarkup(markup){
+  if(M.base==="list"&&decklistParsedMarkup&&decklistParsedMarkup.markup===markup)return document.importNode(decklistParsedMarkup.template.content,true);
+  const template=document.createElement("template");template.innerHTML=markup;
+  if(M.base==="list")decklistParsedMarkup={markup,template};
+  return document.importNode(template.content,true);
+}
 function mountClassicScreenMarkup(markup){
   const route=illustratedDestination(M),old=Bt.querySelector("main.primary-five > .primary-five-banner");
   const scope=M.base+":"+(M.id||"");
@@ -30137,8 +30218,7 @@ function mountClassicScreenMarkup(markup){
   if(!old&&!primaryBanners[route]&&(Bt.querySelector(routeArtworkSelector)||
      markup.includes('data-exact-feed-art')||markup.includes('data-im="1"')||
      markup.includes('data-deck-decoration')||markup.includes('data-commander-full-card'))){
-    const template=document.createElement("template");template.innerHTML=markup;
-    replaceClassicArtworkContent(document.importNode(template.content,true),scope);return;
+    replaceClassicArtworkContent(parseClassicScreenMarkup(markup),scope);return;
   }
   if(!old&&!primaryBanners[route])routeArtworkScope=scope;
   if(!old&&!primaryBanners[route]){Bt.innerHTML=markup;return}
@@ -30205,7 +30285,7 @@ function H(e){cancelSharedTapPress();if(accountShellDocument){renderMountedAccou
    }
  }
 }function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;
- if(M.base==="collections"&&mountedCollectionsRouteActive()&&collectionRouteController&&!collectionRouteController.signal.aborted)return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(Bt),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function recordDeckOpen(deck){
+ if(M.base==="collections"&&mountedCollectionsRouteActive()&&collectionRouteController&&!collectionRouteController.signal.aborted)return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),decklistMountedAtTop=M.base==="list"&&!(e&&t>0),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(Bt),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function recordDeckOpen(deck){
   deck.opened=X();
   if(accountShellDocument)accountShellDocument.actions.saveDeckOpen?.(deck.id,deck.opened);
   else P();
@@ -34088,7 +34168,8 @@ function motionSurfaceChanged(records,previous,current){
   const dockGeometryCache=new WeakMap();
   let dockGeometryRail=null;
   function cachedGeometry(rail,btn){
-    if(!rail.parentElement.classList.contains("tabs"))return geometry(rail,btn);
+    // Deck workspace items are also updated in place, so their boxes are reused
+    // the same way while switching Deck, Analysis and Synergy.
     const hit=dockGeometryCache.get(btn);
     if(hit&&dockGeometryRail===rail&&hit.rail===rail)return hit.g;
     const g=geometry(rail,btn);
@@ -34191,6 +34272,7 @@ function motionSurfaceChanged(records,previous,current){
 
 /* Decklist section tabs: slide the existing underline to the active section, adjusting its width. */
 const jumpGeometryCache=new Map();
+let jumpPlaced=null;
 let jumpViewport=(globalThis.innerWidth||0)+"x"+(globalThis.innerHeight||0);
 addEventListener("resize",()=>{jumpViewport=(globalThis.innerWidth||0)+"x"+(globalThis.innerHeight||0);jumpGeometryCache.clear();},{passive:true});
 function jumpGeometryKey(rail,btn){return jumpViewport+"|"+[...rail.querySelectorAll(":scope > button[data-jump]")].map(b=>b.dataset.jump).join("|")+"|"+btn.dataset.jump;}
@@ -34210,8 +34292,12 @@ function jumpGeometryKey(rail,btn){return jumpViewport+"|"+[...rail.querySelecto
     // lay out once for paint. The check after paint corrects any difference.
     const jumpKey=fresh?jumpGeometryKey(rail,btn):null;
     const cachedJump=jumpKey?jumpGeometryCache.get(jumpKey):null;
-    const x=cachedJump?cachedJump.x:btn.offsetLeft,w=cachedJump?cachedJump.w:btn.offsetWidth;
+    // A follow-up sync of the same freshly mounted rail and button, before the
+    // next paint, reuses the box already placed instead of measuring again.
+    const placedJump=!fresh&&jumpPlaced&&jumpPlaced.rail===rail&&jumpPlaced.btn===btn&&line.dataset.ready==="1"?jumpPlaced:null;
+    const x=cachedJump?cachedJump.x:placedJump?placedJump.x:btn.offsetLeft,w=cachedJump?cachedJump.w:placedJump?placedJump.w:btn.offsetWidth;
     if(jumpKey&&!cachedJump)jumpGeometryCache.set(jumpKey,{x,w});
+    if(fresh){jumpPlaced={rail,btn,x,w};requestAnimationFrame(()=>{jumpPlaced=null;});}
     if(fresh||line.dataset.ready!=="1"){
       line.dataset.still="1";
       line.style.width=w+"px";line.style.transform="translate3d("+x+"px,0,0)";
