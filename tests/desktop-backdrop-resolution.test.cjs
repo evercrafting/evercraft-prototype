@@ -28,3 +28,11 @@ test('desktop primary backdrop selects >=1290w at 1x and 1674w at 2x so 1120px b
   assert.equal(pick(1440, 1, 'explore'), 888);
   assert.equal(pick(1440, 2, 'explore'), 1290);
 });
+
+test('startup artwork preload uses the same responsive sizes as the rendered primary backdrop', () => {
+  const index = readFileSync('index.html', 'utf8');
+  const sizes = app.match(/const primaryBannerSizes="([^"]+)";/)[1];
+  const preload = index.match(/link\.imageSizes="([^"]+)";/s);
+  assert.ok(preload, 'startup artwork preload sizes exist');
+  assert.equal(preload[1], sizes);
+});

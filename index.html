@@ -205,7 +205,7 @@ const ec5ClassicScripts = JSON.parse(document.getElementById("ec5-classic-script
         if ("imageSrcset" in link) {
           link.rel="preload"; link.as="image"; link.fetchPriority="high";
           link.imageSrcset=[888,1290,1674].map(function(width){return "img/primary-3x2/"+art+"-"+width+".webp "+width+"w";}).join(", ");
-          link.imageSizes="(min-width:900px) 720px, (min-width:480px) 480px, 100vw";
+          link.imageSizes="(min-width:1120px) 1120px, 100vw";
           document.head.appendChild(link);
         } else preload("img/primary-3x2/"+art+"-888.webp","image","high");
         if (primaryRoute === "cards" || primaryRoute === "commanders" || primaryRoute === "new") preload("feed5.json?v=zeta-sale-details1", "fetch", "high");
