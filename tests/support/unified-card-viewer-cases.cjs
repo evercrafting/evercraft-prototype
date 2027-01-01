@@ -165,10 +165,6 @@ module.exports=async function runUnifiedCardViewerCases(part){
         }
       });
       const page=await context.newPage();
-      const externalPending=new Set();
-      context.on("request",request=>{if(!request.url().startsWith(server.base)&&["fetch","xhr"].includes(request.resourceType()))externalPending.add(request);});
-      context.on("requestfinished",request=>externalPending.delete(request));
-      context.on("requestfailed",request=>externalPending.delete(request));
       // Intentional reloads still verify persistence. Let background lookups,
       // including Scryfall's 500 ms pacing queue, finish before replacing the
       // document: WebKit reports a cross-origin request torn down mid-flight.
@@ -177,10 +173,10 @@ module.exports=async function runUnifiedCardViewerCases(part){
         let quietSince=Date.now(),previous;
         for(;;){
           const state=await page.evaluate(()=>window.__viewerExternalRequests);
-          if(externalPending.size||state?.pending||state?.activity!==previous){quietSince=Date.now();previous=state?.activity;}
+          if(state?.pending||state?.activity!==previous){quietSince=Date.now();previous=state?.activity;}
           else if(Date.now()-quietSince>=650)break;
           if(Date.now()>=deadline)throw new Error("External requests did not settle before reload: "+
-            JSON.stringify({pending:[...externalPending].map(r=>r.url()),state}));
+            JSON.stringify(state));
           await new Promise(resolve=>setTimeout(resolve,50));
         }
         return page.reload({waitUntil:"domcontentloaded"});
