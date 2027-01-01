@@ -45,7 +45,7 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
   document??=window.document;indexedDB??=window.indexedDB;
   const ports=window.EvercraftAccountSyncPorts;
   if(!ports)throw Error('Account library shell is not ready');
-  let mount,binding,backup,preferencePanel,profilePanel,collections,closed=false,profileTicket=0;
+  let mount,binding,openedLibrary,backup,preferencePanel,profilePanel,collections,closed=false,profileTicket=0;
   const currentScope=()=>!closed&&mount?.current()?account.syncScope():null;
   const media=createDeviceProfileMedia({indexedDB,currentScope});
   const deckOpens=createAccountDeckOpens({storage:{getItem:key=>window.localStorage.getItem(key),setItem:(key,value)=>window.localStorage.setItem(key,value),removeItem:key=>window.localStorage.removeItem(key)},currentScope});
@@ -75,8 +75,8 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
     pin:(...args)=>mount.pin(...args),
     remove:handle=>mount.remove(handle),
     readSyncStates:async()=>{
-      const b=await opened;
-      if(closed||!mount?.current())throw Error('Account library changed');
+      const b=await openedLibrary;
+      if(!b||closed||!mount?.current())throw Error('Account library changed');
       const result=await b.lifecycle.listCached(),scope=account.syncScope();
       if(closed||!mount.current()||!scope||result.subject!==scope.subject||result.generation!==scope.generation)
         throw Error('Account library changed');
@@ -115,6 +115,7 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
         surface.publishSyncStatus?.();
         if(status.state!=='outbox-flushed')refresh();
       },notifyPreference:status=>preferencePanel?.notify(status),notifyProfile:status=>{profilePanel?.notify(status);if(status.state==='checked')void refreshProfile();}});
+    openedLibrary=opened;
     const delayedShell={
       snapshot:async()=>(await opened).shell.snapshot(),
       exportCachedDecks:async()=>(await opened).shell.exportCachedDecks(),
