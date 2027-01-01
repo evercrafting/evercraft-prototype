@@ -158,7 +158,9 @@ test("one flight clock prevents readable foreground over a partly revealed matte
   }
   for(let y=0;y<=100;y++){
     const {shade,chrome}=pull(y);
-    assert(chrome<=1e-9||shade>=1-1e-9,"drag keeps one foreground visible");
+    // Drag fades side cards, panel and controls continuously with pull distance.
+    assert(Math.abs(chrome-(1-y/76))<1e-9||(y>=76&&chrome===0),"drag chrome follows pull progress: "+JSON.stringify({y,chrome}));
+    if(y>0){const prev=pull(y-1).chrome;assert(chrome<=prev+1e-9&&prev-chrome<0.02,"drag chrome decreases gradually");}
   }
   assert.deepEqual(JSON.parse(JSON.stringify(pull(76))),{shade:0,chrome:0});
   assert.match(app,/const content=front\.map\(\(el,i\)=>el\.animate\(cardFlightOpacityFrames/,"actual child content is separate from the sheet material");

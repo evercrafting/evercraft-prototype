@@ -63,11 +63,13 @@ module.exports=async function runUnifiedCardViewerCases(part){
         if(url.startsWith("https://cards.scryfall.io/"))return route.fulfill({path:artPath,contentType:"image/webp",headers});
         return route.fallback();
       });
-      const appOrigin=new URL(server.base).origin;
+      // Scryfall is a public credential-free API. Mirror its wildcard CORS
+      // contract for the offline fixture, including WebKit preflight/navigation
+      // contexts; do not depend on a particular ephemeral loopback origin.
       await context.route("https://api.scryfall.com/**",async route=>{
-        const url=route.request().url();
-        const corsHeaders={"access-control-allow-origin":appOrigin,"access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":route.request().headers()["access-control-request-headers"]||"accept, content-type, cache-control, pragma","vary":"Origin, Access-Control-Request-Headers","cache-control":"no-store"};
-        if(route.request().method()==="OPTIONS")return route.fulfill({status:204,headers:corsHeaders});
+        const request=route.request(),url=request.url();
+        const corsHeaders={"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":request.headers()["access-control-request-headers"]||"accept, content-type, cache-control, pragma","access-control-max-age":"0","cache-control":"no-store"};
+        if(request.method()==="OPTIONS")return route.fulfill({status:204,headers:corsHeaders});
         if(url.includes("/cards/collection"))return route.fulfill({status:200,contentType:"application/json",headers:corsHeaders,body:JSON.stringify({object:"list",data:[],not_found:[]})});
         if(url.includes("/cards/search")){
           const decoded=decodeURIComponent(url);
@@ -314,6 +316,20 @@ module.exports=async function runUnifiedCardViewerCases(part){
         await page.waitForSelector(".viewer.synergy-card-viewer #vinfo");
         await page.waitForFunction(()=>{const v=document.querySelector(".viewer.synergy-card-viewer");return !!v?.querySelector("#vprintbtn")&&!!v.querySelector(".card-panel-name")&&!!v.querySelector("#vtcg");});
       };
+      // Synergy has two genuine viewer routes: a standalone same-hash
+      // history entry and a card-specific URL. Both close asynchronously.
+      // Capture the actual mode and wait for the original route before the
+      // next layout journey, without requiring a standalone-only attribute.
+      const closeSynergyViewer=async()=>{
+        const entry=await page.locator(".viewer.synergy-card-viewer").evaluate(viewer=>({
+          token:viewer.dataset.synergyStandalone||null,
+          route:location.hash,
+          historyToken:history.state?.evercraftSynergyViewer||null
+        }));
+        assert(entry.token?entry.historyToken===entry.token&&entry.route==="#/synergy/gisa":entry.route.startsWith("#/synergy/gisa/c/"),spec.name+": Synergy viewer owns its history entry or card route: "+JSON.stringify(entry));
+        await page.locator(".viewer .v-close").click();
+        await page.waitForFunction(({token})=>!document.querySelector(".viewer")&&location.hash==="#/synergy/gisa"&&(!token||history.state?.evercraftSynergyViewer!==token),entry);
+      };
       await openSynergyViewer();
       const synPrint=await page.evaluate(()=>{
         const v=document.querySelector(".viewer.synergy-card-viewer");
@@ -342,8 +358,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
       const synPrintAfter=(await page.locator("#vprint").textContent()).trim();
       assert.notEqual(synPrintAfter,synPrintBefore,spec.name+": choosing a printing must update the Synergy Change printing row");
       assert.equal(await deckSnapshot(),deckBefore,spec.name+": previewing a Synergy printing must not change the deck");
-      await page.locator(".viewer .v-close").click();
-      await page.waitForFunction(()=>!document.querySelector(".viewer"));
+      await closeSynergyViewer();
 
       const foldSizes=wk?[[390,664],[320,568]]:[[360,640]];
       const originalViewport=page.viewportSize();
@@ -381,16 +396,31 @@ module.exports=async function runUnifiedCardViewerCases(part){
         const synBottom=await plusBottom();
         const synVh=await page.evaluate(()=>innerHeight);
         assert(synBottom!==null&&synBottom<=synVh+0.5,tag+": Synergy + button must be visible without scrolling ("+synBottom+" <= "+synVh+")");
-        await page.locator(".viewer .v-close").click();
-        await page.waitForFunction(()=>!document.querySelector(".viewer"));
+        await closeSynergyViewer();
 
         // Deck Edit uses the same shared single-line header layout with … aligned to name first line and cart right edge.
         await page.goto(server.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
-        await page.waitForFunction(()=>location.hash.startsWith("#/list/gisa")&&!!document.querySelector("#decklist-results .gc .open"));
-        await page.waitForSelector("#decklist-results .gc .open");
-        await page.waitForFunction(()=>{const b=document.querySelector("#decklist-results .gc .open");return !!b&&b.isConnected&&b.getBoundingClientRect().width>0;});
-        await page.evaluate(()=>{document.querySelector("#decklist-results .gc .open").click();});
+        // The first generic deck tile may be inside a collapsed/hidden group
+        // while the named seeded card is actionable. Use the same deterministic
+        // Gisa fixture exercised by the follow-up drag/singleton cases.
+        await page.waitForFunction(()=>location.hash.startsWith("#/list/gisa"));
+        const foldDeckCard=page.locator("#decklist-results #g-champion-of-the-perished > .open");
+        try{
+          await foldDeckCard.click({timeout:20000});
+        }catch(error){
+          const detail=await page.evaluate(()=>{
+            const row=document.querySelector("#g-champion-of-the-perished"),b=row?.querySelector(".open");
+            const rect=b?.getBoundingClientRect(),first=document.querySelector("#decklist-results .gc .open");
+            return {hash:location.hash,layout:document.querySelector("#listmain")?.dataset.decklistLayout,
+              row:!!row,button:!!b,rect:rect?{w:rect.width,h:rect.height}:null,
+              firstRect:first?{w:first.getBoundingClientRect().width,h:first.getBoundingClientRect().height}:null,
+              visibility:b?getComputedStyle(b).visibility:null};
+          });
+          console.log("FOLD_DECK_FIXTURE",JSON.stringify(detail));
+          throw error;
+        }
         await page.waitForSelector(".viewer.decklist-card-viewer #vinfo");
+        assert.equal((await page.locator(".viewer .card-panel-name").textContent()).trim(),"Champion of the Perished",tag+": named fold fixture must open the exact card");
         const deckHdr=await page.evaluate(()=>{
           const v=document.querySelector(".viewer:not(.browse-card-viewer):not(.synergy-card-viewer)");
           const n=v?.querySelector(".card-panel-name");
@@ -543,10 +573,14 @@ module.exports=async function runUnifiedCardViewerCases(part){
       await page.evaluate(()=>{location.hash="#/cards";window.dispatchEvent(new Event("pageshow"));});
       await page.waitForSelector("#cq");
       await page.locator("#cq").fill("The Noble Serpent");
-      const releasedTile=page.locator('.directory-card[data-cxpick="the-noble-serpent"]').first();
+      // The Upcoming grid still contains this exact slug while the debounced
+      // search is pending. Only open the settled search result; a click on the
+      // outgoing preview can lose its viewer during replacement.
+      const releasedTile=page.locator('#cres[aria-busy="false"] [data-release-group="directory-search"] .directory-card[data-cxpick="the-noble-serpent"]').first();
       await releasedTile.waitFor();
       await releasedTile.click();
       await page.waitForSelector(".viewer.browse-card-viewer #vinfo");
+      assert.equal((await page.locator(".viewer .card-panel-name").innerText()).trim(),"The Noble Serpent",spec.name+": release-day search opens the exact card");
       await page.waitForFunction(()=>{const v=document.querySelector(".viewer.browse-card-viewer");return !!v?.querySelector(".card-panel-name")&&!!v.querySelector(".v-h > button");});
       audit=await viewerAudit();
       assert.equal(audit.upcoming,"",spec.name+": on release day the Upcoming row disappears");
@@ -573,7 +607,7 @@ module.exports=async function runUnifiedCardViewerCases(part){
           const sr=slide?slide.getBoundingClientRect():null;
           const pr=panel?panel.getBoundingClientRect():null;
           const vleg=viewer.querySelector(".v-leg");
-          const gc=viewer.querySelector(".v-leg .gcword");
+          const gc=viewer.querySelector(".card-panel-market .gcword");
           const cmd=viewer.querySelector(".v-leg .cmdleg");
           return {
             vh:window.innerHeight,
@@ -588,9 +622,28 @@ module.exports=async function runUnifiedCardViewerCases(part){
               borderTop:getComputedStyle(gc).borderTopWidth,
               fontSize:getComputedStyle(gc).fontSize,
               bg:getComputedStyle(gc).backgroundColor,
-              sameLine:Math.abs((gc.getBoundingClientRect().top+gc.getBoundingClientRect().height/2)-(cmd.getBoundingClientRect().top+cmd.getBoundingClientRect().height/2))<6,
+              inPriceRow:(()=>{const m=viewer.querySelector('.card-panel-market').getBoundingClientRect(),g=gc.getBoundingClientRect();return g.top>=m.top-1&&g.bottom<=m.bottom+1&&Math.abs((g.top+g.bottom)/2-(m.top+m.bottom)/2)<3;})(),
+              leftOfPrice:(()=>{const pr=viewer.querySelector('#vprice');return !pr||gc.getBoundingClientRect().right<=pr.getBoundingClientRect().left+1;})(),
+              legPill:!!viewer.querySelector('.v-leg .gcword'),
             }:null,
-            vlegText:(vleg?.textContent||"").trim(),
+            vlegText:(vleg?.textContent||'').trim(),
+            legVisible:(()=>{
+              if(!cmd)return null;
+              const c=cmd.getBoundingClientRect(),l=vleg.getBoundingClientRect(),n=viewer.querySelector('#vname').getBoundingClientRect();
+              const range=document.createRange();range.selectNodeContents(cmd);
+              const text=[...range.getClientRects()];
+              const inside=c.top>=l.top-0.5&&c.bottom<=l.bottom+0.5&&c.left>=l.left-0.5&&c.right<=l.right+0.5;
+              const textInside=text.every(t=>t.top>=l.top-0.5&&t.bottom<=l.bottom+0.5);
+              const hit=document.elementFromPoint((c.left+c.right)/2,(c.top+c.bottom)/2);
+              return {inside,textInside,belowName:l.top>=n.bottom-1,pad:getComputedStyle(cmd).padding,font:getComputedStyle(cmd).fontSize,hit:!!hit&&(hit===cmd||cmd.contains(hit))};
+            })(),
+            dividers:[...panel.querySelectorAll('*')].filter(el=>{
+              if(el.tagName==='HR')return true;
+              if(el.closest('.stepper,.printbtn,.card-panel-mini,.tcgi,.gcword,.ec-viewer-remind,button,a'))return false;
+              const cs=getComputedStyle(el);
+              const line=(w,st)=>parseFloat(w)>0&&st!=='none';
+              return line(cs.borderTopWidth,cs.borderTopStyle)||line(cs.borderBottomWidth,cs.borderBottomStyle);
+            }).map(el=>el.className||el.tagName),
             hdr:(()=>{
               const n=viewer.querySelector("#vname"),ctrl=viewer.querySelector(".v-h > button"),cart=viewer.querySelector("#vtcg");
               if(!n||!ctrl||!cart)return null;
@@ -632,8 +685,18 @@ module.exports=async function runUnifiedCardViewerCases(part){
         if(m.gc){
           assert.equal(m.gc.borderTop,"0px",vp.label+": Game Changer pill must have zero border");
           assert.equal(m.gc.fontSize,"13px",vp.label+": Game Changer pill must use 13px caption token");
-          assert.equal(m.gc.sameLine,true,vp.label+": Game Changer pill must sit on the same line vertically centered with legality");
+          assert.equal(m.gc.inPriceRow,true,vp.label+": Game Changer pill must sit inside the price row, vertically centered");
+          assert.equal(m.gc.leftOfPrice,true,vp.label+": Game Changer pill must sit left of the price");
+          assert.equal(m.gc.legPill,false,vp.label+": Game Changer pill must not sit on the legality line");
         }
+        if(m.legVisible){
+          const lv=m.legVisible;
+          assert(lv.inside&&lv.textInside&&lv.hit,vp.label+": Commander legality line must be fully visible ("+JSON.stringify(lv)+")");
+          assert.equal(lv.pad,"0px",vp.label+": legality text must not inherit page-footer padding");
+          assert.equal(lv.font,"15px",vp.label+": legality line uses the 15pt secondary token");
+          assert(lv.belowName,vp.label+": legality line sits directly under the card name");
+        }
+        assert.deepEqual(m.dividers,[],vp.label+": card viewer panel has no divider lines");
       }
       await page.locator(".viewer .v-close").click();
       await page.waitForFunction(()=>!document.querySelector(".viewer"));
@@ -652,14 +715,201 @@ module.exports=async function runUnifiedCardViewerCases(part){
           if(m.gc){
             assert.equal(m.gc.borderTop,"0px",vp.label+": Game Changer pill must have zero border");
             assert.equal(m.gc.fontSize,"13px",vp.label+": Game Changer pill must use 13px caption token");
-            assert.equal(m.gc.sameLine,true,vp.label+": Game Changer pill must sit on the same line vertically centered with legality");
+            assert.equal(m.gc.inPriceRow,true,vp.label+": Game Changer pill must sit inside the price row, vertically centered");
+          assert.equal(m.gc.leftOfPrice,true,vp.label+": Game Changer pill must sit left of the price");
+          assert.equal(m.gc.legPill,false,vp.label+": Game Changer pill must not sit on the legality line");
           }
+        if(m.legVisible){
+          const lv=m.legVisible;
+          assert(lv.inside&&lv.textInside&&lv.hit,vp.label+": Commander legality line must be fully visible ("+JSON.stringify(lv)+")");
+          assert.equal(lv.pad,"0px",vp.label+": legality text must not inherit page-footer padding");
+          assert.equal(lv.font,"15px",vp.label+": legality line uses the 15pt secondary token");
+          assert(lv.belowName,vp.label+": legality line sits directly under the card name");
+        }
+        assert.deepEqual(m.dividers,[],vp.label+": card viewer panel has no divider lines");
         }
         await page.locator(".viewer .v-close").click();
         await page.waitForFunction(()=>!document.querySelector(".viewer"));
       }
 
       }
+
+      // 10. Drag-to-dismiss fades side cards, panel and controls with the finger and restores them in sync on cancel.
+      if(spec.name!=="Desktop 1440"){
+        await page.setViewportSize({width:390,height:844});
+        await page.goto(server.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
+        await page.waitForSelector("#decklist-results .gc .open");
+        await page.evaluate(()=>document.querySelector("#g-champion-of-the-perished .open").click());
+        await page.waitForSelector(".viewer.decklist-card-viewer #vinfo .v-leg");
+        await page.waitForFunction(()=>!document.querySelector(".viewer.decklist-shared-transition"));
+        await page.waitForFunction(()=>{const v=document.querySelector(".viewer");return !!v&&Number(getComputedStyle(v).opacity)>=0.999&&!v.getAnimations().some(a=>a.playState==="running");});
+        await page.waitForFunction(()=>[...document.querySelectorAll(".viewer #vinfo,.viewer .v-top,.viewer .v-close,.viewer .v-arrow,.viewer .slot.side .slide")].filter(el=>el.getBoundingClientRect().width>0).every(el=>Number(getComputedStyle(el).opacity)>=0.999));
+        const drag=await page.evaluate(async()=>{
+          const v=document.querySelector(".viewer");
+          const card=v.querySelector(".slot:not(.side) .slide");
+          const b=card.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2;
+          const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+          const tracked=[...v.querySelectorAll("#vinfo,.v-top,.v-close,.v-arrow,.slot.side .slide")].filter(el=>el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0);
+          let added=0,removed=0;
+          const mo=new MutationObserver(records=>{for(const r of records){added+=r.addedNodes.length;removed+=r.removedNodes.length;}});
+          mo.observe(v,{childList:true,subtree:true});
+          const eff=el=>{let o=1,e=el;while(e&&e!==document.documentElement){const cs=getComputedStyle(e);o*=Number(cs.opacity);if(cs.visibility==="hidden"||cs.display==="none")o=0;e=e.parentElement}return +o.toFixed(3);};
+          const sample=()=>tracked.map(eff);
+          const touch=(type,y)=>{
+            const t={identifier:7,target:card,clientX:cx,clientY:y,pageX:cx,pageY:cy};
+            const end=type==="touchend";
+            const ev=new Event(type,{bubbles:true,cancelable:true});Object.defineProperties(ev,{touches:{value:end?[]:[t]},targetTouches:{value:end?[]:[t]},changedTouches:{value:[t]}});card.dispatchEvent(ev);
+          };
+          const rest=sample();
+          touch("touchstart",cy);
+          const steps=[];
+          for(let i=1;i<=6;i++){touch("touchmove",cy+10+i*8);await frame();steps.push(sample());}
+          touch("touchend",cy+58);
+          let restored=null;
+          for(let i=0;i<120;i++){await frame();if(!v.classList.contains("is-card-pulling")){restored=sample();break;}}
+          await frame();
+          mo.disconnect();
+          return {probe:[document.getAnimations().length, tracked.map(el=>getComputedStyle(el).opacity+':'+getComputedStyle(el).visibility+':'+getComputedStyle(el).display).join(','), typeof document.documentElement],names:tracked.map(el=>{let chain=[],e=el;while(e&&e!==document.body){const cs=getComputedStyle(e);if(Number(cs.opacity)<0.999||cs.visibility!=='visible')chain.push((e.id||e.className)+':'+cs.opacity+'/'+cs.visibility);e=e.parentElement}return (el.id||el.className)+' <'+chain.join(' <')}),rest,steps,restored:restored||sample(),added,removed,count:tracked.length,open:!!document.querySelector(".viewer #vinfo")};
+        });
+        const label=spec.name+" drag";
+        assert.equal(drag.open,true,label+": cancelled drag keeps the viewer open");
+        assert(drag.count>=5,label+": tracked panel, top chrome, close, arrows and side cards ("+drag.count+")");
+        for(let k=0;k<drag.count;k++){
+          const series=drag.steps.map(st=>st[k]);
+          const show=JSON.stringify([drag.rest[k],...series]);
+          for(let i=1;i<series.length;i++)assert(series[i]<=series[i-1]+0.02,label+": element "+k+" opacity never jumps up mid-drag "+show);
+          assert(series[1]<drag.rest[k]-0.05,label+": element "+k+" starts fading early in the drag "+show);
+          assert(series[1]>0.3,label+": element "+k+" does not vanish instantly "+show);
+          assert(series[3]>0.05,label+": element "+k+" is still partially visible midway "+show);
+          assert(drag.restored[k]>=0.99,label+": element "+k+" restored after cancel ("+drag.restored[k]+")");
+        }
+        assert.equal(drag.added+drag.removed,0,label+": no element added to or removed from the viewer during drag");
+        await page.locator(".viewer .v-close").click();
+        await page.waitForFunction(()=>!document.querySelector(".viewer"));
+      }
+
+      // 11. Commander singleton: plain "1 copy" removed, basic lands keep the stepper and can add copies.
+      await page.goto(server.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
+      await page.waitForSelector("#decklist-results .gc .open");
+      await page.evaluate(()=>document.querySelector("#g-champion-of-the-perished .open").click());
+      await page.waitForSelector(".viewer.decklist-card-viewer #vinfo .v-leg");
+      await page.waitForFunction(()=>!document.querySelector(".viewer.decklist-shared-transition"));
+      const single=await page.evaluate(()=>({qty:(document.querySelector(".viewer .card-panel-quantity")?.textContent||"").trim(),stepper:!!document.querySelector(".viewer .card-panel-market .stepper")}));
+      assert.equal(single.qty,"",spec.name+": singleton card shows no '1 copy' label in the deck-edit viewer");
+      assert.equal(single.stepper,false,spec.name+": singleton card has no copies stepper");
+      await page.locator(".viewer .v-close").click();
+      await page.waitForFunction(()=>!document.querySelector(".viewer"));
+      await page.evaluate(()=>document.querySelector("#g-swamp .open").click());
+      await page.waitForSelector(".viewer.decklist-card-viewer #vinfo .v-leg");
+      await page.waitForFunction(()=>!document.querySelector(".viewer.decklist-shared-transition"));
+      const basic=await page.evaluate(()=>({stepper:!!document.querySelector(".viewer .card-panel-market .stepper"),qty:document.querySelector(".viewer #vqty")?.textContent}));
+      assert.equal(basic.stepper,true,spec.name+": basic land keeps its copies stepper");
+      const before=Number(basic.qty);
+      await page.locator(".viewer .card-panel-market .stepper [data-inc]").click();
+      await page.waitForFunction(n=>Number(document.querySelector(".viewer #vqty")?.textContent)===n+1,before);
+      await page.locator(".viewer .card-panel-market .stepper [data-dec]").click();
+      await page.waitForFunction(n=>Number(document.querySelector(".viewer #vqty")?.textContent)===n,before);
+      await page.locator(".viewer .v-close").click();
+      await page.waitForFunction(()=>!document.querySelector(".viewer"));
+
+      // 12. Deck Edit panel rows keep identical positions while swiping, and panel text stays inside the panel and unclipped.
+      if(spec.name!=="Desktop 1440"){
+        const panelGeometry=()=>page.evaluate(()=>{
+          const panel=document.querySelector(".viewer #vinfo .card-detail-panel");
+          const pr=panel.getBoundingClientRect();
+          const rows=[...panel.children].filter(e=>!e.hidden||getComputedStyle(e).display!=="none").map(e=>{const r=e.getBoundingClientRect();return (e.className.split(" ")[0])+":"+(r.top-pr.top).toFixed(1)+"/"+r.height.toFixed(1);});
+          return {name:(document.querySelector("#vname")?.textContent||"").trim(),print:(document.querySelector("#vprint")?.textContent||"").trim(),panelTop:pr.top,rows:rows.join(" ")};
+        });
+        const panelTextIssues=()=>page.evaluate(()=>{
+          const panel=document.querySelector(".viewer #vinfo .card-detail-panel");
+          const pr=panel.getBoundingClientRect(),pb=parseFloat(getComputedStyle(panel).paddingBottom);
+          const issues=[];
+          const walker=document.createTreeWalker(panel,NodeFilter.SHOW_TEXT);
+          while(walker.nextNode()){
+            const t=walker.currentNode;if(!t.textContent.trim())continue;
+            const el=t.parentElement;if(el.closest(".vh,[hidden]"))continue;
+            const cs=getComputedStyle(el);if(cs.display==="none"||cs.visibility==="hidden")continue;
+            const range=document.createRange();range.selectNodeContents(t);
+            for(const r of range.getClientRects()){
+              if(!r.width||!r.height)continue;
+              if(r.bottom>pr.bottom-pb+0.5||r.top<pr.top-0.5)issues.push(t.textContent.trim().slice(0,40)+" outside panel vertically");
+              const ellipsis=getComputedStyle(el).textOverflow==="ellipsis"||[...function*(){let e=el;while(e&&e!==panel){yield e;e=e.parentElement}}()].some(e=>getComputedStyle(e).textOverflow==="ellipsis");
+              if(!ellipsis&&(r.right>pr.right+0.5||r.left<pr.left-0.5))issues.push(t.textContent.trim().slice(0,40)+" outside panel horizontally");
+            }
+            for(let e=el;e&&e!==panel.parentElement;e=e.parentElement){
+              const c=getComputedStyle(e);
+              if(c.overflowY!=="visible"&&e.scrollHeight>e.clientHeight+1)issues.push(t.textContent.trim().slice(0,40)+" clipped vertically in "+(e.className||e.tagName));
+              if(c.overflowX!=="visible"&&e.scrollWidth>e.clientWidth+1&&c.textOverflow!=="ellipsis")issues.push(t.textContent.trim().slice(0,40)+" clipped horizontally in "+(e.className||e.tagName));
+              if(e.matches(".card-panel-print-meta,.v-leg,.why h3")&&e.scrollWidth>e.clientWidth+1)issues.push(t.textContent.trim().slice(0,40)+" truncated in "+e.className);
+            }
+          }
+          const print=panel.querySelector("#vprint");
+          if(print&&print.getBoundingClientRect().height>24)issues.push("Change printing subtitle wraps");
+          return issues;
+        });
+        for(const [w,h] of [[320,568],[375,667],[390,844],[430,932]]){
+          await page.setViewportSize({width:w,height:h});
+          await page.goto(server.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
+          await page.waitForSelector("#decklist-results .gc .open");
+          await page.evaluate(()=>document.querySelector("#g-ghoulish-procession .open").click());
+          await page.waitForSelector(".viewer.decklist-card-viewer #vinfo .v-leg");
+          await page.waitForFunction(()=>{const v=document.querySelector(".viewer");return !!v&&Number(getComputedStyle(v).opacity)>=0.999&&!v.getAnimations().some(a=>a.playState==="running");});
+          const label=spec.name+" "+w+"x"+h;
+          const first=await panelGeometry();
+          const prints=new Set([first.print]);
+          for(let i=0;i<12;i++){
+            const issues=await panelTextIssues();
+            assert.deepEqual(issues,[],label+" deck edit: panel text clipped or outside the panel on "+(await panelGeometry()).name+": "+JSON.stringify(issues));
+            const beforeName=(await panelGeometry()).name;
+            await page.evaluate(()=>document.querySelector(".viewer .v-arrow.r").click());
+            await page.waitForFunction(n=>(document.querySelector("#vname")?.textContent||"").trim()!==n,beforeName);
+            await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+            const g=await panelGeometry();
+            prints.add(g.print);
+            assert.equal(g.rows,first.rows,label+": panel rows moved or resized on "+g.name+" vs "+first.name+"\n"+g.rows+"\n"+first.rows);
+            assert(Math.abs(g.panelTop-first.panelTop)<=0.5,label+": panel top moved on "+g.name);
+          }
+          assert(prints.size>=3,label+": swiped across several different printings "+JSON.stringify([...prints]));
+          await page.locator(".viewer .v-close").click();
+          await page.waitForFunction(()=>!document.querySelector(".viewer"));
+          // Released deck-edit cards have no reserved Upcoming band above the name.
+          await page.evaluate(()=>document.querySelector("#g-grave-pact .open").click());
+          await page.waitForSelector(".viewer.decklist-card-viewer #vinfo .v-leg");
+          const released=await page.evaluate(()=>{
+            const panel=document.querySelector(".viewer #vinfo .card-detail-panel");
+            const slot=panel.querySelector(".card-panel-upcoming-slot");
+            const first=panel.querySelector(".card-panel-identity").getBoundingClientRect();
+            return {slot:slot?slot.getBoundingClientRect().height:0,gap:first.top-panel.getBoundingClientRect().top,leg:panel.querySelector(".v-leg").textContent.trim()};
+          });
+          assert.equal(released.slot,0,label+": released deck-edit card has no Upcoming band");
+          assert(released.gap<=16,label+": name row starts at the top of the panel (gap "+released.gap.toFixed(1)+")");
+          assert.match(released.leg,/^Commander · /,label+": released card shows Commander legality under the name");
+          await page.locator(".viewer .v-close").click();
+          await page.waitForFunction(()=>!document.querySelector(".viewer"));
+          // Unreleased deck-edit cards: "Upcoming · date" sits in the legality slot, bell is the header control.
+          await page.evaluate(()=>document.querySelector("#g-swamp .open").click());
+          await page.waitForSelector(".viewer.decklist-card-viewer #vinfo .v-leg");
+          const unreleased=await page.evaluate(()=>{
+            const panel=document.querySelector(".viewer #vinfo .card-detail-panel");
+            const slot=panel.querySelector(".card-panel-upcoming-slot");
+            const bell=panel.querySelector(".card-panel-identity .v-h > .ec-viewer-remind");
+            const name=panel.querySelector("#vname").getBoundingClientRect();
+            const leg=panel.querySelector(".v-leg").getBoundingClientRect();
+            const br=bell&&bell.getBoundingClientRect();
+            return {slot:slot?slot.getBoundingClientRect().height:0,leg:panel.querySelector(".v-leg").textContent.trim(),
+              bell:!!bell,bellRight:!!br&&br.left>name.right,bellCy:br?Math.abs((br.top+br.height/2)-(name.top+name.height/2)):99,
+              legBelow:leg.top>=name.bottom-1,legLines:leg.height<=26,upcomingRows:panel.querySelectorAll(".card-panel-upcoming").length};
+          });
+          assert.equal(unreleased.slot,0,label+": unreleased deck-edit card has no separate Upcoming row");
+          assert.equal(unreleased.upcomingRows,0,label+": no Upcoming row element in deck edit");
+          assert.match(unreleased.leg,/^Upcoming · \S/,label+": unreleased legality slot reads Upcoming · date, got "+JSON.stringify(unreleased.leg));
+          assert(unreleased.legBelow&&unreleased.legLines,label+": Upcoming line sits directly under the name on one line");
+          assert(unreleased.bell&&unreleased.bellRight&&unreleased.bellCy<=2,label+": bell is the top-right header control beside the name "+JSON.stringify(unreleased));
+          await page.locator(".viewer .v-close").click();
+          await page.waitForFunction(()=>!document.querySelector(".viewer"));
+        }
+      }
+
       assert.deepEqual(errors,[],spec.name+": zero page errors expected, got: "+errors.join("; "));
       await context.close();
       console.log("PASS:",spec.name);
