@@ -665,7 +665,7 @@ function be(card,options){
   const deckTile=(options.deckTile||options.evidencePrinting)?deckTileSource(card,url,deckTilePrinting(card,E)):null;
   const deckPrinting=deckTile?.id;
   if(deckTile)url=deckTile.url;
-  if(!options.thumb||options.lg||options.upgrade||(innerWidth<=600?innerWidth*.33:240)*(devicePixelRatio||1)>146)url=fullCardArtworkSource(url,options.lg||options.upgrade?"large":"normal");
+  if(!options.thumb||options.lg||options.upgrade||((typeof layoutViewportWidth==="function"?layoutViewportWidth():innerWidth)<=600?(typeof layoutViewportWidth==="function"?layoutViewportWidth():innerWidth)*.33:240)*(devicePixelRatio||1)>146)url=fullCardArtworkSource(url,options.lg||options.upgrade?"large":"normal");
   const upgradePrinting=options.upgrade?upgradeArtworkPrinting(card,url):null;
   if(upgradePrinting)url=recoveredPrintingArt.get(artworkRecoveryKey(url,upgradePrinting,"large"))||url;
   var responsive=!options.upgrade&&options.thumb&&!options.lg&&responsiveCardTile(card,url);
@@ -692,6 +692,11 @@ function deckCommanderImage(deck){
   }
   return printing?.normal||card.remote?.normal||(card.sid?We(card.sid):"img/"+card.s+".webp");
 }
+// innerWidth forces pending style and layout to be flushed. The viewport width
+// only changes on resize, so reuse the last value between resizes.
+let cachedLayoutViewportWidth=0;
+function layoutViewportWidth(){return cachedLayoutViewportWidth||(cachedLayoutViewportWidth=innerWidth);}
+addEventListener("resize",()=>{cachedLayoutViewportWidth=0;},{passive:true});
 function warmDeckArt(deck,count){
   if(!deck||navigator.connection?.saveData)return;
   const draft=Ua[deck.id]?.qty, saved=deck.cards||{};
@@ -700,7 +705,7 @@ function warmDeckArt(deck,count){
     .sort(decklistCardOrder)
     .map(card=>({card,section:fn.indexOf(Ms(card,deck))}))
     .sort((a,b)=>a.section-b.section).map(entry=>entry.card);
-  const useThumb=(innerWidth<=600?innerWidth*.33:240)*(devicePixelRatio||1)<=244;
+  const useThumb=((typeof layoutViewportWidth==="function"?layoutViewportWidth():innerWidth)<=600?(typeof layoutViewportWidth==="function"?layoutViewportWidth():innerWidth)*.33:240)*(devicePixelRatio||1)<=244;
   const urls=cards.slice(0,count).map(card=>{
     const selected=deckTilePrinting(card,deck);
     const url=deckTileSource(card,Te(card,false,deck,selected),selected).url;
@@ -5029,7 +5034,7 @@ function ensureMountedAccountSaveBar(dock){
   bar.innerHTML='<div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn ec-action ec-action--secondary" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn ec-action ec-action--primary" data-a="save" type="button" aria-describedby="ubc">Save</button></div>';
   bar.querySelector("[data-a=save]").setAttribute("id","ubsave");dock.prepend(bar);
 }
-function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib ec-floating-control" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","synergy","settings","profileedit","utilities"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+(e.hideMenu?"":ai(e.menuIcon)):inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'"'+(M.base==="synergy"?' data-shell-material="shared"':"")+'>'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["list","Deck",m.grid],["analysis","Analysis",m.bars],["synergy","Synergy",m.swap]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr){ensureMountedAccountSaveBar(gr);return gr;}var e=document.createElement("div");return e.id="dock",e.innerHTML='<nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),ensureMountedAccountSaveBar(e),e}// Keep the single highlight mounted while rebuilding navigation destinations.
+function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+accountAvatarSyncMarkup()+"</a>"}function ae(e){var t=e.back?'<a class="ib ec-floating-control" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","synergy","settings","profileedit","utilities"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+(e.hideMenu?"":ai(e.menuIcon)):inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'"'+(M.base==="synergy"?' data-shell-material="shared"':"")+'>'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["list","Deck",m.grid],["analysis","Analysis",m.bars],["synergy","Synergy",m.swap]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr){ensureMountedAccountSaveBar(gr);return gr;}var e=document.createElement("div");return e.id="dock",e.innerHTML='<nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),ensureMountedAccountSaveBar(e),e}// Keep the single highlight mounted while rebuilding navigation destinations.
 function updatePrimaryDockItems(rail,html){
   if(!rail)return false;
   const template=document.createElement("template");
@@ -5040,6 +5045,9 @@ function updatePrimaryDockItems(rail,html){
   const same=(a,b)=>a.tagName===b.tagName&&a.getAttribute("href")===b.getAttribute("href")&&
     a.getAttribute("data-a")===b.getAttribute("data-a")&&a.children.length===b.children.length;
   if(!next.every((node,index)=>same(node,current[index])))return false;
+  // The deck dock cover keeps its mounted image only while it shows the same art.
+  const sameCover=(node,item)=>{const a=node.querySelector("img.dthumb"),b=item.querySelector("img.dthumb");return !a&&!b||!!a&&!!b&&a.getAttribute("src")===b.getAttribute("src");};
+  if(!next.every((node,index)=>sameCover(node,current[index])))return false;
   next.forEach((node,index)=>{
     const item=current[index];
     const cls=node.getAttribute("class")||"";
@@ -5067,7 +5075,7 @@ function bindDeckDockCover(root){
   image.addEventListener("error",update);
   update();
 }
-var ri="";function Tn(e){if(accountShellDocument&&(!accountShellDocument.editor||!["editing","saving"].includes(accountShellDocument.editor.phase))&&!(accountShellDocument.state==="ready"&&accountShellDocument.primary===M.base)){hideMountedAccountDock();return}if(M.base==="import"&&importUnderlay?.screen?.isConnected)return;var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();replaceDockItems(i,'<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"><span class="dock-cover-fallback" aria-hidden="true">'+m.decks+'</span></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]||n==="upgrades"&&v[0]==="synergy"?"on":"")+'"'+(n===v[0]||n==="upgrades"&&v[0]==="synergy"?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join("")),bindDeckDockCover(i),document.getElementById("capnav").className="cap"}else if(r){const dockMarkup=ac.map(function(v){
+var ri="";function Tn(e){if(accountShellDocument&&(!accountShellDocument.editor||!["editing","saving"].includes(accountShellDocument.editor.phase))&&!(accountShellDocument.state==="ready"&&accountShellDocument.primary===M.base)){hideMountedAccountDock();return}if(M.base==="import"&&importUnderlay?.screen?.isConnected)return;var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();const deckDockMarkup='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"><span class="dock-cover-fallback" aria-hidden="true">'+m.decks+'</span></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]||n==="upgrades"&&v[0]==="synergy"?"on":"")+'"'+(n===v[0]||n==="upgrades"&&v[0]==="synergy"?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join("");if(!updatePrimaryDockItems(i,deckDockMarkup)){replaceDockItems(i,deckDockMarkup);bindDeckDockCover(i)};document.getElementById("capnav").className="cap"}else if(r){const dockMarkup=ac.map(function(v){
   var current=c===v[0];
   return v[0]==="explore"?'<button type="button" class="explore-toggle'+(current?' on':'')+'" data-a="explore" aria-label="Explore" aria-haspopup="dialog" aria-expanded="'+(explorePanel?.phase==="open")+'"'+(current?' aria-current="page"':'')+'>'+exploreGlyph()+'<span>Explore</span></button>':
     '<a href="#/'+v[0]+'" class="'+(current?"on":"")+'"'+(current?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>";
@@ -5221,7 +5229,7 @@ function exploreReveal(track=true){
     '<header class="explore-header"><img class="explore-art" src="img/primary-3x2/uncharted-seas-888.webp" '+
     'srcset="img/primary-3x2/uncharted-seas-888.webp 888w, img/primary-3x2/uncharted-seas-1290.webp 1290w, img/primary-3x2/uncharted-seas-1674.webp 1674w" '+
     'sizes="(max-height: 520px) 200px, (max-width: 540px) calc(100vw - 32px), 474px" '+
-    'width="888" height="592" alt="" decoding="async" draggable="false"><div class="explore-cinematic-caption"><h2 id="explore-title">Explore</h2></div>'+cinematicToggleMarkup()+'</header><div class="explore-options">'+destinations.map(({href,title,icon})=>
+    'width="888" height="592" alt="" decoding="async" draggable="false"><h2 id="explore-title">Explore</h2></header><div class="explore-options">'+destinations.map(({href,title,icon})=>
       '<div class="explore-choice-origin"><a class="explore-choice" draggable="false"'+(title==="Grimoire"?' data-explore-grimoire':'')+(href?' href="'+href+'"':' role="link" aria-disabled="true" title="Coming soon"')+'>'+
       '<span class="explore-destination-icon" aria-hidden="true">'+icon+'</span><b>'+title+'</b></a></div>').join("")+
     '</div></section><button type="button" class="explore-exit" aria-label="Close Explore">'+exploreGlyph()+'<span>Explore</span></button>';
@@ -5251,6 +5259,8 @@ function exploreReveal(track=true){
   // href for keyboard/accessibility and the existing account route guard,
   // but stop image/link menus, dragging and held/cancelled touch activation.
   let tilePress=null,suppressTileClick=false;
+  // WebKit can dispatch selection/drag events on text nodes, not Elements.
+  const exploreEventElement=event=>event.target?.nodeType===1?event.target:event.target?.parentElement;
   function endTilePress(cancelled=false){
     if(!tilePress)return;
     tilePress.link.classList.remove("explore-pressed");
@@ -5260,7 +5270,7 @@ function exploreReveal(track=true){
   node.addEventListener("pointerdown",event=>{
     if(!event.isPrimary){endTilePress(true);return;}
     endTilePress(true);suppressTileClick=false;
-    const link=event.target.closest(".explore-choice");
+    const link=exploreEventElement(event)?.closest(".explore-choice");
     if(!link||event.button!==0||panel.phase!=="open")return;
     tilePress={link,id:event.pointerId,x:event.clientX,y:event.clientY,started:performance.now(),cancelled:false};
     link.classList.add("explore-pressed");
@@ -5286,13 +5296,14 @@ function exploreReveal(track=true){
   // WebKit's touch callout is also suppressed in CSS: contextmenu alone
   // is not sufficient on iOS. Do not intercept global touch/scroll events.
   for(const type of ["contextmenu","dragstart","selectstart","auxclick"])node.addEventListener(type,event=>{
-    if(!event.target.closest(".explore-choice"))return;
+    if(!exploreEventElement(event)?.closest(".explore-choice"))return;
     event.preventDefault();
     if(type==="contextmenu"||type==="dragstart")endTilePress(true);
   });
   node.addEventListener("click",event=>{
-    if(event.target.closest(cinematicToggleSelector))return;
-    const link=event.target.closest(".explore-choice");
+    const target=exploreEventElement(event);
+    if(!target||target.closest(".explore-header"))return;
+    const link=target.closest(".explore-choice");
     if(suppressTileClick&&(event.detail!==0||event.pointerType)){
       suppressTileClick=false;event.preventDefault();return;
     }
@@ -5315,7 +5326,7 @@ function exploreReveal(track=true){
         history.replaceState(state,"");
         exploreRemove(panel,false);location.replace(destination);
       }else{exploreRemove(panel,false);location.hash=destination;}
-    }else if(event.target.closest(".explore-exit")&&panel.phase==="closing"){
+    }else if(target.closest(".explore-exit")&&panel.phase==="closing"){
       // Reverse the moving field immediately; the pending same-URL Back
       // reinstates exactly one history entry after this visual interruption.
       if(exploreBackPending){
@@ -5323,7 +5334,7 @@ function exploreReveal(track=true){
         exploreEnter(panel);exit.setAttribute("aria-label","Close Explore");
         exploreOpener()?.setAttribute("aria-expanded","true");
       }else exploreReveal();
-    }else if(event.target.closest(".explore-exit")||!event.target.closest(".explore-choice"))exploreDismiss();
+    }else if(target.closest(".explore-exit")||!target.closest(".explore-choice"))exploreDismiss();
   });
 }
 function exploreDismiss(){
@@ -6810,10 +6821,24 @@ function homeGreetingForSession(){
 function updateHomeGreeting(){
   const greeting=document.getElementById("home-greeting-time");
   if(!greeting)return;
-  const name=document.getElementById("home-greeting-name"),entry=homeGreetingForSession();
+  const held=homeGreetingHeld();
+  const name=document.getElementById("home-greeting-name"),entry=held?{text:"\u00a0",name:""}:homeGreetingForSession();
+  const line=document.getElementById("greet");
+  if(line){if(held)line.setAttribute("aria-hidden","true");else line.removeAttribute("aria-hidden");}
   if(greeting.textContent!==entry.text)greeting.textContent=entry.text;
   if(name&&name.textContent!==entry.name)name.textContent=entry.name;
 }
+window.addEventListener("evercraft:home-account-state",()=>{
+  if(accountShellDocument)return;
+  const home=Bt.querySelector("main.home-page");
+  if(!home)return;
+  updateHomeGreeting();
+  const workspace=home.querySelector(":scope > .home-workspace");
+  if(workspace&&!Object.values(h.decks).some(homeOwnedDeck)){
+    const next=homeDeckEmptyState();
+    if(workspace.innerHTML!==next)workspace.innerHTML=next;
+  }
+});
 const textMotionPreference=matchMedia("(prefers-reduced-motion: reduce)");
 const textReveals=new WeakMap();
 textMotionPreference.addEventListener("change",event=>{
@@ -7004,12 +7029,51 @@ function renderRecentDeck(deck,{analysis=false,priority=false}={}) {
     (!analysis&&when?'<time class="when" datetime="'+o(new Date(deck.opened).toISOString())+'">'+o(when)+'</time>':"")+'</div><span class="recent-deck-next" aria-hidden="true">'+m.next+'</span>'+
     (showcase ? '</button>' : '</a>');
 }
+// Presentation only. The stored session is never an authorization decision.
+function homeAccountState(){
+  const mounted=accountShellDocument;
+  if(mounted){
+    if(mounted.state==="unavailable")return "unavailable";
+    if(mounted.state!=="ready")return "checking";
+    if(Object.values(h.decks).some(homeOwnedDeck))return "";
+    if(mounted.homeCloud==="known")return "";
+    if(mounted.homeCloud==="unavailable")return "unavailable";
+    // Other account views that do not provide the installed sync lifecycle
+    // retain their existing behavior.
+    return mounted.syncAvatar?"checking":"";
+  }
+  const account=window.EvercraftAccount?.snapshot?.();
+  if(account?.state==="signed-out")return "";
+  let session=false;
+  try{session=!!window.localStorage.getItem("evercraft:installed-pilot:v1:session");}catch{}
+  if(account?.state==="signed-in"){
+    const admitted=window.EvercraftAccountHomeState?.();
+    if(admitted==="device")return "";
+    if(admitted==="unavailable")return "unavailable";
+    return window.EvercraftAccountHomeState?"checking":"";
+  }
+  if(!session)return "";
+  const auth=account?.state||document.documentElement.dataset.evercraftAuth;
+  if(auth==="unavailable")return "unavailable";
+  if(!account){
+    const production=(location.origin==="https://joinevercraft.com"&&location.pathname==="/")||
+      (location.origin==="https://evercrafting.github.io"&&location.pathname==="/evercraft-prototype/");
+    if(!production)return "";
+  }
+  return auth==="checking"?"checking":"";
+}
+function homeGreetingHeld(state=homeAccountState()){
+  return state==="checking"||state==="unavailable"&&!homeGreetingDisplayName();
+}
 function emptyStateAction(action,icon,label,detail){
   return '<button type="button" class="ec-empty-action" data-a="'+o(action)+'"><span class="ec-empty-icon" aria-hidden="true">'+icon+'</span>'+
     '<span class="ec-empty-label"><strong>'+o(label)+'</strong><small>'+o(detail)+'</small></span>'+
     '<span class="ec-empty-next" aria-hidden="true">'+m.next+'</span></button>';
 }
 function homeDeckEmptyState(){
+  const state=homeAccountState();
+  if(state==="checking")return '<p role="status" aria-busy="true" data-home-account-loading class="ec-empty-state ec-empty-state--message">Checking your account library…</p>';
+  if(state==="unavailable")return '<p role="status" data-home-account-loading class="ec-empty-state ec-empty-state--message">Account library is unavailable. Your saved device data has not changed.</p>';
   return '<section class="home-onboarding ec-empty-state" aria-labelledby="home-empty-title">'+
     '<h2 id="home-empty-title">Start your first deck</h2><p>Build a Commander deck or bring in a decklist you already have.</p>'+
     '<div class="ec-empty-actions">'+emptyStateAction("newdeck",m.newd,"Create a deck","Start fresh with a commander")+
@@ -7019,8 +7083,9 @@ function vc(){
   const decks=Object.values(h.decks).filter(homeOwnedDeck);
   const recent=decks.filter(deck=>Number.isFinite(deck.opened)&&deck.opened>0).sort((a,b)=>b.opened-a.opened||a.id.localeCompare(b.id));
   const featured=recent.shift();
-  const welcome=homeGreetingForSession();
-  const caption='<div class="hello primary-banner-caption"><p class="eyebrow" id="greet" data-illustrated-subtitle><span id="home-greeting-time">'+o(welcome.text)+'</span> <bdi id="home-greeting-name">'+o(welcome.name)+'</bdi></p><h1 id="home-title">Home</h1></div>';
+  const greetingHeld=homeGreetingHeld();
+  const welcome=greetingHeld?{text:"\u00a0",name:""}:homeGreetingForSession();
+  const caption='<div class="hello primary-banner-caption"><p class="eyebrow" id="greet" data-illustrated-subtitle'+(greetingHeld?' aria-hidden="true"':'')+'><span id="home-greeting-time">'+o(welcome.text)+'</span> <bdi id="home-greeting-name">'+o(welcome.name)+'</bdi></p><h1 id="home-title">Home</h1></div>';
   return ae({})+'<main class="screen home-page primary-five">'+primaryArtwork("home","home-original-art home-masthead",caption)+
     '<div class="home-workspace">'+(featured?'<section class="home-resume-section" aria-label="Last Opened"><p class="resume-l"><i style="background:'+qs(featured)+'"></i>Last Opened</p>'+ca(featured,{lead:true,resume:true})+'</section>':"")+(!decks.length?homeDeckEmptyState():
       '<div class="home-workspace-actions" role="group" aria-label="Deck actions">'+
@@ -7043,6 +7108,7 @@ function syncDeckLibraryIdentity(generation=window.EvercraftAccount?.snapshot?.(
   const field=document.getElementById("dq");
   if(field?.isConnected&&document.getElementById("dlist")){
     field.value="";
+    syncSearchClearButton(field,field.closest(".library-search").querySelector('[data-ec-search-clear="library"]'));
     renderDeckLibraryResults();
   }
 }
@@ -7228,12 +7294,66 @@ I["deck-library-more"]=function(){
   bindDeckCoverPrices();
   document.getElementById("dt-"+rows.decks[start].id)?.querySelector(".dt-hit,button")?.focus({preventScroll:true});
 };
+// Reuse the field's existing query handler; clearing never waits for animation.
+function syncSearchClearButton(input,button){
+  if(button)button.hidden=!input.value||input.disabled||input.readOnly;
+}
+function commitSearchClear(input,button,event,onClear,sync=()=>{}){
+  if(!input?.isConnected||input.disabled||input.readOnly||button.disabled||!input.value)return false;
+  event.preventDefault();
+  // Keyboard activation returns focus before the empty control disappears;
+  // pointer activation does not open a previously closed keyboard.
+  if(event.detail===0&&input.ownerDocument.activeElement===button)input.focus({preventScroll:true});
+  input.value="";
+  sync();
+  onClear();
+  return true;
+}
+function bindSearchClearButton(input,button,onClear){
+  if(!input||!button)return;
+  const sync=()=>syncSearchClearButton(input,button);
+  const keepFocus=event=>{if(event.button===0)event.preventDefault()};
+  button.addEventListener("pointerdown",keepFocus);
+  button.addEventListener("mousedown",keepFocus);
+  button.addEventListener("click",event=>commitSearchClear(input,button,event,onClear,sync));
+  input.addEventListener("input",sync);
+  input.addEventListener("compositionend",sync);
+  sync();
+}
 var deckSearchOpen={};
+// Other shell routes share the same clear transaction. Their query already
+// lives in the native input handler, including async cancellation.
+function sharedSearchClearMarkup(){
+  return '<button type="button" class="ec-search-clear" aria-label="Clear search"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></span></button>';
+}
+function sharedSearchClearField(button){
+  const host=button?.parentElement;
+  if(!host?.matches(".ec-search-clear-host")||!button.matches("button.ec-search-clear"))return null;
+  return host.querySelector(':scope > input[type="search"],:scope > .ec-search-clear-label > input[type="search"]');
+}
+function preserveSearchClearFocus(event){
+  const button=event.target.closest?.(".ec-search-clear-host>button.ec-search-clear");
+  const input=sharedSearchClearField(button);
+  if(input&&event.button===0)event.preventDefault();
+}
+function activateSharedSearchClear(event){
+  const button=event.target.closest?.(".ec-search-clear-host>button.ec-search-clear");
+  if(!button||event.defaultPrevented)return;
+  const input=sharedSearchClearField(button);
+  // The mounted-account capture guard remains authoritative. This action
+  // may only clear an actual field already admitted by that guard.
+  if(accountShellDocument&&!accountEditorControls(button))return;
+  commitSearchClear(input,button,event,()=>input.dispatchEvent(new Event("input",{bubbles:true})));
+}
+document.addEventListener("pointerdown",preserveSearchClearFocus,true);
+document.addEventListener("mousedown",preserveSearchClearFocus,true);
+document.addEventListener("click",activateSharedSearchClear);
+
 function deckSearch(id,label,placeholder,query){
   var open=!!deckSearchOpen[id];
-  return '<div class="search deck-search'+(open?' is-open':'')+'">'+
+  return '<div class="search deck-search ec-search-clear-host'+(open?' is-open':'')+'">'+
     '<button type="button" class="deck-search-toggle" aria-controls="'+id+'" aria-expanded="'+open+'" aria-label="'+o(open?"Close search":label)+'">'+m.search+'</button>'+
-    '<input id="'+id+'" type="search" aria-label="'+o(label)+'" placeholder="'+o(placeholder)+'" value="'+o(query)+'" autocomplete="off" enterkeyhint="search"'+(open?"":" disabled")+'></div>';
+    '<input id="'+id+'" type="search" aria-label="'+o(label)+'" placeholder="'+o(placeholder)+'" value="'+o(query)+'" autocomplete="off" enterkeyhint="search"'+(open?"":" disabled")+'>'+sharedSearchClearMarkup()+'</div>';
 }
 function bindDeckSearch(id,label){
   var input=document.getElementById(id),wrap=input?.closest(".deck-search");
@@ -7362,7 +7482,7 @@ document.addEventListener("pointerdown",event=>{
   }
 },{passive:true});
 const primaryBanners=Object.freeze({home:"mountain-kingdom",new:"cosmic-vortex-painted",cards:"forgotten-realm",commanders:"moonlit-citadel",decks:"golden-athenaeum",tools:"dwarven-citadel"});
-const primaryBannerSizes="(min-width:900px) 720px, (min-width:480px) 480px, 100vw";
+const primaryBannerSizes="(min-width:1120px) 1120px, 100vw";
 const primaryBannerPath=(route,width)=>"img/primary-3x2/"+primaryBanners[route]+"-"+width+".webp";
 const primaryBannerSrcset=route=>[888,1290,1674].map(width=>primaryBannerPath(route,width)+" "+width+"w").join(", ");
 // A fetched/precached image is not necessarily decoded in WebKit. Keep the
@@ -7407,7 +7527,7 @@ function stageSurfaceArt(key,source,{fallback=null,priority="low",cors=false,onD
   return entry;
 }
 function primaryRendition(route){
-  const cssWidth=route==="explore"?Math.min(surfaceArtWarmWidth,474):surfaceArtWarmWidth>=900?720:Math.min(surfaceArtWarmWidth,480);
+  const cssWidth=route==="explore"?Math.min(surfaceArtWarmWidth,474):Math.min(surfaceArtWarmWidth,1120);
   const pixels=cssWidth*(devicePixelRatio||1);
   return [888,1290,1674].find(width=>width>=pixels)||1674;
 }
@@ -7513,51 +7633,15 @@ function deferPrimaryRoutePaint(entry,hashEvent,force=false){
 }
 function primaryArtwork(route,style,caption=""){
   const src=primaryBannerPath(route,888);
-  return '<div class="primary-five-banner ec-cinematic-header '+style+'"'+(caption?' data-cinematic-route="'+route+'"':' aria-hidden="true"')+'>'+
-    '<img class="primary-artwork-image discovery-banner-image" src="'+src+'" srcset="'+primaryBannerSrcset(route)+'" sizes="'+primaryBannerSizes+'" width="1674" height="1116" alt="" decoding="sync" fetchpriority="high" draggable="false">'+caption+(caption?cinematicToggleMarkup():"")+'</div>';
+  return '<div class="primary-five-banner ec-cinematic-header '+style+'"'+(caption?"":' aria-hidden="true"')+'>'+
+    '<img class="primary-artwork-image discovery-banner-image" src="'+src+'" srcset="'+primaryBannerSrcset(route)+'" sizes="'+primaryBannerSizes+'" width="1674" height="1116" alt="" decoding="sync" fetchpriority="high" draggable="false">'+caption+'</div>';
 }
-// A mounted cinematic caption is presentation-only state. The original
-// art, gradient, route, layout and independently interactive controls stay put.
-const cinematicToggleSelector="button[data-cinematic-toggle]";
-function cinematicToggleMarkup(){
-  return '<button type="button" data-cinematic-toggle aria-label="Hide header text" aria-pressed="false"></button>';
-}
-function setCinematicCaption(button,hidden){
-  button.setAttribute("aria-pressed",String(hidden));
-  button.parentElement.toggleAttribute("data-cinematic-text-hidden",hidden);
-}
-let cinematicPress=null;
-const cinematicPresses=new WeakMap();
-document.addEventListener("pointerdown",event=>{
-  if(!event.isPrimary){if(cinematicPress)cinematicPress.valid=false;return;}
-  const button=event.target.closest?.(cinematicToggleSelector);
-  cinematicPress=button&&event.button===0?{id:event.pointerId,x:event.clientX,y:event.clientY,started:performance.now(),valid:true}:null;
-  if(cinematicPress)cinematicPresses.set(button,cinematicPress);
-},{capture:true,passive:true});
-document.addEventListener("pointermove",event=>{
-  if(cinematicPress?.id===event.pointerId&&Math.hypot(event.clientX-cinematicPress.x,event.clientY-cinematicPress.y)>12)cinematicPress.valid=false;
-},{capture:true,passive:true});
-for(const type of ["pointercancel","pointerup"])document.addEventListener(type,event=>{
-  if(cinematicPress?.id===event.pointerId&&(type==="pointercancel"||performance.now()-cinematicPress.started>=500))cinematicPress.valid=false;
-},{capture:true,passive:true});
-for(const type of ["contextmenu","dragstart","selectstart","auxclick"])document.addEventListener(type,event=>{
-  if(!event.target.closest?.(cinematicToggleSelector))return;
-  event.preventDefault();
-  if(cinematicPress)cinematicPress.valid=false;
-},true);
-document.addEventListener("click",event=>{
-  const button=event.target.closest?.(cinematicToggleSelector);
-  const pointer=event.detail!==0||!!event.pointerType;
-  if(!button){
-    // A drag ending outside the artwork can retarget a click to a common
-    // ancestor (notably Explore's dismissible layer). It is not a tap.
-    if(pointer&&cinematicPress){cinematicPress=null;event.preventDefault();event.stopPropagation();}
-    return;
-  }
-  const accepted=!pointer||(cinematicPress&&cinematicPresses.get(button)===cinematicPress&&cinematicPress.valid);
-  cinematicPress=null;
-  if(!accepted||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||button.closest("[inert],.explore-closing"))return;
-  setCinematicCaption(button,button.getAttribute("aria-pressed")!=="true");
+// Decorative headings and paintings are static, not touch targets. Prevent
+// native selection/drag/callouts without cancelling taps, scroll, or controls.
+const staticHeaderContent='.ec-cinematic-header > :is(img,.primary-banner-caption),.explore-header,#collections-preview > div > header > h1';
+for(const type of ["contextmenu","dragstart","selectstart"])document.addEventListener(type,event=>{
+  const target=event.target?.nodeType===1?event.target:event.target?.parentElement;
+  if(target?.matches(".ec-cinematic-header")||target?.closest(staticHeaderContent))event.preventDefault();
 },true);
 // The responsive rendition may be unavailable on a first offline visit; the
 // compact exact-composition rendition is already in the installed shell.
@@ -7573,8 +7657,9 @@ function bc(){
   return ae({})+'<main class="screen decks-screen primary-five" data-library-layout="'+layout+'">'+primaryArtwork("decks","library-original-art",title)+'<section class="deck-masthead" aria-labelledby="deck-library-title">'+
     '<div class="deck-masthead-row"><div class="deck-library-count">Decks <span class="n cnt">'+Object.keys(h.decks).length+'</span></div>'+deckLibraryLayoutControls(layout)+
     '<button class="btn deck-create" data-a="newdeck">'+m.newd+'<span>New Deck</span></button></div>'+
-    '<div class="libtools"><label class="search library-search">'+m.search+
+    '<div class="libtools"><div class="search library-search"><label class="library-search-label">'+m.search+
     '<span class="vh">Search decks</span><input id="dq" type="search" placeholder="Search decks" value="'+o(wt.q)+'" autocomplete="off" enterkeyhint="search"></label>'+
+    '<button type="button" class="ec-search-clear" data-ec-search-clear="library" aria-label="Clear search"'+(wt.q?'':' hidden')+'>'+m.x+'</button></div>'+
     '<label class="sortsel">'+m.sort+'<span class="vh">Sort decks</span><select id="dsort">'+options.map(function(option){
       return '<option value="'+option[0]+'"'+(wt.sort===option[0]?' selected':'')+'>'+option[1]+'</option>';
     }).join("")+'</select></label></div><div class="library-view-row"><span id="library-results-count" class="'+(!wt.q.trim()&&rows.decks.length<=wt.limit?'is-total':'')+'" aria-live="polite">'+o(deckLibraryResultCount(rows))+'</span></div></section>'+
@@ -7833,7 +7918,7 @@ function toolTile(route,icon,title,description){
     '<span class="tools-tile-icon" aria-hidden="true">'+icon+'</span><div class="tools-tile-copy">'+
     '<h2>'+title+'</h2><p>'+description+'</p></div><span class="tools-tile-arrow" aria-hidden="true">'+m.next+'</span></a>';
 }
-function hi(){return ae({back:"#/utilities",backLabel:"Tools",title:"Card Price Scanner",sub:"Camera, photo, or name"})+'<main class="screen tools-page tool-workspace tool-workspace-scan"><section class="sec tool-form"><p class="prose">Find a card and choose its printing and finish.</p><p class="credit scanner-source">Card and price data from <a class="link" href="https://scryfall.com">Scryfall</a>. <a class="link" href="./privacy.html#artwork-credits">Legal &amp; Credits</a></p><div class="racts"><button class="btn ec-action ec-action--primary" data-a="scan" data-m="detail" id="scango">'+m.scan+'Open camera</button><label class="btn upl">'+m.image+'Upload Photo<input type="file" accept="image/*" id="rup" class="vh"></label></div><label class="search" style="margin-top:12px">'+m.search+'<span class="vh">Search a card name</span><input id="rq" type="search" placeholder="Search a card name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><div id="rres" class="rres"></div><div id="rcards"></div><div id="price-history">'+priceHistoryMarkup()+'</div></section>'+"</main>"}function nf(){xo()}var Tr={cache:new Map(),pending:new Map()},In={next:{slow:0,fast:0},lock:0};function checkScryfallCooldown(){
+function hi(){return ae({back:"#/utilities",backLabel:"Tools",title:"Card Price Scanner",sub:"Camera, photo, or name"})+'<main class="screen tools-page tool-workspace tool-workspace-scan"><section class="sec tool-form"><p class="prose">Find a card and choose its printing and finish.</p><p class="credit scanner-source">Card and price data from <a class="link" href="https://scryfall.com">Scryfall</a>. <a class="link" href="./privacy.html#artwork-credits">Legal &amp; Credits</a></p><div class="racts"><button class="btn ec-action ec-action--primary" data-a="scan" data-m="detail" id="scango">'+m.scan+'Open camera</button><label class="btn upl">'+m.image+'Upload Photo<input type="file" accept="image/*" id="rup" class="vh"></label></div><div class="search ec-search-clear-host" style="margin-top:12px"><label class="ec-search-clear-label">'+m.search+'<span class="vh">Search a card name</span><input id="rq" type="search" placeholder="Search a card name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+sharedSearchClearMarkup()+'</div><div id="rres" class="rres"></div><div id="rcards"></div><div id="price-history">'+priceHistoryMarkup()+'</div></section>'+"</main>"}function nf(){xo()}var Tr={cache:new Map(),pending:new Map()},In={next:{slow:0,fast:0},lock:0};function checkScryfallCooldown(){
   const remaining=In.lock-Date.now();
   if(remaining>0)throw new Error("Scryfall asked us to slow down. Try again in "+Math.ceil(remaining/1000)+" s.");
 }
@@ -8590,7 +8675,6 @@ function directorySearchResults(cards,query,filters,error,limit=24,more=false,na
       shown.length?'<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory-search">'+shown.map(({card,matches},i)=>directoryCard(card,list,matches,i)).join("")+'</ul>':
       directoryEmpty(query?'No matches for “'+query+'”':'No matching cards',
         h.prefs.cxFits?(more?"No checked deck fits in this page. Load more cards, show all cards or choose other decks.":"No checked deck fits in these results. Show all cards or choose other decks."):"Try a shorter name or fewer filters.",
-        (query?'<button class="btn sm" data-a="cxclear">Clear search</button>':"")+
         (Object.keys(filters).length?'<button class="btn sm" data-a="cxclearfilters">Clear filters</button>':"")+
         (h.prefs.cxFits?'<button class="btn sm" data-a="cxshowall">Show all cards</button>':"")))+
     (!error&&(matching.length>limit||more)?progressiveBrowseMarkup("cxsearchmore","Load more cards",false):"")+'</section>';
@@ -9296,7 +9380,7 @@ function bindDirectorySearch(input, results){
     else search(term,filters,signature,revision,false,0,natural,false);
   }
   Et.refresh=update;
-  input.addEventListener("input",()=>{if(Et.discoverySelection&&input.value!==Et.discoverySelection.label)Et.discoverySelection=null;pendingScroll=0;Et.scroll=0;screen.scrollTop=0;update(130)});
+  input.addEventListener("input",()=>{if(Et.discoverySelection&&input.value!==Et.discoverySelection.label)Et.discoverySelection=null;pendingScroll=0;Et.scroll=0;screen.scrollTop=0;update(input.value.trim()?130:0)});
   results.addEventListener("keydown",event=>{
     const tab=event.target.closest("[role=tab][data-v]");
     if(!tab||!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
@@ -9363,8 +9447,8 @@ function Bc(){
     '<button class="ib ad-back ec-floating-control" type="button" data-a="closeadder" aria-label="Back to decklist">'+m.back+'</button>'+
     '<div class="ad-t"><h2 id="add-title">Add cards</h2><small class="dk">'+o(E.name)+'</small></div>'+
     '<span id="adcount" class="ad-count ec-control-glass"></span></div>'+
-    '<div class="ad-controls"><label class="search ad-s ec-control-glass">'+m.search+
-    '<span class="vh">Search cards</span><input id="aq" type="search" placeholder="Search by card name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
+    '<div class="ad-controls"><div class="search ad-s ec-control-glass ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+
+    '<span class="vh">Search cards</span><input id="aq" type="search" placeholder="Search by card name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+sharedSearchClearMarkup()+'</div>'+
     '<button class="ib deck-scan-trigger ad-scan ec-control-glass" type="button" data-a="scan" data-m="adder" aria-label="Scan into this deck">'+m.scan+'</button></div></header>'+
     '<div class="ad-layout" role="group" aria-label="Card result view"><button type="button" data-ad-layout="grid" aria-pressed="false">Grid</button>'+
     '<button type="button" data-ad-layout="list" aria-pressed="false">List</button></div>'+
@@ -9978,7 +10062,7 @@ function publicCommanderMarkup(){
   return ae({back:"#/cards",title:"Commander Discovery",hideMenu:true,right:'<button type="button" class="ib ec-floating-control" data-a="commander-public-saved" aria-label="Saved Decks">'+commanderJourneyIcons.save+'</button>'})+
     '<main class="screen cards-page directory-page primary-five directory-archive commander-public-page" data-archive-mode="commanders">'+
     primaryArtwork("commanders","directory-hero",'<div class="primary-banner-caption archive-title"><span class="commander-hero-eyebrow" data-illustrated-subtitle>Community Decks</span><h1 id="cards-title">Commander Discovery</h1></div>')+
-    '<div class="sec cards-surface directory-surface"><section class="directory-masthead archive-masthead" aria-labelledby="cards-title"><div class="directory-search archive-search"><label class="search big">'+m.search+'<span class="vh">'+o(placeholder)+'</span><input id="cq" type="search" maxlength="160" placeholder="'+o(placeholder)+'" value="'+o(publicCommanderState.query)+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><button type="button" class="directory-filter-button" data-a="commander-public-filter" aria-label="Advanced filters" aria-haspopup="dialog">'+directoryIcon("filters")+'</button></div>'+
+    '<div class="sec cards-surface directory-surface"><section class="directory-masthead archive-masthead" aria-labelledby="cards-title"><div class="directory-search archive-search"><div class="search big ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+'<span class="vh">'+o(placeholder)+'</span><input id="cq" type="search" maxlength="160" placeholder="'+o(placeholder)+'" value="'+o(publicCommanderState.query)+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+sharedSearchClearMarkup()+'</div><button type="button" class="directory-filter-button" data-a="commander-public-filter" aria-label="Advanced filters" aria-haspopup="dialog">'+directoryIcon("filters")+'</button></div>'+
     '<div class="community-feed-tabs public-feed-tabs" role="group" aria-label="Community Decks feed" style="--public-index:'+publicCommanderTabs.findIndex(([id])=>id===publicCommanderState.feed)+'">'+publicCommanderTabs.map(([id,label])=>'<button type="button" data-a="commander-public-tab" data-feed="'+id+'" aria-pressed="'+(id===publicCommanderState.feed)+'">'+label+'</button>').join("")+'</div></section>'+
     publicCommanderOwnerMarkup()+
     '<section id="cres" class="commander-community-slot commander-journey journey-discovery" data-commander-community-slot><div class="journey-community" data-community-admission-state="pending"><p role="status" aria-live="polite">Loading public decks…</p></div></section>'+
@@ -10033,7 +10117,7 @@ function bindPublicCommanderDiscovery(input,slot){
   },12000);
   slot.communityPublicFeed=()=>publicCommanderState.feed;
   slot.communityStyleSelection=id=>{publicCommanderState.strategy=publicCommanderState.strategy===id?"":id;sync()};
-  input.addEventListener("input",()=>{publicCommanderState.query=input.value;clearTimeout(timer);timer=setTimeout(sync,140)});
+  input.addEventListener("input",()=>{publicCommanderState.query=input.value;clearTimeout(timer);if(input.value.trim())timer=setTimeout(sync,140);else sync()});
   Et.refresh=sync;
   Et.refreshCommanderPolicy=()=>{};
   sync();
@@ -10093,8 +10177,8 @@ function qc(){
   }
   return ae(commanders?{back:"#/cards",title:"Commander Discovery",hideMenu:true,right:'<button type="button" class="ib ec-floating-control" data-a="commander-public-saved" aria-label="Saved Decks">'+commanderJourneyIcons.save+'</button>'}:{})+'<main class="screen cards-page directory-page primary-five directory-archive" data-archive-mode="'+(commanders?"commanders":"cards")+'">'+primaryArtwork(commanders?"commanders":"cards","directory-hero",'<div class="primary-banner-caption archive-title">'+(commanders?'<span class="commander-hero-eyebrow" data-illustrated-subtitle>Community Decks</span>':"")+'<h1 id="cards-title">'+(commanders?"Commander Discovery":"Sanctuary")+'</h1></div>')+
     '<div class="sec cards-surface directory-surface"><section class="directory-masthead archive-masthead" aria-labelledby="cards-title">'+
-    '<div class="directory-search archive-search"><label class="search big">'+m.search+'<span class="vh">'+o(placeholder)+'</span><input id="cq" type="search" placeholder="'+o(placeholder)+'" value="'+o(commanders?commanderBrowse.query:Et.q)+
-    '" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
+    '<div class="directory-search archive-search"><div class="search big ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+'<span class="vh">'+o(placeholder)+'</span><input id="cq" type="search" placeholder="'+o(placeholder)+'" value="'+o(commanders?commanderBrowse.query:Et.q)+
+    '" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+sharedSearchClearMarkup()+'</div>'+
     '<button type="button" class="directory-filter-button" data-a="cxfilter" aria-label="Advanced filters" aria-haspopup="dialog">'+directoryFilterButton()+'</button></div>'+
     commanderBrowseLinks()+'</section>'+
     (commanders?'<section class="commander-community-slot commander-journey journey-discovery" data-commander-community-slot hidden><div class="journey-community"><h2>Community Decks</h2><p>Public deck discovery is not available yet. Your unpublished decks stay private.</p></div></section>':"")+
@@ -10758,7 +10842,7 @@ function openDiscoveryDeckPicker(button,detail,context,selection,sourceCurrent,e
   dialog.innerHTML='<div class="discovery-selector-frame"><div class="ec-sheet-chrome discovery-selector-chrome">'+sheetGripMarkup()+
     '<header class="pk-head"><div><h2 id="discovery-deck-selector-title" class="ec-dialog-entry-heading" tabindex="-1" autofocus>Add to Deck</h2><small></small></div>'+
     '<button type="button" class="ec-floating-control ib ec-sheet-close" aria-label="Close deck selection">'+m.x+'</button></header></div>'+
-    '<label class="search">'+m.search+'<span class="vh">Search decks</span><input type="search" placeholder="Search decks" autocomplete="off"></label>'+
+    '<div class="search ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+'<span class="vh">Search decks</span><input type="search" placeholder="Search decks" autocomplete="off"></label>'+sharedSearchClearMarkup()+'</div>'+
     '<div class="discovery-selector-scroll"><div class="discovery-selector-decks" role="group" aria-label="Destination decks"></div></div>'+
     '<footer><p role="status">Choose a deck to add this card.</p></footer></div>';
   dialog.querySelector("header small").textContent=selection.card.n+" · "+selection.print.set.toUpperCase()+" #"+selection.print.cn+" · "+Ne[selection.print.finish];
@@ -11017,13 +11101,14 @@ function Nc(){
     '</div>',"newdeck");
 }function Fc(scan=false,accountOperation=null){
   Z=deckCreationDraft(scan);
+  if(!scan&&typeof accountOperation?.initialName==="string"&&accountOperation.initialName.trim())Z.name=accountOperation.initialName.trim().slice(0,60);
   if(scan)warmToolsScanner();
   const sheet=le('<div class="pk-head scratch-head"><span class="create-deck-icon" aria-hidden="true">'+m.newd+'</span>'+
     '<h3 id="scratch-title">'+(scan?"Scan a deck":"Build from scratch")+'</h3><button class="ec-floating-control ib ec-sheet-close" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
     '<div class="scratch-form">'+(scan?"":'<label class="fld"><span>Deck name <small>Optional</small></span>'+
     '<input id="ndname" type="text" placeholder="Name your deck" maxlength="60" autocomplete="off"></label>')+
-    (accountOperation?accountCreationDisclosure(accountOperation.mounted,accountOperation.op):"")+'<div id="ndsel"></div><div id="nd-search">'+(scan?'<div class="scan-commander-row">':"")+'<label class="search">'+m.search+
-    '<span class="vh">Search commanders</span><input id="ndq" type="search" placeholder="Search commanders" autocomplete="off" autocapitalize="off" spellcheck="false"></label>'+
+    (accountOperation?accountCreationDisclosure(accountOperation.mounted,accountOperation.op):"")+'<div id="ndsel"></div><div id="nd-search">'+(scan?'<div class="scan-commander-row">':"")+'<div class="search ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+
+    '<span class="vh">Search commanders</span><input id="ndq" type="search" placeholder="Search commanders" autocomplete="off" autocapitalize="off" spellcheck="false"></label>'+sharedSearchClearMarkup()+'</div>'+
     (scan?'<button class="btn deck-scan-trigger" type="button" id="nd-scan-commander" data-a="scan-commander" aria-label="Scan commander" title="Scan commander">'+m.scan+'</button></div>':"")+
     '<div id="ndres" class="ad-res inline" aria-live="polite"></div></div></div>'+
     (scan?"":'<div class="pk-foot scratch-actions"><button class="btn ec-action ec-action--primary" data-a="ndcreate" id="ndgo" disabled>Create deck</button></div>'),"picker newdeck scratch-builder new-deck-gesture",{motion:"notifications",gesture:{chromeOnly:true},onDismiss:accountOperation?()=>closeAccountOperation(accountOperation.mounted,accountOperation.op):null});
@@ -12105,8 +12190,8 @@ function Jc(){
   ];
   return ae({back:resourceParent("#/help"),backLabel:"Back",title:"Help & Feedback"})+
     '<main class="screen help-feedback"><section class="sec"><section class="feedback-help" aria-labelledby="feedback-help-title">'+
-    '<h1 id="feedback-help-title">Help topics</h1><label class="search big feedback-search">'+m.search+
-    '<span class="vh">Search help topics</span><input type="search" placeholder="Search help topics" data-feedback-search aria-controls="feedback-topics" enterkeyhint="search"></label>'+
+    '<h1 id="feedback-help-title">Help topics</h1><div class="search big feedback-search ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+
+    '<span class="vh">Search help topics</span><input type="search" placeholder="Search help topics" data-feedback-search aria-controls="feedback-topics" enterkeyhint="search"></label>'+sharedSearchClearMarkup()+'</div>'+
     '<div class="feedback-topics" id="feedback-topics">'+topics.map(([title,text])=>'<details><summary>'+o(title)+m.next+
     '</summary><p>'+o(text)+'</p></details>').join("")+'</div><p class="feedback-no-results" role="status" hidden>No matching topics. Try a different word, or send us feedback below.</p></section>'+
     '<section class="feedback-send" aria-labelledby="feedback-send-title"><h2 id="feedback-send-title">Send feedback</h2>'+installedFeedbackForm(true)+'</section>'+
@@ -13081,7 +13166,7 @@ function bindDecklistQuickAdd(input){
     const find=state.mode==="find";
     input.setAttribute("aria-label",find?"Find in Deck":"Quick add cards");
     input.placeholder=find?"Find in Deck":"Search cards";
-    clear.hidden=!input.value;
+    syncSearchClearButton(input,clear);
   };
   const owner=input.closest(".decklist-quick-add"),main=input.closest("#listmain");
   const life=new AbortController(),events={signal:life.signal,passive:true};
@@ -13218,7 +13303,7 @@ function bindDecklistQuickAdd(input){
     search();
     input.focus({preventScroll:true});
   });
-  clear.addEventListener("click",()=>{input.value="";search();input.focus({preventScroll:true})});
+  bindSearchClearButton(input,clear,search);
   input.addEventListener("input",event=>{if(!event.isComposing)search()});
   input.addEventListener("keydown",event=>{
     if(event.isComposing)return;
@@ -13828,6 +13913,7 @@ function decklistHeaderInset(){
 function decklistScrollBehavior(){
   return matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth";
 }
+let decklistMountedAtTop=false;
 function Kt(){
   refreshDecklistSelection();
   var main=document.getElementById("listmain"),header=document.getElementById("listchrome");
@@ -13883,7 +13969,11 @@ function Kt(){
     header.querySelector(".bar a")?.focus({preventScroll:true});
     ve(0,{behavior:decklistScrollBehavior()});
   });
-  sync();
+  // The return control starts hidden. At the top it stays hidden, so the
+  // header height only needs measuring when the list opens already scrolled.
+  // A list that was just mounted without a restored scroll position is at the
+  // top, so skip the scroll read that would force the new list to lay out.
+  if(!(typeof decklistMountedAtTop!=="undefined"&&decklistMountedAtTop)&&main.scrollTop>0)sync();
 }
 function pd(section){
   var target=document.getElementById("sec-"+section),main=document.getElementById("listmain");
@@ -13912,6 +14002,28 @@ function ha(){
   if(M.base!=="list")return;
   const main=document.getElementById("listmain");
   if(!main)return;
+  if(typeof decklistMountedAtTop!=="undefined"&&decklistMountedAtTop&&!qn.jump){
+    // Freshly mounted at the top: the first category is the active one, and the
+    // new rail already marks it current at scrollLeft 0. Select it without the
+    // section and rail geometry reads that would force the new list to lay out.
+    decklistMountedAtTop=false;
+    const first=document.querySelector("#jump [data-jump]:not([data-jump='Tokens'])");
+    if(first){
+      const rail=document.getElementById("jump"),section=first.dataset.jump;
+      if(!(qn.active===section&&rail?.querySelector('[aria-current="true"]')?.dataset.jump===section)){
+        qn.active=section;
+        const previous=rail?.querySelector('[aria-current="true"]');
+        if(previous&&previous!==first){
+          previous.classList.remove("on");
+          previous.setAttribute("aria-current","false");
+        }
+        first.classList.add("on");
+        first.setAttribute("aria-current","true");
+      }
+      return;
+    }
+  }
+  decklistMountedAtTop=false;
   const scrollTop=main.scrollTop;
   if(qn.jump?.main===main){
     if(Math.abs(scrollTop-qn.jump.goal)>1)return;
@@ -15717,8 +15829,8 @@ I["upgrade-synergy-browse"]=function(_data,trigger){
   const state=upgradeSynergyState();
   if(!state)return;
   const sheet=le(upgradeSheetHeading("Browse all synergies")+
-    '<div class="up-browse-toolbar"><label class="search up-synergy-search">'+m.search+
-    '<input type="search" aria-label="Search synergies" placeholder="Search synergies" value="'+o(state.query)+'"></label>'+
+    '<div class="up-browse-toolbar"><div class="search up-synergy-search ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+
+    '<input type="search" aria-label="Search synergies" placeholder="Search synergies" value="'+o(state.query)+'"></label>'+sharedSearchClearMarkup()+'</div>'+
     '<div class="up-browse-controls"><select aria-label="Synergy release status" data-browse-filter="type"><option value="all">All cards</option><option value="released">Released</option><option value="preview">Previews</option></select>'+
     '<select aria-label="Sort synergies" data-browse-filter="sort"><option value="match">Best match</option><option value="name">Name A–Z</option></select>'+
     '<div class="directory-layout" role="group" aria-label="Synergy layout"'+(state.scope==="combos"?" hidden":"")+'>'+["list","grid"].map(mode=>
@@ -15997,7 +16109,7 @@ I["analysis-deck-combos"]=function(_data,button){
   const sheet=le('<div class="pk-head"><h3>Deck combos &amp; engines</h3><button type="button" class="ib ec-floating-control" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
     (run.engine?.comboFlags?.length?'<div class="analysis-detail-group"><h4>Potential interactions flagged by analysis</h4>'+run.engine.comboFlags.map(flag=>'<div class="combo-result"><p><b>'+o((flag.cards||[]).join(" + "))+'</b> · '+o(gd(flag))+'</p><div class="combo-cards" aria-label="Cards involved">'+(flag.cards||[]).map(name=>synergyFlagCardMarkup(deck,run,name)).join("")+'</div></div>').join("")+'</div>':"")+
     '<p class="analysis-detail-copy">Partial coverage. No match is not proof that the deck has no combos.</p>'+
-    '<div class="directory-search"><label class="search big">'+m.search+'<input id="analysis-combo-query" type="search" aria-label="Search deck combos" placeholder="Find a combo or card" autocomplete="off"></label></div><div class="analysis-combo-browser" role="region" aria-label="Reviewed deck combos"><p role="status">Checking reviewed combos…</p></div>',
+    '<div class="directory-search"><div class="search big ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+'<input id="analysis-combo-query" type="search" aria-label="Search deck combos" placeholder="Find a combo or card" autocomplete="off"></label>'+sharedSearchClearMarkup()+'</div></div><div class="analysis-combo-browser" role="region" aria-label="Reviewed deck combos"><p role="status">Checking reviewed combos…</p></div>',
     "picker analysis-deck-combo-sheet",{returnFocus:button,onDismiss:()=>{disposeBrowse?.();K()}});
   synergyFlagSheetOwners.set(sheet,{deck,run,account});
   const host=sheet.querySelector(".analysis-combo-browser"),scroll=sheet.querySelector(".sheet-scroll"),search=sheet.querySelector("#analysis-combo-query");
@@ -16061,7 +16173,7 @@ function renderSynergyPage(){
   const state=synergyPageState(deck);
   return header+'<main class="screen synergy-screen" data-directory-grid-columns="'+state.density+'"><section class="sec synergy-discovery">'+
     '<header class="synergy-heading"><h1>Best Synergies</h1></header>'+synergyDeckComboEntry()+
-    '<div class="directory-search synergy-search"><label class="search big">'+m.search+'<input type="search" id="deck-synergy-query" placeholder="Find a card or interaction" aria-label="Search deck synergies" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="'+o(state.query)+'"></label></div>'+
+    '<div class="directory-search synergy-search"><div class="search big ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+'<input type="search" id="deck-synergy-query" placeholder="Find a card or interaction" aria-label="Search deck synergies" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="'+o(state.query)+'"></label>'+sharedSearchClearMarkup()+'</div></div>'+
     '<div class="synergy-controls"><label class="synergy-role-choice"><span class="vh">Filter synergies by effect</span><select id="synergy-role-filter" aria-label="Filter synergies by effect">'+synergyRoleOptions(state)+'</select></label>'+
     synergyLayoutMarkup(state)+'</div>'+
     '<div id="deck-synergy-results">'+synergyPageResults(state)+'</div>'+
@@ -17595,7 +17707,7 @@ function Xt(){
     }
     panel.append(extra);
     // Browse evidence belongs above source attribution, including keyboard order.
-    if(host.closest(".synergy-card-viewer"))panel.append(parts.credit.node);
+    panel.append(parts.credit.node);
     panel.addEventListener("error",event=>{
       if(event.target.matches(".card-panel-mini img"))event.target.hidden=true;
     },true);
@@ -17706,6 +17818,7 @@ function renderBrowseViewerPanel(host,card){
       parts[name]={node};
     }
     panel.append(extra);
+    panel.append(parts.credit.node);
     panel.addEventListener("error",event=>{
       if(event.target.matches(".card-panel-mini img"))event.target.hidden=true;
     },true);
@@ -21113,8 +21226,8 @@ I.cxfitmanage=function(){
   const available=discoveryDecks().length;
   le('<div class="pk-head"><div><h3>Decks to Match</h3><small>Only decks with current analysis appear here.</small></div>'+
     '<button class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
-    (available?'<label class="search fit-deck-search-row">'+m.search+'<span class="vh">Find a deck</span>'+
-      '<input id="fit-deck-search" type="search" placeholder="Find a deck" autocomplete="off" autocapitalize="off" spellcheck="false"></label>':'')+
+    (available?'<div class="search fit-deck-search-row ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+'<span class="vh">Find a deck</span>'+
+      '<input id="fit-deck-search" type="search" placeholder="Find a deck" autocomplete="off" autocapitalize="off" spellcheck="false"></label>'+sharedSearchClearMarkup()+'</div>':'')+
     '<div id="fit-deck-options">'+directoryFitOptions()+'</div>',"picker fit-deck-sheet");
 };
 function filterDirectoryFitOptions(){
@@ -21949,7 +22062,7 @@ function openCommanderFacetExplorer(trigger,onSelect){
     '<div class="commander-facet-content"><div class="seg commander-facet-groups" role="group" aria-label="Category type">'+
     [["creatureType","Creature types"],["mechanic","Mechanics"],["strategy","Strategies"]].map(([key,label])=>
       '<button type="button" data-facet-group="'+key+'" aria-pressed="'+(group===key)+'">'+label+'</button>').join("")+'</div>'+
-    '<label class="vh" for="commander-facet-search">Search categories</label><input type="search" id="commander-facet-search" class="ptext" placeholder="Search categories" autocomplete="off" maxlength="120">'+
+    '<label class="vh" for="commander-facet-search">Search categories</label><div class="ec-search-clear-host ec-search-clear-standalone"><input type="search" id="commander-facet-search" class="ptext" placeholder="Search categories" autocomplete="off" maxlength="120">'+sharedSearchClearMarkup()+'</div>'+
     '<div class="commander-facet-list" aria-live="polite" aria-busy="true">'+catalogStatus("Loading categories…",true)+'</div></div>',
     "picker commander-facet-sheet",{returnFocus:trigger,onDismiss:()=>{dispose();K()}});
   owner.observe(sheet.parentNode,{childList:true});
@@ -22412,7 +22525,7 @@ function bindCommanderBrowse(input,results){
     event.detail.changed=true;
     if(lastPool)render(lastPool,lastMissing);
   });
-  input.addEventListener("input",()=>{commanderBrowse.facet=null;commanderBrowse.pathRole="";journey.view="discover";commanderBrowse.query=input.value;commanderBrowse.scroll=0;screen.scrollTop=0;update(130)});
+  input.addEventListener("input",()=>{commanderBrowse.facet=null;commanderBrowse.pathRole="";journey.view="discover";commanderBrowse.query=input.value;commanderBrowse.scroll=0;screen.scrollTop=0;update(input.value.trim()?130:0)});
   results.addEventListener("click",event=>{
     const control=event.target.closest("[data-journey]");
     if(control){
@@ -23503,8 +23616,8 @@ function Zd(e){return e=String(e).replace(/^[^:]{0,60}:\s*/,""),e.length>140?e.s
   placeholder=placeholder||"Search cards";
   hint=hint||"Commander legality is shown on each result.";
   return '<section class="cards-masthead" aria-labelledby="cards-title"><h1 id="cards-title">'+o(title)+'</h1>'+
-    '<label class="search big">'+m.search+'<span class="vh">'+o(placeholder)+'</span>'+
-    '<input id="cq" type="search" placeholder="'+o(placeholder)+'" value="'+o(query)+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
+    '<div class="search big ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+'<span class="vh">'+o(placeholder)+'</span>'+
+    '<input id="cq" type="search" placeholder="'+o(placeholder)+'" value="'+o(query)+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+sharedSearchClearMarkup()+'</div>'+
     '<p class="credit cards-hint">'+o(hint)+'</p></section>';
 }
 var fo={previews:"Upcoming Sets",revealed:"Recently Revealed",precons:"Commander Precons",sl:"Secret Lair"};
@@ -23560,7 +23673,7 @@ function magicSearchResults(query,routeTab,preferredTab){
     }).filter(Boolean).sort((a,b)=>a.rank-b.rank||a.entry.title.localeCompare(b.entry.title));
     return {category:category,matches:matches};
   }).filter(group=>group.matches.length);
-  if(!groups.length)return {tab:routeTab,categories:[],html:'<div class="empty">No recent releases match “'+o(query)+'”. <button type="button" class="btn sm" data-a="magic-clear-search">Clear search</button></div>'};
+  if(!groups.length)return {tab:routeTab,categories:[],html:'<div class="empty">No recent releases match “'+o(query)+'”.</div>'};
   groups.sort((a,b)=>a.matches[0].rank-b.matches[0].rank||Number(b.category===routeTab)-Number(a.category===routeTab));
   var category=groups.some(group=>group.category===preferredTab)?preferredTab:groups[0].category;
   groups.sort((a,b)=>Number(b.category===category)-Number(a.category===category));
@@ -23844,8 +23957,8 @@ function Qd(route){
   const caption='<div class="primary-banner-caption"><p class="magic-kicker" data-illustrated-subtitle>WHAT’S NEXT</p><h1 id="cards-title">New Releases</h1></div>'+magicReminderManager();
   return ae({})+'<main class="screen cards-page magic-screen primary-five">'+primaryArtwork("new","magic-original-art",caption)+'<div class="sec cards-surface">'+
     '<section class="cards-masthead magic-masthead" aria-labelledby="cards-title">'+
-    '<label class="search big">'+m.search+'<span class="vh">Search new releases</span>'+
-    '<input id="cq" type="search" placeholder="Search new releases" value="'+o(magicSearch)+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label></section>'+
+    '<div class="search big ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+'<span class="vh">Search new releases</span>'+
+    '<input id="cq" type="search" placeholder="Search new releases" value="'+o(magicSearch)+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+sharedSearchClearMarkup()+'</div></section>'+
     '<div class="cxbar"><div class="seg magic-tabs" role="tablist" aria-label="New Releases">'+
       Object.keys(fo).map(function(key){
         return '<a role="tab" id="magic-tab-'+key+'" aria-controls="cres" tabindex="'+(tab===key?"0":"-1")+
@@ -26748,7 +26861,7 @@ async function persistMountedScannedCard(session,card,delta,printing){
   // Even if the scanner was dismissed, a completed local transaction must
   // reopen a fresh editor handle. Never change the consumed handle in place.
   if(!accountEditorActive(mounted,editor)){session.accountSaving=false;return;}
-  editor.phase="reloading";mounted.savedMessage="Saved on this device · cloud sync pending";
+  editor.phase="reloading";mounted.savedMessage="Saved on this device · cloud sync pending";mounted.syncMessageRead=(mounted.syncMessageRead||0)+1;
   const refreshed=await mounted.actions.refresh().catch(()=>false),next=mounted.editor;
   if(refreshed&&next?.id===receipt.deckId&&await next.ready&&accountEditorActive(mounted,next)){
     if(current()){
@@ -28751,8 +28864,8 @@ function playtestTokens(available){
   return '<details class="sec pt-extra" data-playtest-detail="tokens"'+(S.expanded.has("tokens")?" open":"")+'><summary>Tokens</summary>'+
     '<div id="pt-deck-tokens">'+playtestDeckTokenButtons(available)+
     (_.st==="error"?'<button class="btn sm" data-a="tkretry">Retry deck tokens</button>':"")+'</div>'+
-    '<div class="tk-add pt-tkadd"><label class="search">'+m.search+
-    '<span class="vh">Add Token</span><input id="tkq" type="search" placeholder="Search for a token" autocomplete="off" enterkeyhint="search"></label><ul class="tk-res" id="tkres"></ul></div></details>';
+    '<div class="tk-add pt-tkadd"><div class="search ec-search-clear-host"><label class="ec-search-clear-label">'+m.search+
+    '<span class="vh">Add Token</span><input id="tkq" type="search" placeholder="Search for a token" autocomplete="off" enterkeyhint="search"></label>'+sharedSearchClearMarkup()+'</div><ul class="tk-res" id="tkres"></ul></div></details>';
 }
 
 function playtestLab(){
@@ -29883,7 +29996,7 @@ function routeArtworkKey(image,scope){
   // Responsive resource selection is part of identity. Never reuse a tiny
   // scan for a wider grid or carry a previous edition/face through a refresh.
   const layer=image.parentElement?.closest("[data-commander-cover-deck]");
-  return JSON.stringify([scope,innerWidth,devicePixelRatio||1,
+  return JSON.stringify([scope,(typeof layoutViewportWidth==="function"?layoutViewportWidth():innerWidth),devicePixelRatio||1,
     layer?.dataset.commanderCoverDeck||"",layer?.dataset.commanderCoverPresentation||"",
     layer?.dataset.commanderCoverSurface||"",
     ...["src","srcset","sizes","crossorigin","referrerpolicy","class","data-sid","data-import-printing",
@@ -30029,6 +30142,16 @@ function mountClassicMarkup(markup){
     else clearAnalysisPress();
   }
 }
+// Returning to the deck list usually rebuilds byte-identical markup. Keep the
+// parsed template for that markup so the identical list is cloned instead of
+// parsed again. The template is never inserted, so clones match a fresh parse.
+let decklistParsedMarkup=null;
+function parseClassicScreenMarkup(markup){
+  if(M.base==="list"&&decklistParsedMarkup&&decklistParsedMarkup.markup===markup)return document.importNode(decklistParsedMarkup.template.content,true);
+  const template=document.createElement("template");template.innerHTML=markup;
+  if(M.base==="list")decklistParsedMarkup={markup,template};
+  return document.importNode(template.content,true);
+}
 function mountClassicScreenMarkup(markup){
   const route=illustratedDestination(M),old=Bt.querySelector("main.primary-five > .primary-five-banner");
   const scope=M.base+":"+(M.id||"");
@@ -30037,8 +30160,7 @@ function mountClassicScreenMarkup(markup){
   if(!old&&!primaryBanners[route]&&(Bt.querySelector(routeArtworkSelector)||
      markup.includes('data-exact-feed-art')||markup.includes('data-im="1"')||
      markup.includes('data-deck-decoration')||markup.includes('data-commander-full-card'))){
-    const template=document.createElement("template");template.innerHTML=markup;
-    replaceClassicArtworkContent(document.importNode(template.content,true),scope);return;
+    replaceClassicArtworkContent(parseClassicScreenMarkup(markup),scope);return;
   }
   if(!old&&!primaryBanners[route])routeArtworkScope=scope;
   if(!old&&!primaryBanners[route]){Bt.innerHTML=markup;return}
@@ -30052,10 +30174,6 @@ function mountClassicScreenMarkup(markup){
   const oldLibrary=route==="decks"&&accountShellDocument?.state==="ready"?Bt.querySelector("main.decks-screen.primary-five"):null;
   const newLibrary=oldLibrary&&content.querySelector("main.decks-screen.primary-five");
   const keepHeader=!!(next&&old&&old.className===next.className&&image(old)===current?.image&&caption(old)?.textContent===caption(next)?.textContent);
-  if(!keepHeader&&old?.dataset.cinematicRoute&&old.dataset.cinematicRoute===next?.dataset.cinematicRoute&&old.hasAttribute("data-cinematic-text-hidden")){
-    const toggle=next.querySelector(cinematicToggleSelector);
-    if(toggle)setCinematicCaption(toggle,true);
-  }
   if(keepHeader){
     const oldManager=old.querySelector(".magic-reminder-manager"),nextManager=next.querySelector(".magic-reminder-manager");
     if(oldManager&&nextManager)oldManager.replaceWith(nextManager);
@@ -30109,7 +30227,7 @@ function H(e){cancelSharedTapPress();if(accountShellDocument){renderMountedAccou
    }
  }
 }function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;
- if(M.base==="collections"&&mountedCollectionsRouteActive()&&collectionRouteController&&!collectionRouteController.signal.aborted)return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function recordDeckOpen(deck){
+ if(M.base==="collections"&&mountedCollectionsRouteActive()&&collectionRouteController&&!collectionRouteController.signal.aborted)return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),decklistMountedAtTop=M.base==="list"&&!(e&&t>0),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(Bt),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function recordDeckOpen(deck){
   deck.opened=X();
   if(accountShellDocument)accountShellDocument.actions.saveDeckOpen?.(deck.id,deck.opened);
   else P();
@@ -30583,7 +30701,7 @@ function openProfileGiphy(key){
   var draft=dn,banner=key==="banner";
   var sheet=le('<div class="pk-head profile-menu-head"><h3 id="pf-media-title">'+(banner?"GIPHY banner":"GIPHY profile photo")+
     '</h3><button class="ec-floating-control ib ec-sheet-close" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
-    '<form class="profile-giphy-search"><label class="fld"><span>Search GIPHY</span><input type="search" name="query" maxlength="100" placeholder="Search GIFs" autocomplete="off"></label>'+
+    '<form class="profile-giphy-search"><div class="fld"><span><label for="profile-giphy-query">Search GIPHY</label></span><div class="ec-search-clear-host ec-search-clear-standalone"><input id="profile-giphy-query" type="search" name="query" maxlength="100" placeholder="Search GIFs" autocomplete="off">'+sharedSearchClearMarkup()+'</div></div>'+
     '<button class="btn ec-action ec-action--primary" type="submit">Search</button></form>'+
     '<img class="profile-giphy-brand" src="brand/powered-by-giphy.png" alt="Powered by GIPHY">'+
     '<p class="credit" role="status" hidden></p><div class="profile-giphy-grid"></div>'+
@@ -30679,12 +30797,12 @@ function openProfileGiphy(key){
       if(!controller.signal.aborted&&request===controller&&current())message("GIPHY is unavailable. Try searching again.");
     });
   }
-  if(!giphyWebKeys[key]){message("GIPHY search is awaiting setup.");input.disabled=true;form.querySelector("button").disabled=true;return}
+  if(!giphyWebKeys[key]){message("GIPHY search is awaiting setup.");input.disabled=true;form.querySelector('button[type="submit"]').disabled=true;return}
   input.addEventListener("input",function(){
     clearTimeout(timer);
     request?.abort();
     more.hidden=true;
-    timer=setTimeout(()=>search(false),350);
+    if(input.value.trim())timer=setTimeout(()=>search(false),350);else search(false);
   });
   form.addEventListener("submit",function(event){event.preventDefault();search(false)});
   more.addEventListener("click",()=>search(true));
@@ -30866,7 +30984,7 @@ function bindProfileMedia(preview){
     };
   });
 }
-function _u(){const quick=document.getElementById("deck-quick-query");if(quick)bindDecklistQuickAdd(quick);var t=document.getElementById("dq");t&&(t.oninput=function(){wt.q=t.value,renderDeckLibraryResults()});var n=document.getElementById("dsort");n&&n.addEventListener("change",function(){wt.sort=n.value,renderDeckLibraryResults({reorder:true})});bindInstantPicker(n);bindInstantPicker(document.getElementById("deck-search-mode"));var a=document.getElementById("cq");if(a){
+function _u(){const quick=document.getElementById("deck-quick-query");if(quick)bindDecklistQuickAdd(quick);var t=document.getElementById("dq");if(t){const update=()=>{wt.q=t.value;renderDeckLibraryResults()};t.oninput=update;bindSearchClearButton(t,t.closest(".library-search").querySelector('[data-ec-search-clear="library"]'),update);}var n=document.getElementById("dsort");n&&n.addEventListener("change",function(){wt.sort=n.value,renderDeckLibraryResults({reorder:true})});bindInstantPicker(n);bindInstantPicker(document.getElementById("deck-search-mode"));var a=document.getElementById("cq");if(a){
   var results=document.getElementById("cres");
   if(M.base==="new"){
     var route=M.id;
@@ -31093,12 +31211,109 @@ function mountedAccountPrimaryRoute(hash=location.hash){
 function mountedAccountPath(hash){
   if(location.hash!==hash)history.replaceState(history.state,"",location.pathname+location.search+hash);
 }
+const accountSyncedMessages=new Map([
+  ["Saved on this device · cloud sync pending","Saved to cloud"],
+  ["Deletion saved on this device · cloud sync pending","Deletion synced to cloud"],
+  ["Imported on this device · cloud sync pending","Imported and saved to cloud"],
+  ["Private changes kept on this device · cloud sync pending","Changes synced to cloud"],
+  ["Saved on this device · verifying cloud copy","Saved to cloud"],
+  ["Account deck · changes save to this device first",""]
+]);
+function accountSyncMessage(message){
+  if(accountSyncedMessages.has(message))return message;
+  const suffix=" · reopen to continue";
+  if(typeof message==="string"&&message.endsWith(suffix)){
+    const base=message.slice(0,-suffix.length);
+    if(accountSyncedMessages.has(base))return base;
+  }
+  return null;
+}
+function accountSyncSummary(states){
+  if(states.includes("conflict"))return "conflict";
+  if(states.some(state=>["queued","delete-pending","recovering","unavailable"].includes(state)))return "pending";
+  return "synced";
+}
+function accountAvatarSyncState(mounted){
+  if(accountSyncMessage(mounted.message))return "pending";
+  if(typeof mounted.message==="string"&&mounted.message.startsWith("Saved on this device · cloud conflict needs review"))return "conflict";
+  if(!mounted.message&&accountSyncMessage(mounted.savedMessage))return "pending";
+  const state=mounted.syncStatus||"checking";
+  if(state==="synced"&&mounted.homeCloud!=="known"&&!mounted.states?.some(row=>row.state!=="deleted"))return "checking";
+  return state;
+}
+function accountAvatarSyncAttributes(state){
+  const label=state==="synced"?"Saved to cloud":state==="conflict"?"Cloud conflict needs review":
+    state==="pending"?"Saved on this device · cloud sync pending":"Checking your account library…";
+  return {label,glyph:state==="synced"?"online":state==="conflict"?"dnd":"online"};
+}
+function accountAvatarSyncMarkup(){
+  const mounted=accountShellDocument;
+  if(!mounted?.syncAvatar||mounted.state==="retired"||!mounted.guard())return "";
+  const state=accountAvatarSyncState(mounted),attrs=accountAvatarSyncAttributes(state);
+  return '<span class="ec-presence-symbol ec-header-presence ec-header-sync" role="img" data-state="'+attrs.glyph+'" data-account-sync="'+state+'" aria-label="'+attrs.label+'"></span>';
+}
+function paintAccountSyncDot(){
+  if(typeof document==="undefined"||typeof document.querySelectorAll!=="function")return;
+  const mounted=accountShellDocument;
+  for(const link of document.querySelectorAll('.bar .avbtn[href="#/profile"]')){
+    let dot=link.querySelector(":scope > .ec-header-sync");
+    if(!mounted?.syncAvatar||mounted.state==="retired"||!mounted.guard()){dot?.remove();continue;}
+    const state=accountAvatarSyncState(mounted),attrs=accountAvatarSyncAttributes(state);
+    if(!dot){
+      dot=document.createElement("span");dot.className="ec-presence-symbol ec-header-presence ec-header-sync";
+      dot.setAttribute("role","img");link.append(dot);
+    }
+    if(dot.dataset.state!==attrs.glyph)dot.dataset.state=attrs.glyph;
+    if(dot.dataset.accountSync!==state)dot.dataset.accountSync=state;
+    if(dot.getAttribute("aria-label")!==attrs.label)dot.setAttribute("aria-label",attrs.label);
+  }
+}
+async function refreshMountedAccountSyncMessage(mounted=accountShellDocument){
+  if(!mounted||accountShellDocument!==mounted||mounted.state==="retired"||!mounted.guard()||
+     typeof mounted.actions?.readSyncStates!=="function")return;
+  const tracksBanner=!!(accountSyncMessage(mounted.message)||accountSyncMessage(mounted.savedMessage));
+  if(!tracksBanner&&!mounted.syncAvatar)return;
+  const ticket=mounted.syncMessageRead=(mounted.syncMessageRead||0)+1;
+  let states;
+  try{states=await mounted.actions.readSyncStates();}catch{return;}
+  if(accountShellDocument!==mounted||mounted.state==="retired"||!mounted.guard()||
+     ticket!==mounted.syncMessageRead||!Array.isArray(states))return;
+  const sync=accountSyncSummary(states),conflict=sync==="conflict",pending=sync==="pending";
+  mounted.syncStatus=sync;
+  if(!tracksBanner){paintAccountSyncDot();return;}
+  if(!conflict&&pending){paintAccountSyncDot();return;}
+  const replace=message=>{
+    const base=accountSyncMessage(message);
+    if(!base)return message;
+    if(conflict){
+      if(base==="Account deck · changes save to this device first")return message;
+      return "Saved on this device · cloud conflict needs review"+message.slice(base.length);
+    }
+    return accountSyncedMessages.get(base)+message.slice(base.length);
+  };
+  const previous=mounted.message,next=replace(previous);
+  mounted.message=next;
+  mounted.savedMessage=replace(mounted.savedMessage);
+  const status=Bt.querySelector("[data-account-library-message]");
+  if(status&&status.textContent===previous&&next!==previous)status.textContent=next;
+  paintAccountSyncDot();
+}
+function renderedMountedAccountSyncMessage(message){
+  const mounted=accountShellDocument;
+  if(mounted&&(accountSyncMessage(message)||accountSyncMessage(mounted.savedMessage))){
+    // A newly displayed local save invalidates any earlier asynchronous read.
+    mounted.syncMessageRead=(mounted.syncMessageRead||0)+1;
+    paintAccountSyncDot();
+    queueMicrotask(()=>{void refreshMountedAccountSyncMessage(mounted);});
+  }else if(mounted?.syncAvatar)paintAccountSyncDot();
+}
 function mountedAccountMessage(message){
   const mounted=accountShellDocument;
   if(!mounted?.guard())return;
   mounted.message=message;
   const status=Bt.querySelector("[data-account-library-message]");
   if(status)status.textContent=message;
+  renderedMountedAccountSyncMessage(message);
 }
 function mountedAccountStatus(main,message){
   let status=main.querySelector("[data-account-library-message]");
@@ -31109,6 +31324,7 @@ function mountedAccountStatus(main,message){
   }
   status.textContent=message;
   status.classList.toggle("vh",main.matches(".analysis-compact")&&message==="Account deck");
+  renderedMountedAccountSyncMessage(message);
 }
 function accountEditorActive(mounted,editor){
   return accountShellDocument===mounted&&mounted.guard()&&mounted.editor===editor;
@@ -31474,6 +31690,7 @@ async function commitAccountOperation(mounted,op){
   }
   if(!accountOperationActive(mounted,op))return;
   mounted.operation=null;K();
+  mounted.syncMessageRead=(mounted.syncMessageRead||0)+1;
   mounted.message=receipt.state==="conflict"?"Saved on this device · cloud conflict needs review":
     kind==="delete"?"Deletion saved on this device · cloud sync pending":
     kind==="recover"?"Recovery requested · cloud copy pending":
@@ -31499,8 +31716,9 @@ function startAccountOperation(mounted,button,kind){
 }
 function openMountedScratchDeck(mounted,op,scan){
   if(!accountOperationActive(mounted,op)||op.loading||op.committing)return;
+  const initialName=(op.sheet?.querySelector("[data-account-deck-name]")?.value||"").trim();
   op.creationPrivate=accountCreationChoice(mounted,op).creationVisibility?.visibility==="private";
-  op.kind="scratch";op.edit=null;Fc(scan,{mounted,op});
+  op.kind="scratch";op.edit=null;Fc(scan,{mounted,op,initialName});
 }
 async function saveMountedScratchDeck(){
   const mounted=accountShellDocument,op=mounted?.operation;
@@ -31533,10 +31751,12 @@ async function saveMountedScratchDeck(){
   if(!accountOperationActive(mounted,op))return false;
   deckCreationDrafts?.delete(isScan?"scan":"scratch");Z={};
   mounted.operation=null;K();
+  mounted.syncMessageRead=(mounted.syncMessageRead||0)+1;
   mounted.message=mounted.savedMessage="Saved on this device · cloud sync pending";
   mountedAccountPath("#/list/"+receipt.deckId);
-  const refreshed=await mounted.actions.refresh();
+  const refreshed=await mounted.actions.refresh({settleLatest:true});
   if(!mounted.guard()||accountShellDocument!==mounted)return false;
+  if(refreshed&&!mounted.editor&&mountedAccountDeckRoute()?.id===receipt.deckId)renderMountedAccountLibrary();
   const editor=mounted.editor;
   if(refreshed&&editor?.id===receipt.deckId&&await editor.ready&&accountEditorActive(mounted,editor)){
     confirmSuccess("Saved on this device");if(isScan)ds("deck");
@@ -31589,6 +31809,7 @@ async function saveMountedAccountImport(field){
   if(!accountOperationActive(mounted,op))return false;
   cancelImportWork();resetImportReview("");mounted.importDraft="";
   mounted.operation=null;K();
+  mounted.syncMessageRead=(mounted.syncMessageRead||0)+1;
   mounted.message=mounted.savedMessage="Imported on this device · cloud sync pending";
   mountedAccountPath("#/list/"+receipt.deckId);
   try{await mounted.actions.refresh();}catch{}
@@ -31717,6 +31938,12 @@ function accountEditorControls(node){
   const pickerOwner=instantPickerOwners.get(node);
   if(pickerOwner)return pickerOwner.isConnected&&!pickerOwner.disabled&&accountEditorControls(pickerOwner);
   const mounted=accountShellDocument,editor=mounted?.editor;
+  // A presentation-only clear control can act only on its exact native
+  // search field, under the same route/account admission as that field.
+  if(node.matches?.(".ec-search-clear-host>button.ec-search-clear")){
+    const field=sharedSearchClearField(node);
+    return !!field?.isConnected&&accountEditorControls(field);
+  }
   if(mountedSocialAllows(node)||mountedUsernameAllows(node)||mountedSettingsAllows(node)||accountAnalysisFeedbackControl(node))return true;
   if(!mounted||mounted.state!=="ready"||!mounted.guard())return false;
   if(mountedCollectionsRouteActive()&&(mounted.collectionSurface.allowsEvent({type:"click",target:node})||mountedCollectionOverlayAllows(node)))return true;
@@ -31785,7 +32012,7 @@ function accountEditorControls(node){
       if(node.closest?.(".profile-discard-sheet,.profile-exposure-sheet")&&node.matches?.("[data-a='closesheet'],[data-profile-discard],[data-profile-public]"))return true;
     }
     if(mounted.primary==="decks"&&node.closest?.("main.decks-screen")&&
-      node.matches?.("#dq,#dsort,[data-a='deck-library-layout'],[data-a='deck-library-more']"))return true;
+      node.matches?.("#dq,#dsort,.library-search>button[data-ec-search-clear='library'],[data-a='deck-library-layout'],[data-a='deck-library-more']"))return true;
     if(node.matches?.("[data-a='newdeck'],[data-account-deleted],a[href='#/settings/account']"))return true;
     if(node.matches?.("[data-dmore]"))return mounted.states.some(row=>row.deckId===node.dataset.dmore&&row.editable);
     if(node.matches?.("[data-account-conflict]"))return mounted.states.some(row=>row.deckId===node.dataset.accountConflict&&row.state==="conflict");
@@ -31899,6 +32126,7 @@ function renderMountedAccountEditor(mounted,editor,keep){
     hideMountedAccountDock();
     Bt.innerHTML='<main class="screen"><h1>Decklist</h1><p role="status" data-account-library-message class="mut"></p></main>';
     Bt.querySelector("[data-account-library-message]").textContent=mounted.message||"Opening account deck…";
+    renderedMountedAccountSyncMessage(mounted.message);
   }
   restrictMountedAccountControls();
 }
@@ -32035,6 +32263,7 @@ async function saveMountedAccountDeck(){
 async function completeMountedAccountSave(mounted,editor,receipt){
   // Only the durable LOCAL transaction is confirmed. Reopen a fresh handle.
   editor.phase="reloading";
+  mounted.syncMessageRead=(mounted.syncMessageRead||0)+1;
   mounted.savedMessage=receipt.state==="conflict"?"Saved on this device · cloud conflict needs review":
     receipt.state==="synced-awaiting-read"?"Saved on this device · verifying cloud copy":
     "Saved on this device · cloud sync pending";
@@ -32236,8 +32465,13 @@ function renderMountedAccountLibrary(keep=false,background=false){
     if(libraryEntry&&!libraryReload)void revealPrimaryDestination({base:"decks"},offset);
     restrictMountedAccountControls();
   }else{
-    Bt.innerHTML='<main class="screen decks-screen"><h1>Library</h1><p role="status" class="ec-empty-state ec-empty-state--message"></p></main>';
-    Bt.querySelector('[role="status"]').textContent=mounted.state==="retired"?
+    // Keep the public shell visible without exposing a retired account.
+    const header=mounted.state!=="retired"&&mounted.guard()?ae({}):
+      '<header class="bar" data-shell-chrome="primary"><div class="bar-row">'+tc()+'</div></header>';
+    Bt.innerHTML=header+'<main class="screen decks-screen"><h1>Library</h1><p role="status" class="ec-empty-state ec-empty-state--message"></p></main>';
+    document.body.classList.add("chrome");
+    restrictMountedAccountControls();
+    Bt.querySelector('main [role="status"]').textContent=mounted.state==="retired"?
       "Account changed. Reopen EverCraft to continue.":mounted.state==="unavailable"?
       "Account library is unavailable. Your saved device data has not changed.":"Checking your account library…";
   }
@@ -32483,12 +32717,12 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       },
       seal(){
         if(accountShellDocument)throw Error("Account document already mounted");
-        accountShellDocument={state:"checking",states:[],guard,actions,editor:null,operation:null,message:"",savedMessage:"",collectionSurface:installedCollectionSurface,collectionOverlay:null};
+        accountShellDocument={state:"checking",syncAvatar:typeof actions?.readSyncStates==="function",syncStatus:"checking",homeCloud:"checking",states:[],guard,actions,editor:null,operation:null,message:"",savedMessage:"",collectionSurface:installedCollectionSurface,collectionOverlay:null};
         clearMountedAccountState();
         try{accountShellDocument.device=actions.readDeviceState();applyMountedDeviceState(accountShellDocument);}catch{accountShellDocument.device=null;}
         for(const type of ["click","submit","input","change","keydown"])
           window.addEventListener(type,block,{capture:true,passive:false});
-        observer=new MutationObserver(()=>{if(accountShellDocument?.state==="ready")restrictMountedAccountControls();});
+        observer=new MutationObserver(()=>{if(accountShellDocument?.state==="ready"){paintAccountSyncDot();restrictMountedAccountControls();}});
         observer.observe(document.body,{childList:true,subtree:true});
         renderMountedAccountLibrary();
       },
@@ -32501,7 +32735,23 @@ window.EvercraftAccountSyncPorts=Object.freeze({
         const opens=mounted.actions.readDeckOpens?.();
         if(opens)for(const [id,at] of opens)if(Object.hasOwn(h.decks,id))h.decks[id].opened=at;
         if(mounted.preferences){h.prefs={...h.prefs,...mounted.preferences};Y.budget=h.prefs.budget;}mounted.states=states;mounted.state="ready";
-        renderMountedAccountLibrary(false,true);syncExploreGrimoireAccess();return true;
+        if(mounted.homeCloudNext){
+          // A partial result with no rendered decks is not proof of an empty library.
+          mounted.homeCloud=mounted.homeCloudNext;
+          if(mounted.homeCloud==="known"&&states.some(row=>!["cached","deleted"].includes(row.state))&&!Object.values(h.decks).some(homeOwnedDeck))
+            mounted.homeCloud="unavailable";
+        }
+        renderMountedAccountLibrary(false,true);syncExploreGrimoireAccess();
+        if(mounted.syncAvatar)void refreshMountedAccountSyncMessage(mounted);
+        return true;
+      },
+      publishSyncStatus(state){
+        const mounted=accountShellDocument;
+        if(mounted&&mounted.state!=="retired"&&mounted.guard()&&
+           ["checked","partial","pending","conflict","unavailable"].includes(state)){
+          mounted.homeCloudNext=state==="unavailable"?"unavailable":"known";
+        }
+        void refreshMountedAccountSyncMessage(accountShellDocument);
       },
       publishProfile(profile,media){
         const mounted=accountShellDocument;
@@ -33498,6 +33748,16 @@ document.addEventListener("visibilitychange",()=>{
 (function(){
   const RAIL=".seg.magic-tabs,.seg.directory-tabs,.seg.commander-tabs,.library-layout-switch,.directory-layout,.decklist-option-view";
   const memory=new Map(),painted=new Map(),moving=new Map();
+  const freshRailGeometry=new Map();
+  let railViewport=(globalThis.innerWidth||0)+"x"+(globalThis.innerHeight||0);
+  addEventListener("resize",()=>{railViewport=(globalThis.innerWidth||0)+"x"+(globalThis.innerHeight||0);freshRailGeometry.clear();},{passive:true});
+  function railGeometryKey(rail,btn){
+    const list=items(rail);
+    // Match the active tab by its selected state, not object identity: some
+    // hosts rebuild the child list on each read, which would make indexOf miss.
+    const index=list.findIndex(n=>n.classList.contains("on")||n.getAttribute("aria-selected")==="true"||n.getAttribute("aria-pressed")==="true");
+    return kindOf(rail)+"|"+railViewport+"|"+index+"|"+list.map(n=>String(n.textContent||"").trim()).join("|")+"|"+(rail.getAttribute("aria-label")||"");
+  }
   let paintFrame=0;
   // A rerender can replace a pill mid-glide. Remember the last presented
   // geometry only while moving; never poll every rail on an idle frame.
@@ -33548,16 +33808,30 @@ document.addEventListener("visibilitychange",()=>{
     pill.style.width=g.w+"px";pill.style.height=g.h+"px";pill.style.transform="translate3d("+g.x+"px,"+g.y+"px,0)";
     return true;
   }
+  // getClientRects() forces style and layout of the freshly mounted screen.
+  // Rails hidden by the hidden attribute (including an ancestor) are skipped without layout.
   function sync(rail){
-    if(!rail.isConnected||!rail.getClientRects().length)return;
+    if(!rail.isConnected||rail.closest("[hidden]"))return;
     let pill=rail.querySelector(":scope > .ec-seg-indicator");
     const fresh=!pill;
-    if(fresh){pill=document.createElement("span");pill.className="ec-seg-indicator";pill.setAttribute("aria-hidden","true");rail.prepend(pill);}
     const btn=activeOf(rail),kind=kindOf(rail);
-    if(!btn){stopPaint(kind);pill.style.opacity="0";pill.removeAttribute("data-ready");return;}
-    if(pill.style.opacity)pill.style.opacity="";
-    const g=geometry(rail,btn),key=items(rail).indexOf(btn);
+    if(!btn){
+      stopPaint(kind);
+      if(fresh){pill=document.createElement("span");pill.className="ec-seg-indicator";pill.setAttribute("aria-hidden","true");rail.prepend(pill);}
+      pill.style.opacity="0";pill.removeAttribute("data-ready");return;
+    }
+    // Measure geometry before mutating the rail with a fresh pill so mounting a
+    // screen triggers at most one layout pass instead of three.
+    // A freshly mounted rail whose tabs match an earlier measurement at the same
+    // viewport reuses that geometry, so the new screen is laid out once for paint
+    // instead of once here and again for paint. The settled check after paint
+    // corrects any difference.
+    const freshKey=fresh?railGeometryKey(rail,btn):null;
+    const cachedFresh=freshKey?freshRailGeometry.get(freshKey):null;
+    const g=cachedFresh||geometry(rail,btn),key=items(rail).indexOf(btn);
+    if(freshKey&&!cachedFresh)freshRailGeometry.set(freshKey,g);
     if(fresh){
+      pill=document.createElement("span");pill.className="ec-seg-indicator";pill.setAttribute("aria-hidden","true");
       let prev=memory.get(kind);
       // Start from wherever the previous pill was last painted, so a second
       // re-render mid-slide (async Commander results) carries the motion on
@@ -33566,17 +33840,28 @@ document.addEventListener("visibilitychange",()=>{
       stopPaint(kind);
       const slide=!!from&&Math.abs(from.railW-g.railW)<1&&!reduce()&&(Math.abs(from.x-g.x)>1||Math.abs(from.y-g.y)>1||Math.abs(from.w-g.w)>1||Math.abs(from.h-g.h)>1);
       if(slide)prev={...prev,...from};
+      const initial=slide?prev:g;
       pill.dataset.still="1";
       if(slide)pill.dataset.pending="1";
-      apply(pill,slide?prev:g);
+      apply(pill,initial);
       pill.dataset.ready="1";
-      // Keep transitions off through the first painted frame so a new pill never
-      // grows or slides in from zero on first paint.
-      void pill.offsetWidth;
-      rememberPaint(rail,pill);
+      rail.prepend(pill);
+      // A fresh pill enters the DOM with data-still="1" already set and holds it
+      // across two animation frames, so it does not need a forced reflow or a
+      // post-insert geometry read to seed its painted coordinates.
+      painted.set(kind,{x:initial.x,y:initial.y,w:initial.w,h:initial.h,railW:g.railW});
       const release=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
         if(!pill.isConnected||pill.dataset.ready!=="1")return;
         pill.removeAttribute("data-still");
+        if(cachedFresh&&!slide){
+          const selected=activeOf(rail);
+          if(selected){
+            const actual=geometry(rail,selected);
+            freshRailGeometry.set(freshKey,actual);
+            if(apply(pill,actual))followPaint(rail,pill);
+            memory.set(kind,{...actual,key:items(rail).indexOf(selected),at:performance.now()});
+          }
+        }
         if(slide){
           pill.removeAttribute("data-pending");
           // The active tab may have changed a second time before first paint.
@@ -33587,6 +33872,7 @@ document.addEventListener("visibilitychange",()=>{
       }));
       release();
     }else if(pill.dataset.ready!=="1"){
+      if(pill.style.opacity)pill.style.opacity="";
       stopPaint(kind);
       pill.dataset.still="1";apply(pill,g);pill.dataset.ready="1";void pill.offsetWidth;
       rememberPaint(rail,pill);
@@ -33594,6 +33880,7 @@ document.addEventListener("visibilitychange",()=>{
     }else if(pill.dataset.still==="1"&&pill.dataset.pending==="1"){
       // A replacement pill is holding the previous position until its slide starts.
     }else{
+      if(pill.style.opacity)pill.style.opacity="";
       // Selection can land while a fresh pill still has transitions disabled for
       // its first paint; re-enable them before moving so the pill glides.
       if(pill.dataset.still==="1"){void pill.offsetWidth;pill.removeAttribute("data-still");}
@@ -33649,7 +33936,7 @@ document.addEventListener("visibilitychange",()=>{
     }
     return changed.some(node=>node.nodeType===1&&(watched.has(node)||node.matches(RAIL)||node.querySelector(RAIL)));
   }
-  new MutationObserver(records=>{if(records.some(railMutation)){watch();schedule();}}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-selected","aria-pressed"]});
+  new MutationObserver(records=>{const relevant=records.filter(railMutation);if(!relevant.length)return;watch();schedule();}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-selected","aria-pressed"]});
   addEventListener("resize",syncAll,{passive:true});
   addEventListener("pageshow",syncAll);
   const preference=matchMedia("(prefers-reduced-motion: reduce)");
@@ -33695,41 +33982,51 @@ function deckVisibilityAccess(mounted,node){
 // #1125 deck visibility UI. Loads only for a signed-in account whose visibility
 // port exists (mounted.actions.prepareVisibility); otherwise nothing changes.
 (function installDeckVisibilityUI(){
-  let loading=null,ui=null,boundActions=null;
+  let loading=null,ui=null,binding=null;
   function port(){
     const mounted=accountShellDocument,actions=mounted?.actions;
-    if(!actions||typeof actions.prepareVisibility!=="function")return null;
-    return {
-      prepareVisibility:id=>actions.prepareVisibility(id),
-      ...(typeof actions.prepareVisibilityBulk==="function"?{prepareVisibilityBulk:ids=>actions.prepareVisibilityBulk(ids)}:{})
+    if(mounted?.state!=="ready"||!mounted.guard()||typeof actions?.prepareVisibility!=="function")return null;
+    const current=()=>accountShellDocument===mounted&&mounted.actions===actions&&mounted.state==="ready"&&mounted.guard();
+    const invoke=(method,value)=>{
+      if(!current())throw Error("Account changed");
+      return actions[method](value);
     };
+    return {mounted,actions,current,port:{
+      prepareVisibility:id=>invoke("prepareVisibility",id),
+      ...(typeof actions.prepareVisibilityBulk==="function"?{prepareVisibilityBulk:ids=>invoke("prepareVisibilityBulk",ids)}:{})
+    }};
   }
   function check(){
-    const actions=port();
-    if(!actions||boundActions===accountShellDocument?.actions)return;
-    boundActions=accountShellDocument.actions;
-    loading=loading||import("./deck-visibility/visibility-ui.mjs");
-    loading.then(({createDeckVisibilityUI})=>{
-      ui=createDeckVisibilityUI({port:{...actions,prepareVisibility:id=>accountShellDocument.actions.prepareVisibility(id),
-        ...(typeof accountShellDocument.actions.prepareVisibilityBulk==="function"?{prepareVisibilityBulk:ids=>accountShellDocument.actions.prepareVisibilityBulk(ids)}:{})},host:{
+    const next=port();
+    if(binding&&next?.mounted===binding.mounted&&next.actions===binding.actions&&binding.current())return;
+    ui?.dispose();ui=null;binding=next;
+    if(!next)return;
+    const request=loading||import("./deck-visibility/visibility-ui.mjs");
+    loading=request;
+    request.then(({createDeckVisibilityUI})=>{
+      if(binding!==next||!next.current())return;
+      ui=createDeckVisibilityUI({port:next.port,host:{
         icons:{eye:m.eye,people:m.people,lock:m.lock,check:m.check},closeIcon:m.x,
-        openSheet:(html,opener)=>le(html,"deck-options-sheet ec-visibility-sheet",{returnFocus:opener,motion:"notifications-compact"}),
+        openSheet:(html,opener)=>next.current()?le(html,"deck-options-sheet ec-visibility-sheet",{returnFocus:opener,motion:"notifications-compact"}):null,
         closeSheet:()=>K(),
-        deckName:id=>h.decks[id]?.name||"Deck",
-        syncControls:()=>{if(accountShellDocument)restrictMountedAccountControls();},
-        accountCurrent:()=>{const mounted=accountShellDocument,actions=mounted?.actions;return ()=>!!mounted&&accountShellDocument===mounted&&mounted.actions===actions&&mounted.state==="ready"&&mounted.guard();},
-        libraryDecks:()=>deckLibraryRows().decks.filter(deck=>deck.kind!=="showcase"&&accountShellDocument?.states?.some(row=>row.deckId===deck.id&&row.editable)).map(deck=>({id:deck.id,name:deck.name})),
-        librarySearching:()=>!!wt.q.trim()
+        deckName:id=>next.current()?h.decks[id]?.name||"Deck":"Deck",
+        syncControls:()=>{if(next.current())restrictMountedAccountControls();},
+        accountCurrent:()=>next.current,
+        libraryDecks:()=>next.current()?deckLibraryRows().decks.filter(deck=>deck.kind!=="showcase"&&next.mounted.states?.some(row=>row.deckId===deck.id&&row.editable)).map(deck=>({id:deck.id,name:deck.name})):[],
+        librarySearching:()=>next.current()&&!!wt.q.trim()
       }});
-      ui.start();
-    }).catch(()=>{loading=null;boundActions=null;});
+      if(ui.start())addMenuEntry();
+    }).catch(()=>{
+      if(loading===request)loading=null;
+      if(binding===next){ui?.dispose();ui=null;binding=null;}
+    });
   }
   const start=()=>{check();new MutationObserver(check).observe(document.documentElement,{childList:true,subtree:true});};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
   // Every existing deck menu gets the same Visibility entry, opening the shared sheet.
   // Signed-in menus (accountDeckOptions, owned by Codex) get it added here unless they already have one.
   function addMenuEntry(){
-    if(!ui?.canSingle||!port())return;
+    if(!ui?.canSingle||!binding?.current())return;
     for(const menu of document.querySelectorAll(".sheet.deck-options-sheet:not(.account-library-operation) .dmore, .sheet.account-library-operation .dmore")){
       if(menu.closest(".ec-visibility-sheet"))continue;
       const accountMenu=menu.closest(".account-library-operation");
@@ -33756,7 +34053,7 @@ function deckVisibilityAccess(mounted,node){
   // Signed-in deck options gain the same Visibility entry through the shared sheet.
   document.addEventListener("click",event=>{
     const button=event.target instanceof Element?event.target.closest("[data-deck-visibility]"):null;
-    if(!button||!ui)return;
+    if(!button||!ui||!binding?.current())return;
     event.preventDefault();event.stopImmediatePropagation();
     const mounted=accountShellDocument,op=mounted?.operation;
     if(!mounted||mounted.state!=="ready"||!mounted.guard()||
@@ -33813,7 +34110,8 @@ function motionSurfaceChanged(records,previous,current){
   const dockGeometryCache=new WeakMap();
   let dockGeometryRail=null;
   function cachedGeometry(rail,btn){
-    if(!rail.parentElement.classList.contains("tabs"))return geometry(rail,btn);
+    // Deck workspace items are also updated in place, so their boxes are reused
+    // the same way while switching Deck, Analysis and Synergy.
     const hit=dockGeometryCache.get(btn);
     if(hit&&dockGeometryRail===rail&&hit.rail===rail)return hit.g;
     const g=geometry(rail,btn);
@@ -33915,23 +34213,50 @@ function motionSurfaceChanged(records,previous,current){
 })();
 
 /* Decklist section tabs: slide the existing underline to the active section, adjusting its width. */
+const jumpGeometryCache=new Map();
+let jumpPlaced=null;
+let jumpViewport=(globalThis.innerWidth||0)+"x"+(globalThis.innerHeight||0);
+addEventListener("resize",()=>{jumpViewport=(globalThis.innerWidth||0)+"x"+(globalThis.innerHeight||0);jumpGeometryCache.clear();},{passive:true});
+function jumpGeometryKey(rail,btn){return jumpViewport+"|"+[...rail.querySelectorAll(":scope > button[data-jump]")].map(b=>b.dataset.jump).join("|")+"|"+btn.dataset.jump;}
+
 (function(){
   const railNow=()=>document.getElementById("jump");
   function sync(){
     const rail=railNow();
-    if(!rail||!rail.getClientRects().length)return;
+    if(!rail||rail.closest("[hidden]"))return;
     let line=rail.querySelector(":scope > .ec-jump-indicator");
     const fresh=!line;
     if(fresh){line=document.createElement("span");line.className="ec-jump-indicator";line.setAttribute("aria-hidden","true");rail.append(line);}
     const btn=rail.querySelector(":scope > button[data-jump].on")||rail.querySelector(":scope > button[data-jump][aria-current='true']");
     if(!btn){line.style.opacity="0";line.removeAttribute("data-ready");return;}
-    const x=btn.offsetLeft,w=btn.offsetWidth;
+    // A newly mounted jump rail repeats the same section buttons at the same
+    // viewport, so reuse the last measured underline box and let the new list
+    // lay out once for paint. The check after paint corrects any difference.
+    const jumpKey=fresh?jumpGeometryKey(rail,btn):null;
+    const cachedJump=jumpKey?jumpGeometryCache.get(jumpKey):null;
+    // A follow-up sync of the same freshly mounted rail and button, before the
+    // next paint, reuses the box already placed instead of measuring again.
+    const placedJump=!fresh&&jumpPlaced&&jumpPlaced.rail===rail&&jumpPlaced.btn===btn&&line.dataset.ready==="1"?jumpPlaced:null;
+    const x=cachedJump?cachedJump.x:placedJump?placedJump.x:btn.offsetLeft,w=cachedJump?cachedJump.w:placedJump?placedJump.w:btn.offsetWidth;
+    if(jumpKey&&!cachedJump)jumpGeometryCache.set(jumpKey,{x,w});
+    if(fresh){jumpPlaced={rail,btn,x,w};requestAnimationFrame(()=>{jumpPlaced=null;});}
     if(fresh||line.dataset.ready!=="1"){
       line.dataset.still="1";
       line.style.width=w+"px";line.style.transform="translate3d("+x+"px,0,0)";
       line.dataset.ready="1";line.style.opacity="";
-      void line.offsetWidth;
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{if(line.isConnected)line.removeAttribute("data-still");}));
+      // data-still already disables the underline transition, so no forced reflow is needed.
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        if(!line.isConnected)return;
+        line.removeAttribute("data-still");
+        if(cachedJump){
+          const current=rail.querySelector(":scope > button[data-jump].on")||rail.querySelector(":scope > button[data-jump][aria-current='true']");
+          if(current===btn){
+            const ax=btn.offsetLeft,aw=btn.offsetWidth;
+            jumpGeometryCache.set(jumpKey,{x:ax,w:aw});
+            if(Math.abs(ax-x)>.5||Math.abs(aw-w)>.5){line.style.width=aw+"px";line.style.transform="translate3d("+ax+"px,0,0)";}
+          }
+        }
+      }));
       return;
     }
     line.style.width=w+"px";line.style.transform="translate3d("+x+"px,0,0)";

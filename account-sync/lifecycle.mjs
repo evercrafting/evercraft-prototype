@@ -55,14 +55,15 @@ export function createAccountSyncLifecycle({enabled=false,analyzedPublicationEna
       try{
         do{
           job.again=false;
-          await queue.flushAnalyzedPublications(async({session,deckId,revision,isCurrent})=>{
+          await queue.flushAnalyzedPublications(async({session,deckId,revision,isCurrent,isDeliveryCurrent})=>{
             if(!same(session,s)||!isCurrent()||!context())throw unavailable();
             const controller=new AbortController();
             const timer=setTimeout(()=>controller.abort(),12000);
             try{
               const community=await client.communityDeckClient({enabled:true,currentContext:context});
               if(!isCurrent()||!context()||controller.signal.aborted||typeof community?.analyzeComplete!=='function')throw unavailable();
-              return await community.analyzeComplete(deckId,revision,{signal:controller.signal});
+              return await community.analyzeComplete(deckId,revision,{signal:controller.signal,
+                beforeDispatch:isDeliveryCurrent});
             }finally{clearTimeout(timer);}
           });
         }while(job.again&&same(s,currentScope())&&analysisDrain===job);
@@ -75,6 +76,10 @@ export function createAccountSyncLifecycle({enabled=false,analyzedPublicationEna
   // or partial page is never assumed to be a confirmed deletion.
   async function reconcile(s){
     report(s,'checking');
+    // The deck list read does not depend on the tombstone reads or the outbox
+    // drain, so start it now. It is applied below only after every tombstone
+    // page and the outbox drain, exactly as when it was sent afterwards.
+    const firstList=typeof library.prefetchFirstPage==='function'?library.prefetchFirstPage():null;
     let after=null,partial=false;
     const seen=new Set();
     try{
@@ -93,10 +98,14 @@ export function createAccountSyncLifecycle({enabled=false,analyzedPublicationEna
           fence(s);await queue.flush(row.deckId);fence(s);
         }
       }
+      // Update the status banner as soon as the outbox drains, before the
+      // remaining cloud reads. The final reconciliation reports again.
+      const flushed=await library.listCached();fence(s);
+      if(!flushed.decks.some(row=>['queued','delete-pending','recovering'].includes(row.state)))report(s,'outbox-flushed');
       after=null;
       do{
         fence(s);
-        const page=await library.refreshPage(after);
+        const page=await library.refreshPage(after,after===null?firstList:null);
         fence(s);after=page.next;
         for(const row of page.decks)seen.add(row.deckId);
         // Fetch full canonical content with bounded concurrency. Even when

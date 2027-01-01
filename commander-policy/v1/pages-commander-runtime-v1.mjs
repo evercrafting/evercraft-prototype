@@ -4,6 +4,7 @@
 import {resolvePublishedCommanderSource} from './commander-publication-source-v1.mjs';
 import {bindCommanderPublication} from './commander-publication-binding-v1.mjs';
 import {readPagesCommanderRoster} from './pages-commander-roster-v1.mjs';
+import {inspectFormatMonitoring,compatibleFormatMonitoring} from './format-monitoring-v1.mjs';
 import {compareCommanderPolicyReports,planCommanderRulesNotice,resolveCommanderRecommendationTarget,commanderPlayRosterKey,validateCommanderPlayProfile} from './commander-deck-policy-v1.mjs';
 
 export {planCommanderRulesNotice};
@@ -32,9 +33,150 @@ export function exactPagesShellMatches(html,{appBuild,shellVersion,workerVersion
  return meta.length===1&&meta[0][1]===shellVersion&&pins.length>=1&&pins.every(p=>p[1]===appBuild);
 }
 
+
+// Keep the last policy this browser verified, so a failed or rate-limited
+// api.github.com read (unauthenticated, 60 requests/hour per IP) does not drop
+// Game Changer badges. The stored bytes are re-bound through the same binder,
+// which re-checks the seal pin, publisher proof, consumer revision and freshness,
+// and only for the exact shell that verified them.
+const lastVerifiedPolicyKey='evercraft:commander-policy:last-verified:v1';
+const fallbackReasons=new Set(['protected-source-unavailable','pages-shell-proof-unavailable']);
+function bytesToBase64(bytes){
+ let binary='';
+ for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+ return btoa(binary);
+}
+function base64ToBytes(text){
+ const binary=atob(text),bytes=new Uint8Array(binary.length);
+ for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+ return bytes;
+}
+function rememberVerifiedPolicy({trustedPointer,payload,revision,appBuild,shellVersion}){
+ try{
+  localStorage.setItem(lastVerifiedPolicyKey,JSON.stringify({appBuild,shellVersion,revision,trustedPointer,
+   payload:{publicationRevision:payload.publicationRevision,seal:bytesToBase64(payload.seal),commander:bytesToBase64(payload.commander),comprehensive:bytesToBase64(payload.comprehensive)}}));
+ }catch{}
+}
+function readLastVerifiedPolicy(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(lastVerifiedPolicyKey)||'null');
+  if(!saved||!revisionPattern.test(saved.revision??''))return null;
+  const payload={publicationRevision:saved.payload.publicationRevision,seal:base64ToBytes(saved.payload.seal),
+   commander:base64ToBytes(saved.payload.commander),comprehensive:base64ToBytes(saved.payload.comprehensive)};
+  return {saved,payload};
+ }catch{return null;}
+}
+async function reuseLastVerifiedPolicy({appBuild,shellVersion,workerVersion,now}){
+ const last=readLastVerifiedPolicy();
+ if(!last)return null;
+ const {saved}=last;
+ if(saved.appBuild!==appBuild||saved.shellVersion!==shellVersion)return null;
+ if(workerVersion!==null&&workerVersion!==shellVersion)return null;
+ try{
+  const bound=await bindCommanderPublication({trustedPointer:saved.trustedPointer,payload:last.payload,surface:'pages',consumerRevision:saved.revision,now,maxAgeMs});
+  return bound?.status==='current'?bound:null;
+ }catch{return null;}
+}
+
+// After a release, the published seal still names the previous Pages revision
+// until the protected renewal runs, so the new shell is refused as
+// incompatible. The seal binds the Pages consumer revision to the policy
+// artifact it was compatibility-checked against (compatiblePolicySha256), not
+// to particular shell bytes. While that renewal is pending, keep showing the
+// policy this browser verified earlier only when the published source is
+// itself verified now and carries the identical Commander registry and
+// Comprehensive Rules artifacts. The stored bytes
+// are re-bound through the same binder (seal pin, publisher proof, artifact
+// hashes, freshness). Nothing is remembered for the new shell here: only an
+// exact verified shell match may store a policy.
+const sameBytes=(a,b)=>a instanceof Uint8Array&&b instanceof Uint8Array&&a.byteLength===b.byteLength&&a.every((v,i)=>v===b[i]);
+async function reuseUnchangedPolicyAcrossShells({source,now}){
+ const last=readLastVerifiedPolicy();
+ if(!last||source?.status!=='verified-source')return null;
+ const current=source.payload;
+ if(!sameBytes(last.payload.commander,current?.commander)||!sameBytes(last.payload.comprehensive,current?.comprehensive))return null;
+ const revision=source.consumerProof?.pages?.revision;
+ if(!revisionPattern.test(revision??''))return null;
+ try{
+  const bound=await bindCommanderPublication({trustedPointer:source.trustedPointer,payload:current,surface:'pages',consumerRevision:revision,now,maxAgeMs});
+  if(bound?.status!=='current')return null;
+  const stored=await bindCommanderPublication({trustedPointer:last.saved.trustedPointer,payload:last.payload,surface:'pages',consumerRevision:last.saved.revision,now,maxAgeMs});
+  return stored?.status==='current'?bound:null;
+ }catch{return null;}
+}
+
+// A first visit has no stored policy, so when the unauthenticated
+// api.github.com reads are rate-limited (403/429) the badges disappeared.
+// The same protected rules-data branch files are also served by
+// raw.githubusercontent.com, which has no API rate limit. Accept them only
+// when every artifact matches what the seal attests (Commander registry,
+// Comprehensive Rules and format observation SHA-256), the seal's monitoring
+// and rules status checks pass exactly as in the protected source reader, the
+// sealed Pages revision serves this exact shell, and the unchanged binder
+// accepts the result (seal pin, publisher proof, artifact hashes, freshness).
+const branchRoot='https://raw.githubusercontent.com/'+repo+'/rules-data/';
+const branchFiles=Object.freeze({seal:['commander/seal.json',64*1024],commander:['commander/registry.json',512*1024],
+ comprehensive:['commander/comprehensive.json',5*1024*1024],observation:['format-observation.json',512*1024],status:['status.json',64*1024]});
+const sha256Hex=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+async function readBranchFile(fetcher,path,max){
+ const response=await fetcher(branchRoot+path,{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});
+ if(!response?.ok)return null;
+ const length=Number(response.headers?.get?.('content-length')??0);
+ if(Number.isFinite(length)&&length>max)return null;
+ const bytes=new Uint8Array(await response.arrayBuffer());
+ return bytes.length>0&&bytes.length<=max?bytes:null;
+}
+async function readPublishedBranchPolicy({appBuild,shellVersion,workerVersion,now,fetcher}){
+ try{
+  const entries=await Promise.all(Object.entries(branchFiles).map(async([key,[path,max]])=>[key,await readBranchFile(fetcher,path,max)]));
+  const data=Object.fromEntries(entries);
+  if(Object.values(data).some(bytes=>!bytes))return null;
+  const parse=bytes=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+  const seal=parse(data.seal),proof=seal?.proof,status=seal?.status;
+  if(seal?.schemaVersion!==1||!revisionPattern.test(proof?.producerRevision??'')||
+     typeof proof?.producerRunId!=='string'||!/^\d+$/.test(proof.producerRunId)||!revisionPattern.test(proof?.predecessor??''))return null;
+  if(await sha256Hex(data.commander)!==status?.commander?.artifactSha256||
+     await sha256Hex(data.comprehensive)!==status?.comprehensive?.artifactSha256||
+     await sha256Hex(data.observation)!==proof?.observationSha256)return null;
+  const registry=parse(data.commander);
+  const accepted=registry.sources.filter(s=>s.kind==='format-announcement').map(s=>s.url).sort();
+  if(!Array.isArray(proof.monitoring?.acceptedAnnouncements)||JSON.stringify(accepted)!==JSON.stringify(proof.monitoring.acceptedAnnouncements))return null;
+  const monitor=inspectFormatMonitoring(parse(data.observation),accepted,now);
+  if(monitor.status!=='verified'||!compatibleFormatMonitoring(proof.monitoring,monitor.proof))return null;
+  const currentCR=parse(data.status),checked=Date.parse(currentCR?.checkedAt);
+  if(!/^[a-f0-9]{64}$/.test(currentCR?.artifactSha256??'')||!Number.isFinite(checked)||checked>Date.parse(now)||Date.parse(now)-checked>maxAgeMs)return null;
+  if(currentCR.sha256!==status.comprehensive.sourceSha256||currentCR.effective!==status.comprehensive.effectiveLabel)return null;
+  const revision=proof.consumers?.pages?.revision;
+  if(!revisionPattern.test(revision??''))return null;
+  const shell=await fetcher('https://raw.githubusercontent.com/'+repo+'/'+revision+'/index.html',{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(5000)});
+  if(!shell?.ok)return null;
+  const htmlBytes=new Uint8Array(await shell.arrayBuffer());
+  if(htmlBytes.length>512*1024)return null;
+  const html=new TextDecoder('utf-8',{fatal:true}).decode(htmlBytes);
+  if(!exactPagesShellMatches(html,{appBuild,shellVersion,workerVersion}))return null;
+  const publicationRevision=proof.predecessor;
+  const payload={publicationRevision,seal:data.seal,commander:data.commander,comprehensive:data.comprehensive};
+  const trustedPointer={publicationRevision,producerRevision:proof.producerRevision,producerRunId:proof.producerRunId,sealSha256:await sha256Hex(data.seal)};
+  const bound=await bindCommanderPublication({trustedPointer,payload,surface:'pages',consumerRevision:revision,now,maxAgeMs});
+  if(bound?.status!=='current')return null;
+  rememberVerifiedPolicy({trustedPointer,payload,revision,appBuild,shellVersion});
+  return bound;
+ }catch{return null;}
+}
+
 export async function bootPagesCommanderPolicy({appBuild,shellVersion,workerVersion=null,now=new Date().toISOString(),fetcher=globalThis.fetch,signal}={}){
  const source=await resolvePublishedCommanderSource({now,fetcher,signal});
- if(source.status!=='verified-source')return source;
+ if(source.status!=='verified-source'){
+  if(fallbackReasons.has(source.reason)){
+   const reused=await reuseLastVerifiedPolicy({appBuild,shellVersion,workerVersion,now});
+   if(reused)return reused;
+  }
+  if(source.reason==='protected-source-unavailable'){
+   const branch=await readPublishedBranchPolicy({appBuild,shellVersion,workerVersion,now,fetcher});
+   if(branch)return branch;
+  }
+  return source;
+ }
  const revision=source.consumerProof?.pages?.revision;
  if(!revisionPattern.test(revision??''))return unverified('missing-pages-consumer-proof');
  const controller=new AbortController();
@@ -45,7 +187,10 @@ export async function bootPagesCommanderPolicy({appBuild,shellVersion,workerVers
  try{
   const response=await fetcher('https://raw.githubusercontent.com/'+repo+'/'+revision+'/index.html',{
    cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal});
-  if(!response.ok)return unverified('pages-shell-proof-unavailable');
+  if(!response.ok){
+   const reused=await reuseLastVerifiedPolicy({appBuild,shellVersion,workerVersion,now});
+   return reused??unverified('pages-shell-proof-unavailable');
+  }
   const length=Number(response.headers?.get('content-length')??0);
   if(length>512*1024)return unverified('pages-shell-proof-oversized');
   let html;
@@ -60,10 +205,18 @@ export async function bootPagesCommanderPolicy({appBuild,shellVersion,workerVers
    html=await response.text();
    if(new TextEncoder().encode(html).length>512*1024)return unverified('pages-shell-proof-oversized');
   }
-  if(!exactPagesShellMatches(html,{appBuild,shellVersion,workerVersion}))return unverified('incompatible-running-pages-shell');
-  return await bindCommanderPublication({trustedPointer:source.trustedPointer,payload:source.payload,
+  if(!exactPagesShellMatches(html,{appBuild,shellVersion,workerVersion})){
+   const reused=await reuseUnchangedPolicyAcrossShells({source,now});
+   return reused??unverified('incompatible-running-pages-shell');
+  }
+  const bound=await bindCommanderPublication({trustedPointer:source.trustedPointer,payload:source.payload,
    surface:'pages',consumerRevision:revision,now,maxAgeMs});
- }catch{return unverified('pages-shell-proof-unavailable');}
+  if(bound?.status==='current')rememberVerifiedPolicy({trustedPointer:source.trustedPointer,payload:source.payload,revision,appBuild,shellVersion});
+  return bound;
+ }catch{
+  const reused=await reuseLastVerifiedPolicy({appBuild,shellVersion,workerVersion,now});
+  return reused??unverified('pages-shell-proof-unavailable');
+ }
  finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
 }
 

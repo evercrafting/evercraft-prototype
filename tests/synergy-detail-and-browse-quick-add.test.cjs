@@ -18,7 +18,10 @@ test("Synergy retains all explicit distinct interactions without repeating ident
  assert.match(markup,/<b>Candidate &lt;card><\/b><p>Emit a token<\/p>/);
  for(const content of ["Protect tokens","Count tokens","Sacrifice a token","Another source","Commander","Potential interactions"])assert(markup.includes(content),content);
  assert.doesNotMatch(markup,/Unverified|Not evidence/);
- assert.match(app,/if\(host\.closest\("\.synergy-card-viewer"\)\)panel\.append\(parts\.credit\.node\)/);
+ const viewerStart=app.indexOf("function Xt(){"),browseStart=app.indexOf("function renderBrowseViewerPanel(",viewerStart);
+ assert(viewerStart>=0&&browseStart>viewerStart,"deck and Synergy share Xt before the browse renderer");
+ const viewer=app.slice(viewerStart,browseStart);
+ assert.match(viewer,/panel\.append\(extra\);\s*(?:\/\/[^\n]*\n\s*)?panel\.append\(parts\.credit\.node\);/,"Synergy evidence precedes its actual attribution footer");
  assert.match(css,/\.viewer\.synergy-card-viewer \.card-panel-printing:empty,[\s\S]*?display:none/);
 });
 test("browse shortcut uses exact legal selection, existing chooser and authorized destination; editor is excluded",()=>{
@@ -49,6 +52,7 @@ test("browse details route through unified deck edit viewer with quiet Scryfall 
  assert.match(source,/Ji\("browse",n\.s\)/);
  const panelStart=app.indexOf("function renderBrowseViewerPanel("),panelEnd=app.indexOf("function freezeViewerArtwork(",panelStart),panel=app.slice(panelStart,panelEnd);
  assert.match(panel,/id="cd-scryfall"[\s\S]*?>Scryfall<\/a>/);
+ assert.match(panel,/panel\.append\(extra\);\s*panel\.append\(parts\.credit\.node\);/,"browse source credit remains after actions and context");
  assert.match(panel,/card-panel-identity[\s\S]*viewerAddToDeckButtonMarkup\(/,"browse header keeps the add-to-deck button");
  assert.doesNotMatch(panel,/Ask about this card|Why It Fits/);
 });

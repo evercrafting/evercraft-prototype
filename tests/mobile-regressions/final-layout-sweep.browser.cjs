@@ -5,6 +5,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cjs");
+const {visitTestRoute}=require("../support/same-document-route.cjs");
 const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
 assert(["chromium","webkit"].includes(engine));
 const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,"../fixtures/mme221-library-state.json"),"utf8"));
@@ -48,7 +49,7 @@ function inspectWords(el){
    const label=engine+" "+width+" ";
    const guest=async()=>{for(const n of ["Continue as guest","Not now"]){const b=page.getByRole("button",{name:n,exact:true});if(await b.isVisible().catch(()=>false)){await b.click({timeout:3000}).catch(()=>{});}}};
    const go=async route=>{
-    await page.goto(host.base+route,{waitUntil:"domcontentloaded"});
+    await visitTestRoute(page,host.base+route,{waitUntil:"domcontentloaded"});
     await page.locator("#app main").first().waitFor();
     await guest();
     await page.evaluate(()=>document.fonts.ready);
@@ -94,9 +95,30 @@ function inspectWords(el){
    }
 
    await go("#/synergy/gandalf");
-   const analyze=page.getByRole("button",{name:/Analyze deck/i}).first();
-   if(await analyze.isVisible().catch(()=>false))await analyze.click();
-   await page.locator(".synergy-screen .directory-card-name>b").first().waitFor();
+   // The previous generic main wait could observe Home's outgoing main.
+   // Require the actual requested route/readiness state before deciding whether
+   // the real analysis action is necessary. Never retry failed analysis or
+   // manufacture an analyzed fixture. Keep the original visible-card assertion.
+   const readiness=page.locator('.deck-readiness[data-readiness-deck="gandalf"][data-readiness-view="synergy"]');
+   const screen=page.locator("main.synergy-screen");
+   try{
+    await screen.or(readiness).first().waitFor({state:"visible"});
+    if(await readiness.isVisible()){
+     const mode=await readiness.getAttribute("data-state");
+     if(mode==="ready"||mode==="stale"){
+      await readiness.locator('button[data-a="analyze"]').click();
+     }else assert.equal(mode,"running",label+" unexpected Synergy readiness: "+mode);
+    }
+    await page.locator(".synergy-screen .directory-card-name>b").first().waitFor();
+   }catch(error){
+    const state=await page.evaluate(()=>({hash:location.hash,
+     readiness:document.querySelector(".deck-readiness")?.getAttribute("data-state"),
+     alert:document.querySelector(".deck-readiness [role=alert]")?.textContent,
+     heading:document.querySelector("#app main h1")?.textContent,
+     cards:document.querySelectorAll(".synergy-screen .directory-card-name>b").length}));
+    console.error("SYNERGY_LAYOUT_READINESS",label,JSON.stringify(state));
+    throw error;
+   }
    const synergy=await page.evaluate(inspect=>{
     const check=(0,eval)("("+inspect+")");
     const source=document.querySelector(".synergy-screen .directory-card-name>b");

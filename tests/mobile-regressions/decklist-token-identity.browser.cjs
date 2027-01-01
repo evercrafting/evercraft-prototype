@@ -1,6 +1,7 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cjs");
+const {scryfallFixtureDrain}=require("../support/scryfall-fixture-drain.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 // Purely synthetic producer and artwork fixtures, shaped like the two
 // observed Oracle/catalog discrepancies. Preserve genuine distinct tokens.
@@ -15,94 +16,41 @@ const fixtures=[
  const browser=await (wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
  try {
   const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],serviceWorkers:"block"});
-  await useLocalLibrary(ctx,"Token identity QA");
+  // Seed the isolated fixture library before its first document opens.
+  // The default Gisa sample otherwise starts unrelated paced token requests
+  // which can outlive a reload and overwrite the exact-art fixture cache.
+  const now=Date.now(),cards={"ghoulcaller-gisa":1},cardDB={};
+  const commanderToken={id:"fixture-zombie",n:"Zombie",tl:"Token Creature — Zombie",pt:"2/2",colors:["B"],ot:"",normal:new URL("fixture-token-zombie.svg",base).href};
+  const cache={b:{"0dd894cb-1968-471c-af08-ea7ec5ce8428":[{id:commanderToken.id,n:commanderToken.n,tl:commanderToken.tl}]},i:{"fixture-zombie":commanderToken}};
+  for(const f of fixtures){
+   cards[f.slug]=1;
+   cardDB[f.slug]={n:f.name,s:f.slug,oid:f.oid,tl:"Enchantment",mc:"{1}{B}",mv:2,ci:["B"],ot:f.oracle,legal:"legal"};
+   cache.i[f.token.id]={...f.token,normal:new URL(f.token.id+".svg",base).href.replace("/fixture-","/fixture-token-")};
+   cache.b[f.oid]=[{id:f.token.id,n:f.token.n,tl:f.token.tl}];
+  }
+  const gisa={id:"gisa",name:"Ghoulcaller Gisa: The Endless Horde",kind:"sample",
+   cmd:["ghoulcaller-gisa"],cmdName:"Ghoulcaller Gisa",mc:"{B}",ci:["B"],cards,pr:{},
+   cover:null,runs:[],plan:null,status:"complete",newAt:{},opened:now,created:now,edited:now,
+   notes:[],tests:[],target:4,tag:"Zombie tokens and sacrifice",art:"img/ghoulcaller-gisa-art.webp",protect:[]};
+  await useLocalLibrary(ctx,"Token identity QA",{decks:{gisa},cardDB});
+  await ctx.addInitScript(cache=>localStorage.setItem("ec5tok",JSON.stringify(cache)),cache);
   const origin=new URL(base).origin;
   const image='<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680"><rect width="488" height="680" rx="24" fill="#435a66"/></svg>';
   await ctx.route(url=>url.origin===origin&&url.pathname.startsWith("/fixture-token-"),r=>r.fulfill({body:image,contentType:"image/svg+xml"}));
+  const scryfall=scryfallFixtureDrain();
   await ctx.route(url=>url.origin!==origin,route=>{
    const req=route.request(),url=new URL(req.url());
-   const headers={"access-control-allow-origin":origin,"access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":req.headers()["access-control-request-headers"]||"accept, content-type, cache-control, pragma","cache-control":"no-store"};
+   const publicScryfall=url.hostname==="api.scryfall.com";
+   const headers={"access-control-allow-origin":publicScryfall?"*":origin,"access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":req.headers()["access-control-request-headers"]||"accept, content-type, cache-control, pragma","access-control-max-age":"0","cache-control":"no-store"};
+   if(publicScryfall)return scryfall.fulfill(route,r=>req.method()==="OPTIONS"
+    ?r.fulfill({status:204,headers})
+    :r.fulfill({status:200,headers,contentType:"application/json",body:JSON.stringify({object:"list",data:[],has_more:false})}));
    if(req.method()==="OPTIONS")return route.fulfill({status:204,headers});
-   if(url.hostname==="api.scryfall.com")return route.fulfill({status:200,headers,contentType:"application/json",body:JSON.stringify({object:"list",data:[],has_more:false})});
    return route.fulfill({status:404,headers,body:"{}"});
   });
   const page=await ctx.newPage();page.setDefaultTimeout(15000);const errors=[];page.on("pageerror",e=>errors.push(e.message));
-  // Track Scryfall lookups from the first navigation so a reload cannot land
-  // while one is still in flight. WebKit reports that torn-down cross-origin
-  // fetch as a page error ("... due to access control checks.").
-  const scryfallPending=new Set();
-  page.on("request",req=>{if(req.url().startsWith("https://api.scryfall.com/"))scryfallPending.add(req)});
-  page.on("requestfinished",req=>scryfallPending.delete(req));
-  page.on("requestfailed",req=>scryfallPending.delete(req));
-  async function settleScryfall(){
-   const start=Date.now();
-   let quietSince=Date.now();
-   while(Date.now()-start<10000){
-    if(scryfallPending.size)quietSince=Date.now();
-    else if(Date.now()-quietSince>=1200)return;
-    await page.waitForTimeout(50);
-   }
-   throw new Error("Scryfall lookups did not settle before reload");
-  }
-  // Seed the fixture deck and exact token art at the start of the reloaded
-  // document, before app.js reads ec5tok. A background lookup can still be
-  // waiting on the Scryfall pacing timer after the quiet window, then Po()
-  // writes the empty mock cache over a same-document reseed.
-  await page.addInitScript(({fixtures,base,seedKey})=>{
-   try{
-    if(sessionStorage.getItem(seedKey)!=="1")return;
-    const state=JSON.parse(localStorage.ec5),deck=state.decks.gisa;
-    deck.cards={"ghoulcaller-gisa":1};deck.pr={};deck.runs=[];
-    const commanderToken={id:"fixture-zombie",n:"Zombie",tl:"Token Creature — Zombie",pt:"2/2",colors:["B"],ot:"",normal:new URL("fixture-token-zombie.svg",base).href};
-    const cache={b:{"0dd894cb-1968-471c-af08-ea7ec5ce8428":[{id:commanderToken.id,n:commanderToken.n,tl:commanderToken.tl}]},i:{"fixture-zombie":commanderToken}};
-    for(const f of fixtures){
-     deck.cards[f.slug]=1;
-     state.cardDB[f.slug]={n:f.name,s:f.slug,oid:f.oid,tl:"Enchantment",mc:"{1}{B}",mv:2,ci:["B"],ot:f.oracle,legal:"legal"};
-     cache.i[f.token.id]={...f.token,normal:new URL(f.token.id+".svg",base).href.replace("/fixture-","/fixture-token-")};
-     cache.b[f.oid]=[{id:f.token.id,n:f.token.n,tl:f.token.tl}];
-    }
-    localStorage.ec5=JSON.stringify(state);
-    localStorage.ec5tok=JSON.stringify(cache);
-   }catch{}
-  },{fixtures,base,seedKey:"ec-token-fixture-seed"});
+  await scryfall.attach(page);
   await page.goto(base+"?test=#/list/gisa");
-  await page.locator("#sec-Tokens").waitFor({state:"attached"});
-  await page.evaluate(({fixtures,base})=>{
-   const state=JSON.parse(localStorage.ec5),deck=state.decks.gisa;
-   deck.cards={"ghoulcaller-gisa":1};deck.pr={};deck.runs=[];
-   // Hydrate the unchanged commander too. An unrelated unresolved Zombie
-   // artwork search may replace the entire token section during a scroll.
-   const commanderToken={id:"fixture-zombie",n:"Zombie",tl:"Token Creature — Zombie",pt:"2/2",colors:["B"],ot:"",normal:new URL("fixture-token-zombie.svg",base).href};
-   const cache={b:{"0dd894cb-1968-471c-af08-ea7ec5ce8428":[{id:commanderToken.id,n:commanderToken.n,tl:commanderToken.tl}]},i:{"fixture-zombie":commanderToken}};
-   for(const f of fixtures){
-    deck.cards[f.slug]=1;
-    state.cardDB[f.slug]={n:f.name,s:f.slug,oid:f.oid,tl:"Enchantment",mc:"{1}{B}",mv:2,ci:["B"],ot:f.oracle,legal:"legal"};
-    cache.i[f.token.id]={...f.token,normal:new URL(f.token.id+".svg",base).href.replace("/fixture-","/fixture-token-")};
-    cache.b[f.oid]=[{id:f.token.id,n:f.token.n,tl:f.token.tl}];
-   }
-   localStorage.ec5=JSON.stringify(state);localStorage.ec5tok=JSON.stringify(cache);
-  },{fixtures,base});
-  // Let the first document finish its background token lookups before the
-  // fixture reload. Those lookups can also rewrite ec5tok with the empty mock
-  // response, so restore the fixture cache after they settle and reload at once.
-  await settleScryfall();
-  await page.evaluate(({fixtures,base})=>{
-   const state=JSON.parse(localStorage.ec5),deck=state.decks.gisa;
-   deck.cards={"ghoulcaller-gisa":1};deck.pr={};deck.runs=[];
-   // Hydrate the unchanged commander too. An unrelated unresolved Zombie
-   // artwork search may replace the entire token section during a scroll.
-   const commanderToken={id:"fixture-zombie",n:"Zombie",tl:"Token Creature — Zombie",pt:"2/2",colors:["B"],ot:"",normal:new URL("fixture-token-zombie.svg",base).href};
-   const cache={b:{"0dd894cb-1968-471c-af08-ea7ec5ce8428":[{id:commanderToken.id,n:commanderToken.n,tl:commanderToken.tl}]},i:{"fixture-zombie":commanderToken}};
-   for(const f of fixtures){
-    deck.cards[f.slug]=1;
-    state.cardDB[f.slug]={n:f.name,s:f.slug,oid:f.oid,tl:"Enchantment",mc:"{1}{B}",mv:2,ci:["B"],ot:f.oracle,legal:"legal"};
-    cache.i[f.token.id]={...f.token,normal:new URL(f.token.id+".svg",base).href.replace("/fixture-","/fixture-token-")};
-    cache.b[f.oid]=[{id:f.token.id,n:f.token.n,tl:f.token.tl}];
-   }
-   localStorage.ec5=JSON.stringify(state);localStorage.ec5tok=JSON.stringify(cache);
-  },{fixtures,base});
-  await page.evaluate(()=>sessionStorage.setItem("ec-token-fixture-seed","1"));
-  await page.reload();
   const tokens=page.locator("#sec-Tokens");await tokens.waitFor({state:"attached"});
   const contracts=tokens.locator(".tk[data-token-name^=Contract]"),spirits=tokens.locator('.tk[data-token-name="Spirit"]');
   await contracts.first().waitFor({state:"attached"});
@@ -132,6 +80,7 @@ const fixtures=[
   assert(art.some(src=>src.endsWith("fixture-token-distinct.svg")));
   const saved=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.cards);
   assert.deepEqual(saved,{"ghoulcaller-gisa":1,"fixture-contract-source":1,"fixture-spirit-source":1,"fixture-distinct-source":1});
+  await scryfall.drain("Token identity final checks");
   assert.deepEqual(errors,[]);
   console.log((wk?"WebKit":"Chromium")+": Decklist Contract suffix and Spirit type normalization, real distinct rules, exact art, saved cards unchanged PASS");
  }finally{await browser.close();await host?.close()}

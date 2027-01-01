@@ -358,3 +358,29 @@ test('a retired account generation or failed admission cannot enable the ordinar
   assert.deepEqual(await pending,closed);
   assert.deepEqual(await readAnalyzedPublicationCapabilities({account,isCurrent:()=>true,client:{communityDeckClient:async()=>{throw Error('offline');}}}),closed);
 });
+
+test('outbox drain notifies the sync banner and offline changes remain pending',async()=>{
+ const f=fixture();f.install('a');await f.account.getStatus({force:true});
+ await f.lifecycle.wake();
+ const edit=await f.lifecycle.getCached(D);
+ let release;const blocked=new Promise(resolve=>{release=resolve;});
+ f.hold(()=>blocked);
+ f.events.length=0;
+ await f.lifecycle.save(D,edit.revision,content('Updated banner deck'),{expectedContent:edit.content});
+ assert.equal((await f.lifecycle.getCached(D)).state,'queued');
+ assert(!f.events.some(e=>e.state==='outbox-flushed'));
+ f.hold(null);release();
+ await f.lifecycle.wake();
+ const events=f.events.filter(e=>e.state).map(e=>e.state);
+ const early=events.indexOf('outbox-flushed');
+ assert(early>=0,JSON.stringify(events));
+ assert(events.lastIndexOf('checked')>early,JSON.stringify(events));
+ assert.equal((await f.lifecycle.getCached(D)).state,'cached');
+
+ f.offline(true);f.events.length=0;
+ const latest=await f.lifecycle.getCached(D);
+ await f.lifecycle.save(D,latest.revision,content('Offline banner deck'),{expectedContent:latest.content});
+ await f.lifecycle.wake();
+ assert.equal((await f.lifecycle.getCached(D)).state,'queued');
+ assert(!f.events.some(e=>e.state==='outbox-flushed'));
+});
