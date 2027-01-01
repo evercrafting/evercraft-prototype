@@ -51,19 +51,19 @@ function inventory(root){
     return {name,hash:createHash('sha256').update(readFileSync(file)).digest('hex')};
   });
 }
-// Both the previously trusted 3/4 topology and the expanded 4/5 topology
-// run the complete inventory. The exact calling workflow opts in explicitly:
+// The previously trusted 3/4 and 4/5 topologies and the accelerated 8/5
+// topology run the complete inventory. The exact calling workflow opts in:
 // never infer a shard count from the candidate or from an arbitrary shard ID.
 export const MOBILE_REGRESSION_SHARDS=3;
 export function mobileRegressionShardCount(engine,env=process.env){
   if(!['webkit','chromium'].includes(engine))throw Error('Invalid mandatory mobile regression engine');
   const requested=engine==='webkit'?env.EVERCRAFT_WEBKIT_REGISTRY_SHARDS:env.EVERCRAFT_CHROMIUM_REGISTRY_SHARDS;
   if(requested===undefined)return MOBILE_REGRESSION_SHARDS;
-  if(!(engine==='webkit'?['4']:['4','5']).includes(requested))throw Error('Invalid mandatory registry shard count');
+  if(!(engine==='webkit'?['4','8']:['4','5']).includes(requested))throw Error('Invalid mandatory registry shard count');
   return Number(requested);
 }
 export function selectMobileRegressionShards(cases,engine,count){
-  if(!['webkit','chromium'].includes(engine)||!(engine==='webkit'?[3,4]:[3,4,5]).includes(count)||
+  if(!['webkit','chromium'].includes(engine)||!(engine==='webkit'?[3,4,8]:[3,4,5]).includes(count)||
      cases.length<count||cases.some(c=>!validName(c.name))||new Set(cases.map(c=>c.name)).size!==cases.length)
     throw Error('Invalid mandatory registry partition');
   const sorted=[...cases].sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
@@ -75,7 +75,7 @@ export function selectMobileRegressionShards(cases,engine,count){
 }
 export function registryShardArgument(args){
   if(args.length===0)return undefined;
-  if(args.length!==1||!/^--shard=[0-4]$/.test(args[0]))throw Error('Invalid mandatory registry shard');
+  if(args.length!==1||!/^--shard=[0-7]$/.test(args[0]))throw Error('Invalid mandatory registry shard');
   return Number(args[0].slice(-1));
 }
 export function runMobileRegressions(root,{engine,shard,spawn=spawnSync,log=console.log}={}){

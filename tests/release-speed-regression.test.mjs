@@ -74,16 +74,14 @@ test('fourth Chromium shard covers every case once, and stays off unless the wor
 });
 test('CLI accepts only fixed shard IDs and no-argument full registry',()=>{
   assert.equal(registryShardArgument([]),undefined);
-  for(let i=0;i<3;i++)assert.equal(registryShardArgument(['--shard='+i]),i);
-  assert.equal(registryShardArgument(['--shard=3']),3);
-  assert.equal(registryShardArgument(['--shard=4']),4);
-  for(const args of [['--shard=5'],['--shard=-1'],['--shard=01'],['--shard=0','--shard=1'],['--skip']])assert.throws(()=>registryShardArgument(args),/Invalid/);
+  for(let i=0;i<8;i++)assert.equal(registryShardArgument(['--shard='+i]),i);
+  for(const args of [['--shard=8'],['--shard=9'],['--shard=-1'],['--shard=01'],['--shard=0','--shard=1'],['--skip']])assert.throws(()=>registryShardArgument(args),/Invalid/);
   const yaml=readFileSync('.github/workflows/installed-username-onboarding.yml','utf8');
   const matrix=yaml.split('  additive-browser-regressions:\n')[1].split('  mobile:\n')[0];
   assert.match(matrix,/device: \['iPhone 13', 'Pixel 7'\]\s+shard: \[0, 1, 2\]/);
-  assert.match(matrix,/include:\s+- device: 'Pixel 7'\s+shard: 3\s+- device: 'iPhone 13'\s+shard: 3\s+- device: 'Pixel 7'\s+shard: 4\s+steps:/);
+  assert.match(matrix,/include:\s+- device: 'Pixel 7'\s+shard: 3\s+- device: 'iPhone 13'\s+shard: 3\s+- device: 'Pixel 7'\s+shard: 4\s+- device: 'iPhone 13'\s+shard: 4\s+- device: 'iPhone 13'\s+shard: 5\s+- device: 'iPhone 13'\s+shard: 6\s+- device: 'iPhone 13'\s+shard: 7\s+steps:/);
   assert.match(matrix,/EVERCRAFT_CHROMIUM_REGISTRY_SHARDS=5/);
-  assert.match(matrix,/EVERCRAFT_WEBKIT_REGISTRY_SHARDS=4/);
+  assert.match(matrix,/EVERCRAFT_WEBKIT_REGISTRY_SHARDS=8/);
   assert.match(matrix,/registry_budget=720s/);
   assert.match(matrix,/registry_budget=360s/);
   assert.match(matrix,/timeout-minutes: 18/);
@@ -220,3 +218,4 @@ test('superseded gate wakes only the serial dispatcher and never touches the rep
   assert.match(r.stdout,/WAKE \{"ref":"main","inputs":\{"after_run":"88"\}\}/);
   assert.doesNotMatch(r.stderr,/unexpected mutation/);
 });
+

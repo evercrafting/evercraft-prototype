@@ -9,7 +9,20 @@ import {performance} from 'node:perf_hooks';
 const CASE=/^[a-z0-9]+(?:-[a-z0-9]+)*\.browser\.cjs$/;
 const ENGINES=['webkit','chromium'];
 export const LEGACY_PROFILE={webkit:{shards:3,budgetMs:720000},chromium:{shards:4,budgetMs:360000}};
-export const PROFILE={webkit:{shards:4,budgetMs:720000},chromium:{shards:5,budgetMs:360000}};
+export const PREVIOUS_PROFILE={webkit:{shards:4,budgetMs:720000},chromium:{shards:5,budgetMs:360000}};
+export const PROFILE={webkit:{shards:8,budgetMs:720000},chromium:{shards:5,budgetMs:360000}};
+export function candidateProfile(runner,legacy=false){
+ if(legacy||typeof runner.selectMobileRegressionShards!=='function')return LEGACY_PROFILE;
+ if(typeof runner.mobileRegressionShardCount!=='function')throw Error('Missing candidate shard-count contract');
+ let count;
+ try{count=runner.mobileRegressionShardCount('webkit',{EVERCRAFT_WEBKIT_REGISTRY_SHARDS:'8'});}
+ catch{
+  if(runner.mobileRegressionShardCount('webkit',{EVERCRAFT_WEBKIT_REGISTRY_SHARDS:'4'})!==4)throw Error('Invalid previous candidate shard-count contract');
+  return PREVIOUS_PROFILE;
+ }
+ if(count!==8)throw Error('Invalid candidate acceleration contract');
+ return PROFILE;
+}
 const CASE_LIMIT_MS=120000, RESERVE=.15;
 export function parseRegistryLog(raw){
  let engine,shard,count,assigned,last,started,failedCase,timeout=false;
@@ -102,7 +115,9 @@ async function main(args){
  const plannerPath=join(root,'.github/release/mobile-regression-partition.mjs');
  const runner=existsSync(runnerPath)?await import(pathToFileURL(runnerPath).href):null;
  if(!runner)throw Error('Missing candidate registry runner');
- let profile=legacy?LEGACY_PROFILE:PROFILE,partitioner=runner.selectMobileRegressionShards;
+ // Readiness can inspect a previously trusted checkout during rollout.
+ // Probe its explicit caller contract, never silently drop assigned cases.
+ let profile=candidateProfile(runner,legacy),partitioner=runner.selectMobileRegressionShards;
  if(typeof partitioner!=='function'){
   profile=LEGACY_PROFILE;
   if(existsSync(plannerPath)){
@@ -127,3 +142,4 @@ async function main(args){
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
  try{await main(process.argv.slice(2));}catch(error){console.error(error.message);process.exitCode=1;}
 }
+

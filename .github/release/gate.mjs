@@ -8,6 +8,7 @@
 //    sweep (next queued PR) are triggered, because merges by GITHUB_TOKEN start no push workflows.
 import {changedPaths,sensitivePaths,ownerApproved,SENSITIVE_ENV} from './sensitive-review.mjs';
 import {gateReceipt} from './gate-receipt.mjs';
+import {verifySensitiveRetry,ownerApprovedOnVerifiedRetry} from './sensitive-retry.mjs';
 import {wakeAfterFailure} from './gate-handoff.mjs';
 import {verifiedLiveBaseline,WAIT_LIVE} from './live-baseline.mjs';
 import {waitForOtherHeadChecks} from './head-checks.mjs';
@@ -146,18 +147,28 @@ async function main(){
   if(!otherChecks.ok)return hold(otherChecks.reason);
   // The owner decision is evaluated only after the actual checks and exact
   // main alignment. A failed or skipped protected job cannot authorize it.
-  // Re-runs are intentionally refused: dispatch a fresh run for a fresh decision.
+  // A single deliberate failed-job retry is eligible only if the first
+  // attempt never reached native review and all original successful evidence
+  // is bound to this exact head/base. Revalidate independent of the gate's
+  // readiness step; a prior owner approval can never be reused.
   if(sens.length){
-    // If readiness declined because production is still verifying, preserve
-    // the existing WAIT_LIVE retry mechanism rather than demand another review.
     if(!await verifiedLiveBaseline({api,repo,main:mainNow}))return hold(WAIT_LIVE+'previous production revision unverified','pending');
-    if(process.env.SENSITIVE_REVIEW_RESULT!=='success'||process.env.RUN_ATTEMPT!=='1')return hold('native owner review required: '+sens[0]);
-    const [repository,environment,reviews]=await Promise.all([
+    const attempt=process.env.RUN_ATTEMPT;
+    if(process.env.SENSITIVE_REVIEW_RESULT!=='success'||!['1','2'].includes(attempt))return hold('native owner review required: '+sens[0]);
+    const [repository,environment]=await Promise.all([
       api('repos/'+repo),
-      api('repos/'+repo+'/environments/'+SENSITIVE_ENV),
-      api('repos/'+repo+'/actions/runs/'+process.env.RUN_ID+'/approvals')
+      api('repos/'+repo+'/environments/'+SENSITIVE_ENV)
     ]);
-    if(!ownerApproved({owner:repository.owner,environment,reviews,attempt:process.env.RUN_ATTEMPT,jobResult:process.env.SENSITIVE_REVIEW_RESULT}))return hold('native owner review unverified: '+sens[0]);
+    let approved;
+    if(attempt==='1'){
+      const reviews=await api('repos/'+repo+'/actions/runs/'+process.env.RUN_ID+'/approvals');
+      approved=ownerApproved({owner:repository.owner,environment,reviews,attempt,jobResult:process.env.SENSITIVE_REVIEW_RESULT});
+    }else{
+      const proof=await verifySensitiveRetry({api,repo,pr,head,base:mainNow,runId:process.env.RUN_ID,attempt,phase:'after-review'});
+      if(!proof.ok)return hold('native retry provenance unverified: '+proof.reason);
+      approved=ownerApprovedOnVerifiedRetry({proof,owner:repository.owner,environment,jobResult:process.env.SENSITIVE_REVIEW_RESULT});
+    }
+    if(!approved)return hold('native owner review unverified: '+sens[0]);
     console.log('Native exact-run owner approval verified for '+sens.length+' sensitive paths');
   }
   p=await api('repos/'+repo+'/pulls/'+pr);

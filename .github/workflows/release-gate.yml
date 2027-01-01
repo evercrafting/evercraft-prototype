@@ -159,7 +159,7 @@ jobs:
     # Sensitive candidates additionally require readiness before native review.
     # Final writer still rechecks protection, including prior live verification.
     needs: [resolve, tests, std-rules, std-calibration, std-contributions, std-role, std-mobile]
-    if: needs.resolve.outputs.pr != '' && needs.resolve.outputs.behind == '0' && needs.tests.outputs.conflict == 'no' && needs.tests.result == 'success' && needs.std-rules.result == 'success' && needs.std-calibration.result == 'success' && needs.std-contributions.result == 'success' && needs.std-role.result == 'success' && needs.std-mobile.result == 'success' && github.run_attempt == 1
+    if: needs.resolve.outputs.pr != '' && needs.resolve.outputs.behind == '0' && needs.tests.outputs.conflict == 'no' && needs.tests.result == 'success' && needs.std-rules.result == 'success' && needs.std-calibration.result == 'success' && needs.std-contributions.result == 'success' && needs.std-role.result == 'success' && needs.std-mobile.result == 'success' && (github.run_attempt == 1 || (github.run_attempt == 2 && needs.resolve.outputs.sensitive == 'yes'))
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
@@ -184,11 +184,13 @@ jobs:
           TESTED_HEAD: ${{ needs.resolve.outputs.head }}
           TESTED_MAIN: ${{ needs.resolve.outputs.main }}
           RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          SENSITIVE: ${{ needs.resolve.outputs.sensitive }}
         run: node .github/release/review-readiness.mjs
   sensitive-review:
     name: Owner review PR ${{ needs.resolve.outputs.pr }} head ${{ needs.resolve.outputs.head }} base ${{ needs.resolve.outputs.main }}
     needs: [resolve, tests, std-rules, std-calibration, std-contributions, std-role, std-mobile, review-readiness]
-    if: needs.resolve.outputs.sensitive == 'yes' && needs.resolve.outputs.behind == '0' && needs.tests.outputs.conflict == 'no' && needs.tests.result == 'success' && needs.std-rules.result == 'success' && needs.std-calibration.result == 'success' && needs.std-contributions.result == 'success' && needs.std-role.result == 'success' && needs.std-mobile.result == 'success' && github.run_attempt == 1 && needs.review-readiness.result == 'success'
+    if: needs.resolve.outputs.sensitive == 'yes' && needs.resolve.outputs.behind == '0' && needs.tests.outputs.conflict == 'no' && needs.tests.result == 'success' && needs.std-rules.result == 'success' && needs.std-calibration.result == 'success' && needs.std-contributions.result == 'success' && needs.std-role.result == 'success' && needs.std-mobile.result == 'success' && (github.run_attempt == 1 || github.run_attempt == 2) && needs.review-readiness.result == 'success'
     environment: sensitive-release
     runs-on: ubuntu-latest
     timeout-minutes: 1
