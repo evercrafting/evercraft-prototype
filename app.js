@@ -1851,6 +1851,16 @@ function recordInDeckIntelligence(deck,run,cards){
   return {v:inDeckIntelligenceVersion,...source,inputs:run.inputsKey,
     catalog:run.recommendations.catalog,releases:run.recommendations.releases||null,items};
 }
+function deckHasAnalyzedRoles(deck){
+  if(!deck||deck!==E||!["deck","list","analysis"].includes(M.base)||b.id!==deck.id||
+    Dt()||ot.running&&ot.deckId===deck.id||Ht(deck)!=="current")return false;
+  const run=ue(deck),s=run?.evidence?.inDeck;
+  if(!s||s.v!==inDeckIntelligenceVersion||!s.catalog||!s.inventory||!run.inputsKey||
+    s.inputs!==run.inputsKey||s.inputs!==analysisInputsKey(deck)||run.incomplete||
+    s.catalog!==run.recommendations?.catalog||s.releases!==(run.recommendations?.releases||null))return false;
+  if(Object.entries(inDeckSourceStamp()).some(([key,value])=>s[key]!==value))return false;
+  return Object.values(s.items||{}).some(item=>Array.isArray(item?.roles)&&item.roles.some(role=>typeof role==="string"&&Object.hasOwn(_e,role)));
+}
 function currentInDeckIntelligence(deck,card){
   if(!deck||!card||deck!==E||!["deck","list","analysis","upgrades"].includes(M.base)||b.id!==deck.id||
     Dt()||ot.running&&ot.deckId===deck.id||Ht(deck)!=="current")return null;
@@ -17595,11 +17605,12 @@ function Xt(){
   const changedCard=Boolean(host.dataset.s&&host.dataset.s!==card.s);
   host.dataset.s=card.s;
   const synergyAdd=M.base==="synergy"&&!commander&&!inDeck;
-  setViewerDetailPart(parts,"upcoming",viewerUpcomingRowMarkup(card));
+  // Deck Edit: no separate Upcoming row. Unreleased cards say "Upcoming · date" in the legality slot and carry the bell as the header control.
+  setViewerDetailPart(parts,"upcoming","");
   setViewerDetailPart(parts,"identity",'<div class="v-h"><h2 class="card-panel-name" id="vname" title="'+o(card.n)+'">'+o(card.n)+'</h2>'+
-    (viewerCardUnreleased(card)?"":M.base==="synergy"&&!L.ctx?.synergyStandalone&&!L.ctx?.synergyProvisional&&!Xl(card)?viewerAddToDeckButtonMarkup("synergy-quick-add"):L.ctx?.synergyStandalone||M.base==="synergy"?"":cardQuickTrigger(card,"viewer"))+'</div>'+
+    (viewerCardUnreleased(card)?viewerUpcomingBellMarkup(card):M.base==="synergy"&&!L.ctx?.synergyStandalone&&!L.ctx?.synergyProvisional&&!Xl(card)?viewerAddToDeckButtonMarkup("synergy-quick-add"):L.ctx?.synergyStandalone||M.base==="synergy"?"":cardQuickTrigger(card,"viewer"))+'</div>'+
     (card.tl?'<span class="vh">'+o(card.tl)+'</span>':"")+
-    '<p class="v-leg">'+(L.ctx?.synergyProvisional?'Commander · Legality unverified':Zs(card,!!viewerUpcomingRowMarkup(card)))+'</p>');
+    '<p class="v-leg">'+(L.ctx?.synergyProvisional?'Commander · Legality unverified':viewerUpcomingRowMarkup(card)?'<span class="cmdleg upcoming">'+o(viewerUpcomingLabel(card))+'</span>':Zs(card))+'</p>');
 
   // Commander singleton: a plain "1 copy" label carries no information, so the
   // left of the price row is free for the Game Changer pill. Steppers (cards that
@@ -17640,7 +17651,9 @@ function Xt(){
   const intelligence=currentInDeckIntelligence(E,card);
   // Keep the Synergy viewer strictly aligned with the plain Deck Edit layout:
   // no "Why It Fits", interaction rules list, or disclaimer blocks inside the viewer.
-  setViewerDetailPart(parts,"role",intelligence&&!["synergy","upgrades"].includes(M.base)?viewerDeckRolePills(intelligence):"");
+  // Once the deck has analyzed roles, every card keeps the same "In this deck" row (label only when this card has none).
+  const deckRoles=!["synergy","upgrades"].includes(M.base)&&deckHasAnalyzedRoles(E);
+  setViewerDetailPart(parts,"role",deckRoles?(intelligence&&viewerDeckRolePills(intelligence)||'<div class="why why-empty"><h3>In this deck</h3><div class="tags" aria-hidden="true"></div></div>'):"");
   const issues=Sn(card);
   setViewerDetailPart(parts,"warning",issues.length?'<p class="warn">'+o(issues.join(". "))+".</p>":"");
   setViewerDetailPart(parts,"actions",!["list","deck"].includes(M.base)&&!readOnly&&inDeck&&!commander&&count>0?'<button class="printbtn rm" data-a="remove" data-s="'+card.s+'">'+m.trash+
@@ -22954,6 +22967,18 @@ function viewerCardUnreleased(card,feed=viewerReleaseFeed(card)){
   const date=viewerReleaseDate(card,feed);
   if(date)return date>viewerLocalDay();
   return !!(card.preview||feed?.status==="preview"||["pending_release","unknown_until_release","not_yet"].includes(card.legal));
+}
+function viewerUpcomingLabel(card,feed=viewerReleaseFeed(card)){
+  const date=viewerReleaseDate(card,feed);
+  const label=date?directoryReleaseLabel(date):"";
+  return "Upcoming"+(label?" · "+label:"");
+}
+function viewerUpcomingBellMarkup(card,feed=viewerReleaseFeed(card)){
+  if(!viewerCardUnreleased(card,feed))return "";
+  const id=feed?.feedId||card.feedId||(card.sid?"preview-print:"+card.sid:"deck-card:"+card.s);
+  if(!id||M.base==="scan")return "";
+  const on=!!h.feed.alerts?.[id];
+  return '<button type="button" class="ib ec-floating-control ec-card-quick-trigger ec-viewer-remind" data-a="viewer-release-remind" data-v="'+o(id)+'" aria-pressed="'+on+'" aria-label="Remind me when released" title="Remind me when released">'+notificationBell+'</button>';
 }
 function viewerUpcomingRowMarkup(card,feed=viewerReleaseFeed(card)){
   if(!viewerCardUnreleased(card,feed))return "";

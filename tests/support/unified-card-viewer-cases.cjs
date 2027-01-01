@@ -838,6 +838,41 @@ module.exports=async function runUnifiedCardViewerCases(part){
           assert(prints.size>=3,label+": swiped across several different printings "+JSON.stringify([...prints]));
           await page.locator(".viewer .v-close").click();
           await page.waitForFunction(()=>!document.querySelector(".viewer"));
+          // Released deck-edit cards have no reserved Upcoming band above the name.
+          await page.evaluate(()=>document.querySelector("#g-grave-pact .open").click());
+          await page.waitForSelector(".viewer.decklist-card-viewer #vinfo .v-leg");
+          const released=await page.evaluate(()=>{
+            const panel=document.querySelector(".viewer #vinfo .card-detail-panel");
+            const slot=panel.querySelector(".card-panel-upcoming-slot");
+            const first=panel.querySelector(".card-panel-identity").getBoundingClientRect();
+            return {slot:slot?slot.getBoundingClientRect().height:0,gap:first.top-panel.getBoundingClientRect().top,leg:panel.querySelector(".v-leg").textContent.trim()};
+          });
+          assert.equal(released.slot,0,label+": released deck-edit card has no Upcoming band");
+          assert(released.gap<=16,label+": name row starts at the top of the panel (gap "+released.gap.toFixed(1)+")");
+          assert.match(released.leg,/^Commander · /,label+": released card shows Commander legality under the name");
+          await page.locator(".viewer .v-close").click();
+          await page.waitForFunction(()=>!document.querySelector(".viewer"));
+          // Unreleased deck-edit cards: "Upcoming · date" sits in the legality slot, bell is the header control.
+          await page.evaluate(()=>document.querySelector("#g-swamp .open").click());
+          await page.waitForSelector(".viewer.decklist-card-viewer #vinfo .v-leg");
+          const unreleased=await page.evaluate(()=>{
+            const panel=document.querySelector(".viewer #vinfo .card-detail-panel");
+            const slot=panel.querySelector(".card-panel-upcoming-slot");
+            const bell=panel.querySelector(".card-panel-identity .v-h > .ec-viewer-remind");
+            const name=panel.querySelector("#vname").getBoundingClientRect();
+            const leg=panel.querySelector(".v-leg").getBoundingClientRect();
+            const br=bell&&bell.getBoundingClientRect();
+            return {slot:slot?slot.getBoundingClientRect().height:0,leg:panel.querySelector(".v-leg").textContent.trim(),
+              bell:!!bell,bellRight:!!br&&br.left>name.right,bellCy:br?Math.abs((br.top+br.height/2)-(name.top+name.height/2)):99,
+              legBelow:leg.top>=name.bottom-1,legLines:leg.height<=26,upcomingRows:panel.querySelectorAll(".card-panel-upcoming").length};
+          });
+          assert.equal(unreleased.slot,0,label+": unreleased deck-edit card has no separate Upcoming row");
+          assert.equal(unreleased.upcomingRows,0,label+": no Upcoming row element in deck edit");
+          assert.match(unreleased.leg,/^Upcoming · \S/,label+": unreleased legality slot reads Upcoming · date, got "+JSON.stringify(unreleased.leg));
+          assert(unreleased.legBelow&&unreleased.legLines,label+": Upcoming line sits directly under the name on one line");
+          assert(unreleased.bell&&unreleased.bellRight&&unreleased.bellCy<=2,label+": bell is the top-right header control beside the name "+JSON.stringify(unreleased));
+          await page.locator(".viewer .v-close").click();
+          await page.waitForFunction(()=>!document.querySelector(".viewer"));
         }
       }
 
