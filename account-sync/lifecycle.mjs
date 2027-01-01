@@ -55,14 +55,15 @@ export function createAccountSyncLifecycle({enabled=false,analyzedPublicationEna
       try{
         do{
           job.again=false;
-          await queue.flushAnalyzedPublications(async({session,deckId,revision,isCurrent})=>{
+          await queue.flushAnalyzedPublications(async({session,deckId,revision,isCurrent,isDeliveryCurrent})=>{
             if(!same(session,s)||!isCurrent()||!context())throw unavailable();
             const controller=new AbortController();
             const timer=setTimeout(()=>controller.abort(),12000);
             try{
               const community=await client.communityDeckClient({enabled:true,currentContext:context});
               if(!isCurrent()||!context()||controller.signal.aborted||typeof community?.analyzeComplete!=='function')throw unavailable();
-              return await community.analyzeComplete(deckId,revision,{signal:controller.signal});
+              return await community.analyzeComplete(deckId,revision,{signal:controller.signal,
+                beforeDispatch:isDeliveryCurrent});
             }finally{clearTimeout(timer);}
           });
         }while(job.again&&same(s,currentScope())&&analysisDrain===job);
@@ -93,6 +94,10 @@ export function createAccountSyncLifecycle({enabled=false,analyzedPublicationEna
           fence(s);await queue.flush(row.deckId);fence(s);
         }
       }
+      // Update the status banner as soon as the outbox drains, before the
+      // remaining cloud reads. The final reconciliation reports again.
+      const flushed=await library.listCached();fence(s);
+      if(!flushed.decks.some(row=>['queued','delete-pending','recovering'].includes(row.state)))report(s,'outbox-flushed');
       after=null;
       do{
         fence(s);

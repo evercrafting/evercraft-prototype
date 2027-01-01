@@ -129,12 +129,19 @@ alternate.image_uris.normal=alternateNormal;alternate.image_uris.small=alternate
   assert.equal(await dialog.locator(".lb-img").count(),1);
   const settledBounds=await dialog.locator(".lb-img").boundingBox();
   releaseLarge();
-  await p.waitForFunction(url=>((el)=>(el?.dataset?.ecCornerSource&&el.getAttribute("src")===el.dataset.ecCornerBlob)?el.dataset.ecCornerSource:(el?.currentSrc||""))(document.querySelector(".lb .lb-img"))===url&&document.querySelector(".lb .lb-img")?.naturalWidth>0,art(alternate.id));
-  const visible=await dialog.locator(".lb-img").evaluate((img,url)=>{
+  // Capture the source and loading state together. The enlarged image can
+  // switch to its corner-safe blob after the original large image has loaded.
+  const settled=await p.waitForFunction(url=>{
+    const img=document.querySelector(".lb .lb-img");
+    if(!img)return false;
     const src=img.getAttribute("src")||"";
     const blobFromExactSource=src.startsWith("blob:")&&img.dataset.ecCornerBlob===src&&img.dataset.ecCornerSource===url;
-    return {loaded:img.complete&&img.naturalWidth>0,original:img.currentSrc===url,blobFromExactSource,src,currentSrc:img.currentSrc};
+    const loaded=img.complete&&img.naturalWidth>0;
+    return loaded&&(img.currentSrc===url||blobFromExactSource)
+      ?{loaded,original:img.currentSrc===url,blobFromExactSource,src,currentSrc:img.currentSrc}:false;
   },art(alternate.id));
+  const visible=await settled.jsonValue();
+  await settled.dispose();
   assert(visible.loaded&&(visible.original||visible.blobFromExactSource),"visible enlarged image is the released large artwork or the corner-safe blob made from it "+JSON.stringify(visible));
   assert.equal(await dialog.locator(".lb-img").count(),1,"resolution promotion must keep a single authoritative card");
   assert.deepEqual(await dialog.locator(".lb-img").boundingBox(),settledBounds,"no late resize or framing jump");
