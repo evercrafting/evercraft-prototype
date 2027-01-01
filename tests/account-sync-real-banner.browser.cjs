@@ -104,6 +104,19 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
       });
     assert.equal((await banner.allTextContents()).length,1);
     assert.equal(await banner.textContent(),expected);
+    // Deck detail headers use a back button instead of the profile avatar.
+    if(expected===''&&await page.locator('#app > header.bar .avbtn').count()===0){
+      assert.match(page.url(),/\/#\/list\//);
+      return;
+    }
+    const expectedDot=expected.includes('cloud sync pending')?'pending':'synced';
+    await page.waitForFunction(state=>{
+      const dots=[...document.querySelectorAll('#app > header.bar .avbtn [data-account-sync]')];
+      return dots.length===1&&dots[0].dataset.accountSync===state&&getComputedStyle(dots[0]).visibility==='visible';
+    },expectedDot,{timeout:10000}).catch(async error=>{
+      console.error('Avatar sync dot mismatch',{expected,actual:await page.locator('#app > header.bar .avbtn').evaluateAll(nodes=>nodes.map(n=>n.outerHTML))});
+      throw error;
+    });
   }
   holding=true;
   await page.getByRole('button',{name:'New Deck',exact:true}).click();

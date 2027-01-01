@@ -79,8 +79,22 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
       return Object.keys(library.decks).length?'present':'empty';
     }catch{return 'unknown';}
   }
+  let homeAdmission=null;
+  Object.defineProperty(window,'EvercraftAccountHomeState',{value:()=>{
+    const accountState=account.snapshot();
+    return homeAdmission&&accountState.state==='signed-in'&&homeAdmission.generation===accountState.generation?homeAdmission.state:null;
+  },writable:false,configurable:false});
   const admission=createAccountReleaseAdmission({currentScope:()=>account.syncScope(),deviceLibraryState,
     readMode:()=>client.verifiedAccountDataMode(),notify:status,
+    notifyHome:state=>{
+      const scope=account.syncScope();if(!scope)return;
+      const previous=homeAdmission;
+      // A transient periodic refresh failure does not invalidate an already
+      // confirmed device library for this same account.
+      if(previous?.generation===scope.generation&&(previous.state===state||previous.state==='device'))return;
+      homeAdmission={generation:scope.generation,state};
+      window.dispatchEvent(new Event('evercraft:home-account-state'));
+    },
     async isTransferred(scope){
       const {verifiedDeviceTransfer}=await import('../../account-sync/installed-backup.mjs');
       return verifiedDeviceTransfer({storage:window.localStorage,scope});
