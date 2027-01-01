@@ -7420,7 +7420,7 @@ document.addEventListener("pointerdown",event=>{
   }
 },{passive:true});
 const primaryBanners=Object.freeze({home:"mountain-kingdom",new:"cosmic-vortex-painted",cards:"forgotten-realm",commanders:"moonlit-citadel",decks:"golden-athenaeum",tools:"dwarven-citadel"});
-const primaryBannerSizes="(min-width:900px) 720px, (min-width:480px) 480px, 100vw";
+const primaryBannerSizes="(min-width:1120px) 1120px, 100vw";
 const primaryBannerPath=(route,width)=>"img/primary-3x2/"+primaryBanners[route]+"-"+width+".webp";
 const primaryBannerSrcset=route=>[888,1290,1674].map(width=>primaryBannerPath(route,width)+" "+width+"w").join(", ");
 // A fetched/precached image is not necessarily decoded in WebKit. Keep the
@@ -7465,7 +7465,7 @@ function stageSurfaceArt(key,source,{fallback=null,priority="low",cors=false,onD
   return entry;
 }
 function primaryRendition(route){
-  const cssWidth=route==="explore"?Math.min(surfaceArtWarmWidth,474):surfaceArtWarmWidth>=900?720:Math.min(surfaceArtWarmWidth,480);
+  const cssWidth=route==="explore"?Math.min(surfaceArtWarmWidth,474):Math.min(surfaceArtWarmWidth,1120);
   const pixels=cssWidth*(devicePixelRatio||1);
   return [888,1290,1674].find(width=>width>=pixels)||1674;
 }
