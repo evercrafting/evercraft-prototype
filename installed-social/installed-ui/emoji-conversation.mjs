@@ -1,3 +1,4 @@
+import {bindSocialSearchClear} from './search-clear.mjs';
 // System glyphs only. Reuse the same catalog in both chats and reaction menus.
 const segments=typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
 const emoji=/^(?:\p{Regional_Indicator}{2}|[#*0-9]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier}|[\u{E0020}-\u{E007F}]|\u200D\p{Extended_Pictographic})*)$/u;
@@ -58,9 +59,11 @@ export function emojiPicker(host,signal){
   const sheet=add(host,'dialog','emoji-sheet');
   sheet.setAttribute('aria-label','Emoji picker');
   const head=add(sheet,'div','emoji-head');
-  const search=add(head,'input','');
+  const searchHost=add(head,'div','social-search-clear-field');
+  const search=add(searchHost,'input','');
   search.type='search';search.placeholder='Search emojis';search.setAttribute('aria-label',search.placeholder);
   search.autocomplete='off';search.maxLength=48;
+  const searchClear=bindSocialSearchClear(search,searchHost,{signal,active:()=>sheet.open});
   const tone=button(head,'👋','Skin tone',()=>showTones(toneList.hidden));
   button(head,'×','Close emoji picker',()=>sheet.close());
   const toneList=add(sheet,'div','emoji-tones');
@@ -227,7 +230,7 @@ export function emojiPicker(host,signal){
   search.spellcheck=false;
   async function open(fn){
     const token=++rev;
-    searching=false;choose=fn;search.value='';showTones(false);
+    searching=false;choose=fn;search.value='';searchClear.sync();showTones(false);
     selected=0;
     sheet.showModal();
     label.textContent='Loading emojis…';
@@ -235,7 +238,7 @@ export function emojiPicker(host,signal){
     if(signal.aborted||!sheet.open||token!==rev)return;
     if(!tabs.children.length)['Recent',...Object.keys(catalog.groups)].forEach((name,i)=>{
       button(tabs,categories[i],name,()=>{
-        selected=i;search.value='';showTones(false);draw();
+        selected=i;search.value='';searchClear.sync();showTones(false);draw();
         tabs.children[i].scrollIntoView({block:'nearest',inline:'nearest'});
       });
     });
@@ -245,7 +248,7 @@ export function emojiPicker(host,signal){
   // Do not raise the system keyboard until the user explicitly taps search.
   sheet.autofocus=true;
   sheet.onclick=e=>{if(e.target===sheet&&e.clientY<sheet.getBoundingClientRect().top)sheet.close();};
-  sheet.onclose=()=>{if(!sheet.open){variants.clear();grid.replaceChildren();grid.onscroll=grid.onkeydown=null;search.value='';choose=null;}};
+  sheet.onclose=()=>{if(!sheet.open){variants.clear();grid.replaceChildren();grid.onscroll=grid.onkeydown=null;search.value='';searchClear.sync();choose=null;}};
   function attach(input,send){
     input.addEventListener('input',e=>{
       if(e.isComposing||!e.data||e.data.length>32||emojiSize(e.data)!=='one')return;
