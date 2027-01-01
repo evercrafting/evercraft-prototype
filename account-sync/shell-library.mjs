@@ -30,7 +30,7 @@ const coverage=(content,deckId,revision)=>({deck:{id:deckId},revision,cards:cont
   ({deck_id,board,name,qty,printing_id,set_code,collector_number,finish})=>
     ({deck_id,board,name,qty,printing_id,set_code,collector_number,finish}))});
 const canonicalRevision=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
-export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck,creationVisibilityEnabled=false,newId=()=>crypto.randomUUID()}){
+export function createShellLibrary({lifecycle,resolveRow,prefetchRows,resolveCard,prepareDeck,creationVisibilityEnabled=false,newId=()=>crypto.randomUUID()}){
   const handles=new WeakMap(),undoHandles=new WeakMap();
   function capture(){const s=lifecycle.currentScope();if(!s)throw error();return {...s};}
   function fence(s){if(!same(s,lifecycle.currentScope()))throw error();}
@@ -42,7 +42,9 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
     let projection=null;
     try{
       const content=validateCanonicalContent(row.content,row.deckId),keys=new Map(),publicCards=new Map();
-      for(const card of content.cards.filter(c=>c.board==='main')){
+      const mainCards=content.cards.filter(c=>c.board==='main');
+      if(typeof prefetchRows==='function'&&mainCards.length){await prefetchRows(mainCards);fence(s);}
+      for(const card of mainCards){
         fence(s);
         const result=await resolveRow(copy(card));fence(s);
         const slug=exactRow(card,result);keys.set(card.name,slug);
@@ -65,6 +67,14 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
   async function snapshot(){
     const s=capture(),result=await lifecycle.listCached();fence(s);
     if(!same(s,result))throw error();
+    if(typeof prefetchRows==='function'){
+      const allMain=[];
+      for(const row of result.decks){
+        if(!row.content||hidden.has(row.state)||row.state==='recovering'||row.state==='refresh-needed')continue;
+        if(Array.isArray(row.content.cards))for(const card of row.content.cards)if(card?.board==='main')allMain.push(copy(card));
+      }
+      if(allMain.length){await prefetchRows(allMain);fence(s);}
+    }
     const entries=[];
     for(const row of result.decks){const entry=await project(s,row);fence(s);entries.push(entry);}
     return {...s,entries};
@@ -208,7 +218,7 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
 // explicit protected integration enablement. No live shell is enabled here;
 // the default does not open an account database or register event listeners.
 export async function openInstalledShellLibrary({enabled=false,profileEnabled=true,analyzedPublicationEnabled=false,creationVisibilityEnabled=false,account,client,window,document,
-  indexedDB,resolveRow,resolveCard,prepareDeck,notify=()=>{},notifyPreference=()=>{},notifyProfile=()=>{},newId=()=>crypto.randomUUID()}){
+  indexedDB,resolveRow,prefetchRows,resolveCard,prepareDeck,notify=()=>{},notifyPreference=()=>{},notifyProfile=()=>{},newId=()=>crypto.randomUUID()}){
   if(enabled!==true)return null;
   const storage=await openAccountOutbox(indexedDB);
   let preferenceStorage=null,profileStorage=null,lifecycle;
@@ -218,7 +228,7 @@ export async function openInstalledShellLibrary({enabled=false,profileEnabled=tr
     try{preferenceStorage=await openAccountPreferenceStore(indexedDB);}catch{}
     if(profileEnabled)try{profileStorage=await openAccountProfileStore(indexedDB);}catch{}
     lifecycle=createAccountSyncLifecycle({enabled:true,analyzedPublicationEnabled,creationVisibilityEnabled,account,client,storage,preferenceStorage,profileStorage,notify,notifyPreference,notifyProfile,newId});
-    const shell=createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck,creationVisibilityEnabled:analyzedPublicationEnabled===true&&creationVisibilityEnabled===true,newId});
+    const shell=createShellLibrary({lifecycle,resolveRow,prefetchRows,resolveCard,prepareDeck,creationVisibilityEnabled:analyzedPublicationEnabled===true&&creationVisibilityEnabled===true,newId});
     const unbind=bindAccountSyncLifecycle({window,document,lifecycle});
     return {shell,lifecycle,close(){unbind();preferenceStorage?.close();profileStorage?.close();storage.close();}};
   }catch(e){lifecycle?.dispose();preferenceStorage?.close();profileStorage?.close();storage.close();throw e;}

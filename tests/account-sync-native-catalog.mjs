@@ -78,3 +78,36 @@ test('legacy bundled card without sid resolves its original set/collector/finish
   const projected=await catalog.resolveRow({name:legacy.n,printing_id:null,set_code:null,collector_number:null,finish:null});
   assert.equal(projected.slug,legacy.s);assert.equal(projected.printingId,Q);
 });
+
+test('prefetchRows batches missing remote printings via lookupExactBatch and caches them for resolveRow',async()=>{
+  const P1='33333333-3333-4333-8333-333333333331';
+  const P2='33333333-3333-4333-8333-333333333332';
+  const remote={
+    [P1]:{s:'sol-ring',n:'Sol Ring',sid:P1,set:'cmm',cn:'1',fin:['nonfoil']},
+    [P2]:{s:'arcane-signet',n:'Arcane Signet',sid:P2,set:'cmm',cn:'2',fin:['nonfoil','foil']}
+  };
+  let serialCalls=0;
+  const batchCalls=[];
+  const catalog=createNativeCatalog({
+    readCard:()=>null,
+    findCard:()=>null,
+    lookupExact:async()=>{serialCalls++;throw Error('should not call serial lookupExact');},
+    lookupExactBatch:async reqs=>{batchCalls.push(reqs);return reqs.map(q=>remote[q.printingId]??null);}
+  });
+  const rows=[
+    {name:'Sol Ring',printing_id:P1,set_code:'cmm',collector_number:'1',finish:'nonfoil'},
+    {name:'Arcane Signet',printing_id:P2,set_code:'cmm',collector_number:'2',finish:'foil'},
+    {name:'Sol Ring',printing_id:P1,set_code:'cmm',collector_number:'1',finish:'nonfoil'}
+  ];
+  await catalog.prefetchRows(rows);
+  assert.equal(batchCalls.length,1);
+  assert.equal(batchCalls[0].length,2);
+  const r1=await catalog.resolveRow(rows[0]);
+  const r2=await catalog.resolveRow(rows[1]);
+  assert.equal(r1.slug,'sol-ring');assert.equal(r2.slug,'arcane-signet');
+  assert.equal(serialCalls,0);
+  // Second prefetch for same rows hits cache and makes no new batch calls
+  await catalog.prefetchRows(rows);
+  assert.equal(batchCalls.length,1);
+});
+

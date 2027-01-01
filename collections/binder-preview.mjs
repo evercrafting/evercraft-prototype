@@ -669,6 +669,7 @@ export function mountBinderPreview(host,api,{signal,registerRefresh,registerCont
     body.replaceChildren();
     const draftChecks=[];let displayedCopyReview=null;
     const intro=add(body,"header");add(intro,"h1","Grimoire");
+    const inventoryHeading=add(intro,"h2","Collections");inventoryHeading.className="collection-inventory-heading";
     const ownership=collectionOwnership(state.cards);
     const stats=add(intro,"dl");stats.className="collection-stats";stats.setAttribute("aria-label","Collection totals");
     for(const [label,value] of [["Owned copies",countText(ownership.totalCopies)],
@@ -1241,7 +1242,7 @@ export function mountBinderPreview(host,api,{signal,registerRefresh,registerCont
             save.disabled=!valid||value===card.quantity;
             save.textContent=valid&&value===0?"Remove group":"Save quantity";
             warning.hidden=!(valid&&value===0);
-            warning.textContent="Remove all "+countText(card.quantity)+" copies in this location and group. Other groups and binders stay unchanged.";
+            warning.textContent=(card.quantity===1?"Remove 1 copy":"Remove all "+countText(card.quantity)+" copies")+" in this location and group. Other groups and binders stay unchanged.";
           });
           let transferSection;
           const annotationAction=button(moveReview,"Edit condition or note",()=>{

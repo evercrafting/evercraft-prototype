@@ -12461,28 +12461,16 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
 
 :root[data-ec-input-pointer] .viewer .v-body:focus, .viewer .v-body:focus:not(:focus-visible) { outline: none; }
 
-/* Cinematic viewing: an invisible native button over the artwork, below
-   existing controls. Only the caption opacity changes; the text remains
-   semantic and the native scroll/edge gestures remain available. */
-:is(.ec-cinematic-header,.explore-header)>button[data-cinematic-toggle]{
-  position:absolute;inset:0;z-index:1;width:100%;height:100%;
-  background:transparent;border:0;border-radius:inherit;box-shadow:none;
-  opacity:1;transform:none;pointer-events:auto;
-  touch-action:manipulation;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;
+/* Cinematic labels and decorative art have no native selection, lift or
+   long-press affordance. Do not change caption motion or block scrolling. */
+.ec-cinematic-header,.ec-cinematic-header > :is(img,.primary-banner-caption),
+.ec-cinematic-header > .primary-banner-caption *,
+.explore-header,.explore-header > :is(img,h2),#collections-preview > div > header > h1{
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+  -webkit-user-drag:none;
 }
-:is(.ec-cinematic-header,.explore-header)>button[data-cinematic-toggle]:focus-visible{
-  outline:2px solid var(--ec-brand-silver-edge,#dedfe1);outline-offset:-4px;
-}
-:is(.ec-cinematic-header,.explore-header)>:is(.primary-banner-caption,.explore-cinematic-caption){
-  pointer-events:none;transition:opacity 200ms cubic-bezier(.25,.55,.3,1);
-}
-:is(.ec-cinematic-header,.explore-header)[data-cinematic-text-hidden]>:is(.primary-banner-caption,.explore-cinematic-caption){opacity:0}
-:is(.ec-cinematic-header,.explore-header)>img{
-  pointer-events:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;
-}
-@media(prefers-reduced-motion:reduce){
-  :is(.ec-cinematic-header,.explore-header)>:is(.primary-banner-caption,.explore-cinematic-caption){transition:none}
-}
+:is(.ec-cinematic-header,.explore-header)>img{pointer-events:none}
+.explore-header{pointer-events:auto}
 
 /* Shared header layout for EVERY card viewer: single-line ellipsis name + 44px top-right control (… in Deck Edit, + elsewhere) vertically centered on the name's first line and flush with the panel's right content edge (matching the cart button below). */
 :root body .viewer .card-panel-identity .v-h{
@@ -12753,4 +12741,37 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
 :root body .viewer .card-panel-attribution .credit a{
   display:flex;align-items:center;justify-content:flex-end;min-block-size:44px;
   color:var(--muted);font-size:var(--ec-type-caption);font-weight:var(--ec-weight-500);
+}
+
+/* Decklist / Deck Edit grid: opaque flame-orange full-word "Game Changer" pill.
+   Narrow cards keep it above the card menu; wider cards fit it into the bottom-left corner. */
+#listmain[data-decklist-layout=grid] #decklist-results .ec-card-grid-gc > .ec-gc-abbr{display:none}
+#listmain[data-decklist-layout=grid] #decklist-results .ec-card-grid-gc > .ec-gc-full{display:inline}
+:root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc),
+:root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){
+  inset:auto auto 50px 4px;max-inline-size:calc(100% - 8px);
+}
+:root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators .ec-card-grid-gc{
+  height:auto;min-height:22px;padding:1px 6px;white-space:normal;text-align:center;
+  background:#f45b24;color:var(--ink);font-family:var(--font);
+  border:0;border-radius:999px;box-shadow:none;outline:none;
+  font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);font-weight:var(--ec-weight-600);
+}
+@media (min-width:768px){
+  :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
+    inset:auto auto 8px 8px;max-inline-size:calc(100% - 16px);
+  }
+  :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){
+    bottom:32px;left:8px;
+  }
+}
+
+/* Signed-in Home holds its greeting until the account library state is known. */
+#greet[aria-hidden="true"]{visibility:hidden}
+.home-page [data-home-account-loading]{margin:14px var(--list-gutter);padding:16px;border-radius:var(--r);background:var(--panel)}
+/* Canonical account avatars share the Library banner's sync status. Social
+   presence remains available on the Profile page and for other libraries. */
+.bar .avbtn:has(>.ec-header-sync)>.ec-header-presence:not(.ec-header-sync){display:none}
+.bar .avbtn>.ec-header-sync:is([data-account-sync="pending"],[data-account-sync="checking"]){
+  --ec-presence-color:#f45b24;
 }

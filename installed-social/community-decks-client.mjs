@@ -161,7 +161,7 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
   const visibilityHandles=new WeakMap();
   const scope=()=>{const s=currentContext?.();if(enabled!==true)throw error(503);if(!validScope(s))throw error(401,'sign_in_required');return {...s};};
   const fence=(s,signal)=>{if(enabled!==true||signal?.aborted||!same(s,currentContext?.()))throw error(401,'sign_in_required');};
-  async function call(action,p,signal,s=scope()){
+  async function call(action,p,signal,s=scope(),beforeDispatch){
     if(!validate(action,p))throw error(400,'invalid_request');
     const body=JSON.stringify({action:'communityDecks.'+action,...structuredClone(p)});
     if(new TextEncoder().encode(body).length>12288)throw error(413,'invalid_request');
@@ -176,6 +176,14 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
     }
     const check=()=>{fence(s,signal);if(member&&!sameSession(active))throw error(401,'sign_in_required');};
     check();
+    // The automatic publication caller can fence the exact durable delivery
+    // after verifiedSession (which may renew asynchronously), not just before
+    // constructing this client. It is local-only, never part of the POST body.
+    if(beforeDispatch!==undefined){
+      if(action!=='analyzeComplete'||typeof beforeDispatch!=='function')throw error(400,'invalid_request');
+      if(await beforeDispatch()!==true)throw error(409,'stale_publication');
+      check();
+    }
     const response=await transport(new URL('/account/community/decks',api),{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',headers,body,...signal&&{signal}});
     check();const payload=await boundedJSON(response);check();
     if(!response.ok){const code=exact(payload,['error'])&&safeErrors.has(payload.error)?payload.error:'unavailable';throw error(response.status,code);}
@@ -214,15 +222,24 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
       entry.finished=true;return value;
     }catch(e){if(e.status===409)entry.finished=true;throw e;}finally{entry.running=false;}
   }
-  async function prepareVisibility(deckId,{signal}={}){
+  async function prepareVisibility(deckId,{signal,reusable=false}={}){
     const s=scope(),state=await call('visibilityState',{deckId},signal,s);fence(s,signal);
-    const handle=Object.freeze({deckId,...state});visibilityHandles.set(handle,{scope:s,state,deckId});
+    const handle=Object.freeze({deckId,...state});visibilityHandles.set(handle,{scope:s,state,deckId,reusable:reusable===true});
     return handle;
   }
   async function confirmVisibility(handle,{visibility,signal}={}){
     const entry=visibilityHandles.get(handle);
-    if(!entry||entry.finished||!visibilities.includes(visibility))throw error(400,'confirmation_required');
+    if(!entry||!visibilities.includes(visibility))throw error(400,'confirmation_required');
     fence(entry.scope,signal);
+    // The shared sheet stays open after a confirmed change. A new explicit
+    // choice starts from that confirmed version; the server still checks CAS.
+    if(entry.finished&&entry.reusable&&entry.completed&&!entry.running&&entry.params.visibility!==visibility){
+      const previous=entry.completed;
+      if(previous.currentVersion!==previous.version)throw error(409,'stale_publication');
+      entry.state={...entry.state,version:previous.version};
+      entry.params=null;entry.completed=null;entry.finished=false;
+    }
+    if(entry.finished)throw error(400,'confirmation_required');
     if(!entry.params){
       const requestId=newId();if(!id(requestId))throw error(503);
       entry.params=Object.freeze({deckId:entry.deckId,expectedVersion:entry.state.version,visibility,requestId});
@@ -234,7 +251,7 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
     try{
       const value=await call('setVisibility',entry.params,signal,entry.scope);fence(entry.scope,signal);
       need(value.version===entry.state.version+1&&value.visibility===visibility);
-      entry.finished=true;return value;
+      entry.finished=true;entry.completed=value;return value;
     }catch(e){if(e.status===409)entry.finished=true;throw e;}finally{entry.running=false;}
   }
   return Object.freeze({
@@ -249,7 +266,7 @@ export function createCommunityDeckClient({enabled=false,brokerURL,appOrigin,cur
     preparePublication,
     // An exact canonical readback only; the server still owns authorization,
     // current legality, analysis completion, visibility and publication CAS.
-    analyzeComplete:(deckId,confirmedRevision,{signal}={})=>call('analyzeComplete',{deckId,confirmedRevision},signal),
+    analyzeComplete:(deckId,confirmedRevision,{signal,beforeDispatch}={})=>call('analyzeComplete',{deckId,confirmedRevision},signal,undefined,beforeDispatch),
     prepareVisibility,confirmVisibility,
     confirmPublication:(handle,options)=>confirm(handle,'publish',options),
     confirmWithdrawal:(handle,options)=>confirm(handle,'withdraw',options),

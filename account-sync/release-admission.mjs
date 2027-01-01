@@ -5,7 +5,7 @@
 const same=(a,b)=>!!a&&!!b&&a.subject===b.subject&&a.generation===b.generation;
 const exact=(value,keys)=>!!value&&typeof value==='object'&&!Array.isArray(value)&&
   Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
-export function createAccountReleaseAdmission({currentScope,readMode,activate,retain,isTransferred=async()=>false,now=Date.now,notify=()=>{},deviceLibraryState=()=> 'empty'}){
+export function createAccountReleaseAdmission({currentScope,readMode,activate,retain,isTransferred=async()=>false,now=Date.now,notify=()=>{},deviceLibraryState=()=> 'empty',notifyHome=()=>{}}){
   let confirmed=null,flight=null,sealed=null,binding=null,deferred=null,retained=null;
   const closeRetained=()=>{const previous=retained;retained=null;previous?.binding?.close();};
   function retainedCurrent(scope){return !sealed&&deferred?.state==='present'&&same(deferred.scope,scope)&&live(scope)&&same(confirmed?.scope,scope)&&confirmed.mode==='canonical'&&now()-confirmed.at<60000;}
@@ -50,7 +50,7 @@ export function createAccountReleaseAdmission({currentScope,readMode,activate,re
       const mode=row.data.mode;
       confirmed={scope,mode,at:now()};
       if(deferred)return checkRetained(scope);
-      if(mode==='legacy')return false;
+      if(mode==='legacy'){notifyHome('device');return false;}
       // A populated (or unreadable) original device library must not be
       // silently replaced by an account projection. This source remains
       // device-only: no shell mount or implicit adoption. The existing
@@ -62,6 +62,7 @@ export function createAccountReleaseAdmission({currentScope,readMode,activate,re
       if(state!=='empty'&&!transferred){
         deferred={scope,state};
         notify('Device library retained. Account deck sync is not active for this device library.');
+        notifyHome('device');
         return checkRetained(scope);
       }
       sealed=scope;
@@ -75,6 +76,7 @@ export function createAccountReleaseAdmission({currentScope,readMode,activate,re
         return active;
       }).catch(()=>{
         notify('Account synchronization is unavailable. Reopen EverCraft to try again.');
+        if(live(scope))notifyHome('unavailable');
         return false;
       });
       return binding;
@@ -82,6 +84,7 @@ export function createAccountReleaseAdmission({currentScope,readMode,activate,re
       if(flight===ticket&&live(scope)){
         confirmed=null;closeRetained();
         notify('Account storage could not be verified. Saved data is unchanged; retry when connected.');
+        notifyHome('unavailable');
       }
       return false;
     }).finally(()=>{if(flight===ticket)flight=null;});
