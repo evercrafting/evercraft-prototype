@@ -49,7 +49,7 @@ test("browse details route through unified deck edit viewer with quiet Scryfall 
  assert.match(source,/Ji\("browse",n\.s\)/);
  const panelStart=app.indexOf("function renderBrowseViewerPanel("),panelEnd=app.indexOf("function freezeViewerArtwork(",panelStart),panel=app.slice(panelStart,panelEnd);
  assert.match(panel,/id="cd-scryfall"[\s\S]*?>Scryfall<\/a>/);
- assert.match(panel,/viewerAddToDeckButtonMarkup\(addAction\)/);
+ assert.match(panel,/card-panel-identity[\s\S]*viewerAddToDeckButtonMarkup\(/,"browse header keeps the add-to-deck button");
  assert.doesNotMatch(panel,/Ask about this card|Why It Fits/);
 });
 
