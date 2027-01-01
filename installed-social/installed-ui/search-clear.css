@@ -1,0 +1,27 @@
+/* Scoped to installed Social and community fields. Keep the existing field skins. */
+.social-search-clear-field{position:relative;min-width:0;box-sizing:border-box}
+.social-search-clear-field[hidden],.social-search-clear-field>.social-search-clear[hidden]{display:none!important}
+.social-search-clear-field>input,.social-search-clear-field>label{width:100%;box-sizing:border-box}
+.social-search-clear-field input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
+#staging-friends .social-search-clear-field input:not([type=checkbox]),.ec-community .social-search-clear-field input{
+  padding-inline-end:44px!important
+}
+.social-search-clear-field>.social-search-clear{
+  position:absolute;inset-inline-end:0;bottom:0;width:44px;height:44px;min-width:44px;min-height:44px;
+  padding:0!important;margin:0;display:grid;place-items:center;border:0!important;border-radius:50%;
+  background:transparent!important;color:var(--ec-muted,#b9bbc1);cursor:pointer;touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;box-shadow:none!important
+}
+#staging-friends .social-search-clear-field>.social-search-clear{
+  background:transparent!important;border:0!important;color:var(--ec-muted,#b9bbc1);
+}
+.social-search-clear-field>.social-search-clear svg{
+  width:20px;height:20px;box-sizing:border-box;padding:1px;border-radius:50%;
+  background:rgba(155,160,170,.16);fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;pointer-events:none;transition:transform 90ms ease-out,background-color 90ms ease-out
+}
+.social-search-clear-field>.social-search-clear:active svg{transform:scale(.86);background:rgba(155,160,170,.3)}
+.social-search-clear-field>.social-search-clear:focus-visible{outline:2px solid var(--ec-input-focus,#dedfe1);outline-offset:-5px}
+.ec-community-search>.social-search-clear-field{flex:1 1 150px}
+#staging-friends .emoji-head>.social-search-clear-field{flex:1;min-width:0}
+@media(prefers-reduced-motion:reduce){.social-search-clear-field>.social-search-clear svg{transition:none}.social-search-clear-field>.social-search-clear:active svg{transform:none}}

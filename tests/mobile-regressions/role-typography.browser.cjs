@@ -318,7 +318,9 @@ const directoryTypographyPreviews=Array.from({length:40},(_,i)=>{
    }
    for(const x of collected.rowTitle)assert.equal(x.weight,"600",label+"row title weight: "+x.text);
    for(const x of collected.badges){
-     assert.ok(x.height<=20,label+"compact artwork badge: "+JSON.stringify(x));
+     // The decklist Game Changer badge is the orange full-word "Game Changer" pill:
+     // one line where it fits, two lines on the narrowest tiles.
+     assert.ok(x.height<=(/Game Changer/.test(x.text)?(x.lines>=2?40:22):20),label+"compact artwork badge: "+JSON.stringify(x));
      assert.ok(x.border.every(c=>c==="transparent"||/rgba\(.*,\s*0\)$/.test(c))||x.borderStyle==="none",
        label+"artwork badge outline: "+JSON.stringify(x));
    }
@@ -332,4 +334,8 @@ const directoryTypographyPreviews=Array.from({length:40},(_,i)=>{
    if(browser)await browser.close();
    await host.close();
  }
+ // Game Changer badges must survive an api.github.com 403 once a verified Commander policy was loaded.
+ // Kept in this existing registry entry so the WebKit shard membership stays the same as main.
+ const rateLimit=require("node:child_process").spawnSync(process.execPath,[path.join(__dirname,"../support/game-changer-policy-rate-limit.cjs")],{stdio:"inherit",env:process.env});
+ if(rateLimit.status!==0)throw Error("Game Changer policy rate-limit check failed");
 })().catch(e=>{console.error(e);process.exit(1)});

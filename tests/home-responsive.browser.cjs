@@ -91,10 +91,27 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
     if(card.hasApprovedArt)assert(card.creditOverlay,"Approved illustration retains its visible artist credit: "+JSON.stringify(card));
     if(card.creditOverlay){
       const c=card.creditOverlay;
-      assert(!card.fullCardFit&&Math.abs(c.right-6)<=1&&Math.abs(c.bottom-6)<=1&&c.left>=5&&c.top>=0&&c.font==="13px"&&c.white==="normal"&&!c.overflow&&c.full&&c.label===c.text&&c.pointer==="none","Artist credit is legible at bottom right of art, with full attribution: "+JSON.stringify(card));
+      assert(!card.fullCardFit&&Math.abs(c.right-6)<=1&&Math.abs(c.bottom-6)<=1&&c.left>=5&&c.top>=0&&c.font==="12px"&&c.white==="normal"&&!c.overflow&&c.full&&c.label===c.text&&c.pointer==="none","Artist credit is legible at bottom right of art, with full attribution: "+JSON.stringify(card));
       assert(c.top>=card.timeBadge.top+0&&c.top>=card.artHeight-card.timeBadge.bottom-1,"Credit does not overlap time badge: "+JSON.stringify(card));
     }
   }
+  // Exercise real overlay geometry with long co-artist names without altering catalog data.
+  const longCredit=await screen.evaluate(root=>{
+    const credit=[...root.querySelectorAll(".recent-deck [data-home-recent-credit] [data-commander-rights]")].find(el=>el.getBoundingClientRect().height>0);
+    if(!credit)return null;
+    const row=credit.closest(".recent-deck"),art=row.querySelector(".recent-deck-art"),time=row.querySelector("time[datetime]"),original=credit.textContent;
+    const sample="Art by Alexander Konstantinov & Genevieve de la Fontaine";
+    try{
+      credit.textContent=sample;
+      const c=credit.getBoundingClientRect(),a=art.getBoundingClientRect(),t=time.getBoundingClientRect(),range=document.createRange();
+      range.selectNodeContents(credit);
+      const lines=[...range.getClientRects()];
+      return {text:credit.textContent,inside:c.left>=a.left+5&&c.right<=a.right-5&&c.top>=t.bottom&&c.bottom<=a.bottom-5,
+        fits:credit.scrollWidth<=credit.clientWidth+1&&credit.scrollHeight<=credit.clientHeight+1&&lines.every(l=>l.left>=c.left-1&&l.right<=c.right+1&&l.top>=c.top-1&&l.bottom<=c.bottom+1),
+        sample,width:a.width,lines:lines.length};
+    }finally{credit.textContent=original;}
+  });
+  assert(longCredit&&longCredit.text===longCredit.sample&&longCredit.inside&&longCredit.fits,"Long co-artist credit fits entirely on the artwork: "+JSON.stringify(longCredit));
   for(const [left,right] of [[cards[0],cards[1]],[cards[2],cards[3]]]){
     assert(Math.abs(left.height-right.height)<=1,"Recent Deck tiles in a row have equal heights: "+JSON.stringify([left,right]));
     for(const key of ["title","commander","pips"]){

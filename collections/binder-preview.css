@@ -125,11 +125,22 @@
 #collections-preview button.binder-list-card-open img{grid-row:auto;inline-size:100%;block-size:100%;object-fit:contain}
 #collections-preview [data-binder-card-open][aria-busy=true]{cursor:progress}
 
+/* Grimoire has a visible, non-interactive page title. Inventory and binders
+   are separate section headings, not separate routes or acquisition flows. */
+.collections-page #collections-preview > div > header > h1{
+  margin-block:0 .8rem;
+  font-size:var(--ec-type-title1);font-weight:var(--ec-type-page-weight);
+  line-height:var(--ec-leading-title1);letter-spacing:var(--ec-type-page-tracking);
+  overflow-wrap:break-word;
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+}
+#collections-preview .collection-inventory-heading{
+  margin-block:0 .25rem;
+  font-size:var(--ec-type-title2);font-weight:var(--ec-type-section-weight);
+  line-height:var(--ec-leading-title2);
+}
 /* Original digital binder material: the same nine physical sleeves even on
    a partially filled or empty page. No cover artwork or artificial cards. */
-.collections-page #collections-preview > div > header > h1{
-  position:absolute;inline-size:1px;block-size:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
-}
 #collections-preview .collection-binder-heading{font-size:var(--ec-type-headline);margin-block:1rem .25rem}
 #collections-preview nav.collection-binder-nav{
   /* Binders wrap onto the next line so a long binder name is never cut at the screen edge. */
@@ -161,6 +172,24 @@
 #collections-preview .collection-browse-search input:focus-visible{outline:0 solid transparent;box-shadow:none;border:0}
 #collections-preview .collection-browse-search:has(input:focus-visible){outline:2px solid var(--ec-input-focus,#dedfe1);outline-offset:2px}
 #collections-preview .collection-browse-search input::placeholder{color:var(--ec-search-placeholder,#c5c8d0);opacity:1}
+#collections-preview .collection-entry-search{
+  display:flex;align-items:center;min-inline-size:0;max-inline-size:100%;
+  border-radius:var(--ec-search-radius,14px);background:var(--ec-tonal-control,#1f1f1f);
+}
+#collections-preview .collection-search-clear-host>input{
+  flex:1 1 0;min-inline-size:0;
+}
+#collections-preview .collection-search-clear-host>input::-webkit-search-cancel-button{display:none}
+#collections-preview .collection-search-clear-host>.collection-search-clear{
+  display:grid;place-items:center;flex:0 0 44px;inline-size:44px;block-size:44px;
+  min-inline-size:44px;padding:0;border:0;background:none;color:var(--muted,#a3abb3);
+}
+#collections-preview .collection-search-clear-host>.collection-search-clear[hidden]{display:none}
+#collections-preview .collection-search-clear>svg{inline-size:18px;block-size:18px}
+#collections-preview .collection-search-clear:active>svg{transform:scale(.92);opacity:.86}
+@media(prefers-reduced-motion:reduce){
+  #collections-preview .collection-search-clear:active>svg{transform:none}
+}
 #collections-preview .collection-view-modes{
   display:inline-flex;align-items:center;min-block-size:44px;padding:2px;gap:0;
   border:1px solid transparent;border-radius:var(--ec-control-radius,12px);

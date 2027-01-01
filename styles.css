@@ -3393,7 +3393,18 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 #listmain .decklist-find>label svg{width:16px;height:16px}
 #listmain .decklist-find input::-webkit-search-cancel-button{display:none}
 #listmain .decklist-clear-find:not([hidden]){display:grid;place-items:center;flex:0 0 44px;height:44px;margin-inline-end:-8px;padding:0;border:0;background:none;color:var(--muted)}
-#listmain .decklist-clear-find svg{width:15px;height:15px}
+#listmain .decklist-clear-find svg{width:16px;height:16px}
+.search.library-search input::-webkit-search-cancel-button{display:none}
+.search>.ec-search-clear{
+  display:grid;place-items:center;flex:0 0 44px;min-width:44px;height:44px;
+  margin-inline-end:-8px;padding:0;border:0;background:none;color:var(--muted);
+}
+.search>.ec-search-clear[hidden]{display:none}
+.search>.ec-search-clear svg{width:18px;height:18px}
+:is(.search>.ec-search-clear,#listmain .decklist-clear-find):active svg{transform:scale(.92);opacity:.86}
+@media(prefers-reduced-motion:reduce){
+  :is(.search>.ec-search-clear,#listmain .decklist-clear-find):active svg{transform:none}
+}
 #listmain .trow{gap:6px}
 #listmain .trow>.addbtn{margin-inline-start:0;padding-inline:9px}
 #listmain .trow>.deck-scan-trigger+.addbtn{margin-inline-start:2px}
@@ -3933,8 +3944,8 @@ input[type=search]::-webkit-search-decoration{display:none}
 }
 .home-page .recent-deck-cover>[data-home-recent-credit]>.commander-rights-credit{
   display:block;box-sizing:border-box;max-width:100%;margin:0;padding:2px 4px;border-radius:5px;
-  color:var(--text);background:rgba(var(--bg-rgb),.82);font-size:var(--ec-type-caption);
-  line-height:var(--ec-leading-caption);font-weight:var(--ec-weight-500);
+  color:var(--text);background:rgba(var(--bg-rgb),.82);font-size:var(--ec-type-tab);
+  line-height:1.2;font-weight:var(--ec-weight-500);
   white-space:normal;overflow-wrap:anywhere;text-align:end;
 }
 .home-page .recent-deck:has(.recent-deck-art>img[data-deck-art-failed]) [data-home-recent-credit],
@@ -12461,33 +12472,321 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
   text-overflow:ellipsis;
 }
 
-@media (max-height: 740px){
-  .viewer.decklist-card-viewer{
-    --sw:min(58vw,220px);
-  }
-}
+
 
 :root[data-ec-input-pointer] .viewer .v-body:focus, .viewer .v-body:focus:not(:focus-visible) { outline: none; }
 
-/* Cinematic viewing: an invisible native button over the artwork, below
-   existing controls. Only the caption opacity changes; the text remains
-   semantic and the native scroll/edge gestures remain available. */
-:is(.ec-cinematic-header,.explore-header)>button[data-cinematic-toggle]{
-  position:absolute;inset:0;z-index:1;width:100%;height:100%;
-  background:transparent;border:0;border-radius:inherit;box-shadow:none;
-  opacity:1;transform:none;pointer-events:auto;
-  touch-action:manipulation;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;
+/* Cinematic labels and decorative art have no native selection, lift or
+   long-press affordance. Do not change caption motion or block scrolling. */
+.ec-cinematic-header,.ec-cinematic-header > :is(img,.primary-banner-caption),
+.ec-cinematic-header > .primary-banner-caption *,
+.explore-header,.explore-header > :is(img,h2),#collections-preview > div > header > h1{
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+  -webkit-user-drag:none;
 }
-:is(.ec-cinematic-header,.explore-header)>button[data-cinematic-toggle]:focus-visible{
-  outline:2px solid var(--ec-brand-silver-edge,#dedfe1);outline-offset:-4px;
+:is(.ec-cinematic-header,.explore-header)>img{pointer-events:none}
+.explore-header{pointer-events:auto}
+
+/* Shared header layout for EVERY card viewer: single-line ellipsis name + 44px top-right control (… in Deck Edit, + elsewhere) vertically centered on the name's first line and flush with the panel's right content edge (matching the cart button below). */
+:root body .viewer .card-panel-identity .v-h{
+ display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:8px;
+ min-block-size:44px;margin-block:-6px -4px;
 }
-:is(.ec-cinematic-header,.explore-header)>:is(.primary-banner-caption,.explore-cinematic-caption){
-  pointer-events:none;transition:opacity 200ms cubic-bezier(.25,.55,.3,1);
+:root body .viewer .card-panel-identity .v-h:not(:has(button)){
+ grid-template-columns:minmax(0,1fr);min-block-size:28px;margin-block:0;
 }
-:is(.ec-cinematic-header,.explore-header)[data-cinematic-text-hidden]>:is(.primary-banner-caption,.explore-cinematic-caption){opacity:0}
-:is(.ec-cinematic-header,.explore-header)>img{
-  pointer-events:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;
+:root body .viewer .card-detail-panel .card-panel-name{
+ display:block;block-size:auto;-webkit-line-clamp:unset;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;margin:0;
 }
-@media(prefers-reduced-motion:reduce){
-  :is(.ec-cinematic-header,.explore-header)>:is(.primary-banner-caption,.explore-cinematic-caption){transition:none}
+:root body .viewer .card-panel-identity .v-h>button{
+ justify-self:end;align-self:center;inline-size:44px;block-size:44px;min-width:44px;min-height:44px;
+ margin:0;padding:0;
+}
+/* Every card viewer panel: legality + optional Game Changer pill sit on one compact, vertically centered line directly under the name. */
+:root body .viewer .card-panel-identity .v-leg{
+ display:flex;align-items:center;flex-wrap:nowrap;gap:8px;
+ margin-block:2px 0;block-size:24px;line-height:var(--ec-leading-caption);
+ overflow:hidden;white-space:nowrap;overflow-wrap:normal;
+}
+:root body .viewer .card-panel-identity .v-leg .cmdleg{
+ min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+:root body .viewer .card-panel-identity .v-leg .gcword{
+ display:inline-flex;align-items:center;flex:none;
+ height:22px;margin:0;padding:0 9px;border-radius:999px;border:0;box-shadow:none;
+ background:rgba(244,91,36,.16);color:#ff9a6c;
+ font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);font-weight:var(--ec-weight-600);
+ white-space:nowrap;
+}
+@media (max-height:620px){
+ :root body .viewer.browse-card-viewer .v-info.card-detail-panel{margin-top:0}
+}
+
+/* Non-Deck-Edit viewers: the add-to-deck + takes the … button's header spot, with the same circular chip. */
+.viewer .card-panel-identity .v-h>.ec-viewer-header-add{display:inline-flex;align-items:center;justify-content:center;justify-self:end;inline-size:44px;block-size:44px;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--text,#f3efe7);cursor:pointer}
+.viewer .card-panel-identity .v-h>.ec-viewer-header-add svg{width:18px;height:18px;pointer-events:none}
+.viewer .card-panel-identity .v-h>.ec-viewer-header-add:active:not(:disabled){color:var(--chrome-accent,#ff7a18)}
+.viewer .card-panel-identity .v-h>.ec-viewer-header-add:disabled{opacity:.45;cursor:default}
+.viewer .card-panel-identity .v-h>.ec-viewer-header-add:focus-visible{outline:2px solid var(--chrome-accent,#ff7a18);outline-offset:-2px}
+/* Empty reserved rows collapse instead of leaving a blank divider. */
+.viewer .card-detail-panel .card-panel-actions:empty,.viewer .card-detail-panel .card-panel-printing:empty{display:none}
+/* Unreleased cards: one compact header row with the upcoming date and the bell reminder. */
+.viewer .card-panel-upcoming-slot[hidden]{display:none}
+.viewer .card-panel-upcoming{display:flex;align-items:center;justify-content:space-between;gap:8px;min-block-size:44px;margin-block:-6px -4px}
+.viewer .card-panel-upcoming-label{min-inline-size:0;font-size:var(--ec-type-subhead);line-height:var(--ec-leading-subhead);font-weight:var(--ec-weight-520);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.viewer .card-panel-upcoming .ec-viewer-remind{display:inline-flex;align-items:center;justify-content:center;flex:none;inline-size:44px;block-size:44px;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--text,#f3efe7);cursor:pointer}
+.viewer .card-panel-upcoming .ec-viewer-remind svg{width:18px;height:18px;pointer-events:none}
+.viewer .card-panel-upcoming .ec-viewer-remind[aria-pressed="true"]{color:#f45b24!important}
+.viewer .card-panel-upcoming .ec-viewer-remind[aria-pressed="true"] svg{fill:currentColor}
+.viewer .card-panel-upcoming .ec-viewer-remind:focus-visible{outline:2px solid var(--chrome-accent,#ff7a18);outline-offset:-2px}
+/* Unavailable prices show nothing; an otherwise empty price row collapses. */
+.viewer .card-panel-market [data-price-empty]{display:none}
+.viewer .card-panel-market:has([data-price-empty]):not(:has(.stepper)):not(:has(.card-panel-quantity .tag)){display:none}
+.directory-price [data-price-empty]{visibility:hidden}
+/* Commander Discovery details size to their content instead of clipping into the footer. */
+.viewer .card-detail-panel .card-panel-actions:not(:empty){block-size:auto}
+
+/* Card viewer: single-screen non-scrolling layout across every surface and viewport (320x568 through desktop). */
+:root body .viewer .v-content{height:100%;max-height:100dvh;overflow:hidden}
+:root body .viewer .v-content .v-body{
+  display:flex;flex-direction:column;justify-content:flex-start;
+  overflow:hidden;overscroll-behavior:none;
+  padding-bottom:max(8px,var(--sab));
+}
+:root body .viewer .car{flex:0 0 auto}
+:root body .viewer .card-viewer-face-slot{
+  flex:0 0 auto;block-size:44px;padding:0 12px;
+}
+:root body .viewer .v-info.card-detail-panel{
+  flex:0 0 auto;margin-top:4px;padding:12px 14px 10px;gap:4px;
+}
+:root body .viewer .v-info.card-detail-panel .card-panel-market{
+  min-block-size:46px;
+}
+:root body .viewer .v-info.card-detail-panel .card-panel-extras{
+  max-block-size:96px;overflow-y:auto;
+}
+@media (max-height:620px){
+  :root body .viewer .v-content .v-top{
+    height:calc(var(--sat) + 54px);
+    padding-top:calc(var(--sat) + 8px);
+  }
+  :root body .viewer .card-viewer-face-slot{block-size:36px}
+  :root body .viewer .v-info.card-detail-panel{
+    margin-top:2px;padding:10px 12px 8px;gap:3px;
+  }
+  :root body .viewer .v-info.card-detail-panel .card-panel-printing .printbtn{
+    padding-block:6px;min-height:44px;
+  }
+}
+
+/* Flexbox + container-query card sizing: #car takes the exact remaining height above the fixed panel, never overflows, and shrinks the card in exact 488:680 aspect ratio on small screens. */
+:root body .viewer .car{
+  flex:1 1 0;min-height:108px;
+  height:auto;max-height:calc(min(272px,66vw) * 1.395 + 12px);
+  container-type:size;
+}
+:root body .viewer #track{
+  --sw:clamp(88px,min(272px,66cqw,calc((100cqh - 12px) / 1.395)),272px);
+  left:calc(50% - var(--sw) / 2)!important;
+}
+
+/* Card viewer panel (Dec 31, 2026): legality line fully visible directly under the name, Game Changer pill in the price row, no divider lines. */
+/* .legal (page footer padding) also matched .cmdleg.legal and pushed the legality text out of its line. */
+:root body .viewer .card-panel-identity .v-leg{
+  block-size:auto;min-block-size:20px;overflow:visible;margin-block:0;
+  font-size:var(--ec-type-subhead);line-height:var(--ec-leading-caption);
+}
+:root body .viewer .card-panel-identity .v-leg .cmdleg{
+  padding:0;margin:0;overflow:visible;
+  font-size:var(--ec-type-subhead);line-height:var(--ec-leading-caption);
+}
+:root body .viewer .v-info.card-detail-panel{gap:10px}
+:root body .viewer .v-info.card-detail-panel .card-panel-market{
+  position:relative;border-block:0;padding-block:0;margin-block:0;
+}
+.viewer .card-panel-market > .gcword{
+  display:inline-flex;align-items:center;justify-self:start;align-self:center;flex:none;
+  height:22px;margin:0;padding:0 9px;border-radius:999px;border:0;box-shadow:none;
+  background:rgba(244,91,36,.16);color:#ff9a6c;
+  font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);font-weight:var(--ec-weight-600);
+  white-space:nowrap;pointer-events:none;
+}
+.viewer .card-panel-market > .gcword.gcword-mid{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+}
+/* Price row keeps two tracks even when the quantity slot is empty, so price and cart stay right-aligned. */
+.viewer .card-panel-market:has(.card-panel-quantity:empty){
+  grid-template-columns:minmax(116px,.8fr) minmax(0,1.2fr);
+}
+@media(max-width:370px){
+  .viewer .card-panel-market:has(.card-panel-quantity:empty){grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+}
+.viewer .card-panel-market .card-panel-quantity:empty{display:none}
+.viewer.synergy-card-viewer .card-panel-attribution{border-block-start:0}
+.viewer .card-panel-market > .prc{grid-column:2}
+
+/* Change printing subtitle is always one line: the set name ellipsizes, the collector number and finish stay fully visible. */
+:root body .viewer .card-panel-printing .card-panel-printbtn small#vprint{
+  display:flex;align-items:baseline;min-inline-size:0;max-inline-size:100%;
+  white-space:nowrap;overflow:hidden;-webkit-line-clamp:unset;overflow-wrap:normal;
+}
+.viewer .card-panel-printbtn small#vprint > .card-panel-print-set{
+  flex:0 1 auto;min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.viewer .card-panel-printbtn small#vprint > .card-panel-print-meta{flex:none;white-space:nowrap;}
+.viewer .card-panel-printing .card-panel-printbtn > span:not(.card-panel-mini){min-inline-size:0;flex:1 1 auto;}
+/* "In this deck" role section: 15pt sentence-case label, one non-wrapping row of tags. */
+:root body .viewer .card-panel-role .why h3{
+  text-transform:none;letter-spacing:0;font-size:var(--ec-type-subhead);color:var(--muted);
+}
+:root body .viewer .card-panel-role .why .tags{flex-wrap:nowrap;overflow:hidden;}
+:root body .viewer .card-panel-role .why .tags > .tag{flex:none;}
+
+/* Deck Edit grid only: compact, readable GC indicator, clear of the 44px menu.
+   The full Game Changer name remains in the accessible label and card viewer. */
+.ec-card-grid-gc > .ec-gc-full{display:none}
+:root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
+  inset:auto auto 6px 4px;max-inline-size:calc(100% - 54px);
+}
+:root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){
+  bottom:32px;
+}
+:root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators .ec-card-grid-gc{
+  display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+  height:18px;min-height:18px;max-inline-size:100%;padding:0 4px;border:0;border-radius:999px;
+  background:linear-gradient(rgba(244,91,36,.16),rgba(244,91,36,.16)),rgba(16,16,16,.9);
+  color:#ff9a6c;font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);font-weight:var(--ec-weight-600);
+  letter-spacing:0;white-space:nowrap;box-shadow:none;outline:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible;
+}
+#listmain[data-decklist-layout=grid] #decklist-results .ec-card-grid-gc > .ec-gc-abbr{display:inline}
+#listmain[data-decklist-layout=grid] #decklist-results .ec-card-grid-gc > .ec-gc-full{display:none}
+:root body .viewer .card-panel-role .why .tags > .tag[hidden]{display:none!important}
+:root body .viewer .card-panel-role .why .tags > .tag-more{flex:none}
+/* Deck Edit panel keeps the role section's space on every card, so rows never move while swiping between cards with and without roles. */
+/* The reserved role row only exists when it holds the "In this deck" section, so it never looks like an empty band. */
+:root body .viewer.decklist-card-viewer:not(.browse-card-viewer) .card-detail-panel > .card-panel-extras:has(.why){
+  min-block-size:58px;
+}
+:root body .viewer .card-panel-role .why.why-empty .tags{min-block-size:28px}
+/* Price and cart stay on one line beside the copies stepper at every width. */
+.viewer .card-panel-market .prc-r{flex-wrap:nowrap}
+/* Unreleased cards keep the released cards' name-row height even though their header control moves to the Upcoming row. */
+:root body .viewer .card-panel-identity .v-h:not(:has(button)){
+  min-block-size:44px;margin-block:-6px -4px;
+}
+/* Stable panel geometry while swiping: the price row is always the stepper's 48px. */
+:root body .viewer .v-info.card-detail-panel .card-panel-market{min-block-size:48px}
+@media (max-height:620px){
+  :root body .viewer.decklist-card-viewer:not(.browse-card-viewer) .v-info.card-detail-panel{padding-block:8px 4px;gap:2px}
+  :root body .viewer.decklist-card-viewer:not(.browse-card-viewer) .v-content .v-body{padding-bottom:max(2px,var(--sab))}
+}
+:root body .viewer .card-panel-role .why.why-empty .tags{min-block-size:0;block-size:26px}
+
+/* Shared search clear — the native label remains a valid label, with the
+   separately accessible X outside it. Only a nonempty field reserves trailing
+   text clearance; the search row, leading icon and adjacent controls stay put. */
+.ec-search-clear-host{position:relative;min-inline-size:0}
+.ec-search-clear-host>.ec-search-clear-label,.search.library-search>.library-search-label{
+  display:flex;align-items:center;gap:inherit;flex:1 1 0;min-inline-size:0;
+  min-block-size:var(--ec-control-touch,44px);align-self:stretch
+}
+.ec-search-clear-host>.ec-search-clear-label>svg,.search.library-search>.library-search-label>svg{
+  inline-size:var(--ec-search-icon-size,18px);block-size:var(--ec-search-icon-size,18px);flex:none
+}
+.ec-search-clear-host .ec-search-clear-label>input[type=search],
+.ec-search-clear-host>input[type=search]{min-inline-size:0;box-sizing:border-box}
+.ec-search-clear-standalone>input[type=search]{inline-size:100%;display:block}
+.ec-search-clear-host>.ec-search-clear-label>input[type=search]::-webkit-search-cancel-button,
+.ec-search-clear-host>input[type=search]::-webkit-search-cancel-button{display:none}
+.ec-search-clear-host>.ec-search-clear{
+  position:absolute;inset-inline-end:0;inset-block-start:50%;translate:0 -50%;
+  inline-size:44px;block-size:44px;min-inline-size:44px;min-block-size:44px;
+  display:none;place-items:center;z-index:1;padding:0;margin:0;border:0;background:none;
+  color:var(--ec-brand-silver-text,var(--muted));cursor:pointer;touch-action:manipulation;
+}
+.ec-search-clear-host:has(>.ec-search-clear-label>input[type=search]:not(:placeholder-shown):not(:disabled):not([readonly]),>input[type=search]:not(:placeholder-shown):not(:disabled):not([readonly]))>.ec-search-clear{display:grid}
+.ec-search-clear-host>.ec-search-clear>span{
+  display:grid;place-items:center;inline-size:26px;block-size:26px;border-radius:50%;
+  pointer-events:none
+}
+.ec-search-clear-host>.ec-search-clear svg{inline-size:18px;block-size:18px;color:inherit}
+.ec-search-clear-host>.ec-search-clear:focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:-3px;border-radius:10px}
+
+.ec-search-clear-host:has(>.ec-search-clear-label>input[type=search]:not(:placeholder-shown):not(:disabled):not([readonly]))>.ec-search-clear-label>input[type=search],
+.ec-search-clear-host:has(>input[type=search]:not(:placeholder-shown):not(:disabled):not([readonly]))>input[type=search]{padding-inline-end:44px}
+.ec-search-clear-host.deck-search:not(.is-open)>.ec-search-clear{display:none}
+
+.ec-search-clear-host:has(>#commander-facet-search:not(:placeholder-shown):not(:disabled):not([readonly]))>#commander-facet-search{padding-inline-end:44px}
+
+
+/* Card viewer: keep the flip hit target while reducing the painted control. */
+:root body .viewer .card-viewer-face-slot{block-size:44px}
+:root body .viewer .card-viewer-face-slot .v-face{
+  position:relative;isolation:isolate;min-height:44px;height:44px;
+  padding:0 12px;gap:5px;border:0;background:transparent;box-shadow:none;
+  font-size:var(--ec-type-caption);font-weight:var(--ec-weight-600);
+}
+:root body .viewer .card-viewer-face-slot .v-face::before{
+  content:"";position:absolute;inset:6px 0;z-index:-1;pointer-events:none;
+  border-radius:999px;background:var(--panel);
+  border:1px solid color-mix(in srgb,var(--chrome-accent) 25%,var(--line2));
+}
+:root body .viewer .card-viewer-face-slot .v-face svg{width:14px;height:14px}
+/* The source line is a quiet footer outside the panel's painted surface.
+   Keep it in the same layout wrapper for stable carousel sizing and focus order. */
+:root body .viewer .v-info.card-detail-panel:has(>.card-panel-attribution:not([hidden])){
+  padding-bottom:0;border-color:transparent;box-shadow:none;
+}
+:root body .viewer .v-info.card-detail-panel:has(>.card-panel-attribution:not([hidden]))::before{
+  inset-block-end:44px;border:1px solid var(--ec-hairline);
+}
+:root body .viewer.decklist-shared-viewer .v-info.card-detail-panel:has(>.card-panel-attribution:not([hidden]))::before{
+  border-color:transparent;
+}
+:root body .viewer .v-info.card-detail-panel > .card-panel-attribution{
+  block-size:44px;min-block-size:44px;margin:0;border:0;color:var(--muted);
+}
+:root body .viewer .card-panel-attribution .credit{
+  margin:0;color:var(--muted);font-size:var(--ec-type-caption);
+  font-weight:var(--ec-weight-400);line-height:var(--ec-leading-caption);
+}
+:root body .viewer .card-panel-attribution .credit a{
+  display:flex;align-items:center;justify-content:flex-end;min-block-size:44px;
+  color:var(--muted);font-size:var(--ec-type-caption);font-weight:var(--ec-weight-500);
+}
+
+/* Decklist / Deck Edit grid: opaque flame-orange full-word "Game Changer" pill.
+   Narrow cards keep it above the card menu; wider cards fit it into the bottom-left corner. */
+#listmain[data-decklist-layout=grid] #decklist-results .ec-card-grid-gc > .ec-gc-abbr{display:none}
+#listmain[data-decklist-layout=grid] #decklist-results .ec-card-grid-gc > .ec-gc-full{display:inline}
+:root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc),
+:root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){
+  inset:auto auto 50px 4px;max-inline-size:calc(100% - 8px);
+}
+:root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators .ec-card-grid-gc{
+  height:auto;min-height:22px;padding:1px 6px;white-space:normal;text-align:center;
+  background:#f45b24;color:var(--ink);font-family:var(--font);
+  border:0;border-radius:999px;box-shadow:none;outline:none;
+  font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);font-weight:var(--ec-weight-600);
+}
+@media (min-width:768px){
+  :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
+    inset:auto auto 8px 8px;max-inline-size:calc(100% - 16px);
+  }
+  :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){
+    bottom:32px;left:8px;
+  }
+}
+
+/* Signed-in Home holds its greeting until the account library state is known. */
+#greet[aria-hidden="true"]{visibility:hidden}
+.home-page [data-home-account-loading]{margin:14px var(--list-gutter);padding:16px;border-radius:var(--r);background:var(--panel)}
+/* Canonical account avatars share the Library banner's sync status. Social
+   presence remains available on the Profile page and for other libraries. */
+.bar .avbtn:has(>.ec-header-sync)>.ec-header-presence:not(.ec-header-sync){display:none}
+.bar .avbtn>.ec-header-sync:is([data-account-sync="pending"],[data-account-sync="checking"]){
+  --ec-presence-color:#f45b24;
 }

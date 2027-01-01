@@ -6,8 +6,8 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playw
 const engine=process.env.EVERCRAFT_QA_ENGINE||'chromium';
 assert(['chromium','webkit'].includes(engine));
 const root=path.resolve(__dirname,'../..');
-const html='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/installed-social/community-decks.css"><style>body{margin:0;background:#151617;color:#f0ebe2;font:16px system-ui}#caller,#detail{height:480px;overflow:auto;padding:12px;box-sizing:border-box}#caller button{display:block;min-height:44px;margin-top:700px}#detail[hidden],#caller[hidden]{display:none}</style><main id="caller"><p>Commander Discovery</p><button id="open">Open published deck</button></main><section id="detail" hidden></section>';
-const names=new Set(['installed-social/community-decks-client.mjs','installed-social/community-decks-ui.mjs','installed-social/community-decks-state.mjs','installed-social/community-decks.css']);
+const html='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/installed-social/community-decks.css"><link rel="stylesheet" href="/installed-social/installed-ui/search-clear.css"><style>body{margin:0;background:#151617;color:#f0ebe2;font:16px system-ui}#caller,#detail{height:480px;overflow:auto;padding:12px;box-sizing:border-box}#caller button{display:block;min-height:44px;margin-top:700px}#detail[hidden],#caller[hidden]{display:none}</style><main id="caller"><p>Commander Discovery</p><button id="open">Open published deck</button></main><section id="detail" hidden></section>';
+const names=new Set(['installed-social/community-decks-client.mjs','installed-social/community-decks-ui.mjs','installed-social/community-decks-state.mjs','installed-social/installed-ui/search-clear.mjs','installed-social/installed-ui/search-clear.css','installed-social/community-decks.css']);
 const server=http.createServer((req,res)=>{
   const name=req.url.slice(1);
   if(!name){res.writeHead(200,{'Content-Type':'text/html'});return res.end(html);}

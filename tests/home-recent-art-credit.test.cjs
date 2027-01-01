@@ -11,7 +11,7 @@ const caption=slice("function commanderCoverCaption(","function refreshLoadedCom
 const recent=slice(source.includes("function homeRecentArtworkCredit(")?"function homeRecentArtworkCredit(":"function renderRecentDeck(","function emptyStateAction(");
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const deck={id:"private-fixture",name:"Deck fixture",cmd:["commander"],opened:Date.now()};
-const artwork={credit:"Art by Ryan Stegman & JP Mayer",rights:"© rights holder",source:"illustration.webp"};
+const artwork={credit:"Art by Alexander Konstantinov & Genevieve de la Fontaine",rights:"© rights holder",source:"illustration.webp"};
 function render(art=artwork,analysis=false,d=deck){
   return runInNewContext(credit+caption+recent+"\nrenderRecentDeck(deck,{analysis})",{
     deck:d,analysis,o:escape,deckCommanderCoverPresentation:()=>art,Ae:()=>["Commander"],Ft:()=>[],ee:x=>x,m:{next:""},
@@ -22,7 +22,7 @@ function render(art=artwork,analysis=false,d=deck){
 test("Home artist credit is attached outside hidden artwork and before text rows, exactly once",()=>{
   const html=render(),a=html.indexOf('data-home-recent-credit'),b=html.indexOf('class="recent-deck-name"');
   assert.ok(a>html.indexOf('aria-hidden="true">artwork</span>')&&a<b);
-  assert.match(html,/data-full-attribution="Art by Ryan Stegman &amp; JP Mayer · © rights holder"/);
+  assert.match(html,/data-full-attribution="Art by Alexander Konstantinov &amp; Genevieve de la Fontaine · © rights holder"/);
   assert.equal((html.match(/data-commander-rights/g)||[]).length,1);
   assert.match(html,/href="#\/list\/private-fixture"/);
 });
@@ -39,7 +39,7 @@ test("Unavailable artwork keeps explicit metadata status, no artist on fallback 
 });
 test("Home overlay uses shared readable caption, wrap, unobtrusive bottom-right, and cannot intercept taps",()=>{
   assert.match(css,/\.home-page \.recent-deck-cover>\[data-home-recent-credit\]\s*\{[^}]*inset:auto 6px 6px 6px;[^}]*pointer-events:none/);
-  assert.match(css,/\.home-page \.recent-deck-cover>\[data-home-recent-credit\]>\.commander-rights-credit\s*\{[^}]*font-size:var\(--ec-type-caption\)[^}]*white-space:normal;overflow-wrap:anywhere;text-align:end/);
+  assert.match(css,/\.home-page \.recent-deck-cover>\[data-home-recent-credit\]>\.commander-rights-credit\s*\{[^}]*font-size:var\(--ec-type-tab\)[^}]*white-space:normal;overflow-wrap:anywhere;text-align:end/);
   assert.match(css,/\.home-page \.recent-deck:has\(\.recent-deck-art>img\[data-commander-full-card\]:not\(\[hidden\]\)\)\s*\[data-home-recent-credit\]\{display:none/);
 });
 test("Hydration replaces rather than duplicates current artwork credit",()=>{
