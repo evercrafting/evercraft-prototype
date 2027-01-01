@@ -6895,12 +6895,8 @@ function primePrimaryCaption(plans,signal){
     }
   },{once:true});
 }
-let homeFeedFrame=0;
 Me.home=function(){
-  if(homeFeedFrame){cancelAnimationFrame(homeFeedFrame);homeFeedFrame=0;}
-  const run=()=>{homeFeedFrame=0;if(M.base==="home")updateHomeCardFeed();};
-  if(typeof requestAnimationFrame==="function")homeFeedFrame=requestAnimationFrame(run);
-  else run();
+  updateHomeCardFeed();
   refreshHomeReleases();
 };
 function deckLibraryDisplayName(){
@@ -21645,23 +21641,10 @@ function commanderBrowseRows(cards,{context=commanderDeckContext(),excludeUsed=t
   return rows;
 }
 function commanderStarterPool(){return commanderSamples.map(([key])=>ee(key)).filter(Boolean)}
-let commanderForYouLeadCache=null;
 function commanderForYouLead(context=commanderDeckContext()){
-  const key=[
-    [...context.colors].sort().join(","),
-    [...context.themes].sort().join(","),
-    [...context.tribes].sort().join(","),
-    [...context.used].sort().join(","),
-    context.mainboard?.size||0,
-    context.profiles?.length||0,
-    Object.keys(N.cards).length,
-    Object.keys(h.decks).length
-  ].join("|");
-  if(commanderForYouLeadCache?.key===key)return commanderForYouLeadCache.rows;
   const pool=[...commanderStarterPool(),...Object.values(N.cards)];
-  const rows=commanderBrowseRows(pool,{context}).filter(row=>row.eligibility==="solo"||row.eligibility==="optional-pair").slice(0,3);
-  commanderForYouLeadCache={key,rows};
-  return rows;
+  const rows=commanderBrowseRows(pool,{context}).filter(row=>row.eligibility==="solo"||row.eligibility==="optional-pair");
+  return rows.slice(0,3);
 }
 // Prime the unfiltered For You list from the identical local shelf before
 // catalog hydration. New catalog results may extend, not reshuffle, its lead.
@@ -22577,16 +22560,12 @@ function homeDiscoverCommanders(){
         '<b>'+wholeWordNameMarkup(card.n)+'</b></button></li>';
     }).join("")+'</ul></section>';
 }
-let homeComingSoonCache=null;
 function homeComingSoon(){
   if(!G||G.error)return "";
-  const cacheKey=[todayReleaseDay(),releaseAlertsCacheKey(),revealImages.size].join("|");
-  if(homeComingSoonCache&&homeComingSoonCache.feed===G&&homeComingSoonCache.key===cacheKey)return homeComingSoonCache.markup;
   const next=magicNextFeaturedRelease(true);
-  const markup=next?'<section class="home-coming magic-screen" aria-labelledby="home-coming-title"><h2 class="vh2" id="home-coming-title"><span class="home-coming-label">Coming Soon</span> <a class="link" href="#/new">View New Releases '+m.next+'</a></h2>'+
-    magicFeaturedRelease(next,{home:true})+'</section>':"";
-  homeComingSoonCache={feed:G,key:cacheKey,markup};
-  return markup;
+  if(!next)return "";
+  return '<section class="home-coming magic-screen" aria-labelledby="home-coming-title"><h2 class="vh2" id="home-coming-title"><span class="home-coming-label">Coming Soon</span> <a class="link" href="#/new">View New Releases '+m.next+'</a></h2>'+
+    magicFeaturedRelease(next,{home:true})+'</section>';
 }
 function feedAlternateThumbnail(card){
   const images=revealImage(card);
@@ -23333,14 +23312,6 @@ function directoryPrintingPreference(a,b){
     Number((b.finishes||[]).includes("nonfoil"))-Number((a.finishes||[]).includes("nonfoil"))||
     String(a.cn).localeCompare(String(b.cn),undefined,{numeric:true});
 }
-let directoryBrowseCache=null;
-function directoryDecksCacheKey(allDecks,decks){
-  return allDecks.map(d=>d.id+":"+(ue(d)?.key||"")+":"+(d.name||"")+":"+(d.cmd||[]).join(",")).join(";")+"|"+decks.map(d=>d.id).join(",");
-}
-function releaseAlertsCacheKey(){
-  const alerts=h.feed?.alerts;
-  return alerts?Object.keys(alerts).filter(k=>alerts[k]).sort().join(","):"";
-}
 function Jd(){
   Et.exactCards??=new Map();
   Et.exactCards.clear();
@@ -23350,13 +23321,6 @@ function Jd(){
   const decks=directoryFitDecks(allDecks);
   if(!G){Xr();return directoryToolbar(view,allDecks,decks,null)+catalogStatus('Loading new releases…',true)}
   if(G.error)return directoryToolbar(view,allDecks,decks,null)+directoryEmpty("What’s new didn’t load","You can still search the full card catalog.");
-  const cacheKey=[view,list?1:0,fits?1:0,limit,allMode?1:0,h.prefs.printingsFits?1:0,sharedReleaseStale?1:0,todayReleaseDay(),directoryGridDensity(false),M.base,revealImages.size,directoryDecksCacheKey(allDecks,decks),releaseAlertsCacheKey()].join("|");
-  if(directoryBrowseCache&&directoryBrowseCache.feed===G&&directoryBrowseCache.key===cacheKey){
-    for(const [k,v] of directoryBrowseCache.exactCards)Et.exactCards.set(k,v);
-    Et.releaseViewer=directoryBrowseCache.releaseViewer;
-    Et.viewerResults=directoryBrowseCache.viewerResults;
-    return directoryBrowseCache.markup;
-  }
   const exactCoverage=Array.isArray(G.previewPrints);
   const cards=view==="printings"?(exactCoverage?Qr({forDecks:!!h.prefs.printingsFits}):directoryUniqueCards(Qr({forDecks:!!h.prefs.printingsFits}),printing=>printing.card,directoryPrintingPreference)).map(printing=>({card:printing.card,printing,matches:[]})):
     (exactCoverage&&view==="upcoming"?exactUpcomingCards():directoryUniqueCards(view==="upcoming"?Ma():lo())).map(card=>({card,matches:card.reprint?[]:De(card,decks)}));
@@ -23373,7 +23337,7 @@ function Jd(){
     directoryEmpty("Nothing here yet",view==="printings"?"Newly released printings will appear here. You can turn off Fits my decks to see every printing.":"Try another tab or search the full card catalog.",
       '<button class="btn sm" data-a="cxsearchfocus">Search cards</button>');
   const recommended=!allMode&&!fits&&view!=="printings"?directoryUniqueCards(matched,row=>row.card).sort((a,b)=>(b.matches[0].strength==="strong")-(a.matches[0].strength==="strong")||b.matches[0].score-a.matches[0].score).slice(0,3):[];
-  const __jdOut=directoryToolbar(view,allDecks,decks,matched.length,view==="printings"&&sharedReleaseStale?"Showing available printings. Checking for updates.":!fits&&view!=="printings"&&!decks.length?(allDecks.length?"Choose analyzed decks to check for fits.":"Analyze a saved deck to check for fits."):"")+'<section class="directory-section" id="directory-panel" role="tabpanel" aria-labelledby="directory-tab-'+view+'">'+
+  return directoryToolbar(view,allDecks,decks,matched.length,view==="printings"&&sharedReleaseStale?"Showing available printings. Checking for updates.":!fits&&view!=="printings"&&!decks.length?(allDecks.length?"Choose analyzed decks to check for fits.":"Analyze a saved deck to check for fits."):"")+'<section class="directory-section" id="directory-panel" role="tabpanel" aria-labelledby="directory-tab-'+view+'">'+
     '<div class="directory-heading-row"><h2 class="directory-heading" tabindex="-1">'+(upcomingFallback.length?La.upcoming:La[view])+'</h2>'+
     (upcomingFallback.length?'<button type="button" class="link" data-a="cxv" data-v="upcoming">See all '+m.next+'</button>':
       size>limit&&!allMode?'<button type="button" class="link" data-a="cxallbrowse" aria-controls="directory-panel">See all '+m.next+'</button>':"")+'</div>'+
@@ -23385,8 +23349,6 @@ function Jd(){
         '<p class="directory-browse-note">No recent releases. <button class="link" data-a="cxsearchfocus">Search all cards</button></p>':empty)+'</section>'+
     (recommended.length?'<section class="directory-section directory-personal"><h2 class="directory-heading">Recommended for you</h2><ul class="directory-results directory-recommendations">'+
       recommended.map(({card,matches})=>directoryCard(card,true,matches,12,null,true)).join("")+'</ul></section>':"");
-  directoryBrowseCache={feed:G,key:cacheKey,markup:__jdOut,exactCards:new Map(Et.exactCards),releaseViewer:Et.releaseViewer,viewerResults:Et.viewerResults};
-  return __jdOut;
 }
 I.cxallbrowse=function(){
   if(M.base!=="cards"||!Object.hasOwn(La,h.prefs.cxView)||M.id==="commanders")return;
@@ -23518,7 +23480,6 @@ function homeDiscoveryMatches(card,decks=homeDiscoveryDecks()){
   const keys=commanderIdentityKeys(card);
   return De(card,decks.filter(entry=>!keys.some(key=>entry.adopted.has(key))),{homeReveal:true});
 }
-let homeFitsCache=null;
 function Xd(){
   if(!G){Aa();return ""}
   if(G.error)return "";
@@ -23526,11 +23487,6 @@ function Xd(){
   homeReleaseRenderDay=todayReleaseDay();
   homeExactCards.clear();
   if(!decks.length)return "";
-  const cacheKey=[homeReleaseRenderDay,getHomeReleaseCache().cards.length,revealImages.size,directoryDecksCacheKey(decks,decks),releaseAlertsCacheKey()].join("|");
-  if(homeFitsCache&&homeFitsCache.feed===G&&homeFitsCache.key===cacheKey){
-    for(const [k,v] of homeFitsCache.exactCards)homeExactCards.set(k,v);
-    return homeFitsCache.markup;
-  }
   const recent=new Map();
   // Keep both classes from the retained verified feed ahead of the legacy
   // outage cache. A cached Oracle alias must not mask a confirmed preview.
@@ -23556,9 +23512,9 @@ function Xd(){
     }
     return picked.length===3;
   });
-  if(!picked.length){homeFitsCache={feed:G,key:cacheKey,markup:"",exactCards:new Map()};return "";}
+  if(!picked.length)return "";
   const heading='<h2 class="vh2" id="home-fits-title">New for Your Decks <a class="link" href="#/cards">Browse cards '+m.next+'</a></h2>';
-  const __xdOut='<section class="home-fits magic-screen" aria-labelledby="home-fits-title">'+heading+'<ul class="home-fit-list'+(picked.length>1?" directory-grid home-fit-grid":"")+'">'+picked.map(({card,fit})=>{
+  return '<section class="home-fits magic-screen" aria-labelledby="home-fits-title">'+heading+'<ul class="home-fit-list'+(picked.length>1?" directory-grid home-fit-grid":"")+'">'+picked.map(({card,fit})=>{
     const key=card.sid||card.set+"/"+card.cn+":"+card.s;
     homeExactCards.set(key,card);
     const strategy=directoryCardStrategy(card);
@@ -23569,8 +23525,6 @@ function Xd(){
       (strategy.shortWarning?'<small class="home-fit-warning">'+o(strategy.shortWarning)+'</small>':"")+'</span></button>'+
       (card.preview&&card.feedId?releaseReminder({id:card.feedId,n:card.n},card.released):"")+'</li>';
   }).join("")+'</ul></section>';
-  homeFitsCache={feed:G,key:cacheKey,markup:__xdOut,exactCards:new Map(homeExactCards)};
-  return __xdOut;
 }
 const homeExactCards=new Map();
 
@@ -33582,7 +33536,10 @@ document.addEventListener("visibilitychange",()=>{
   addEventListener("resize",()=>{railViewport=(globalThis.innerWidth||0)+"x"+(globalThis.innerHeight||0);freshRailGeometry.clear();},{passive:true});
   function railGeometryKey(rail,btn){
     const list=items(rail);
-    return kindOf(rail)+"|"+railViewport+"|"+list.indexOf(btn)+"|"+list.map(n=>String(n.textContent||"").trim()).join("|")+"|"+(rail.getAttribute("aria-label")||"");
+    // Match the active tab by its selected state, not object identity: some
+    // hosts rebuild the child list on each read, which would make indexOf miss.
+    const index=list.findIndex(n=>n.classList.contains("on")||n.getAttribute("aria-selected")==="true"||n.getAttribute("aria-pressed")==="true");
+    return kindOf(rail)+"|"+railViewport+"|"+index+"|"+list.map(n=>String(n.textContent||"").trim()).join("|")+"|"+(rail.getAttribute("aria-label")||"");
   }
   let paintFrame=0;
   // A rerender can replace a pill mid-glide. Remember the last presented
@@ -33715,10 +33672,8 @@ document.addEventListener("visibilitychange",()=>{
     memory.set(kind,{...g,key,at:performance.now()});
   }
   const syncAll=()=>document.querySelectorAll(RAIL).forEach(sync);
-  let queued=false,queuedFrame=0;
-  const flushSync=()=>{queued=false;if(queuedFrame){cancelAnimationFrame(queuedFrame);queuedFrame=0;}syncAll();};
-  const schedule=()=>{if(queued)return;queued=true;queueMicrotask(flushSync);};
-  const scheduleFrame=()=>{if(queued||queuedFrame)return;if(typeof requestAnimationFrame==="function")queuedFrame=requestAnimationFrame(flushSync);else schedule();};
+  let queued=false;
+  const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;syncAll();});};
   // Own observations only for mounted rails and their direct controls. Resize
   // delivery must not resample unrelated rails or retired route elements.
   const watched=new Map();
@@ -33764,7 +33719,7 @@ document.addEventListener("visibilitychange",()=>{
     }
     return changed.some(node=>node.nodeType===1&&(watched.has(node)||node.matches(RAIL)||node.querySelector(RAIL)));
   }
-  new MutationObserver(records=>{const relevant=records.filter(railMutation);if(!relevant.length)return;watch();if(relevant.some(record=>record.type==="attributes"))schedule();else scheduleFrame();}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-selected","aria-pressed"]});
+  new MutationObserver(records=>{const relevant=records.filter(railMutation);if(!relevant.length)return;watch();schedule();}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-selected","aria-pressed"]});
   addEventListener("resize",syncAll,{passive:true});
   addEventListener("pageshow",syncAll);
   const preference=matchMedia("(prefers-reduced-motion: reduce)");

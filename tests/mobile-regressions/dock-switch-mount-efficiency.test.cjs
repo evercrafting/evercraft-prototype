@@ -10,7 +10,7 @@ const end = app.indexOf("\n})();", start) + 6;
 assert(end > start);
 const source = app.slice(start, end);
 
-test("fresh segmented rail mount measures rail geometry once without forced offsetWidth reflow and schedules childList mounts on rAF", () => {
+test("fresh segmented rail mount measures rail geometry once without forced offsetWidth reflow", () => {
   const rails = [];
   const micro = [];
   const frames = [];
@@ -88,12 +88,8 @@ test("fresh segmented rail mount measures rail geometry once without forced offs
   const root = { nodeType: 1, matches: () => false, closest: () => null, querySelector: () => rail };
   mutation([{ type: "childList", target: root, addedNodes: [rail], removedNodes: [] }]);
 
-  assert.equal(micro.length, 0, "childList-only route mount does not force syncAll in hashchange microtask");
-  assert.equal(frames.length, 1, "childList-only route mount schedules syncAll on animation frame");
-
-  // Run the scheduled animation frame.
-  const frame = frames.shift();
-  frame(16);
+  // childList mounts sync in the microtask, before the next paint.
+  while (micro.length) micro.shift()();
 
   assert.equal(rail.rectReads, 1, "fresh rail mount reads rail layout geometry at most once");
   assert.equal(pillOffsetReads, 0, "fresh rail mount never forces a post-insert offsetWidth reflow");
@@ -101,14 +97,6 @@ test("fresh segmented rail mount measures rail geometry once without forced offs
   assert.ok(pill, "fresh pill was inserted");
   assert.equal(pill.dataset.ready, "1", "fresh pill is marked ready on first frame");
   assert.equal(pill.dataset.still, "1", "fresh pill keeps transitions disabled on first paint");
-});
-
-test("primary dock route helpers keep memoization caches for Home and Card Directory", () => {
-  assert.match(app, /let commanderForYouLeadCache=null;/, "commanderForYouLead cache present");
-  assert.match(app, /let directoryBrowseCache=null;/, "Jd directory browse cache present");
-  assert.match(app, /let homeFitsCache=null;/, "Xd home fits cache present");
-  assert.match(app, /let homeComingSoonCache=null;/, "homeComingSoon cache present");
-  assert.match(app, /typeof Qa=="function"&&Qa\(Bt\)/, "renderClassicScreen scopes Qa to #app");
 });
 
 test("dock switches avoid rebuilding deck dock items and forced layout reads before paint", () => {
