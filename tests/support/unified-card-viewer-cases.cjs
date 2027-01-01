@@ -49,7 +49,9 @@ module.exports=async function runUnifiedCardViewerCases(part){
     ?[{name:"iPhone 13",opts:{...devices["iPhone 13"],serviceWorkers:"block"}}]
     :[{name:"Pixel 7",opts:{...devices["Pixel 7"],serviceWorkers:"block"}},{name:"Desktop 1440",opts:{viewport:{width:1440,height:900},serviceWorkers:"block"}}];
   try{
-    for(const spec of specs){
+    // Chromium mobile and desktop journeys use independent browser contexts.
+    // Keep all checks while reducing the time this journey needs within its shard.
+    async function runDevice(spec){
       const context=await browser.newContext(spec.opts);
       await useLocalLibrary(context,"Unified card viewer QA");
       // Mock Scryfall printing list & card search so tests are fast and deterministic offline/online
@@ -960,6 +962,14 @@ module.exports=async function runUnifiedCardViewerCases(part){
       assert.deepEqual(errors,[],spec.name+": zero page errors expected, got: "+errors.join("; "));
       await context.close();
       console.log("PASS:",spec.name);
+    }
+    if(!wk&&part==="journey"){
+      const results=await Promise.allSettled(specs.map(runDevice));
+      const failures=results.filter(result=>result.status==="rejected").map(result=>result.reason);
+      if(failures.length===1)throw failures[0];
+      if(failures.length>1)throw new AggregateError(failures,"Unified viewer journeys failed");
+    }else{
+      for(const spec of specs)await runDevice(spec);
     }
   }finally{
     await browser.close();

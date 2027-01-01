@@ -12742,3 +12742,14 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
   display:flex;align-items:center;justify-content:flex-end;min-block-size:44px;
   color:var(--muted);font-size:var(--ec-type-caption);font-weight:var(--ec-weight-500);
 }
+
+/* Decklist / Deck Edit grid: full-word orange "Game Changer" pill, bottom-left, lifted just above the card menu so it never overlaps it. At 320 the two words wrap onto two lines inside the card. */
+#listmain[data-decklist-layout=grid] #decklist-results .ec-card-grid-gc > .ec-gc-abbr{display:none}
+#listmain[data-decklist-layout=grid] #decklist-results .ec-card-grid-gc > .ec-gc-full{display:inline}
+:root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc),
+:root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){
+  inset:auto auto 50px 4px;max-inline-size:calc(100% - 8px);
+}
+:root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators .ec-card-grid-gc{
+  height:auto;min-height:18px;padding:1px 6px;white-space:normal;text-align:center;
+}

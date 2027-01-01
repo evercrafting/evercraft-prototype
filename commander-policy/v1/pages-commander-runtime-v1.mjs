@@ -32,9 +32,52 @@ export function exactPagesShellMatches(html,{appBuild,shellVersion,workerVersion
  return meta.length===1&&meta[0][1]===shellVersion&&pins.length>=1&&pins.every(p=>p[1]===appBuild);
 }
 
+
+// Keep the last policy this browser verified, so a failed or rate-limited
+// api.github.com read (unauthenticated, 60 requests/hour per IP) does not drop
+// Game Changer badges. The stored bytes are re-bound through the same binder,
+// which re-checks the seal pin, publisher proof, consumer revision and freshness,
+// and only for the exact shell that verified them.
+const lastVerifiedPolicyKey='evercraft:commander-policy:last-verified:v1';
+const fallbackReasons=new Set(['protected-source-unavailable','pages-shell-proof-unavailable']);
+function bytesToBase64(bytes){
+ let binary='';
+ for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+ return btoa(binary);
+}
+function base64ToBytes(text){
+ const binary=atob(text),bytes=new Uint8Array(binary.length);
+ for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+ return bytes;
+}
+function rememberVerifiedPolicy({trustedPointer,payload,revision,appBuild,shellVersion}){
+ try{
+  localStorage.setItem(lastVerifiedPolicyKey,JSON.stringify({appBuild,shellVersion,revision,trustedPointer,
+   payload:{publicationRevision:payload.publicationRevision,seal:bytesToBase64(payload.seal),commander:bytesToBase64(payload.commander),comprehensive:bytesToBase64(payload.comprehensive)}}));
+ }catch{}
+}
+async function reuseLastVerifiedPolicy({appBuild,shellVersion,workerVersion,now}){
+ try{
+  const saved=JSON.parse(localStorage.getItem(lastVerifiedPolicyKey)||'null');
+  if(!saved||saved.appBuild!==appBuild||saved.shellVersion!==shellVersion)return null;
+  if(workerVersion!==null&&workerVersion!==shellVersion)return null;
+  if(!revisionPattern.test(saved.revision??''))return null;
+  const payload={publicationRevision:saved.payload.publicationRevision,seal:base64ToBytes(saved.payload.seal),
+   commander:base64ToBytes(saved.payload.commander),comprehensive:base64ToBytes(saved.payload.comprehensive)};
+  const bound=await bindCommanderPublication({trustedPointer:saved.trustedPointer,payload,surface:'pages',consumerRevision:saved.revision,now,maxAgeMs});
+  return bound?.status==='current'?bound:null;
+ }catch{return null;}
+}
+
 export async function bootPagesCommanderPolicy({appBuild,shellVersion,workerVersion=null,now=new Date().toISOString(),fetcher=globalThis.fetch,signal}={}){
  const source=await resolvePublishedCommanderSource({now,fetcher,signal});
- if(source.status!=='verified-source')return source;
+ if(source.status!=='verified-source'){
+  if(fallbackReasons.has(source.reason)){
+   const reused=await reuseLastVerifiedPolicy({appBuild,shellVersion,workerVersion,now});
+   if(reused)return reused;
+  }
+  return source;
+ }
  const revision=source.consumerProof?.pages?.revision;
  if(!revisionPattern.test(revision??''))return unverified('missing-pages-consumer-proof');
  const controller=new AbortController();
@@ -45,7 +88,10 @@ export async function bootPagesCommanderPolicy({appBuild,shellVersion,workerVers
  try{
   const response=await fetcher('https://raw.githubusercontent.com/'+repo+'/'+revision+'/index.html',{
    cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal});
-  if(!response.ok)return unverified('pages-shell-proof-unavailable');
+  if(!response.ok){
+   const reused=await reuseLastVerifiedPolicy({appBuild,shellVersion,workerVersion,now});
+   return reused??unverified('pages-shell-proof-unavailable');
+  }
   const length=Number(response.headers?.get('content-length')??0);
   if(length>512*1024)return unverified('pages-shell-proof-oversized');
   let html;
@@ -61,9 +107,14 @@ export async function bootPagesCommanderPolicy({appBuild,shellVersion,workerVers
    if(new TextEncoder().encode(html).length>512*1024)return unverified('pages-shell-proof-oversized');
   }
   if(!exactPagesShellMatches(html,{appBuild,shellVersion,workerVersion}))return unverified('incompatible-running-pages-shell');
-  return await bindCommanderPublication({trustedPointer:source.trustedPointer,payload:source.payload,
+  const bound=await bindCommanderPublication({trustedPointer:source.trustedPointer,payload:source.payload,
    surface:'pages',consumerRevision:revision,now,maxAgeMs});
- }catch{return unverified('pages-shell-proof-unavailable');}
+  if(bound?.status==='current')rememberVerifiedPolicy({trustedPointer:source.trustedPointer,payload:source.payload,revision,appBuild,shellVersion});
+  return bound;
+ }catch{
+  const reused=await reuseLastVerifiedPolicy({appBuild,shellVersion,workerVersion,now});
+  return reused??unverified('pages-shell-proof-unavailable');
+ }
  finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
 }
 

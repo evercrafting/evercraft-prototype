@@ -31,7 +31,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://joinevercraft.com/invite/social-v2.jpg">
 <meta name="evercraft-release-date" content="2026-12-20">
-<meta name="evercraft-shell-version" content="ec5.0.release-61f13a1521d8-e873de4f0d26-f86339d7e18dad3c-integrated1">
+<meta name="evercraft-shell-version" content="ec5.0.release-c7215b8cc32d-651724a31053-7a35a2787c267788-integrated1">
 <meta name="theme-color" content="#101010">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -123,7 +123,7 @@
   "vendor/lz-string-1.5.0.min.js?v=1",
   "commander-framing.js?v=10",
   "data/commander-artwork-entry.js?v=c8a986462c26e84515ecc300a2ea1363d983a5b034844f328e1775fbbfc1b1ed",
-  "app.js?v=5.0.release-f86339d7e18dad3c1fc1f773719c2432be847258a2c5774d41155d4359aebeb9-diagnostics1-integrated1"
+  "app.js?v=5.0.release-7a35a2787c267788428990a430e609ebab9529d32e5f38f6dc65d1bf3cc654b9-diagnostics1-integrated1"
 ]
 </script>
 <script>
@@ -205,7 +205,7 @@ const ec5ClassicScripts = JSON.parse(document.getElementById("ec5-classic-script
         if ("imageSrcset" in link) {
           link.rel="preload"; link.as="image"; link.fetchPriority="high";
           link.imageSrcset=[888,1290,1674].map(function(width){return "img/primary-3x2/"+art+"-"+width+".webp "+width+"w";}).join(", ");
-          link.imageSizes="(min-width:900px) 720px, (min-width:480px) 480px, 100vw";
+          link.imageSizes="(min-width:1120px) 1120px, 100vw";
           document.head.appendChild(link);
         } else preload("img/primary-3x2/"+art+"-888.webp","image","high");
         if (primaryRoute === "cards" || primaryRoute === "commanders" || primaryRoute === "new") preload("feed5.json?v=zeta-sale-details1", "fetch", "high");
@@ -235,7 +235,7 @@ const ec5ClassicScripts = JSON.parse(document.getElementById("ec5-classic-script
 <link rel="preload" href="fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low">
 <link rel="preload" href="fonts/InterVariable-Italic.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low">
 <link rel="stylesheet" href="fonts/inter.css">
-<link rel="stylesheet" href="styles.css?v=release-2bfc0fa9cdc59f22b1f0">
+<link rel="stylesheet" href="styles.css?v=release-ef7c994b021b73df56b3">
 <link rel="stylesheet" href="installed-dock-viewport.css?v=4">
 <link rel="stylesheet" href="status-sampler-v1.css">
 <link rel="stylesheet" href="deck-stat-chips.css">

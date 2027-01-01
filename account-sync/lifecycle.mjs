@@ -94,6 +94,10 @@ export function createAccountSyncLifecycle({enabled=false,analyzedPublicationEna
           fence(s);await queue.flush(row.deckId);fence(s);
         }
       }
+      // Update the status banner as soon as the outbox drains, before the
+      // remaining cloud reads. The final reconciliation reports again.
+      const flushed=await library.listCached();fence(s);
+      if(!flushed.decks.some(row=>['queued','delete-pending','recovering'].includes(row.state)))report(s,'outbox-flushed');
       after=null;
       do{
         fence(s);
