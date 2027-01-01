@@ -2,8 +2,8 @@
 // intervals from Jan 1 PR 1192 runs 53094718869, 53097730518, 53099145633,
 // last verified 53081570615 and previous Dec 31 measurements. Missing WebKit
 // viewer completions are conservatively estimated at 110/75s; not PASS evidence.
-// Chromium weights updated from median case intervals in runs 53139843845,
-// 53148733887 and 53151817967; unknown WebKit weights retain the default.
+// Latest production Chromium median estimates from runs 53139843845,
+// 53148733887 and 53151817967 retained in the legacy map.
 // This is NOT a registration or selection list; every discovered case runs once.
 // New/renamed cases retain a conservative default; no deadline is changed.
 const seconds=Object.freeze({
@@ -139,9 +139,163 @@ const seconds=Object.freeze({
   "synergy-shared-header-return":[8,6],
   "text-spacing-roles":[31,29],
   "unified-card-viewer-and-grid-tiles":[110,50],
+  "unified-card-viewer-fold-layout":[80,60],
   "unified-card-viewer-followups":[75,42],
+  "unified-card-viewer-release-date":[45,35],
   "viewer-continuity-first-paint":[22,12],
   "visibility-stale-refresh":[5,4],
+  "voice-conversation":[2,2],
+  "collection-search-clear":[30,4],
+  "grimoire-visible-title":[30,2],
+  "shared-search-clear-core":[30,6],
+  "social-search-clear":[30,3],
+  "visibility-controller-retirement":[30,4],
+});
+// Expanded topology only: ceil(max observed interval) from 49 actual registry
+// jobs (1190, 1189, 1192), including the successful exact 1192 run 53107328682.
+// All 136 current names have completed samples on both engines. Keep the
+// current production weights for legacy topology so an older trusted workflow retains
+// its exact grouping during the reviewed rollout. Unknown names still run.
+const expandedSeconds=Object.freeze({
+  "a-compact-browse-tab-labels":[26,19],
+  "a-fullscreen-artwork-ownership":[26,19],
+  "add-to-deck-and-scroll-outline":[26,19],
+  "analysis-compact-remake":[14,23],
+  "analysis-press-redraw":[23,25],
+  "analysis-readiness-policy-refresh":[19,19],
+  "analysis-score-hero":[11,5],
+  "automatic-release-exact-coverage":[3,2],
+  "b-account-add-displayed-deck":[15,10],
+  "b-commander-community-installed":[10,6],
+  "brand-blue-selection-rails":[17,9],
+  "button-material-continuity":[17,14],
+  "c-enlarged-corner-data":[42,34],
+  "c-printing-caption-layout":[30,18],
+  "c-remaining-glass-choice-menus":[17,6],
+  "c-synergy-list-rails":[15,10],
+  "card-art-observer-lifecycle":[1,1],
+  "card-artwork-motion-parity":[13,9],
+  "card-chrome-handoff":[29,18],
+  "card-directory-identity-wheel":[47,11],
+  "card-directory-see-all":[4,3],
+  "card-directory-set-archive":[10,6],
+  "card-release-reminder-source-alignment":[8,5],
+  "card-viewer-continuity":[26,20],
+  "cinematic-caption-palette":[4,4],
+  "cinematic-header-caption-toggle":[47,45],
+  "collection-browse-order":[1,1],
+  "collections-account-gate":[8,6],
+  "collections-retained-device-access":[19,11],
+  "combo-disclosure-touch-target":[19,5],
+  "commander-category-explorer":[37,13],
+  "commander-citadel-community-preview":[5,3],
+  "commander-community-view":[4,3],
+  "commander-discovery-admission-loading":[1,2],
+  "commander-discovery-filled-layout":[12,5],
+  "commander-discussion-route":[6,5],
+  "commander-journey":[9,5],
+  "commander-mana-dial":[28,20],
+  "commander-public-feed":[26,10],
+  "commander-public-identity":[11,10],
+  "commander-strategy-paths":[5,4],
+  "community-direct-publication":[3,2],
+  "community-discussion-continuity":[5,4],
+  "community-discussion-outlet":[3,3],
+  "contextual-glass-parity":[28,9],
+  "copied-deck-publication-failures":[1,1],
+  "deck-dock-cover":[3,3],
+  "deck-name-touch-outline":[16,8],
+  "deck-overview-two":[13,9],
+  "deck-synergy-discovery":[16,11],
+  "deck-synergy-ready-view":[7,5],
+  "decklist-token-cached-art-after-lookup":[7,8],
+  "decklist-token-identity":[27,5],
+  "desktop-deck-banner-faces":[3,3],
+  "device-decklist-publication":[2,2],
+  "directory-detail-entry-points-375-390":[56,25],
+  "directory-detail-entry-points-430-440":[52,25],
+  "directory-detail-entry-points":[30,24],
+  "directory-detail-gutter-and-tabs":[32,29],
+  "directory-detail-width-isolation":[1,1],
+  "directory-shared-glass-menu":[10,8],
+  "dock-high-refresh-cadence":[18,1],
+  "dock-tab-switch-budget":[13,12],
+  "drawer-profile-long-name":[9,8],
+  "english-first-artwork-browse":[4,4],
+  "enlarged-card-corner-pixels":[10,4],
+  "enlarged-raw-bitmap-corners":[22,17],
+  "enlarged-readable-native-save":[4,4],
+  "evercraft-blue-identity":[4,3],
+  "explore-compact-grid":[6,6],
+  "final-layout-sweep":[28,18],
+  "forge-analysis-tools":[44,12],
+  "global-viewport-zoom-lock":[6,9],
+  "group-delivery-continuity":[3,3],
+  "group-media-composer":[5,3],
+  "group-media-private-preview":[2,2],
+  "group-media-voice-composer":[4,6],
+  "group-messaging-premium":[5,4],
+  "home-account-policy-reconciliation":[1,1],
+  "home-publication-continuity":[2,2],
+  "home-release-fallback-priority":[2,2],
+  "independent-tab-scroll":[9,7],
+  "library-compact-density":[7,5],
+  "library-pinned-list-geometry":[29,5],
+  "library-press-redraw":[69,25],
+  "library-sort-and-card-dot-press":[10,6],
+  "menu-title-icon-alignment":[44,15],
+  "mme221-sweep-layout":[16,14],
+  "mobile-control-hit-geometry":[68,29],
+  "native-card-handoff-no-repaint":[6,5],
+  "native-card-lift-stability":[5,4],
+  "native-save-and-swipe-continuity":[5,4],
+  "overview-clean-chrome":[9,8],
+  "overview-panel-spacing":[5,4],
+  "popup-first-paint":[7,6],
+  "popups-notifications-typography":[57,33],
+  "primary-dock-glass":[14,14],
+  "printing-picker-recovery":[16,13],
+  "profile-public-decks-route":[12,8],
+  "profile-save-continuity":[5,5],
+  "quick-add-single-tap":[17,11],
+  "quick-add-toast-flight":[21,14],
+  "quick-add-toast-layout":[36,25],
+  "quiet-contact-feedback":[4,4],
+  "readable-card-artwork":[8,5],
+  "release-gallery-identity-and-framing":[27,13],
+  "release-viewport-art-and-real-ellipsis":[15,15],
+  "retained-copy-review-progress":[2,2],
+  "retained-device-copy-review":[2,2],
+  "role-typography":[22,20],
+  "route-artwork-and-glyph-press":[9,6],
+  "route-press-restoration":[3,3],
+  "rules-card-remove-touch-target":[4,4],
+  "s-card-hold-release-flicker":[6,6],
+  "s-fullscreen-reopen-mid-slide":[18,9],
+  "scanner-recovery-focus":[3,3],
+  "scanner-recovery-width":[23,11],
+  "score-fire-route-resume":[15,29],
+  "segmented-observer-lifecycle":[1,1],
+  "settings-positioning":[24,19],
+  "settings-route-positioning":[44,37],
+  "social-player-result-flow":[19,17],
+  "startup-normal-and-test-mode":[9,9],
+  "su-playtest-odds-disclosure":[6,4],
+  "synergy-analysis-continuity":[10,7],
+  "synergy-deck-edit-visual-parity":[35,22],
+  "synergy-detail-and-browse-quick-add":[54,25],
+  "synergy-no-owned-grid-flash":[5,5],
+  "synergy-picker-artwork":[26,21],
+  "synergy-shared-header-return":[7,6],
+  "text-spacing-roles":[30,30],
+  // Provisional conservative estimates for the two independent viewer cases
+  // (old combined journey reached 106s before cleanup, then hit 120s).
+  "unified-card-viewer-and-grid-tiles":[80,60],
+  "unified-card-viewer-fold-layout":[80,60],
+  "unified-card-viewer-followups":[46,44],
+  "unified-card-viewer-release-date":[45,35],
+  "viewer-continuity-first-paint":[18,12],
+  "visibility-stale-refresh":[6,5],
   "voice-conversation":[2,2],
   "collection-search-clear":[30,4],
   "grimoire-visible-title":[30,2],
@@ -152,18 +306,19 @@ const seconds=Object.freeze({
 const DEFAULT_CASE_SECONDS=30;
 const namePattern=/^[a-z0-9]+(?:-[a-z0-9]+)*\.browser\.cjs$/;
 const compareName=(a,b)=>a<b?-1:a>b?1:0;
-export function estimatedCaseSeconds(name,engine){
+export function estimatedCaseSeconds(name,engine,count){
   if(!['webkit','chromium'].includes(engine)||!namePattern.test(name))throw Error('Invalid registry case estimate');
   const key=name.slice(0,-'.browser.cjs'.length);
-  return Object.hasOwn(seconds,key)?seconds[key][engine==='webkit'?0:1]:DEFAULT_CASE_SECONDS;
+  const weights=(engine==='webkit'&&count===4)||(engine==='chromium'&&count===5)?expandedSeconds:seconds;
+  return Object.hasOwn(weights,key)?weights[key][engine==='webkit'?0:1]:DEFAULT_CASE_SECONDS;
 }
 export function partitionMobileRegressionCases(cases,engine,count){
-  if(!['webkit','chromium'].includes(engine)||![3,4].includes(count)||(engine==='webkit'&&count!==3)||
+  if(!['webkit','chromium'].includes(engine)||!(engine==='webkit'?[3,4]:[3,4,5]).includes(count)||
      cases.length<count||new Set(cases.map(c=>c.name)).size!==cases.length)throw Error('Invalid mandatory registry partition');
   const groups=Array.from({length:count},(_,index)=>({
     index,capacity:Math.floor((cases.length+count-1-index)/count),total:0,cases:[]
   }));
-  const ranked=cases.map(c=>({c,weight:estimatedCaseSeconds(c.name,engine)}))
+  const ranked=cases.map(c=>({c,weight:estimatedCaseSeconds(c.name,engine,count)}))
     .sort((a,b)=>b.weight-a.weight||compareName(a.c.name,b.c.name));
   // Fixed cardinalities preserve the trusted matrix's complete partition
   // contract. Put the longest remaining case in the lightest available shard.

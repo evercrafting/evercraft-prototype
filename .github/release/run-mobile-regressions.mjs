@@ -51,21 +51,31 @@ function inventory(root){
     return {name,hash:createHash('sha256').update(readFileSync(file)).digest('hex')};
   });
 }
-// Every engine runs the complete inventory across the existing isolated runners.
-// Chromium can use measured balancing after the observed Android aggregate timeout;
-// WebKit retains the prior lexical round-robin order. Local unsharded is unchanged.
+// Both the previously trusted 3/4 topology and the expanded 4/5 topology
+// run the complete inventory. The exact calling workflow opts in explicitly:
+// never infer a shard count from the candidate or from an arbitrary shard ID.
 export const MOBILE_REGRESSION_SHARDS=3;
-// The trusted workflow on main still launches three Chromium shards until the
-// four-shard workflow lands. Chromium uses four shards only when that workflow
-// sets EVERCRAFT_CHROMIUM_REGISTRY_SHARDS=4, so a candidate cannot drop cases
-// while the gate is still running the three-shard matrix.
-export function mobileRegressionShardCount(engine){
-  if(engine==='chromium'&&process.env.EVERCRAFT_CHROMIUM_REGISTRY_SHARDS==='4')return 4;
-  return MOBILE_REGRESSION_SHARDS;
+export function mobileRegressionShardCount(engine,env=process.env){
+  if(!['webkit','chromium'].includes(engine))throw Error('Invalid mandatory mobile regression engine');
+  const requested=engine==='webkit'?env.EVERCRAFT_WEBKIT_REGISTRY_SHARDS:env.EVERCRAFT_CHROMIUM_REGISTRY_SHARDS;
+  if(requested===undefined)return MOBILE_REGRESSION_SHARDS;
+  if(!(engine==='webkit'?['4']:['4','5']).includes(requested))throw Error('Invalid mandatory registry shard count');
+  return Number(requested);
+}
+export function selectMobileRegressionShards(cases,engine,count){
+  if(!['webkit','chromium'].includes(engine)||!(engine==='webkit'?[3,4]:[3,4,5]).includes(count)||
+     cases.length<count||cases.some(c=>!validName(c.name))||new Set(cases.map(c=>c.name)).size!==cases.length)
+    throw Error('Invalid mandatory registry partition');
+  const sorted=[...cases].sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
+  // Preserve the exact legacy WebKit order. Only the new WebKit topology
+  // switches to measured balancing; Chromium keeps its existing planner.
+  return engine==='webkit'&&count===3
+    ?Array.from({length:count},(_,i)=>sorted.filter((_,index)=>index%count===i))
+    :partitionMobileRegressionCases(sorted,engine,count);
 }
 export function registryShardArgument(args){
   if(args.length===0)return undefined;
-  if(args.length!==1||!/^--shard=[0-3]$/.test(args[0]))throw Error('Invalid mandatory registry shard');
+  if(args.length!==1||!/^--shard=[0-4]$/.test(args[0]))throw Error('Invalid mandatory registry shard');
   return Number(args[0].slice(-1));
 }
 export function runMobileRegressions(root,{engine,shard,spawn=spawnSync,log=console.log}={}){
@@ -75,7 +85,7 @@ export function runMobileRegressions(root,{engine,shard,spawn=spawnSync,log=cons
   const shardCount=mobileRegressionShardCount(engine);
   if(shard!==undefined&&(!Number.isSafeInteger(shard)||shard<0||shard>=shardCount||cases.length<shardCount))
     throw Error('Invalid mandatory registry shard');
-  const selected=shard===undefined?cases:engine==='chromium'?partitionMobileRegressionCases(cases,engine,shardCount)[shard]:cases.filter((_,index)=>index%shardCount===shard);
+  const selected=shard===undefined?cases:selectMobileRegressionShards(cases,engine,shardCount)[shard];
   if(!selected.length)throw Error('Empty mandatory registry shard');
   const verifyInventory=()=>{
     if(JSON.stringify(inventory(root))!==JSON.stringify(cases))
