@@ -5029,7 +5029,7 @@ function ensureMountedAccountSaveBar(dock){
   bar.innerHTML='<div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn ec-action ec-action--secondary" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn ec-action ec-action--primary" data-a="save" type="button" aria-describedby="ubc">Save</button></div>';
   bar.querySelector("[data-a=save]").setAttribute("id","ubsave");dock.prepend(bar);
 }
-function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib ec-floating-control" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","synergy","settings","profileedit","utilities"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+(e.hideMenu?"":ai(e.menuIcon)):inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'"'+(M.base==="synergy"?' data-shell-material="shared"':"")+'>'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["list","Deck",m.grid],["analysis","Analysis",m.bars],["synergy","Synergy",m.swap]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr){ensureMountedAccountSaveBar(gr);return gr;}var e=document.createElement("div");return e.id="dock",e.innerHTML='<nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),ensureMountedAccountSaveBar(e),e}// Keep the single highlight mounted while rebuilding navigation destinations.
+function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+accountAvatarSyncMarkup()+"</a>"}function ae(e){var t=e.back?'<a class="ib ec-floating-control" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","synergy","settings","profileedit","utilities"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+(e.hideMenu?"":ai(e.menuIcon)):inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'"'+(M.base==="synergy"?' data-shell-material="shared"':"")+'>'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["list","Deck",m.grid],["analysis","Analysis",m.bars],["synergy","Synergy",m.swap]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr){ensureMountedAccountSaveBar(gr);return gr;}var e=document.createElement("div");return e.id="dock",e.innerHTML='<nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),ensureMountedAccountSaveBar(e),e}// Keep the single highlight mounted while rebuilding navigation destinations.
 function updatePrimaryDockItems(rail,html){
   if(!rail)return false;
   const template=document.createElement("template");
@@ -6816,10 +6816,24 @@ function homeGreetingForSession(){
 function updateHomeGreeting(){
   const greeting=document.getElementById("home-greeting-time");
   if(!greeting)return;
-  const name=document.getElementById("home-greeting-name"),entry=homeGreetingForSession();
+  const held=homeGreetingHeld();
+  const name=document.getElementById("home-greeting-name"),entry=held?{text:"\u00a0",name:""}:homeGreetingForSession();
+  const line=document.getElementById("greet");
+  if(line){if(held)line.setAttribute("aria-hidden","true");else line.removeAttribute("aria-hidden");}
   if(greeting.textContent!==entry.text)greeting.textContent=entry.text;
   if(name&&name.textContent!==entry.name)name.textContent=entry.name;
 }
+window.addEventListener("evercraft:home-account-state",()=>{
+  if(accountShellDocument)return;
+  const home=Bt.querySelector("main.home-page");
+  if(!home)return;
+  updateHomeGreeting();
+  const workspace=home.querySelector(":scope > .home-workspace");
+  if(workspace&&!Object.values(h.decks).some(homeOwnedDeck)){
+    const next=homeDeckEmptyState();
+    if(workspace.innerHTML!==next)workspace.innerHTML=next;
+  }
+});
 const textMotionPreference=matchMedia("(prefers-reduced-motion: reduce)");
 const textReveals=new WeakMap();
 textMotionPreference.addEventListener("change",event=>{
@@ -7010,12 +7024,51 @@ function renderRecentDeck(deck,{analysis=false,priority=false}={}) {
     (!analysis&&when?'<time class="when" datetime="'+o(new Date(deck.opened).toISOString())+'">'+o(when)+'</time>':"")+'</div><span class="recent-deck-next" aria-hidden="true">'+m.next+'</span>'+
     (showcase ? '</button>' : '</a>');
 }
+// Presentation only. The stored session is never an authorization decision.
+function homeAccountState(){
+  const mounted=accountShellDocument;
+  if(mounted){
+    if(mounted.state==="unavailable")return "unavailable";
+    if(mounted.state!=="ready")return "checking";
+    if(Object.values(h.decks).some(homeOwnedDeck))return "";
+    if(mounted.homeCloud==="known")return "";
+    if(mounted.homeCloud==="unavailable")return "unavailable";
+    // Other account views that do not provide the installed sync lifecycle
+    // retain their existing behavior.
+    return mounted.syncAvatar?"checking":"";
+  }
+  const account=window.EvercraftAccount?.snapshot?.();
+  if(account?.state==="signed-out")return "";
+  let session=false;
+  try{session=!!window.localStorage.getItem("evercraft:installed-pilot:v1:session");}catch{}
+  if(account?.state==="signed-in"){
+    const admitted=window.EvercraftAccountHomeState?.();
+    if(admitted==="device")return "";
+    if(admitted==="unavailable")return "unavailable";
+    return window.EvercraftAccountHomeState?"checking":"";
+  }
+  if(!session)return "";
+  const auth=account?.state||document.documentElement.dataset.evercraftAuth;
+  if(auth==="unavailable")return "unavailable";
+  if(!account){
+    const production=(location.origin==="https://joinevercraft.com"&&location.pathname==="/")||
+      (location.origin==="https://evercrafting.github.io"&&location.pathname==="/evercraft-prototype/");
+    if(!production)return "";
+  }
+  return auth==="checking"?"checking":"";
+}
+function homeGreetingHeld(state=homeAccountState()){
+  return state==="checking"||state==="unavailable"&&!homeGreetingDisplayName();
+}
 function emptyStateAction(action,icon,label,detail){
   return '<button type="button" class="ec-empty-action" data-a="'+o(action)+'"><span class="ec-empty-icon" aria-hidden="true">'+icon+'</span>'+
     '<span class="ec-empty-label"><strong>'+o(label)+'</strong><small>'+o(detail)+'</small></span>'+
     '<span class="ec-empty-next" aria-hidden="true">'+m.next+'</span></button>';
 }
 function homeDeckEmptyState(){
+  const state=homeAccountState();
+  if(state==="checking")return '<p role="status" aria-busy="true" data-home-account-loading class="ec-empty-state ec-empty-state--message">Checking your account library…</p>';
+  if(state==="unavailable")return '<p role="status" data-home-account-loading class="ec-empty-state ec-empty-state--message">Account library is unavailable. Your saved device data has not changed.</p>';
   return '<section class="home-onboarding ec-empty-state" aria-labelledby="home-empty-title">'+
     '<h2 id="home-empty-title">Start your first deck</h2><p>Build a Commander deck or bring in a decklist you already have.</p>'+
     '<div class="ec-empty-actions">'+emptyStateAction("newdeck",m.newd,"Create a deck","Start fresh with a commander")+
@@ -7025,8 +7078,9 @@ function vc(){
   const decks=Object.values(h.decks).filter(homeOwnedDeck);
   const recent=decks.filter(deck=>Number.isFinite(deck.opened)&&deck.opened>0).sort((a,b)=>b.opened-a.opened||a.id.localeCompare(b.id));
   const featured=recent.shift();
-  const welcome=homeGreetingForSession();
-  const caption='<div class="hello primary-banner-caption"><p class="eyebrow" id="greet" data-illustrated-subtitle><span id="home-greeting-time">'+o(welcome.text)+'</span> <bdi id="home-greeting-name">'+o(welcome.name)+'</bdi></p><h1 id="home-title">Home</h1></div>';
+  const greetingHeld=homeGreetingHeld();
+  const welcome=greetingHeld?{text:"\u00a0",name:""}:homeGreetingForSession();
+  const caption='<div class="hello primary-banner-caption"><p class="eyebrow" id="greet" data-illustrated-subtitle'+(greetingHeld?' aria-hidden="true"':'')+'><span id="home-greeting-time">'+o(welcome.text)+'</span> <bdi id="home-greeting-name">'+o(welcome.name)+'</bdi></p><h1 id="home-title">Home</h1></div>';
   return ae({})+'<main class="screen home-page primary-five">'+primaryArtwork("home","home-original-art home-masthead",caption)+
     '<div class="home-workspace">'+(featured?'<section class="home-resume-section" aria-label="Last Opened"><p class="resume-l"><i style="background:'+qs(featured)+'"></i>Last Opened</p>'+ca(featured,{lead:true,resume:true})+'</section>':"")+(!decks.length?homeDeckEmptyState():
       '<div class="home-workspace-actions" role="group" aria-label="Deck actions">'+
@@ -31135,18 +31189,60 @@ function accountSyncMessage(message){
   }
   return null;
 }
+function accountSyncSummary(states){
+  if(states.includes("conflict"))return "conflict";
+  if(states.some(state=>["queued","delete-pending","recovering","unavailable"].includes(state)))return "pending";
+  return "synced";
+}
+function accountAvatarSyncState(mounted){
+  if(accountSyncMessage(mounted.message))return "pending";
+  if(typeof mounted.message==="string"&&mounted.message.startsWith("Saved on this device · cloud conflict needs review"))return "conflict";
+  if(!mounted.message&&accountSyncMessage(mounted.savedMessage))return "pending";
+  const state=mounted.syncStatus||"checking";
+  if(state==="synced"&&mounted.homeCloud!=="known"&&!mounted.states?.some(row=>row.state!=="deleted"))return "checking";
+  return state;
+}
+function accountAvatarSyncAttributes(state){
+  const label=state==="synced"?"Saved to cloud":state==="conflict"?"Cloud conflict needs review":
+    state==="pending"?"Saved on this device · cloud sync pending":"Checking your account library…";
+  return {label,glyph:state==="synced"?"online":state==="conflict"?"dnd":"online"};
+}
+function accountAvatarSyncMarkup(){
+  const mounted=accountShellDocument;
+  if(!mounted?.syncAvatar||mounted.state==="retired"||!mounted.guard())return "";
+  const state=accountAvatarSyncState(mounted),attrs=accountAvatarSyncAttributes(state);
+  return '<span class="ec-presence-symbol ec-header-presence ec-header-sync" role="img" data-state="'+attrs.glyph+'" data-account-sync="'+state+'" aria-label="'+attrs.label+'"></span>';
+}
+function paintAccountSyncDot(){
+  if(typeof document==="undefined"||typeof document.querySelectorAll!=="function")return;
+  const mounted=accountShellDocument;
+  for(const link of document.querySelectorAll('.bar .avbtn[href="#/profile"]')){
+    let dot=link.querySelector(":scope > .ec-header-sync");
+    if(!mounted?.syncAvatar||mounted.state==="retired"||!mounted.guard()){dot?.remove();continue;}
+    const state=accountAvatarSyncState(mounted),attrs=accountAvatarSyncAttributes(state);
+    if(!dot){
+      dot=document.createElement("span");dot.className="ec-presence-symbol ec-header-presence ec-header-sync";
+      dot.setAttribute("role","img");link.append(dot);
+    }
+    if(dot.dataset.state!==attrs.glyph)dot.dataset.state=attrs.glyph;
+    if(dot.dataset.accountSync!==state)dot.dataset.accountSync=state;
+    if(dot.getAttribute("aria-label")!==attrs.label)dot.setAttribute("aria-label",attrs.label);
+  }
+}
 async function refreshMountedAccountSyncMessage(mounted=accountShellDocument){
   if(!mounted||accountShellDocument!==mounted||mounted.state==="retired"||!mounted.guard()||
      typeof mounted.actions?.readSyncStates!=="function")return;
-  if(!accountSyncMessage(mounted.message)&&!accountSyncMessage(mounted.savedMessage))return;
+  const tracksBanner=!!(accountSyncMessage(mounted.message)||accountSyncMessage(mounted.savedMessage));
+  if(!tracksBanner&&!mounted.syncAvatar)return;
   const ticket=mounted.syncMessageRead=(mounted.syncMessageRead||0)+1;
   let states;
   try{states=await mounted.actions.readSyncStates();}catch{return;}
   if(accountShellDocument!==mounted||mounted.state==="retired"||!mounted.guard()||
      ticket!==mounted.syncMessageRead||!Array.isArray(states))return;
-  const conflict=states.includes("conflict");
-  const pending=states.some(state=>["queued","delete-pending","recovering","unavailable"].includes(state));
-  if(!conflict&&pending)return;
+  const sync=accountSyncSummary(states),conflict=sync==="conflict",pending=sync==="pending";
+  mounted.syncStatus=sync;
+  if(!tracksBanner){paintAccountSyncDot();return;}
+  if(!conflict&&pending){paintAccountSyncDot();return;}
   const replace=message=>{
     const base=accountSyncMessage(message);
     if(!base)return message;
@@ -31161,14 +31257,16 @@ async function refreshMountedAccountSyncMessage(mounted=accountShellDocument){
   mounted.savedMessage=replace(mounted.savedMessage);
   const status=Bt.querySelector("[data-account-library-message]");
   if(status&&status.textContent===previous&&next!==previous)status.textContent=next;
+  paintAccountSyncDot();
 }
 function renderedMountedAccountSyncMessage(message){
   const mounted=accountShellDocument;
   if(mounted&&(accountSyncMessage(message)||accountSyncMessage(mounted.savedMessage))){
     // A newly displayed local save invalidates any earlier asynchronous read.
     mounted.syncMessageRead=(mounted.syncMessageRead||0)+1;
+    paintAccountSyncDot();
     queueMicrotask(()=>{void refreshMountedAccountSyncMessage(mounted);});
-  }
+  }else if(mounted?.syncAvatar)paintAccountSyncDot();
 }
 function mountedAccountMessage(message){
   const mounted=accountShellDocument;
@@ -32328,8 +32426,13 @@ function renderMountedAccountLibrary(keep=false,background=false){
     if(libraryEntry&&!libraryReload)void revealPrimaryDestination({base:"decks"},offset);
     restrictMountedAccountControls();
   }else{
-    Bt.innerHTML='<main class="screen decks-screen"><h1>Library</h1><p role="status" class="ec-empty-state ec-empty-state--message"></p></main>';
-    Bt.querySelector('[role="status"]').textContent=mounted.state==="retired"?
+    // Keep the public shell visible without exposing a retired account.
+    const header=mounted.state!=="retired"&&mounted.guard()?ae({}):
+      '<header class="bar" data-shell-chrome="primary"><div class="bar-row">'+tc()+'</div></header>';
+    Bt.innerHTML=header+'<main class="screen decks-screen"><h1>Library</h1><p role="status" class="ec-empty-state ec-empty-state--message"></p></main>';
+    document.body.classList.add("chrome");
+    restrictMountedAccountControls();
+    Bt.querySelector('main [role="status"]').textContent=mounted.state==="retired"?
       "Account changed. Reopen EverCraft to continue.":mounted.state==="unavailable"?
       "Account library is unavailable. Your saved device data has not changed.":"Checking your account library…";
   }
@@ -32575,12 +32678,12 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       },
       seal(){
         if(accountShellDocument)throw Error("Account document already mounted");
-        accountShellDocument={state:"checking",states:[],guard,actions,editor:null,operation:null,message:"",savedMessage:"",collectionSurface:installedCollectionSurface,collectionOverlay:null};
+        accountShellDocument={state:"checking",syncAvatar:typeof actions?.readSyncStates==="function",syncStatus:"checking",homeCloud:"checking",states:[],guard,actions,editor:null,operation:null,message:"",savedMessage:"",collectionSurface:installedCollectionSurface,collectionOverlay:null};
         clearMountedAccountState();
         try{accountShellDocument.device=actions.readDeviceState();applyMountedDeviceState(accountShellDocument);}catch{accountShellDocument.device=null;}
         for(const type of ["click","submit","input","change","keydown"])
           window.addEventListener(type,block,{capture:true,passive:false});
-        observer=new MutationObserver(()=>{if(accountShellDocument?.state==="ready")restrictMountedAccountControls();});
+        observer=new MutationObserver(()=>{if(accountShellDocument?.state==="ready"){paintAccountSyncDot();restrictMountedAccountControls();}});
         observer.observe(document.body,{childList:true,subtree:true});
         renderMountedAccountLibrary();
       },
@@ -32593,9 +32696,22 @@ window.EvercraftAccountSyncPorts=Object.freeze({
         const opens=mounted.actions.readDeckOpens?.();
         if(opens)for(const [id,at] of opens)if(Object.hasOwn(h.decks,id))h.decks[id].opened=at;
         if(mounted.preferences){h.prefs={...h.prefs,...mounted.preferences};Y.budget=h.prefs.budget;}mounted.states=states;mounted.state="ready";
-        renderMountedAccountLibrary(false,true);syncExploreGrimoireAccess();return true;
+        if(mounted.homeCloudNext){
+          // A partial result with no rendered decks is not proof of an empty library.
+          mounted.homeCloud=mounted.homeCloudNext;
+          if(mounted.homeCloud==="known"&&states.some(row=>!["cached","deleted"].includes(row.state))&&!Object.values(h.decks).some(homeOwnedDeck))
+            mounted.homeCloud="unavailable";
+        }
+        renderMountedAccountLibrary(false,true);syncExploreGrimoireAccess();
+        if(mounted.syncAvatar)void refreshMountedAccountSyncMessage(mounted);
+        return true;
       },
-      publishSyncStatus(){
+      publishSyncStatus(state){
+        const mounted=accountShellDocument;
+        if(mounted&&mounted.state!=="retired"&&mounted.guard()&&
+           ["checked","partial","pending","conflict","unavailable"].includes(state)){
+          mounted.homeCloudNext=state==="unavailable"?"unavailable":"known";
+        }
         void refreshMountedAccountSyncMessage(accountShellDocument);
       },
       publishProfile(profile,media){

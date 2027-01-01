@@ -107,7 +107,7 @@ test('installed shell delivers sync notifications to the banner without dependin
  notify({state:'checking'});assert.deepEqual(calls,[]);
  notify({state:'outbox-flushed'});assert.deepEqual(calls,['banner']);
  notify({state:'checked'});assert.deepEqual(calls,['banner','banner','library']);
- assert.match(app,/publishSyncStatus\(\)\{\s*void refreshMountedAccountSyncMessage\(accountShellDocument\);/);
+ assert.match(app,/publishSyncStatus\(state\)\{[\s\S]{0,700}?void refreshMountedAccountSyncMessage\(accountShellDocument\);/);
  assert.match(bootstrap,/readSyncStates:async\(\)=>/);
 });
 

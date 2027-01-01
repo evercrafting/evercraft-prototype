@@ -79,8 +79,24 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
       return Object.keys(library.decks).length?'present':'empty';
     }catch{return 'unknown';}
   }
+  let homeAdmission=null;
+  Object.defineProperty(window,'EvercraftAccountHomeState',{value:()=>{
+    const accountState=account.snapshot();
+    // Accounts without a verified cloud scope can only use the device library.
+    if(accountState.state==='signed-in'&&!account.syncScope())return 'device';
+    return homeAdmission&&accountState.state==='signed-in'&&homeAdmission.generation===accountState.generation?homeAdmission.state:null;
+  },writable:false,configurable:false});
   const admission=createAccountReleaseAdmission({currentScope:()=>account.syncScope(),deviceLibraryState,
     readMode:()=>client.verifiedAccountDataMode(),notify:status,
+    notifyHome:state=>{
+      const scope=account.syncScope();if(!scope)return;
+      const previous=homeAdmission;
+      // A transient periodic refresh failure does not invalidate an already
+      // confirmed device library for this same account.
+      if(previous?.generation===scope.generation&&(previous.state===state||previous.state==='device'))return;
+      homeAdmission={generation:scope.generation,state};
+      window.dispatchEvent(new Event('evercraft:home-account-state'));
+    },
     async isTransferred(scope){
       const {verifiedDeviceTransfer}=await import('../../account-sync/installed-backup.mjs');
       return verifiedDeviceTransfer({storage:window.localStorage,scope});
@@ -103,6 +119,10 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   Object.defineProperty(window,'EvercraftAccountLibraryAdmission',{value:admission.deviceWritable,writable:false,configurable:false});
   Object.defineProperty(window,'EvercraftAccountSyncProfileWrite',{get:admission.profileWriter,configurable:false});
   window.addEventListener('evercraft:account-changed',()=>void admission.check());
+  window.addEventListener('evercraft:account-changed',()=>queueMicrotask(()=>{
+    if(account.snapshot().state==='signed-in'&&!account.syncScope())
+      window.dispatchEvent(new Event('evercraft:home-account-state'));
+  }));
   // A foreground document already open when the protected cutover occurs
   // joins the new mode without relying on a service-worker refresh.
   setInterval(()=>{if(!document.hidden&&account.syncScope())void admission.check();},30000);

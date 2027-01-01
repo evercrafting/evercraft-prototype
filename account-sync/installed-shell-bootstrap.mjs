@@ -112,7 +112,7 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
     const opened=openInstalledShellLibrary({enabled:true,analyzedPublicationEnabled,creationVisibilityEnabled,account,client,window,document,indexedDB,
       ...catalog,notify:status=>{
         if(status.state==='checking')return;
-        surface.publishSyncStatus?.();
+        surface.publishSyncStatus?.(status.state);
         if(status.state!=='outbox-flushed')refresh();
       },notifyPreference:status=>preferencePanel?.notify(status),notifyProfile:status=>{profilePanel?.notify(status);if(status.state==='checked')void refreshProfile();}});
     openedLibrary=opened;

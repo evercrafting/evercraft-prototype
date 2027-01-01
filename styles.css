@@ -12753,3 +12753,13 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
 :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators .ec-card-grid-gc{
   height:auto;min-height:18px;padding:1px 6px;white-space:normal;text-align:center;
 }
+
+/* Signed-in Home holds its greeting until the account library state is known. */
+#greet[aria-hidden="true"]{visibility:hidden}
+.home-page [data-home-account-loading]{margin:14px var(--list-gutter);padding:16px;border-radius:var(--r);background:var(--panel)}
+/* Canonical account avatars share the Library banner's sync status. Social
+   presence remains available on the Profile page and for other libraries. */
+.bar .avbtn:has(>.ec-header-sync)>.ec-header-presence:not(.ec-header-sync){display:none}
+.bar .avbtn>.ec-header-sync:is([data-account-sync="pending"],[data-account-sync="checking"]){
+  --ec-presence-color:#f45b24;
+}
