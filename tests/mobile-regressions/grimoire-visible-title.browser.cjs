@@ -102,7 +102,7 @@ async function scenario(browser,viewport){
    await page.evaluate(async()=>{await document.fonts.ready;document.querySelector('main.screen').scrollTop=0;await new Promise(resolve=>requestAnimationFrame(resolve));});
    const bounds=await collection().evaluate(root=>{
     const title=root.querySelector('header h1'),inventory=root.querySelector('header h2.collection-inventory-heading'),binders=root.querySelector('.collection-binder-heading'),stats=root.querySelector('.collection-stats');
-    const info=el=>{const r=el.getBoundingClientRect(),style=getComputedStyle(el);return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom,font:style.fontSize,select:style.userSelect,clip:style.clipPath,opacity:Number(style.opacity)}};
+    const info=el=>{const r=el.getBoundingClientRect(),style=getComputedStyle(el);return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom,font:style.fontSize,select:style.userSelect||style.webkitUserSelect||style.getPropertyValue('-webkit-user-select'),clip:style.clipPath,opacity:Number(style.opacity)}};
     return {title:info(title),inventory:info(inventory),stats:info(stats),binders:info(binders),vw:innerWidth};
    });
    assert.equal(bounds.title.font,'28px');assert.equal(bounds.inventory.font,'22px');assert.equal(bounds.binders.font,'22px');
