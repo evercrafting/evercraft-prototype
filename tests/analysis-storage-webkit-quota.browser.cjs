@@ -219,7 +219,10 @@ const { webkit, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || 'playwri
     const conflictText = await conflictErr.textContent();
     assert.match(conflictText, /changed in another tab/i, 'Conflict error must not be mislabeled as storage full');
     assert.doesNotMatch(conflictText, /Free up browser storage/i);
-    assert(await page.getByText('Previous analysis preserved').count() > 0);
+    const preserved = await page.evaluate(() => JSON.parse(localStorage.getItem('ec5')).decks['hero-of-the-light'].runs.at(-1));
+    assert.equal(preserved.key, 'stale-conflict-test', 'A conflicting analysis must preserve the previous saved run');
+    assert(Number.isFinite(preserved.score));
+    assert.equal(await page.locator('.deck-locked[data-state="failure"]').count(),1);
 
     console.log(profile + ' WebKit: multi-deck quota recovery, ASCII-safe fallback, lossless reload, and non-quota error distinction PASS');
   } finally {

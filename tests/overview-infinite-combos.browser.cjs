@@ -41,6 +41,10 @@ async function main() {
       const page = await context.newPage();
       page.setDefaultTimeout(10000);
       await page.goto(base + "#/synergy/gandalf");
+      await page.locator('.deck-locked[data-readiness-view="synergy"]').waitFor();
+      assert.equal(await page.locator(".infinite-combo-chip").count(), 0);
+      // The legacy Upgrades readiness route retains the reviewed-combo control.
+      await page.goto(base + "#/upgrades/gandalf");
       const badge = page.getByRole("button", { name: "Infinite combos No reviewed matches" });
       await assertChipLayout(badge);
       await badge.tap();

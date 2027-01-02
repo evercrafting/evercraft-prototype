@@ -47,9 +47,11 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
       await page.waitForFunction(before=>document.querySelector("#ptodds").open!==before,before);
     }
 
-    // Use the contextual Analysis shortcut, not an isolated HTML fixture.
+    // Use the contextual Analysis menu, not an isolated HTML fixture.
     await page.goto(base+"#/analysis/gandalf");
-    await act(page.locator("main.analysis-screen [data-analysis-playtest]"));
+    await page.locator("main.analysis-screen .deck-locked").waitFor();
+    await act(page.getByRole("button",{name:"Open menu",exact:true}));
+    await act(page.locator(".drawer [data-analysis-playtest]"));
     await page.getByRole("heading",{name:"Opening hand",exact:true}).waitFor();
     const saved=await savedCards();
     await summary.waitFor();

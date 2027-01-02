@@ -45,9 +45,14 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
   };
   for(const area of ["analysis","upgrades"]){
    await go(area,"under");await state("invalid");await assertHeader(area,"under");
-   assert.match(await ready.innerText(),/99\s*\/ 100 cards/);
-   assert.match(await ready.innerText(),/1 card short/);
-   assert.match(await ready.innerText(),/Add 1 card/);
+   if(area==="analysis"){
+    assert.equal(await ready.locator("h1").innerText(),"Analysis unlocks at 100 cards");
+    assert.equal(await ready.locator(".deck-locked-count > span").first().innerText(),"1 card to go");
+   }else{
+    assert.match(await ready.innerText(),/99\s*\/ 100 cards/);
+    assert.match(await ready.innerText(),/1 card short/);
+    assert.match(await ready.innerText(),/Add 1 card/);
+   }
    const add=ready.getByRole("link",{name:"Complete Deck"});
    assert.equal(await add.getAttribute("href"),"#/list/under");
    await add.click();await page.waitForURL("**/#/list/under");
@@ -57,18 +62,28 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
     bodyOverflow:document.documentElement.scrollWidth>innerWidth
    }));
    assert(!dimensions.bodyOverflow);assert(dimensions.width<width);
-   assert.match(await ready.innerText(),/106\s*\/ 100 cards/);
-   assert.match(await ready.innerText(),/6 cards over/);
-   assert.match(await ready.innerText(),/Remove 6 cards/);
-   assert.equal(await ready.locator(".deck-readiness-lands dd").first().innerText(),"105");
-   assert.equal(await ready.locator(".deck-readiness-lands dd").count(),1);
+   if(area==="analysis"){
+    assert.equal(await ready.locator(".deck-locked-count > span").first().innerText(),"6 cards over — remove 6");
+    assert.equal(await ready.locator(".deck-readiness-lands,.analysis-live-snapshot,dl").count(),0);
+   }else{
+    assert.match(await ready.innerText(),/106\s*\/ 100 cards/);
+    assert.match(await ready.innerText(),/6 cards over/);
+    assert.match(await ready.innerText(),/Remove 6 cards/);
+    assert.equal(await ready.locator(".deck-readiness-lands dd").first().innerText(),"105");
+    assert.equal(await ready.locator(".deck-readiness-lands dd").count(),1);
+   }
    const edit=ready.getByRole("link",{name:"Edit Decklist"});
    assert.equal(await edit.getAttribute("href"),"#/list/over");
    assert.equal(await edit.innerText(),"Edit Decklist");
    assert.equal(await ready.getByRole("button",{name:"Analyze deck",exact:true}).count(),0);
    assert(Number(await edit.evaluate(el=>el.getBoundingClientRect().height))>=44);
-   await ready.getByText("Commander rules & details",{exact:true}).click();
-   await ready.getByText(/exactly 100 cards, including the commander/).waitFor();
+   if(area==="analysis"){
+    assert.equal(await ready.locator("details").count(),0);
+    assert.equal(await ready.locator("a,button").count(),1);
+   }else{
+    await ready.getByText("Commander rules & details",{exact:true}).click();
+    await ready.getByText(/exactly 100 cards, including the commander/).waitFor();
+   }
    assert.equal(await page.locator(".evercraft-page-notices").count(),0);
    if(process.env.EVERCRAFT_READINESS_SHOTS)await page.screenshot({path:process.env.EVERCRAFT_READINESS_SHOTS+"/"+(wk?"webkit":"chromium")+"-"+area+".png",fullPage:true});
    await go(area,"singleton");await state("invalid");
