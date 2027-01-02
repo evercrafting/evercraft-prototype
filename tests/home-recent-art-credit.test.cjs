@@ -55,3 +55,27 @@ test("Hydration replaces rather than duplicates current artwork credit",()=>{
   assert.match(refresh,/homeCredit\.innerHTML=credit/);
   assert.equal((refresh.match(/refreshCaption\(\);/g)||[]).length,2);
 });
+
+test("Home only uses an inline atomic last-word plus mana group, with full accessible name",()=>{
+ const label=slice("function deckCommanderLabel(","// Only the exceptional overflowing Home labels");
+ const colors=["W","U","B","R","G"],name="Kenrith, the Returned King";
+ const renderLabel=(home)=>runInNewContext(label+"\ndeckCommanderLabel(names,colors,true,home)",{names:[name],colors,home,o:escape,ed:cs=>'<span class="mana">'+cs.map(c=>'<svg>'+c+'</svg>').join("")+'</span>'});
+ const html=renderLabel(true);
+ assert.match(html,/class="vh">Kenrith, the Returned King<\/span>/);
+ assert.match(html,/title="Kenrith, the Returned King"/);
+ assert.match(html,/data-home-commander-prefix="Kenrith, the Returned ">Kenrith, the Returned <\/span><span class="home-commander-tail"><span class="home-commander-last" aria-hidden="true">King<\/span><span class="dt-commander-pips"><span class="mana">(?:<svg>[WUBRG]<\/svg>){5}/);
+ assert.doesNotMatch(renderLabel(false),/home-commander-tail/);
+ assert.match(recent,/deckCommanderLabel\(commander,colors,true,!analysis\)/);
+ assert.match(css,/\.home-page \.recent-deck-name \.dt-commander--home \.home-commander-tail\{[^}]*display:inline-flex;[^}]*white-space:nowrap/);
+ assert.match(css,/\.home-page \.recent-deck-name \.dt-commander--home \.dt-commander-pips\{[^}]*flex:none/);
+ assert.match(css,/\.home-page \.recent-deck-name \.dt-commander--home \.dt-commander-name\{[^}]*max-block-size:calc\(2 \* var\(--ec-leading-subhead\)\)/);
+});
+test("only exceptional overflow shortens the visible prefix and wider layouts restore it",()=>{
+ const code=slice("function fitHomeRecentCommander(","let homeCommanderResize=");
+ const prefix={dataset:{homeCommanderPrefix:"An extraordinarily lengthy commander name "},textContent:""};
+ let capacity=18;
+ const name={clientWidth:140,clientHeight:40,get scrollHeight(){return prefix.textContent.length<=capacity?40:60},querySelector:()=>prefix};
+ const fit=()=>runInNewContext(code+"\nfitHomeRecentCommander(name)",{name});
+ fit();assert.match(prefix.textContent,/… $/);assert.ok(prefix.textContent.length<=capacity);
+ capacity=100;fit();assert.equal(prefix.textContent,prefix.dataset.homeCommanderPrefix);
+});

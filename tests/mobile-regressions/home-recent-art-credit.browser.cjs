@@ -91,7 +91,51 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
     assert.equal(item.fill,"rgba(0, 0, 0, 0)");assert.equal(item.overflow,"anywhere");
     assert.equal(item.shadow,result.recent[0].shadow,"same crisp outline on all artwork brightness");
    }
-   console.log(engine,width,"PASS Recent Decks use the featured artist caption without capsules, crisp outline and long names on light/dark art");
+   // Exercise the real Home renderer's label and CSS, with no persisted test decks.
+   const pips=await screen.evaluate(root=>{
+    const tile=root.querySelector(".home-recent .recent-deck"),original=tile.querySelector(".dt-commander");
+    const cases=[
+      {name:"Ghoulcaller Gisa",colors:["B"]},{name:"Kaalia of the Vast",colors:["W","B","R"]},
+      {name:"Adeline, Resplendent Cathar",colors:["W"]},{name:"Giada, Font of Hope",colors:["W"]},
+      {name:"Atraxa, Grand Unifier",colors:["W","U","B","G"]},{name:"Kenrith, the Returned King",colors:["W","U","B","R","G"]},
+      {name:"An extraordinarily lengthy commander name with many elaborate titles and an unreasonably long finalword",colors:["W","U","B","R","G"]}
+    ];
+    const result=[];
+    const template=document.createElement("template");
+    let current=original;
+    try{
+     for(const item of cases){
+      template.innerHTML=deckCommanderLabel([item.name],item.colors,true,true);
+      const next=template.content.firstElementChild;current.replaceWith(next);current=next;
+      const label=next.querySelector(".dt-commander-name"),prefix=next.querySelector("[data-home-commander-prefix]"),tail=next.querySelector(".home-commander-tail"),group=next.querySelector(".dt-commander-pips"),last=next.querySelector(".home-commander-last");
+      fitHomeRecentCommander(label);
+      const box=label.getBoundingClientRect(),g=group.getBoundingClientRect(),t=tail.getBoundingClientRect(),l=last.getBoundingClientRect(),title=tile.querySelector(".recent-deck-name>b").getBoundingClientRect();
+      const style=getComputedStyle(label),line=parseFloat(style.lineHeight);
+      const symbols=[...group.querySelectorAll("svg,.ms")].map(e=>e.getBoundingClientRect());
+      const full=document.createRange();full.selectNodeContents(prefix);
+      const fullRects=[...full.getClientRects()].filter(r=>r.width>0);
+      const canvas=document.createElement("canvas").getContext("2d");
+      canvas.font=style.fontWeight+" "+style.fontSize+" "+style.fontFamily;
+      const oneLineFits=canvas.measureText(item.name).width+g.width+3<=box.width-3;
+      result.push({name:item.name,colors:item.colors.length,count:symbols.length,full:label.title,visible:prefix.textContent+last.textContent,lines:Math.round(box.height/line),height:box.height,line,gap:box.top-title.bottom,
+       groupVisible:g.left>=box.left-1&&g.right<=box.right+1&&g.top>=box.top-1&&g.bottom<=box.bottom+1,
+       sameRow:symbols.every(r=>Math.abs(r.top-symbols[0].top)<1&&r.width>0),tailTogether:Math.abs(l.top-t.top)<=5&&g.left>=l.right-1,
+       oneLineFits,spanCount:fullRects.length});
+     }
+    }finally{current.replaceWith(original);}
+    return result;
+   });
+   for(const item of pips){
+    assert.equal(item.full,item.name,"full accessible title retained");
+    assert.equal(item.count,item.colors,"all actual pips retained");
+    assert(item.groupVisible&&item.sameRow&&item.tailTogether,"pips stay together beside final word within tile "+JSON.stringify(item));
+    assert(item.height<=item.line*2+1&&item.height>=item.line-1,"at most two lines "+JSON.stringify(item));
+    assert(item.gap>=-1&&item.gap<=3,"existing tight title gap "+JSON.stringify(item));
+    if(item.oneLineFits)assert.equal(item.lines,1,"names that fit must not wrap "+JSON.stringify(item));
+    if(item.name==="Ghoulcaller Gisa"||item.name==="Kaalia of the Vast"&&width>=390)assert.equal(item.visible,item.name,"ordinary names must not be shortened");
+   }
+   assert(pips.at(-1).visible.includes("…"),"extreme name uses an ellipsis and retains all five pips");
+   console.log(engine,width,"PASS Recent Decks use the featured artist caption without capsules, crisp outline, long co-artists and atomic commander pips");
   }
   assert.deepEqual(errors,[]);
  }finally{await browser.close();await host.close();}
