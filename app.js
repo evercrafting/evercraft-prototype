@@ -19731,7 +19731,22 @@ function enlargedNeighbor(view,index){
     // The grid can contain a stale local scan URL or CDN response even
     // when its printing is known. Recover the exact same face, not a
     // different printing or a different card; retain the last decoded frame.
-    const id=printing?.id||upgradeArtworkPrinting(card,sources[0]);
+    let id=printing?.id||upgradeArtworkPrinting(card,sources[0]);
+    // A cached Synergy URL can exist even when its scan is gone and its
+    // printing ID is missing. Resolve the card before declaring it unavailable.
+    if(current()&&name&&!printing&&!exactArtworkPrinting(id)&&neighbor.urgent&&
+       navigator.onLine!==false&&In.lock<=Date.now()){
+      const resolved=await lookupSynergyCard(name,{urgent:true}).catch(()=>null);
+      if(!current())return false;
+      if(resolved&&nt(resolved.n)===nt(name)){
+        const resolvedId=upgradeArtworkPrinting(resolved,upgradeImage(resolved));
+        if(exactArtworkPrinting(resolvedId)){
+          id=resolvedId;
+          neighbor.card=card=resolved;
+          image.dataset.lbs=resolved.s;
+        }
+      }
+    }
     if(current()&&navigator.onLine!==false&&exactArtworkPrinting(id)){
       const exactSources=async()=>{
         const recovered=await recoverPrintingArtwork(sources[0],id,"large");
