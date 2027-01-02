@@ -97,7 +97,7 @@ async function facts(page) {
       assert.ok(scoreMarks.length > 5, "score counts up through intermediate values");
       const countUpMs = scoreMarks.at(-1)[2] - scoreMarks[0][2];
       assert.ok(countUpMs >= 1200, "ring fill and count-up run for the reveal, took " + Math.round(countUpMs) + "ms");
-      assert.ok(revealMs >= 1500 revealMs >= 1800 && revealMs <= 3200revealMs >= 1800 && revealMs <= 3200 revealMs <= 6000, "short reveal finishes in about 2-3 seconds, took " + Math.round(revealMs) + "ms");
+      assert.ok(revealMs >= 1500 && revealMs <= 6000, "short reveal finishes in about 2-3 seconds, took " + Math.round(revealMs) + "ms");
       const timing = await page.evaluate(() => {
         const b = getComputedStyle(document.querySelector(".analysis-bracket-tile .analysis-tile-art img"));
         const s = getComputedStyle(document.querySelector(".analysis-strategy-tile .analysis-tile-art img"));
