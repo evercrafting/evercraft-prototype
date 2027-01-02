@@ -12957,3 +12957,10 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
 .analysis-unready .analysis-compact-role>b{color:var(--text);font-size:var(--ec-type-title3);font-weight:var(--ec-weight-650)}
 .analysis-unready .analysis-compact-role:nth-child(n+3){border-top:1px solid #ffffff14}
 .analysis-unready .analysis-compact-role:nth-child(odd)::after{content:"";height:27px;width:1px;background:#ffffff14;position:absolute;right:0;top:50%;transform:translateY(-50%);pointer-events:none}
+
+/* Keep the approved Forge card look while restoring the chooser row hooks existing checks and account editing use. */
+.forge-analysis-decks .forge-deck-card.row-deck.recent-deck{margin:0;width:100%;min-height:96px;height:96px;padding:12px 14px;border:0;border-radius:18px;background:var(--bg2);box-shadow:0 6px 18px rgba(var(--shadow-rgb),.32)}
+.forge-analysis-decks .forge-deck-card.row-deck.recent-deck:not(:active){background:var(--bg2)}
+.forge-analysis-decks .forge-deck-card .forge-deck-bg.recent-deck-art{position:absolute;top:0;right:0;left:auto;width:68%;height:100%;margin:0;border-radius:0;object-fit:cover}
+.forge-analysis-decks .forge-deck-card .recent-deck-name{display:grid;grid-template-rows:22px 22px 20px;gap:4px}
+.forge-analysis-decks .forge-deck-card .recent-deck-name>b{font-size:var(--ec-type-body);font-weight:var(--ec-weight-680);line-height:var(--ec-leading-x1-25)}

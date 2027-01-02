@@ -8062,7 +8062,7 @@ function forgeDeckRow(item,priority=false){
   const captionId="forge-cover-"+encodeURIComponent(String(deck.id));
   const artHtml=forgeDeckArtMarkup(deck,"forge-deck-bg recent-deck-art",priority)||'<span class="forge-deck-bg recent-deck-art" aria-hidden="true"></span>';
   const safeCmd=cmdMarkup||'<span class="dt-commander"><span class="dt-commander-name"></span><span class="dt-commander-pips"></span></span>';
-  return '<a draggable="false" id="recent-'+forgeEscape(deck.id)+'" href="#/analysis/'+forgeEscape(deck.id)+'" class="forge-deck-card" data-forge-analysis-deck data-forge-bucket="'+item.bucket+'" aria-label="Analyze '+forgeEscape(deck.name)+'" aria-describedby="'+forgeEscape(captionId)+'">'+
+  return '<a draggable="false" id="recent-'+forgeEscape(deck.id)+'" href="#/analysis/'+forgeEscape(deck.id)+'" class="forge-deck-card row-deck recent-deck" data-forge-analysis-deck data-forge-bucket="'+item.bucket+'" aria-label="Analyze '+forgeEscape(deck.name)+'" aria-describedby="'+forgeEscape(captionId)+'">'+
     artHtml+
     '<div class="forge-deck-mask" aria-hidden="true"></div>'+
     '<div class="forge-deck-info recent-deck-name">'+
@@ -8162,7 +8162,7 @@ function mi(){
         '</div>'+
         forgeSegmentedTabsMarkup(classified)+
       '</section>'+
-      '<div id="forge-workshop-results" class="forge-workshop-results">'+forgeWorkshopResultsMarkup(decks)+'</div>':
+      '<div id="forge-workshop-results" class="forge-workshop-results forge-analysis-decks"><h2 id="forge-analysis-title" class="vh">Analysis</h2>'+forgeWorkshopResultsMarkup(decks)+'</div>':
       '<section class="forge-analysis-decks" aria-labelledby="forge-analysis-title"><h2 id="forge-analysis-title" class="vh">Analysis</h2><p class="mut">No decks to analyze yet.</p><a class="btn ec-action ec-action--secondary" href="#/decks">'+m.decks+'Go to Decks</a></section>')+
     '</div></main>';
 }
@@ -15704,7 +15704,7 @@ function deckReadinessMarkup(deck,upgrades=false){
     '</section>'+
     (comboMarkup||themeMarkup?'<section class="sec analysis-compact-card analysis-live-synergy" aria-label="Synergy and combos"><h2>Synergy &amp; combos</h2>'+comboMarkup+themeMarkup+'</section>':"");
   const primaryAction=action&&mode==="ready"&&!running?action.replace('class="btn ec-action deck-readiness-action"','class="btn ec-action ec-action--primary deck-readiness-action"'):action;
-  return '<main class="screen analysis-screen deck-readiness-screen"><section class="deck-readiness analysis-unready" data-state="'+mode+'" data-readiness-deck="'+o(deck.id)+'" data-readiness-view="'+(upgrades==="synergy"?"synergy":upgrades?"upgrades":"analysis")+'">'+
+  return '<main class="screen analysis-screen deck-readiness-screen"><section class="deck-readiness analysis-unready" data-state="'+mode+'" data-readiness-deck="'+o(deck.id)+'" data-readiness-view="'+(upgrades==="synergy"||(!upgrades&&typeof M==="object"&&M&&M.base==="synergy")?"synergy":upgrades?"upgrades":"analysis")+'">'+
     '<div class="deck-readiness-panel analysis-fixit-bar"><div class="deck-readiness-top">'+
     '<span class="deck-readiness-status'+(remaining||!validation.ok||pending?" draft":"")+'">'+o(status)+'</span>'+
     '<p class="deck-readiness-count n"><strong>'+validation.count+'</strong><span>/ 100 cards</span></p></div>'+
