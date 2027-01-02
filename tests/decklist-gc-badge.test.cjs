@@ -31,23 +31,22 @@ test("Game Changer + NEW: GC stacks directly above NEW without moving NEW", () =
   assert.doesNotMatch(css, /\.gc:has\([^)]*ec-card-grid-gc[^)]*\)>\.newtag/, "no rule moves NEW because of the GC badge");
 });
 
-test("Decklist grid Game Changer badge is the orange full-word Game Changer pill", () => {
+test("Decklist grid Game Changer badge is the one-line card-viewer-style Game Changer pill", () => {
   const sel = ":root body #app " + grid + " \\.gc>\\.deck-card-indicators \\.ec-card-grid-gc";
-  const pill = rule(sel);
-  for (const decl of ["height:18px", "border-radius:999px", "border:0",
-    "color:#ff9a6c", "font-size:var(--ec-type-caption)", "font-weight:var(--ec-weight-600)"]) {
-    assert.ok(pill.includes(decl), "pill declares " + decl);
-  }
-  const finalPill = [...css.matchAll(new RegExp(sel + "\\{([^}]*)\\}", "g"))].at(-1)[1];
-  for (const decl of ["background:#f45b24", "color:var(--ink)", "border:0", "border-radius:999px",
-    "font-family:var(--font)", "font-size:var(--ec-type-caption)"]) {
+  const finalPill = [...css.matchAll(new RegExp(sel + "\\{([^}]*)\\}", "g"))].map(m => m[1]).filter(body => body.includes("background:")).at(-1);
+  for (const decl of ["height:18px", "border-radius:9px", "border:0", "white-space:nowrap",
+    "background:linear-gradient(rgba(244,91,36,.16),rgba(244,91,36,.16)),#101010", "color:#ff9a6c",
+    "font-family:var(--font)", "font-size:var(--ec-type-deck-gc-badge)", "font-weight:var(--ec-weight-600)"]) {
     assert.ok(finalPill.includes(decl), "visible decklist pill declares " + decl);
   }
+  assert.doesNotMatch(finalPill, /#f45b24|white-space:normal/, "no solid orange fill and no two-line wrap");
+  assert.match(css, /--ec-type-deck-gc-badge:9\.5px;/, "approved 9.5px badge token");
+  // The card viewer pill keeps its own style.
+  assert.match(css, /\.viewer \.card-panel-market > \.gcword\{[^}]*background:rgba\(244,91,36,\.16\);color:#ff9a6c/);
   assert.doesNotMatch(finalPill, /#e6d3a3|#cdb98c/, "no beige/gold badge colors");
-  assert.match(css, /@media \(min-width:768px\)\{\s*:root body #app #listmain\[data-decklist-layout=grid\] #decklist-results \.gc>\.deck-card-indicators:has\(>\.ec-card-grid-gc\)\{\s*inset:auto auto 8px 8px;/, "desktop pill sits inside the bottom-left corner");
+  assert.match(css, /@media \(min-width:768px\)\{\s*:root body #app #listmain\[data-decklist-layout=grid\] #decklist-results \.gc>\.deck-card-indicators:has\(>\.ec-card-grid-gc\)\{\s*inset:auto auto 15px 8px;/, "desktop pill sits inside the bottom-left corner, level with the dots");
   assert.match(css, /#listmain\[data-decklist-layout=grid\] #decklist-results \.ec-card-grid-gc > \.ec-gc-full\{display:inline\}/, "decklist grid shows the full Game Changer words");
   assert.match(css, /#listmain\[data-decklist-layout=grid\] #decklist-results \.ec-card-grid-gc > \.ec-gc-abbr\{display:none\}/, "decklist grid hides the GC abbreviation");
-  assert.match(rule(":root body #app " + grid + " \\.gc>\\.deck-card-indicators:has\\(>\\.ec-card-grid-gc\\)"), /max-inline-size:calc\(100% - 54px\)/, "reserves the menu hit target");
   assert.match(css, /\.ec-card-grid-gc > \.ec-gc-full\{display:none\}/, "other grids keep the compact GC");
 });
 

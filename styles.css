@@ -7,7 +7,7 @@
 :root{
   --ec-type-large-title:34px;--ec-type-title1:28px;--ec-type-title2:22px;--ec-type-title3:20px;
   --ec-type-headline:17px;--ec-type-body:17px;--ec-type-subhead:15px;--ec-type-footnote:15px;--ec-type-caption:13px;
-  --ec-type-tab:12px;--ec-type-score:34px;--ec-type-stat-lg:34px;--ec-type-hidden:0;--ec-type-glyph:var(--ec-type-title3);--ec-type-emoji:29px;--ec-type-emoji-tab:19px;--ec-type-emoji-lg:34px;--ec-type-emoji-xl:52px;--ec-type-emoji-reaction:26px;--ec-type-emoji-quick:clamp(21px,6vw,26px);--ec-type-emoji-add:24px;--ec-type-emoji-person:28px;--ec-type-display-hero:clamp(3.15rem,7.5vw,6.9rem);--ec-type-display-section:clamp(2rem,3.6vw,3.25rem);--ec-type-display-doc:clamp(2.65rem,6vw,4.25rem);--ec-type-display-doc-section:clamp(1.65rem,4vw,2.15rem);--ec-type-display-hero-mobile:clamp(3rem,12vw,4.8rem);--ec-type-display-entry:clamp(2.9rem,7.5vw,6.4rem);--ec-type-display-entry-section:clamp(1.28rem,3vw,1.8rem);--ec-type-display-entry-mobile:clamp(2.65rem,11.8vw,4.2rem);--ec-type-display-invite:clamp(1.7rem,7.7vw,2.3rem);
+  --ec-type-tab:12px;--ec-type-deck-gc-badge:9.5px;--ec-type-score:34px;--ec-type-stat-lg:34px;--ec-type-hidden:0;--ec-type-glyph:var(--ec-type-title3);--ec-type-emoji:29px;--ec-type-emoji-tab:19px;--ec-type-emoji-lg:34px;--ec-type-emoji-xl:52px;--ec-type-emoji-reaction:26px;--ec-type-emoji-quick:clamp(21px,6vw,26px);--ec-type-emoji-add:24px;--ec-type-emoji-person:28px;--ec-type-display-hero:clamp(3.15rem,7.5vw,6.9rem);--ec-type-display-section:clamp(2rem,3.6vw,3.25rem);--ec-type-display-doc:clamp(2.65rem,6vw,4.25rem);--ec-type-display-doc-section:clamp(1.65rem,4vw,2.15rem);--ec-type-display-hero-mobile:clamp(3rem,12vw,4.8rem);--ec-type-display-entry:clamp(2.9rem,7.5vw,6.4rem);--ec-type-display-entry-section:clamp(1.28rem,3vw,1.8rem);--ec-type-display-entry-mobile:clamp(2.65rem,11.8vw,4.2rem);--ec-type-display-invite:clamp(1.7rem,7.7vw,2.3rem);
   --ec-leading-large-title:41px;--ec-leading-title1:34px;--ec-leading-title2:28px;--ec-leading-title3:25px;
   --ec-leading-body:22px;--ec-leading-subhead:20px;--ec-leading-caption:18px;--ec-leading-tab:14px;
 }
@@ -7005,6 +7005,8 @@ img[data-deck-art-failed]{visibility:hidden}
 #listmain[data-decklist-layout=grid] #decklist-results .grid{
   grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;
 }
+/* Deck Edit grid tiles are size containers so the Game Changer pill can scale to the tile width. */
+#listmain[data-decklist-layout=grid] #decklist-results .grid>.gc{container-type:inline-size}
 #listmain[data-decklist-layout=grid] #decklist-results .gc{
   min-inline-size:0;inline-size:100%;grid-template-rows:auto;
   align-self:start;padding-block-start:0;
@@ -12784,38 +12786,39 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
   color:var(--muted);font-size:var(--ec-type-caption);font-weight:var(--ec-weight-500);
 }
 
-/* Decklist / Deck Edit grid: bottom-left flame-orange Game Changer pill.
-   Reserve the complete 44px dots target plus 2px separation. Wrap the full
-   label at its normal caption size rather than lifting it over printed rules. */
+/* Decklist / Deck Edit grid: owner-approved (Jan 1, 2027, 9:41 PM CT) one-line
+   "Game Changer" pill in the card viewer's style (dark ember fill, orange text),
+   bottom-left and vertically centred on the visible three-dot button.
+   Size exception: Jonathan approved about 9.5px for this badge only, below the
+   13px caption minimum, so the full words fit beside the dots on phone tiles. */
 #listmain[data-decklist-layout=grid] #decklist-results .ec-card-grid-gc > .ec-gc-abbr{display:none}
 #listmain[data-decklist-layout=grid] #decklist-results .ec-card-grid-gc > .ec-gc-full{display:inline}
 :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
-  inset:auto auto 10px 4px;max-inline-size:calc(100% - 50px);
+  inset:auto auto 15px 5px;max-inline-size:none;
 }
 :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){
   bottom:32px;
 }
 :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators .ec-card-grid-gc{
-  height:auto;min-height:18px;padding:1px var(--ec-gc-pill-pad,3px);white-space:normal;text-align:center;
-  letter-spacing:var(--ec-gc-pill-tracking,0);
-  background:#f45b24;color:var(--ink);font-family:var(--font);
-  border:0;border-radius:999px;box-shadow:none;outline:none;
-  font-size:var(--ec-type-caption);line-height:var(--ec-leading-16px);font-weight:var(--ec-weight-600);
-}
-/* Only the narrowest three-column phone cards need a little horizontal
-   compression. Preserve the 13px caption role, vertical scale and dot hitbox. */
-@media (max-width:350px){
-  :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
-    max-inline-size:calc((100% - 50px) / .8);transform:scaleX(.8);transform-origin:left bottom;
-    --ec-gc-pill-pad:2px;--ec-gc-pill-tracking:-.02em;
-  }
+  flex:none;height:18px;min-height:18px;padding:0 5px;white-space:nowrap;text-align:center;
+  letter-spacing:0;
+  background:linear-gradient(rgba(244,91,36,.16),rgba(244,91,36,.16)),#101010;color:#ff9a6c;font-family:var(--font);
+  border:0;border-radius:9px;box-shadow:0 1px 4px rgba(0,0,0,.45);outline:none;
+  font-size:var(--ec-type-deck-gc-badge);line-height:var(--ec-leading-x1);font-weight:var(--ec-weight-600);
+  /* The visible three-dot circle ends 34px from the card's right edge. On tiles
+     too narrow for the full pill, scale it down just enough to keep a 4px gap. */
+  --ec-deck-gc-pill-scale:min(1, calc((100cqi - 43px) / 78.6px));
+  transform:scale(var(--ec-deck-gc-pill-scale));transform-origin:left center;
 }
 @media (min-width:768px){
   :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
-    inset:auto auto 8px 8px;max-inline-size:calc(100% - 54px);
+    inset:auto auto 15px 8px;max-inline-size:none;
   }
   :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){
     bottom:32px;left:8px;
+  }
+  :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators .ec-card-grid-gc{
+    --ec-deck-gc-pill-scale:min(1, calc((100cqi - 46px) / 78.6px));
   }
 }
 

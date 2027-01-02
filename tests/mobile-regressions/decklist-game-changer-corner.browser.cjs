@@ -52,23 +52,27 @@ assert(["webkit","chromium"].includes(engine));
     const where=engine+" "+width+" "+row.id+" "+JSON.stringify(row);
     assert.equal(row.text,"Game Changer",where);
     assert.equal(row.title,"Game Changer",where);
-    assert.ok(row.visible&&row.font>=13,where+" full caption size");
-    assert.equal(row.background,"rgb(244, 91, 36)",where);
-    assert.equal(row.color,"rgb(16, 16, 16)",where);
+    assert.ok(row.visible&&row.font===9.5,where+" approved 9.5px badge size");
+    assert.equal(row.background,"rgb(16, 16, 16)",where);
+    assert.equal(row.color,"rgb(255, 154, 108)",where);
     assert.ok(!row.clipped,where+" label fits without clipping");
     assert.ok(row.m.width>=43.5&&row.m.height>=43.5,where+" existing menu hit target");
-    assert.ok(row.p.right<=row.m.left-.5,where+" strictly beside rather than over menu");
+    assert.ok(row.p.right<=row.m.left+10-3,where+" clear of the visible three-dot button");
     assert.ok(row.p.left>=row.c.left-.5&&row.p.left<=row.c.left+9,where+" left edge");
     assert.ok(row.p.right<=row.c.right+.5&&row.p.top>=row.c.top&&row.p.bottom<=row.c.bottom+.5,where+" full card containment");
-    assert.ok(row.p.height<=36,where+" compact single/two line badge");
-    const offset=row.c.bottom-row.p.bottom;
+    assert.ok(row.p.height<=18.5,where+" one-line badge");
+    const pillCenter=(row.p.top+row.p.bottom)/2;
     if(row.id==="drannith-magistrate"){
      assert.ok(row.t,where+" NEW fixture must be present");
      assert.ok(row.p.bottom<=row.t.top-2,where+" NEW remains unobscured");
-     assert.ok(offset>=30&&offset<=34,where+" directly above NEW");
+     const gap=row.t.top-row.p.bottom;
+     assert.ok(gap>=2&&gap<=8,where+" directly above NEW "+gap);
     }else{
      assert.equal(row.t,null,where);
-     assert.ok(offset>=7&&offset<=11,where+" bottom-left corner rather than rules text");
+     // Vertically centred on the visible 24px three-dot circle (10px inside its 44px target).
+     const dotCenter=(row.m.top+row.m.bottom)/2;
+     assert.ok(Math.abs(pillCenter-dotCenter)<=1.5,where+" level with the three-dot button "+(pillCenter-dotCenter));
+     assert.ok(row.c.bottom-row.p.bottom>=10,where+" bottom-left corner rather than rules text");
     }
    }
    if(width===390){

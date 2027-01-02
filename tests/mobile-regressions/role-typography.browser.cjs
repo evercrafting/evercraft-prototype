@@ -307,7 +307,9 @@ const directoryTypographyPreviews=Array.from({length:40},(_,i)=>{
 
    const expected={hero:"28px",section:"22px",links:"15px",rowTitle:"17px",rowCopy:"15px",badges:"13px",eyebrows:"13px"};
    for(const [group,size] of Object.entries(expected)){
-     assert.deepEqual([...new Set(collected[group].map(x=>x.font))],[size],
+     // Owner-approved exception (Jan 1, 2027): the Deck Edit tile Game Changer pill is 9.5px; every other badge stays 13px.
+     const fonts=collected[group].filter(x=>!(group==="badges"&&x.text==="GCGame ChangerGame Changer"&&x.font==="9.5px")).map(x=>x.font);
+     assert.deepEqual([...new Set(fonts)],[size],
        label+group+" "+JSON.stringify(collected[group].map(x=>x.text+"="+x.font)));
      for(const x of collected[group])assert.match(x.family,/Inter/,label+group+" uses Inter");
    }
