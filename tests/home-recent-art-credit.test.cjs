@@ -1,0 +1,56 @@
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+const {readFileSync}=require("node:fs");
+const {join}=require("node:path");
+const {runInNewContext}=require("node:vm");
+const source=readFileSync(join(__dirname,"../app.js"),"utf8");
+const css=readFileSync(join(__dirname,"../styles.css"),"utf8");
+const slice=(start,end)=>{const a=source.indexOf(start),b=source.indexOf(end,a);assert.ok(a>=0&&b>a);return source.slice(a,b)};
+const credit=slice("function commanderRightsCredit(","function commanderArtworkAttributionBody(");
+const caption=slice("function commanderCoverCaption(","function refreshLoadedCommanderDecorations(");
+const recent=slice(source.includes("function homeRecentArtworkCredit(")?"function homeRecentArtworkCredit(":"function renderRecentDeck(","function emptyStateAction(");
+const escape=value=>String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const deck={id:"private-fixture",name:"Deck fixture",cmd:["commander"],opened:Date.now()};
+const artwork={credit:"Art by Alexander Konstantinov & Genevieve de la Fontaine",rights:"© rights holder",source:"illustration.webp"};
+function render(art=artwork,analysis=false,d=deck){
+  return runInNewContext(credit+caption+recent+"\nrenderRecentDeck(deck,{analysis})",{
+    deck:d,analysis,o:escape,deckCommanderCoverPresentation:()=>art,Ae:()=>["Commander"],Ft:()=>[],ee:x=>x,m:{next:""},
+    decorativeDeckImage:()=>'<span class="recent-deck-art" aria-hidden="true">artwork</span>',
+    deckCommanderLabel:()=>"<span>Commander</span>",commanderArtworkFallbackReason:()=>"held"
+  });
+}
+test("Home artist credit is attached outside hidden artwork and before text rows, exactly once",()=>{
+  const html=render(),a=html.indexOf('data-home-recent-credit'),b=html.indexOf('class="recent-deck-name"');
+  assert.ok(a>html.indexOf('aria-hidden="true">artwork</span>')&&a<b);
+  assert.match(html,/data-full-attribution="Art by Alexander Konstantinov &amp; Genevieve de la Fontaine · © rights holder"/);
+  assert.equal((html.match(/data-commander-rights/g)||[]).length,1);
+  assert.match(html,/href="#\/list\/private-fixture"/);
+});
+test("Forge analysis chooser keeps original caption location and no Home overlay",()=>{
+  const html=render(artwork,true);
+  assert.doesNotMatch(html,/data-home-recent-credit/);
+  assert.match(html,/data-commander-cover-caption><span class="commander-rights-credit/);
+  assert.match(html,/href="#\/analysis\/private-fixture"/);
+});
+test("Unavailable artwork keeps explicit metadata status, no artist on fallback image",()=>{
+  const html=render(null);
+  assert.doesNotMatch(html,/data-commander-rights/);
+  assert.match(html,/data-commander-cover-caption>.*Matching commander artwork has not been approved/);
+});
+test("Home overlay uses shared readable caption, wrap, unobtrusive bottom-right, and cannot intercept taps",()=>{
+  assert.match(css,/\.home-page \.recent-deck-cover>\[data-home-recent-credit\]\s*\{[^}]*inset:auto 6px 6px 6px;[^}]*pointer-events:none/);
+  assert.match(css,/\.home-page \.recent-deck-cover>\[data-home-recent-credit\]>\.commander-rights-credit\s*\{[^}]*font-size:var\(--ec-type-caption\)[^}]*white-space:normal;overflow-wrap:anywhere;text-align:end/);
+  const overlay=css.match(/\.home-page \.recent-deck-cover>\[data-home-recent-credit\]>\.commander-rights-credit\s*\{([^}]*)\}/)?.[1];
+  assert.ok(overlay);
+  assert.match(overlay,/padding:0;border-radius:0/);
+  assert.match(overlay,/color:var\(--muted\);background:transparent/);
+  assert.match(overlay,/font-weight:var\(--ec-weight-400\)/);
+  assert.match(overlay,/text-shadow:0 1px 6px var\(--bg\)/);
+  assert.match(css,/\.home-page \.recent-deck:has\(\.recent-deck-art>img\[data-commander-full-card\]:not\(\[hidden\]\)\)\s*\[data-home-recent-credit\]\{display:none/);
+});
+test("Hydration replaces rather than duplicates current artwork credit",()=>{
+  const refresh=slice("function refreshCommanderDecorationLayer(","function exactDeckCardPreview(");
+  assert.match(refresh,/commanderCoverCaption\(art,deck,!homeCredit\)/);
+  assert.match(refresh,/homeCredit\.innerHTML=credit/);
+  assert.equal((refresh.match(/refreshCaption\(\);/g)||[]).length,2);
+});

@@ -65,10 +65,17 @@ export function createAccountLibrary({enabled=false,storage,reader,currentScope,
     }
     fence(s);return {subject:s.subject,generation:s.generation,decks:rows};
   }
-  async function refreshPage(after=null){
+  // Start the first list read early so it can travel alongside the tombstone
+  // reads. Nothing is written until refreshPage applies it, after tombstones.
+  function prefetchFirstPage(){
+    const pending=Promise.resolve().then(()=>reader.listPage(null));
+    pending.catch(()=>{});
+    return pending;
+  }
+  async function refreshPage(after=null,prefetched=null){
     const s=capture();
     if(after!==null)key(after);
-    const result=await reader.listPage(after);receipt(s,result);
+    const result=await (after===null&&prefetched?prefetched:reader.listPage(after));receipt(s,result);
     if(!Array.isArray(result.decks)||result.decks.length>50||
       !result.decks.every((d,i)=>validSummary(d)&&(!after||d.id>after)&&(!i||d.id>result.decks[i-1].id))||
       (result.next!==null&&(result.decks.length!==50||result.next!==result.decks.at(-1).id)))throw failure();
@@ -148,5 +155,5 @@ export function createAccountLibrary({enabled=false,storage,reader,currentScope,
     fence(s);
     return {...s,next:page.next,count:page.tombstones.length};
   }
-  return {getCached,listCached,refreshPage,refreshDeck,refreshDeletedPage};
+  return {getCached,listCached,refreshPage,refreshDeck,refreshDeletedPage,prefetchFirstPage};
 }
