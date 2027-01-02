@@ -69,7 +69,7 @@ test("vertical pull owns the committed card and paints during a horizontal settl
  test("an on-demand Synergy swipe recovers a stale URL without a cached printing ID",async()=>{
   const first={n:"Example",s:"example"},resolved={...first,sid:"exact"};
   const view={list:["example"],synergy:["Example"]};
-  class FakeImage { naturalWidth=672; async decode(){} }
+  class FakeImage { dataset={}; naturalWidth=672; async decode(){} }
   const get=runInNewContext(take("function enlargedNeighbor(","function warmEnlargedNeighbors")+"\nenlargedNeighbor",{
     W:view,Image:FakeImage,synergyCard:()=>first,enlargedNeighborSources:()=>["stale"],navigator:{onLine:true},
     bn:async url=>{if(url==="stale")throw Error("gone");return {naturalWidth:672}},
