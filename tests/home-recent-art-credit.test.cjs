@@ -79,3 +79,21 @@ test("only exceptional overflow shortens the visible prefix and wider layouts re
  fit();assert.match(prefix.textContent,/… $/);assert.ok(prefix.textContent.length<=capacity);
  capacity=100;fit();assert.equal(prefix.textContent,prefix.dataset.homeCommanderPrefix);
 });
+
+test("Home commander fitting measures only changed widths and retires the previous shelf observer",()=>{
+ const code=slice("let homeCommanderResize=null;","/* Library static material:");
+ let calls=0;const observers=[],shelf={clientWidth:181,isConnected:true,querySelectorAll:()=>[{}]};
+ const context={document:{querySelector:()=>shelf},ResizeObserver:class{
+   constructor(cb){this.cb=cb;this.disconnected=false;observers.push(this)}
+   observe(el){this.el=el}
+   disconnect(){this.disconnected=true}
+ },fitHomeRecentCommander:()=>calls++};
+ const f=runInNewContext(code+"\n({mountHomeRecentCommanderFit,stopHomeRecentCommanderFit})",context);
+ f.mountHomeRecentCommanderFit();assert.equal(calls,1);assert.equal(observers.length,1);
+ observers[0].cb();assert.equal(calls,1);
+ shelf.clientWidth=150;observers[0].cb();assert.equal(calls,2);
+ f.mountHomeRecentCommanderFit();assert.equal(observers[0].disconnected,true);assert.equal(calls,3);
+ f.stopHomeRecentCommanderFit();assert.equal(observers[1].disconnected,true);
+ assert.match(source,/Me\.home=function\(\)\{\s*mountHomeRecentCommanderFit\(\);/);
+ assert.match(source,/function releaseScreenEffects\(\)\{\s*stopHomeRecentCommanderFit\(\);/);
+});
