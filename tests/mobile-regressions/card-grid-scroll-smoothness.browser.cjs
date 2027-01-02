@@ -74,7 +74,7 @@ const tier=src=>(String(src).match(/cards\.scryfall\.io\/(\w+)\//)||[])[1]||"oth
    // Upcoming tile art is decoded ahead of the viewport.
    await page.waitForFunction(()=>window.__decoded.some(src=>/cards\.scryfall\.io\/normal\//.test(src)));
 
-   // Appended batch: existing tiles are the same nodes, new cards arrive in chunks.
+   // Appended batch: existing tiles are the same nodes, new cards arrive in one append.
    await page.evaluate(()=>{
     const list=document.querySelector("[data-release-group=directory-search]");
     window.__before=[...list.children];window.__adds=[];
@@ -92,8 +92,7 @@ const tier=src=>(String(src).match(/cards\.scryfall\.io\/(\w+)\//)||[])[1]||"oth
    });
    assert.equal(appended.same,true,"appended batch does not re-render existing tiles");
    assert.equal(appended.unique,true,"appended batch adds no duplicate cards");
-   assert.ok(appended.adds.length>=2,"new cards mount in more than one chunk: "+JSON.stringify(appended.adds));
-   assert.ok(appended.adds.every(n=>n<=6),"each chunk stays small: "+JSON.stringify(appended.adds));
+   assert.equal(appended.adds.length,1,"new cards mount in one append, not spread over frames: "+JSON.stringify(appended.adds));
    assert.equal(appended.partial,false,"partial append marker never reaches the live grid");
 
    // Viewer keeps the exact printing and the large scan under the tile.
