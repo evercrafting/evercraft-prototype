@@ -32969,7 +32969,7 @@ const reconcileCommanderPolicy=()=>refreshCommanderRuntime().then(()=>{
   // viewer is open. Patch the mounted indicators and the existing viewer
   // panel before the full-screen refresh guard: neither action saves edits,
   // replaces the card tiles, nor closes the viewer.
-  if(key!==commanderRenderedPolicyKey){
+  if(M.base==="list"&&key!==commanderRenderedPolicyKey){
     const listReady=refreshDecklistPolicyIndicators();
     if(document.getElementById("vinfo")&&L.list[L.i])Xt();
     if(listReady){commanderRenderedPolicyKey=key;return;}

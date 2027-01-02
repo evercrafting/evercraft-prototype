@@ -21,9 +21,12 @@ test("revocation removes badges via same verified display path, and suspended vi
  assert.deepEqual(await run({key:null,prior:"verified"}),{calls:["tile","viewer","scheduled"],key:null});
  assert.deepEqual(await run({hidden:true}),{calls:["scheduled"],key:null});
 });
-test("unchanged policy does not churn a mounted viewer; clean other routes keep usual refresh",async()=>{
+test("unchanged policy does not churn a mounted viewer; other routes keep original scoped refresh",async()=>{
  assert.deepEqual(await run({key:"verified",prior:"verified"}),{calls:["scheduled"],key:"verified"});
- assert.deepEqual(await run({route:"cards",viewer:false}),{calls:["tile","full","scheduled"],key:"verified"});
+ assert.deepEqual(await run({route:"cards",viewer:false}),{calls:["full","scheduled"],key:"verified"});
+ assert.deepEqual(await run({route:"cards",viewer:true}),{calls:["full","scheduled"],key:"verified"});
+ assert.deepEqual(await run({route:"home",viewer:false}),{calls:["scheduled"],key:"verified"});
+ assert.deepEqual(await run({route:"home",viewer:true}),{calls:["scheduled"],key:"verified"});
 });
 test("real grid patch is available with viewer open and uses verified card predicate",()=>{
  const fn=source.slice(source.indexOf("function refreshDecklistPolicyIndicators()"),source.indexOf("const reconcileCommanderPolicy="));
