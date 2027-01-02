@@ -13090,6 +13090,6 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
 
 /* Reserve the menu's 44px hit area and its bottom inset below the stat chips. */
 #app .home-resume-section > .home-resume-tile:not(:has(> .deck-tile-art > img[data-commander-full-card]:not([hidden]))) {
-  grid-template-rows: minmax(24px, 1fr) auto minmax(50px, auto);
+  grid-template-rows: minmax(37px, 1fr) auto minmax(50px, auto);
 }
 #app .home-resume-section > .home-resume-tile > .dt-cr { align-self: end; }
