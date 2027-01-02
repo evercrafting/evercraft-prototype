@@ -5,6 +5,7 @@
 const assert=require('node:assert/strict');
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const {serveHomeScreen,useLocalLibrary}=require('../support/local-home-screen.cjs');
+const {scryfallFixtureDrain}=require('../support/scryfall-fixture-drain.cjs');
 const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs');
 const {loadVisualTargets}=require('../support/visual-targets.cjs');
 const targets=loadVisualTargets('library-compact-density',{ordinaryPx:{type:'integer',min:112,max:120},pinnedPx:{type:'integer',min:112,max:120},narrowOrdinaryPx:{type:'integer',min:128,max:144},narrowPinnedPx:{type:'integer',min:128,max:144}});
@@ -37,7 +38,9 @@ const roleIDs=['density-score','density-long-score','density-draft','density-lon
     }
     return r.fulfill({status:404,contentType:'application/json',body:'{}',headers:cors});
    });
-   const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+   const p=await ctx.newPage(),errors=[];
+   const scryfall=scryfallFixtureDrain();
+   await scryfall.attach(p);p.on('pageerror',e=>errors.push(e.message));
    p.setDefaultTimeout(15000);
    await p.goto(host.base+'#/analysis/gisa',{waitUntil:'domcontentloaded'});
    await p.getByRole('button',{name:'Analyze deck',exact:true}).tap();
@@ -68,6 +71,9 @@ const roleIDs=['density-score','density-long-score','density-draft','density-lon
     }
     localStorage.setItem('evercraft.public-price-quotes.v1',JSON.stringify([...entries]));
    },roleIDs);
+   // Let background Scryfall lookups finish before leaving the document.
+   // WebKit reports fetches torn down by navigation as page errors.
+   await scryfall.drain('Library density before deck library navigation');
    await p.goto(host.base+'?compact-density#/decks',{waitUntil:'domcontentloaded'});
    await p.getByRole('button',{name:'Gallery view',exact:true}).click();
    await p.locator('#dt-density-score [data-deck-score]').waitFor();
