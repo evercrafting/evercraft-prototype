@@ -83,15 +83,15 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   for(const card of cards){
     const r=card.rows;
     assert(r.title&&r.commander&&r.status,"Recent Deck retains its title, commander and fallback status container: "+JSON.stringify(card));
-    assert.equal(r.title.font,"17px");assert.equal(r.title.weight,"600");assert.equal(r.title.white,"nowrap");
-    assert.equal(r.commander.font,"15px");assert.equal(r.commander.white,"nowrap");
+    assert.equal(r.title.font,layoutTargets.homeRecentTitleFontPx+"px");assert.equal(r.title.weight,"600");assert.equal(r.title.white,"nowrap");
+    assert.equal(r.commander.font,layoutTargets.homeRecentCommanderFontPx+"px");assert.equal(r.commander.white,"nowrap");
     assert(r.title.top+r.title.height<=r.commander.top+1,JSON.stringify(card));
     if(r.pips)assert(r.commander.top+r.commander.height<=r.pips.top+1,JSON.stringify(card));
     if(r.status.height>0)assert((r.pips?r.pips.top+r.pips.height:r.commander.top+r.commander.height)<=r.status.top+1,JSON.stringify(card));
     if(card.hasApprovedArt)assert(card.creditOverlay,"Approved illustration retains its visible artist credit: "+JSON.stringify(card));
     if(card.creditOverlay){
       const c=card.creditOverlay;
-      assert(!card.fullCardFit&&Math.abs(c.right-6)<=1&&Math.abs(c.bottom-6)<=1&&c.left>=5&&c.top>=0&&c.font==="12px"&&c.white==="normal"&&!c.overflow&&c.full&&c.label===c.text&&c.pointer==="none","Artist credit is legible at bottom right of art, with full attribution: "+JSON.stringify(card));
+      assert(!card.fullCardFit&&Math.abs(c.right-layoutTargets.homeRecentCreditRight)<=1&&Math.abs(c.bottom-layoutTargets.homeRecentCreditBottom)<=1&&c.left>=5&&c.top>=0&&c.font===layoutTargets.homeRecentCreditFontPx+"px"&&c.white==="normal"&&!c.overflow&&c.full&&c.label===c.text&&c.pointer==="none","Artist credit is legible at bottom right of art, with full attribution: "+JSON.stringify(card));
       assert(c.top>=card.timeBadge.top+0&&c.top>=card.artHeight-card.timeBadge.bottom-1,"Credit does not overlap time badge: "+JSON.stringify(card));
     }
   }
@@ -122,7 +122,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
     Math.abs(cards[1].x-cards[0].right-layoutTargets.homeRecentColumnGap)<=1&&Math.abs(cards[2].x-cards[0].x)<=1&&Math.abs(cards[3].x-cards[1].x)<=1&&
     Math.abs(cards[2].y-Math.max(cards[0].bottom,cards[1].bottom)-layoutTargets.homeRecentRowGap)<=1,JSON.stringify(cards));
   if(width<650)assert(Math.abs(density.sectionGap-layoutTargets.homeSectionGap)<=1,JSON.stringify(density));
-  assert.equal(geometry.radius,"20px");assert(geometry.titleSize>=20&&geometry.headingOrder,"restore the original title size and resume-first hierarchy");
+  assert.equal(geometry.radius,layoutTargets.coverRadiusPx+"px");assert(geometry.titleSize>=20&&geometry.headingOrder,"restore the original title size and resume-first hierarchy");
   // The approved shared cinematic header (0be97b1d9bd7) spans both
    // desktop grid tracks. The workspace begins below it, never beside it.
    if(width>=650){

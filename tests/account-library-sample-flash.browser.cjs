@@ -81,6 +81,17 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
     // protected browser suites. Only ordinary verified storage is in scope.
     return json(200,{data:action==='friends.ownCode'?'AB12CD34EF56':[]});
    }
+   if(u.href==='https://api.scryfall.com/cards/collection' && ['OPTIONS','POST'].includes(req.method())){
+    const headers={
+     'Access-Control-Allow-Origin':origin,
+     'Access-Control-Allow-Methods':'POST, OPTIONS',
+     'Access-Control-Allow-Headers':req.headers()['access-control-request-headers']||'content-type'
+    };
+    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+    const {identifiers}=req.postDataJSON();
+    assert(Array.isArray(identifiers),'expected a Scryfall collection lookup');
+    return route.fulfill({status:200,headers,json:{object:'list',data:[],not_found:identifiers,has_more:false}});
+   }
    if(u.origin!==origin)return route.abort();
    const file=path.resolve(root,u.pathname.slice(1)||'index.html');
    if(!file.startsWith(root+'/')||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404});
