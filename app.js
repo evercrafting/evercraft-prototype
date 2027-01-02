@@ -6650,13 +6650,51 @@ function fc(deck,priority){
   return url?'<img class="cardimg" src="'+o(url)+'" alt="'+o(card.n)+'" width="488" height="680"'+
     (priority?' loading="eager" fetchpriority="'+priority+'"':' loading="lazy"')+'>':"";
 }
-function deckCommanderLabel(names,colors,recent=false){
+function deckCommanderLabel(names,colors,recent=false,home=false){
   const full=names.join(" + ");
   const compact=names.map(name=>name.split(/\s*\/\/\s*/,1)[0].trim()).join(" + ");
+  if(home){
+    const words=compact.trim().split(/\s+/),last=words.pop()||"",prefix=words.length?words.join(" ")+" ":"";
+    return '<span class="dt-commander dt-commander--home"><span class="vh">'+o(full)+'</span><span class="dt-commander-name" title="'+o(full)+'"><span aria-hidden="true" data-home-commander-prefix="'+o(prefix)+'">'+o(prefix)+'</span><span class="home-commander-tail"><span class="home-commander-last" aria-hidden="true">'+o(last)+'</span><span class="dt-commander-pips">'+ed(Array.isArray(colors)?colors:[])+'</span></span></span></span>';
+  }
   const name=compact===full?o(full):'<span class="vh">'+o(full)+'</span><span aria-hidden="true">'+o(compact)+'</span>';
   const shell=recent?'<span class="dt-commander">':'<p class="eyebrow dc dt-commander">';
   return shell+'<span class="dt-commander-name" title="'+o(full)+'">'+name+
     '</span><span class="dt-commander-pips">'+ed(Array.isArray(colors)?colors:[])+'</span>'+(recent?'</span>':'</p>');
+}
+// Only the exceptional overflowing Home labels need shortening. Native inline
+// wrapping handles ordinary names; the last word and all pips form a single
+// atomic inline box. Keep the original title and accessible name untouched.
+function fitHomeRecentCommander(name){
+  const prefix=name.querySelector("[data-home-commander-prefix]");
+  if(!prefix||!name.clientWidth)return;
+  const full=prefix.dataset.homeCommanderPrefix;
+  if(prefix.textContent!==full)prefix.textContent=full;
+  const fits=()=>name.scrollHeight<=name.clientHeight+1;
+  if(fits())return;
+  const chars=Array.from(full.trimEnd());
+  let lo=0,hi=chars.length,best="";
+  while(lo<=hi){
+    const n=(lo+hi)>>1,candidate=chars.slice(0,n).join("").trimEnd()+"… ";
+    prefix.textContent=candidate;
+    if(fits()){best=candidate;lo=n+1}else hi=n-1;
+  }
+  prefix.textContent=best;
+}
+let homeCommanderResize=null;
+function stopHomeRecentCommanderFit(){homeCommanderResize?.disconnect();homeCommanderResize=null;}
+function mountHomeRecentCommanderFit(){
+  stopHomeRecentCommanderFit();
+  const shelf=document.querySelector(".home-page .home-recent");
+  if(!shelf)return;
+  const fit=()=>{if(shelf.isConnected)for(const name of shelf.querySelectorAll(".dt-commander--home .dt-commander-name"))fitHomeRecentCommander(name);};
+  fit();
+  if(typeof ResizeObserver==="function"){
+    let width=shelf.clientWidth;
+    homeCommanderResize=new ResizeObserver(()=>{if(shelf.clientWidth!==width){width=shelf.clientWidth;fit();}});
+    homeCommanderResize.observe(shelf);
+  }
+  document.fonts?.ready.then(fit);
 }
 /* Library static material: the original two commander-color glows and
    graphite base are a 128px indexed texture at the gallery's preferred 2.15:1
@@ -6946,6 +6984,7 @@ function primePrimaryCaption(plans,signal){
   },{once:true});
 }
 Me.home=function(){
+  mountHomeRecentCommanderFit();
   updateHomeCardFeed();
   refreshHomeReleases();
 };
@@ -7062,7 +7101,7 @@ function renderRecentDeck(deck,{analysis=false,priority=false}={}) {
     (analysis?decorativeDeckImage(deck,art,"recent",{full:false,priority}):
       '<span class="recent-deck-cover">'+decorativeDeckImage(deck,art,"recent",{full:true,priority})+
       '<span data-home-recent-credit>'+homeRecentArtworkCredit(art,deck)+'</span></span>')+
-    '<div class="recent-deck-name"><b>'+o(deck.name)+'</b>'+deckCommanderLabel(commander,colors,true)+'<span'+(captionId?' id="'+o(captionId)+'"':"")+' data-commander-cover-caption>'+commanderCoverCaption(art,deck,analysis)+'</span>'+
+    '<div class="recent-deck-name"><b>'+o(deck.name)+'</b>'+deckCommanderLabel(commander,colors,true,!analysis)+'<span'+(captionId?' id="'+o(captionId)+'"':"")+' data-commander-cover-caption>'+commanderCoverCaption(art,deck,analysis)+'</span>'+
     (!analysis&&when?'<time class="when" datetime="'+o(new Date(deck.opened).toISOString())+'">'+o(when)+'</time>':"")+'</div><span class="recent-deck-next" aria-hidden="true">'+m.next+'</span>'+
     (showcase ? '</button>' : '</a>');
 }
@@ -29889,6 +29928,7 @@ function supportedLegacyCompanionRoute(){
 function deckWorkspaceRouteBase(base){return base==="deck"?"list":base;}
 function ju(){supportedLegacyCompanionRoute();var e=location.hash.replace(/\?.*$/,"").replace(/^#\/?/,"").split("/"),t=deckWorkspaceRouteBase(e[0]||"home"),n=null,a=null,r=null;return t==="analyze"&&e[1]==="paste"?(t="import",e.splice(1,1)):t==="analyze"?t="tools":t==="paste"?t="import":t==="rules"?t="ask":t==="tools"&&(e[1]==="ask"||e[1]==="stack"||e[1]==="scan")&&(t=e[1]),t==="profile"&&(e[1]==="edit"||e[1]==="account")&&(t="profileedit",e.splice(1,1)),t==="s"&&(n=e[1]||null),(!Object.hasOwn(gs,t)||t==="collections"&&!mountedCollectionsSurface()||t==="signin"&&window.EvercraftAccount?.snapshot?.().state==="signed-in")&&(t="home"),et[t]?(n=e[1]&&e[1]!=="c"?e[1]:Mn(),e[1]==="c"&&e.splice(1,0,n),(!Object.hasOwn(h.decks,n)||!h.decks[n]||h.decks[n].kind==="showcase")&&(n=Object.keys(h.decks).filter(function(s){return h.decks[s].kind!=="showcase"})[0]),e[2]==="c"?a=e[3]:e[2]&&(r=e[2])):(t==="guide"||t==="new"||t==="s"||t==="settings")&&(n=e[1]||null),t==="cards"&&e[1]==="commanders"&&(n="commanders"),!la()&&t!=="s"&&(t="signin",a=null,r=null,n=null),{base:t,id:n,card:a,anchor:r,q:Du()}}
 function releaseScreenEffects(){
+  stopHomeRecentCommanderFit();
   disposeSynergyPage?.();disposeSynergyPage=null;
   collectionRouteController?.abort();collectionRouteController=null;
   cancelPlaytestTokenSearch?.();
