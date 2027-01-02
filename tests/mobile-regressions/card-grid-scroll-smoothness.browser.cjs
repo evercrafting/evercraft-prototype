@@ -62,7 +62,7 @@ const tier=src=>(String(src).match(/cards\.scryfall\.io\/(\w+)\//)||[])[1]||"oth
  try{
   // Compact 3-column phone grid.
   {
-   const {ctx,page,errors}=await openSearch(browser,{width:390,height:844});
+   const {host,ctx,page,errors}=await openSearch(browser,{width:390,height:844});
    const tiles=await page.$$eval("[data-release-group=directory-search] img[data-exact-feed-art]",imgs=>imgs.map(i=>({src:i.getAttribute("src"),release:i.dataset.releaseArt||"",w:i.getBoundingClientRect().width})));
    assert.ok(tiles.length>=24,"search renders the first page");
    assert.ok(tiles[0].w<160,"compact phone tiles stay small: "+tiles[0].w);
@@ -105,11 +105,11 @@ const tier=src=>(String(src).match(/cards\.scryfall\.io\/(\w+)\//)||[])[1]||"oth
    assert.equal(tier(viewer),"large","card viewer keeps the large scan: "+viewer);
    assert.ok(viewer.includes(uuid(1)),"card viewer keeps the tile's exact printing: "+viewer);
    assert.deepEqual(errors,[]);
-   await ctx.close();
+   await ctx.close();await host.close();
   }
   // One-column phone grid: tiles are wide, so they keep the large scan.
   {
-   const {ctx,page,errors}=await openSearch(browser,{width:390,height:844});
+   const {host,ctx,page,errors}=await openSearch(browser,{width:390,height:844});
    await page.evaluate(()=>{const sel=document.querySelector('[data-directory-grid-density="cards"]');sel.value="1";sel.dispatchEvent(new Event("change"))});
    await page.waitForFunction(()=>document.querySelector("[data-directory-grid-columns]")?.dataset.directoryGridColumns==="1");
    // Wide tiles show the large scan: either as the tile source (rendered wide from
@@ -121,7 +121,7 @@ const tier=src=>(String(src).match(/cards\.scryfall\.io\/(\w+)\//)||[])[1]||"oth
    await page.evaluate(()=>{const sel=document.querySelector('[data-directory-grid-density="cards"]');sel.value="3";sel.dispatchEvent(new Event("change"))});
    await page.waitForFunction(()=>document.querySelector("[data-directory-grid-columns]")?.dataset.directoryGridColumns==="3"&&!document.querySelector("img[data-tile-art-upgrade]"));
    assert.deepEqual(errors,[]);
-   await ctx.close();
+   await ctx.close();await host.close();
   }
   console.log("card-grid-scroll-smoothness "+engine+" PASS");
  } finally { await browser.close(); }
