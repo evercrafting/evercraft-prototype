@@ -99,7 +99,30 @@ async function measure(back,overlay=false){
     // click capture records the actual departure with the same 2px contract.
     if(ctx===desktop)await link.evaluate(el=>el.focus({preventScroll:true}));
     await link.evaluate(el=>el.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"}));
-    await library.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    // After a viewport change, the previous Back restoration or a late library
+    // render can move the deck after the first two frames. Establish the
+    // departure position only once the target remains stably in view.
+    // Input and the 2px departure/restoration contracts below are unchanged.
+    await page.evaluate(async()=>{
+     const start=performance.now();
+     let previous="",stable=0,frames=0;
+     while(performance.now()-start<10000){
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      frames++;
+      const lib=document.querySelector("main.decks-screen"),el=lib?.querySelector('a[href="#/list/gisa"]');
+      if(el){
+       const r=el.getBoundingClientRect(),center=r.top+r.height/2;
+       if(center<0||center>innerHeight){
+        el.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+        stable=0;previous="";continue;
+       }
+       const now=[el.isConnected,lib.scrollTop,lib.scrollHeight,Math.round(r.top*10),Math.round(r.height)].join(":");
+       stable=now===previous?stable+1:0;previous=now;
+       if(stable>=12&&frames>=12)return;
+      }else{stable=0;previous="";}
+     }
+     throw Error("Library deck did not settle into view before departure");
+    });
     const before=await library.evaluate(e=>e.scrollTop);
     if(ctx===desktop)await page.evaluate(()=>{
      // Diagnostics only: sample the real route/main/offset and delegate
