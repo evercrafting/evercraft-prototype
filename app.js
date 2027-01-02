@@ -6650,7 +6650,7 @@ function fc(deck,priority){
   return url?'<img class="cardimg" src="'+o(url)+'" alt="'+o(card.n)+'" width="488" height="680"'+
     (priority?' loading="eager" fetchpriority="'+priority+'"':' loading="lazy"')+'>':"";
 }
-function deckCommanderLabel(names,colors,recent=false,home=false){
+function deckCommanderLabel(names,colors,recent=false,home=false,paletteDeck=null){
   const full=names.join(" + ");
   const compact=names.map(name=>name.split(/\s*\/\/\s*/,1)[0].trim()).join(" + ");
   if(home){
@@ -6659,7 +6659,8 @@ function deckCommanderLabel(names,colors,recent=false,home=false){
   }
   const name=compact===full?o(full):'<span class="vh">'+o(full)+'</span><span aria-hidden="true">'+o(compact)+'</span>';
   const shell=recent?'<span class="dt-commander">':'<p class="eyebrow dc dt-commander">';
-  return shell+'<span class="dt-commander-name" title="'+o(full)+'">'+name+
+  const nameStyle=paletteDeck?' style="color:'+bl(qs(paletteDeck))+'"':"";
+  return shell+'<span class="dt-commander-name"'+nameStyle+' title="'+o(full)+'">'+name+
     '</span><span class="dt-commander-pips">'+ed(Array.isArray(colors)?colors:[])+'</span>'+(recent?'</span>':'</p>');
 }
 // Only the exceptional overflowing Home labels need shortening. Native inline
@@ -8077,7 +8078,7 @@ function forgeNeedsAttentionCard(item){
   const landsText=item.lands&&Number.isFinite(item.lands.eff)?item.lands.eff+" lands":"";
   const barLabel=[issueText,landsText].filter(Boolean).join(" · ");
   const fillPct=Math.max(0,Math.min(100,item.count));
-  const cmdMarkup=typeof deckCommanderLabel==="function"?deckCommanderLabel(item.commander,item.colors,true):"";
+  const cmdMarkup=typeof deckCommanderLabel==="function"?deckCommanderLabel(item.commander,item.colors,true,false,deck):"";
   return '<a draggable="false" href="#/list/'+forgeEscape(deck.id)+'" class="forge-hero-card" data-forge-needs-attention="'+forgeEscape(deck.id)+'" aria-label="Edit '+forgeEscape(deck.name)+' in Deck Editor">'+
     forgeDeckArtMarkup(deck,"forge-hero-art",true)+
     '<div class="forge-hero-grad" aria-hidden="true"></div>'+
@@ -8110,7 +8111,7 @@ function forgeScoreRingMarkup(score){
 }
 function forgeDeckRow(item,priority=false){
   const deck=item.deck;
-  const cmdMarkup=typeof deckCommanderLabel==="function"?deckCommanderLabel(item.commander,item.colors,true):"";
+  const cmdMarkup=typeof deckCommanderLabel==="function"?deckCommanderLabel(item.commander,item.colors,true,false,deck):"";
   let metaText="",rightMarkup="";
   if(item.bucket==="needs-work"){
     const status=item.delta>0?item.delta+" over":item.delta<0?Math.abs(item.delta)+" short":item.pending?"Unsaved":"Needs fixes";
