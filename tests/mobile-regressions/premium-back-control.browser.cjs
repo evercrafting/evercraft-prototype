@@ -94,12 +94,25 @@ async function measure(back,overlay=false){
     // A retained library entry must be reached through its real link.
     // Center the target once and let its actual position settle before
     // measuring. Neither raw tap nor mouse click runs locator auto-scroll.
+    // Desktop native focus can scroll a tapped anchor into view between
+    // pointerdown and click. Establish the focus before measuring; the
+    // click capture records the actual departure with the same 2px contract.
+    if(ctx===desktop)await link.evaluate(el=>el.focus({preventScroll:true}));
     await link.evaluate(el=>el.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"}));
     await library.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-    const scroll=await library.evaluate(e=>e.scrollTop);
-    console.log(engine,"Library Back",width,height,"departing",scroll);
+    const before=await library.evaluate(e=>e.scrollTop);
+    await link.evaluate(el=>{
+     window.__backQaDeparture=null;
+     window.addEventListener("click",event=>{
+      if(el.contains(event.target))window.__backQaDeparture=document.querySelector("main.decks-screen")?.scrollTop;
+     },{capture:true,once:true});
+    });
     await tap(link);
     await page.locator("#listmain").waitFor();
+    const scroll=await page.evaluate(()=>window.__backQaDeparture);
+    assert(Number.isFinite(scroll),"real deck-link click must capture departure before navigation");
+    assert(Math.abs(before-scroll)<=2,engine+" Library Back "+width+"x"+height+" input moved pre-settled scroll "+before+" -> "+scroll);
+    console.log(engine,"Library Back",width,height,"departing",scroll);
     await measure(back);
     assert.equal(await back.getAttribute("href"),"#/decks");
     const box=await back.boundingBox();
