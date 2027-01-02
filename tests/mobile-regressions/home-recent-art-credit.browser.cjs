@@ -44,7 +44,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
   await screen.locator("#dt-home-caption-4 .dt-cr .commander-rights-credit").waitFor();
   await screen.locator("#recent-home-caption-3 [data-home-recent-credit] .commander-rights-credit").waitFor();
   await page.evaluate(()=>document.fonts.ready);
-  for(const width of [320,390,430]){
+  for(const width of [320,375,390,402,430,440]){
    await page.setViewportSize({width,height:844});
    const result=await screen.evaluate(async root=>{
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
@@ -132,6 +132,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
     assert(item.height<=item.line*2+1&&item.height>=item.line-1,"at most two lines "+JSON.stringify(item));
     assert(item.gap>=-1&&item.gap<=3,"existing tight title gap "+JSON.stringify(item));
     if(item.oneLineFits)assert.equal(item.lines,1,"names that fit must not wrap "+JSON.stringify(item));
+    if(item.name==="Kaalia of the Vast"&&width>=402)assert.equal(item.lines,1,"Kaalia plus its three symbols fits the full-width iPhone tile "+JSON.stringify(item));
     if(item.name==="Ghoulcaller Gisa"||item.name==="Kaalia of the Vast"&&width>=390)assert.equal(item.visible,item.name,"ordinary names must not be shortened");
    }
    assert(pips.at(-1).visible.includes("…"),"extreme name uses an ellipsis and retains all five pips");
