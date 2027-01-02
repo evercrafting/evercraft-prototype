@@ -12253,9 +12253,34 @@ html body #app [role=tablist].seg.magic-tabs>a{
 .forge-analysis-decks>h2{margin:0;font-size:var(--ec-type-title2);line-height:var(--ec-leading-x1-2);font-weight:var(--ec-weight-650)}
 .forge-analysis-prompt{margin:4px 0 10px;color:var(--muted);font-size:var(--ec-type-subhead);line-height:var(--ec-leading-subhead)}
 .forge-analysis-decks nav{display:grid;gap:8px;min-width:0}
-.forge-analysis-decks .row-deck.recent-deck{margin:0;width:100%;min-width:0}
-.forge-analysis-decks .recent-deck-name{min-width:0}
-.forge-analysis-decks .recent-deck-name>b{white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
+/* Reserve stable rails in the existing 96px chooser row. Two caption lines
+   fit even when a long artist or fallback status replaces the previous one.
+   Unlike Home, this caption remains alongside the actual deck metadata. */
+.forge-analysis-decks .row-deck.recent-deck{margin:0;width:100%;min-width:0;padding-block:6px}
+.forge-analysis-decks .row-deck.recent-deck>:is(.recent-deck-art,.recent-deck-next){margin-block:0;flex:none}
+.forge-analysis-decks .recent-deck-name{
+  display:grid;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:var(--ec-leading-body) var(--ec-leading-subhead) calc(2 * var(--ec-leading-caption));
+  align-content:center;gap:2px;min-width:0;min-block-size:0;
+}
+.forge-analysis-decks .recent-deck-name>b{min-inline-size:0;margin:0;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
+.forge-analysis-decks .recent-deck-name>.dt-commander{
+  display:flex;align-items:center;min-inline-size:0;min-block-size:0;margin:0;gap:4px;flex-wrap:nowrap;
+}
+.forge-analysis-decks .recent-deck-name .dt-commander-name{
+  flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.forge-analysis-decks .recent-deck-name .dt-commander-pips{flex:none;margin:0}
+.forge-analysis-decks .recent-deck-name>[data-commander-cover-caption]{
+  display:block;min-inline-size:0;min-block-size:0;margin:0;max-block-size:calc(2 * var(--ec-leading-caption));overflow:hidden;
+}
+/* Low specificity is intentional: existing held, full-card and failed-art
+   selectors still own visibility. The original full text and rights
+   metadata remain in the linked caption for accessible description. */
+:where(.forge-analysis-decks) [data-commander-cover-caption]>:is(.commander-rights-credit,.commander-cover-status){
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  margin:0;overflow:hidden;white-space:normal;overflow-wrap:anywhere;
+}
 .utilities-hub .utilities-title{max-width:760px;margin:0 auto;padding:12px var(--tools-gutter);font-size:var(--ec-type-title1);line-height:var(--ec-leading-x1);box-sizing:border-box;white-space:normal;text-wrap:balance}
 .utilities-hub .tools-grid{padding-top:4px}
 /* The fifth real Explore destination keeps the same square, text, and press geometry. */
