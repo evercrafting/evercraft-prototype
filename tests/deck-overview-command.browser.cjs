@@ -96,7 +96,8 @@ const noExternalHints = (name, bytes) => name === "/index.html"
     await layout.locator("#subtotal").getByText("106",{exact:true}).waitFor();
     assert.equal(await layout.locator(".overview-ratings").count(),0,"Historical scores must not be displayed as current");
     await page.locator("#capin").getByRole("link",{name:"Analysis",exact:true}).tap();
-    await page.getByText("Previous analysis preserved",{exact:true}).waitFor();
+    await page.locator(".deck-locked").getByText("6 cards over — remove 6",{exact:true}).waitFor();
+    assert.equal(await page.locator(".deck-locked .analysis-live-snapshot,#anrating").count(),0);
     assert.equal(await page.locator("#anrating").count(),0);
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.runs.filter(run=>run.manual).at(-1).score),saved.score);
     await page.goto(server.base+"#/deck/overviewNew");
