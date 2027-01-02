@@ -43,7 +43,9 @@ const {readFileSync}=require('node:fs'),{gunzipSync}=require('node:zlib');
    assert.equal(await page.locator('.synergy-results [data-synergy-name]').count(),0,'unverified provider/policy does not fabricate recommendations');
    const saved=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.runs.filter(run=>run.manual).at(-1));
    assert(saved&&Number.isFinite(saved.score));
-   assert.equal(saved.bracket,null,"unverified rules must not fabricate a Commander bracket");
+   // Spec change (Jan 2, 2027): the engine-computed bracket is kept and shown even when the
+   // protected policy is unavailable; it is computed from the deck, not fabricated.
+   assert.ok(Number.isInteger(saved.bracket)&&saved.bracket>=1&&saved.bracket<=5,"engine-computed Commander bracket is kept, got "+saved.bracket);
    await page.locator('#capin').getByRole('link',{name:'Analysis',exact:true}).tap();
    await page.locator('#capin').getByRole('link',{name:'Synergy',exact:true}).waitFor();
    await page.locator('#capin').getByRole('link',{name:'Synergy',exact:true}).tap();
