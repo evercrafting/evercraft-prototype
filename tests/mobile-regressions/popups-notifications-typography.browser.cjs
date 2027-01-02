@@ -264,6 +264,16 @@ async function inspect(page,selector){
     await picker.waitFor({state:"hidden"});
 
     await page.goto(host.base+"#/synergy/gandalf",{waitUntil:"domcontentloaded"});
+    await page.locator('.deck-locked[data-readiness-view="synergy"]').waitFor({state:"visible"});
+    assert.equal(await page.locator(".infinite-combo-chip").count(),0,label+"locked Synergy hides combo results");
+    // Use an incomplete deck to retain coverage of the legacy Upgrades combo chip.
+    await page.evaluate(()=>{
+      const state=JSON.parse(localStorage.ec5);
+      const deck=state.decks.gandalf||{id:"gandalf",name:"Combo chip QA",cmd:["gandalf-the-white"],pr:{},runs:[]};
+      state.decks["combo-chip-qa"]={...JSON.parse(JSON.stringify(deck)),id:"combo-chip-qa",kind:"custom",cmd:["gandalf-the-white"],cards:{"gandalf-the-white":1,plains:1},runs:[]};
+      localStorage.ec5=JSON.stringify(state);
+    });
+    await page.goto(host.base+"?combo-chip#/upgrades/combo-chip-qa",{waitUntil:"domcontentloaded"});
     const combo=page.locator(".infinite-combo-chip");
     await combo.waitFor({state:"visible"});
     const content=await combo.evaluate(e=>{

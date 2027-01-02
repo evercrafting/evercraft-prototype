@@ -82,7 +82,7 @@ const near=(a,b,label)=>assert(Math.abs(a-b)<1,label+": "+a+" vs "+b);
           const b=a.getBoundingClientRect(),glyph=a.querySelector("svg"),g=glyph.getBoundingClientRect();
           return {text:a.textContent.trim(),width:b.width,height:b.height,center:b.x+b.width/2,gx:g.x+g.width/2,gw:g.width,gh:g.height,
             radius:getComputedStyle(a).borderTopLeftRadius,ink:getComputedStyle(glyph).color,
-            selected:a.getAttribute("aria-current")==="page",hit:a.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)),fits:a.scrollWidth<=a.clientWidth+1};
+            locked:a.hasAttribute("data-deck-locked"),locks:a.querySelectorAll(".deck-dock-lock").length,selected:a.getAttribute("aria-current")==="page",hit:a.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)),fits:a.scrollWidth<=a.clientWidth+1};
         });
         const home=el.querySelector("a.home"),hr=home.getBoundingClientRect(),img=home.querySelector("img"),ir=img.getBoundingClientRect();
         return {outer:s.borderTopLeftRadius,pill:p.borderTopLeftRadius,tint:back.backgroundColor,width:r.width,height:r.height,left:r.left,right:r.right,
@@ -103,7 +103,10 @@ const near=(a,b,label)=>assert(Math.abs(a-b)<1,label+": "+a+" vs "+b);
       for(const i of contextual.items){
         assert(i.width>=44&&i.height===52&&i.hit&&i.fits,label+" hit/label "+JSON.stringify(i));
         near(i.gx,i.center,i.text);assert.equal(i.gw,target.glyphPx);assert.equal(i.gh,target.glyphPx);assert.equal(i.radius,px(target.selectionRadiusPx));
-        const expected=i.selected?contextual.selectedInk:contextual.inactiveInk;
+        const shouldLock=i.text==="Analysis"||i.text==="Synergy";
+        assert.equal(i.locked,shouldLock,label+" locked state "+i.text);
+        assert.equal(i.locks,shouldLock?1:0,label+" lock badge "+i.text);
+        const expected=shouldLock?"rgb(146, 146, 146)":i.selected?contextual.selectedInk:contextual.inactiveInk;
         const expectedRGB=await page.evaluate(color=>{const t=document.createElement("span");t.style.color=color;document.body.append(t);const v=getComputedStyle(t).color;t.remove();return v;},expected);
         assert.equal(i.ink,expectedRGB,label+" existing route color "+i.text);
       }
