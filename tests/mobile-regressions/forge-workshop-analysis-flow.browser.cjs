@@ -61,23 +61,23 @@ assert(["chromium","webkit"].includes(engine));
       await page.locator('main.forge-analysis-hub a[data-forge-analysis-deck][href="#/analysis/overDeck"]').tap();
       await page.waitForURL("**/#/analysis/overDeck");
 
-      // Unready Analysis shows slim fix-it bar + live client-side snapshot, NO dead-end gate title, NO Synergy tab in dock
-      const analysis=page.locator("main.analysis-screen");
-      await analysis.waitFor();
-      const text=await analysis.innerText();
-      assert.match(text,/3 cards over/);
-      assert.match(text,/Deck snapshot/);
-      assert.match(text,/Mana curve/);
-      assert.doesNotMatch(text,/Ready to refine your deck\?/);
-      assert.deepEqual(await page.locator("#capin a:not(.home)").allTextContents(),["Deck","Analysis","Synergy"]);
-
-      // Direct navigation to #/synergy/overDeck renders unified Analysis (no "Discover your deck synergies" blocker)
-      await page.goto(host.base+"#/synergy/overDeck",{waitUntil:"domcontentloaded"});
-      await analysis.waitFor();
-      assert.doesNotMatch(await analysis.innerText(),/Discover your deck synergies/);
+      // Unready decks show one clean locked screen in both Analysis and Synergy.
+      const analysis=page.locator("main.analysis-screen .deck-locked");
+      for(const area of ["analysis","synergy"]){
+        if(area==="synergy")await page.goto(host.base+"#/synergy/overDeck",{waitUntil:"domcontentloaded"});
+        const locked=page.locator('.deck-locked[data-readiness-view="'+area+'"]');
+        await locked.waitFor();
+        assert.equal(await locked.locator("h1").innerText(),(area==="analysis"?"Analysis":"Synergy")+" unlocks at 100 cards");
+        assert.equal(await locked.locator(".deck-locked-count > span").first().innerText(),"3 cards over — remove 3");
+        assert.equal(await locked.locator("a,button").count(),1);
+        assert.equal(await locked.getByRole("link",{name:"Edit Decklist"}).getAttribute("href"),"#/list/overDeck");
+        assert.equal(await page.locator("main.analysis-screen :is(.analysis-live-snapshot,.analysis-live-synergy,.analysis-compact-curve,dl)").count(),0);
+        assert.doesNotMatch(await page.locator("main.analysis-screen").innerText(),/Deck snapshot|Mana curve|Discover your deck synergies/);
+        assert.deepEqual(await page.locator("#capin a:not(.home)").allTextContents(),["Deck","Analysis","Synergy"]);
+      }
 
       assert.deepEqual(errors,[]);
-      console.log(engine,"Forge workshop, Needs attention -> Deck Editor, Tesla blue dots, and unified unready Analysis PASS");
+      console.log(engine,"Forge workshop, Needs attention -> Deck Editor, Tesla blue dots, and locked unready Analysis and Synergy PASS");
     }finally{await ctx.close();}
   }finally{await browser?.close();await host.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

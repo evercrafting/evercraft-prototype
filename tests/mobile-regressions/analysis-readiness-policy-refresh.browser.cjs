@@ -31,8 +31,19 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   await button().waitFor();
   const first=await button().elementHandle();
   assert.equal(await p.locator('[data-commander-target-panel]').count(),0,'policy has not rendered yet');
-  release();
-  await p.locator('[data-commander-target-panel]').waitFor({state:'attached'});
+  await p.evaluate(()=>{
+  window.qaPolicyRedraw=false;
+  const main=document.querySelector('main.analysis-screen.deck-readiness-screen');
+  const observer=new MutationObserver(()=>{
+   if(!main.isConnected&&document.querySelector('main.analysis-screen.deck-readiness-screen')){
+    window.qaPolicyRedraw=true;observer.disconnect();
+   }
+  });
+  observer.observe(main.parentElement,{childList:true});
+ });
+ release();
+  await p.waitForFunction(()=>window.qaPolicyRedraw===true);
+ assert.equal(await p.locator('[data-commander-target-panel]').count(),0,'locked Analysis stays clear of extra panels');
   assert.equal(await first.evaluate(el=>el.isConnected&&el===document.querySelector('#ovan')),true,
    'late Commander policy keeps the unchanged Analyze deck button');
   assert.equal(await p.locator('#ovan').count(),1);
@@ -44,8 +55,19 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   gate=policy();
   await p.goto(host.base+'?second#/analysis/kaalia',{waitUntil:'domcontentloaded'});
   await p.locator('.deck-readiness[data-readiness-deck="kaalia"]').waitFor();
-  release();
-  await p.locator('[data-commander-target-panel]').waitFor({state:'attached'});
+  await p.evaluate(()=>{
+  window.qaPolicyRedraw=false;
+  const main=document.querySelector('main.analysis-screen.deck-readiness-screen');
+  const observer=new MutationObserver(()=>{
+   if(!main.isConnected&&document.querySelector('main.analysis-screen.deck-readiness-screen')){
+    window.qaPolicyRedraw=true;observer.disconnect();
+   }
+  });
+  observer.observe(main.parentElement,{childList:true});
+ });
+ release();
+  await p.waitForFunction(()=>window.qaPolicyRedraw===true);
+ assert.equal(await p.locator('[data-commander-target-panel]').count(),0,'locked Analysis stays clear of extra panels');
   assert.equal(await p.locator('.deck-readiness').getAttribute('data-readiness-deck'),'kaalia');
 
   await p.evaluate(()=>{location.hash='#/analysis/gisa';});

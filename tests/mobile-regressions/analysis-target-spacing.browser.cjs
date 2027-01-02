@@ -20,7 +20,11 @@ const {commanderBrowserFixture}=require("../support/commander-policy-browser.cjs
   });
   const page=await ctx.newPage();page.setDefaultTimeout(15000);
   await page.goto(host.base+"#/analysis/gisa",{waitUntil:"domcontentloaded"});
-  const panel=page.locator("[data-commander-target-panel]");
+  await page.locator(".deck-locked").waitFor();
+  // Bracket settings remain available after analysis in Bracket details.
+  await page.locator(".deck-locked").getByRole("button",{name:"Analyze deck",exact:true}).click();
+  await page.locator("main.analysis-screen.analysis-compact [data-a='analysisbracket']").click({timeout:60000});
+  const panel=page.locator(".analysis-detail-sheet [data-commander-target-panel]");
   const select=panel.locator("select[data-commander-target]");
   const confirm=panel.getByRole("button",{name:"Confirm target",exact:true});
   await select.waitFor();await confirm.waitFor();

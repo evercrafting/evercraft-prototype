@@ -98,7 +98,7 @@ const roleIDs=['density-score','density-long-score','density-draft','density-lon
      assert(!row.overflow&&!row.metaOverflow&&!row.flagTextClipped,msg+' no tile, metadata or status text overflow');
      assert(row.menu.width>=43.9&&row.menu.height>=43.9,msg+' menu target');
      const center=r=>(r.top+r.bottom)/2;
-     near(center(row.card),center(row.art),msg+' art centered');near(center(row.card),center(row.menu),msg+' menu centered');
+     near(center(row.card),center(row.art),msg+' art centered');near(row.card.bottom-row.menu.bottom,3,msg+' menu bottom inset');
      const centerX=r=>(r.left+r.right)/2;
      for(const part of [row.title,row.meta,row.credit].filter(Boolean))near(centerX(row.copy),centerX(part),msg+' shared copy rail');
      for(const part of [row.art,row.copy,row.credit,row.menu,...row.flags,...row.chips.map(c=>c.box)].filter(Boolean)){
@@ -135,40 +135,7 @@ const roleIDs=['density-score','density-long-score','density-draft','density-lon
      const reference=(rows[0].menu.left+rows[0].menu.right)/2-rows[0].card.left;
      assert(Math.abs(center-reference)<=.5,label+' '+row.id+' options button center aligned between pinned and ordinary rows '+center+' vs '+reference);
     }
-    // Move the existing status element between roles without reloading; restore
-    // the original element afterward so later viewports start unchanged.
-    await p.evaluate(async()=>{
-     const source=document.querySelector('#dlist>.library-cover>.dt-flags>.lo-tag');
-     if(!source)throw Error('Last opened badge required for alignment check');
-     const parent=source.parentElement,next=source.nextSibling;
-     const snapshot=()=>[...document.querySelectorAll('#dlist>.library-cover')].map(el=>{
-      const c=el.getBoundingClientRect();
-      return {id:el.id,values:['.dt-txt','.dt-meta','.dt-cr','.dt-more'].map(sel=>{
-       const n=el.querySelector(sel);if(!n)return null;const r=n.getBoundingClientRect();
-       return [r.left-c.left,r.right-c.left,r.top-c.top].map(v=>Math.round(v*100)/100);
-      })};
-     });
-     const baseline=snapshot(),errors=[];
-     try{
-      for(const id of ['dt-density-draft','dt-density-unscored','dt-density-long-score','dt-density-pinned-score','dt-density-pinned-draft','dt-mdfc']){
-       const target=document.getElementById(id)?.querySelector(':scope>.dt-flags');
-       if(!target)throw Error('Missing status container: '+id);
-       target.prepend(source);
-       await new Promise(r=>requestAnimationFrame(r));
-       const moved=snapshot();
-       for(let i=0;i<baseline.length;i++){
-        const a=baseline[i],b=moved[i];
-        if(a.id!==b.id){errors.push('row order changed');continue;}
-        a.values.forEach((v,j)=>{
-         const w=b.values[j];
-         if(!v||!w){if(v!==w)errors.push(a.id+' missing rail');return;}
-         v.forEach((n,k)=>{if(Math.abs(n-w[k])>.5)errors.push(a.id+' rail '+j+' shifted when Last opened moved to '+id+': '+JSON.stringify({before:v,after:w}));});
-        });
-       }
-      }
-     }finally{parent.insertBefore(source,next)}
-     if(errors.length)throw Error(errors.join('\n'));
-    }).catch(e=>{throw new Error(label+' moving Last opened preserves aligned rails: '+e.message)});
+    assert(rows.every(row=>!row.last),label+' no Last opened badges');
     const s=rows.find(r=>r.id==='dt-density-score'),d=rows.find(r=>r.id==='dt-density-draft');
     assert(s.score&&s.price&&d.draft,label+' genuine score/price retained vs draft');
     assert.equal(d.chips[0].text,'1 / 100 · Draft');
