@@ -1,4 +1,3 @@
-import {mountGrimoireWishlist} from "./grimoire-wishlist.mjs";
 // Opt-in synthetic workspace only. Application routes must not import this until #119 acceptance.
 import {COLLECTION_LIMITS,collectionOwnership,collectionSnapshotReview,reviewCollectionFile,collectionValueSummary} from "./collection-store.mjs";
 
@@ -663,7 +662,7 @@ export function mountBinderPreview(host,api,{signal,registerRefresh,registerCont
       try{await refresh()}catch{}
     }finally{pending=false;retryButton.disabled=false;cancelPreparation.disabled=false;scheduleRevalidation();}
   }
-  const wishes=wishlist?mountGrimoireWishlist({...wishlist,signal,add,button}):null;
+  const wishes=wishlist?wishlist.mount({...wishlist,signal,add,button}):null;
   function render(){
     if(!current())return;
     scanAbort?.abort();scanAbort=null;clearTimeout(lookupTimer);lookupTimer=null;lookupAbort?.abort();lookupAbort=null;inspectionAbort?.abort();inspectionAbort=null;stopPageDetails(true);releaseWarmImages();
@@ -1394,5 +1393,3 @@ export function mountSessionBinderPreview(host,wishlist){
     close(){closed=true;stop();}
   });
 }
-
-

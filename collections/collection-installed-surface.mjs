@@ -1,3 +1,4 @@
+import {mountGrimoireWishlist} from "./grimoire-wishlist.mjs";
 import {openViewerWishSession} from "./wishlist-viewer.mjs";
 // Installed #119 route/lifetime composition. The existing protected bootstrap
 // is the only caller that may enable it. No URL, user storage, global fixture
@@ -106,7 +107,7 @@ export function bindInstalledCollectionsRoutes({ports,mountCollection,mountOwner
 export function createInstalledCollectionsSurface(options={}){
  if(options?.enabled!==true)return null;
  const ports=createInstalledCollectionPorts(options);
- return bindInstalledCollectionsRoutes({ports,wishlist:{client:options.client,catalog:options.catalog},mountCollection:(host,view)=>mountVerifiedCollectionsWorkspace(host,{...view,wishlist:{account:view.account,client:options.client,catalog:options.catalog}}),
+ return bindInstalledCollectionsRoutes({ports,wishlist:{client:options.client,catalog:options.catalog},mountCollection:(host,view)=>mountVerifiedCollectionsWorkspace(host,{...view,wishlist:{mount:mountGrimoireWishlist,account:view.account,client:options.client,catalog:options.catalog}}),
   mountOwnership:mountVerifiedDeckOwnership,resolveIdentity:options.resolveIdentity});
 }
 
@@ -132,5 +133,5 @@ export function createRetainedCollectionsSurface({enabled=false,account,client,c
   return createVerifiedCollectionConnection({account:scopedAccount,scope,readInventory,sender,
    describe:catalog.describeExactPrinting.bind(catalog),catalog,signal});
  }});
- return bindInstalledCollectionsRoutes({ports,wishlist:{client,catalog},mountCollection:(host,view)=>mountVerifiedCollectionsWorkspace(host,{...view,wishlist:{account:view.account,client,catalog}}),collectionOnly:true});
+ return bindInstalledCollectionsRoutes({ports,wishlist:{client,catalog},mountCollection:(host,view)=>mountVerifiedCollectionsWorkspace(host,{...view,wishlist:{mount:mountGrimoireWishlist,account:view.account,client,catalog}}),collectionOnly:true});
 }
