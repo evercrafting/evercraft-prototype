@@ -13006,3 +13006,11 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
 #app .decks-screen[data-library-layout=gallery] #dlist > .library-cover > .dt-cr {
   max-width: calc(100% - 76px);
 }
+
+/* Keep all three stats above the menu's touch target, including on narrow phones. */
+#app .decks-screen[data-library-layout=gallery] #dlist > .library-cover > .dt-txt {
+  translate: 0 -14px;
+}
+#app .decks-screen[data-library-layout=gallery] #dlist > .library-cover:not(:has(> .dt-cr)) > .dt-txt {
+  translate: 0 -44px;
+}
