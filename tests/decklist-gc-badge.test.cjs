@@ -15,16 +15,16 @@ test("Decklist grid Game Changer badge sits bottom-left in NEW's exact spot", ()
   const gc = rule(grid + " \\.gc>\\.deck-card-indicators:has\\(>\\.ec-card-grid-gc\\)");
   const nw = rule(grid + " \\.grid \\.gc>\\.newtag");
   assert.match(gc, /position:absolute/);
-  assert.match(gc, /inset:auto auto 10px 6px;/, "GC uses NEW's bottom-left inset");
-  assert.match(nw, /inset:auto auto 10px 6px;/, "NEW stays fixed at bottom-left");
+  assert.match(gc, /inset:auto auto 4px 4px;/, "GC uses NEW's bottom-left inset");
+  assert.match(nw, /inset:auto auto 4px 4px;/, "NEW stays fixed at bottom-left");
   assert.doesNotMatch(css, /\.gc:has\(>\.flag\)>\.deck-card-indicators:has\(>\.ec-card-grid-gc\)/, "old top-left flag offset is gone");
   assert.doesNotMatch(gc, /inset:6px auto auto 6px/, "GC no longer sits over the card name at top-left");
 });
 
 test("Game Changer + NEW: GC stacks directly above NEW without moving NEW", () => {
   const stacked = rule(grid + " \\.gc:has\\(>\\.newtag\\)>\\.deck-card-indicators:has\\(>\\.ec-card-grid-gc\\)");
-  // NEW: bottom 10px, height 18px, plus a 4px gap => GC bottom 32px.
-  assert.match(stacked, /bottom:32px;/);
+  // NEW: bottom 4px, height 18px, plus a 4px gap => GC bottom 26px.
+  assert.match(stacked, /bottom:26px;/);
   assert.doesNotMatch(stacked, /(^|;)\s*(top|left|inset):/, "stacking only lifts GC");
   const nw = rule(grid + " \\.grid \\.gc>\\.newtag");
   assert.match(nw, /height:18px;/);
@@ -44,7 +44,7 @@ test("Decklist grid Game Changer badge is the one-line card-viewer-style Game Ch
   // The card viewer pill keeps its own style.
   assert.match(css, /\.viewer \.card-panel-market > \.gcword\{[^}]*background:rgba\(244,91,36,\.16\);color:#ff9a6c/);
   assert.doesNotMatch(finalPill, /#e6d3a3|#cdb98c/, "no beige/gold badge colors");
-  assert.match(css, /@media \(min-width:768px\)\{\s*:root body #app #listmain\[data-decklist-layout=grid\] #decklist-results \.gc>\.deck-card-indicators:has\(>\.ec-card-grid-gc\)\{\s*inset:auto auto 15px 8px;/, "desktop pill sits inside the bottom-left corner, level with the dots");
+  assert.match(css, /@media \(min-width:768px\)\{\s*:root body #app #listmain\[data-decklist-layout=grid\] #decklist-results \.gc>\.deck-card-indicators:has\(>\.ec-card-grid-gc\)\{\s*inset:auto auto 4px 4px;/, "desktop pill sits inside the bottom-left corner with an even inset");
   assert.match(css, /#listmain\[data-decklist-layout=grid\] #decklist-results \.ec-card-grid-gc > \.ec-gc-full\{display:inline\}/, "decklist grid shows the full Game Changer words");
   assert.match(css, /#listmain\[data-decklist-layout=grid\] #decklist-results \.ec-card-grid-gc > \.ec-gc-abbr\{display:none\}/, "decklist grid hides the GC abbreviation");
   assert.match(css, /\.ec-card-grid-gc > \.ec-gc-full\{display:none\}/, "other grids keep the compact GC");

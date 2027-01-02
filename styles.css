@@ -6545,7 +6545,7 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
 }
 /* Keep all Decklist grid badges inside the 146/204 card frame so every row and column gap is 100% identical. */
 #listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.newtag{
-  position:absolute;grid-area:1/1/2/2;inset:auto auto 10px 6px;z-index:3;
+  position:absolute;grid-area:1/1/2/2;inset:auto auto 4px 4px;z-index:3;
   height:18px;padding-inline:6px;border-radius:999px;
   border:1px solid rgba(74,222,128,.38);background:rgba(15,15,15,.86);
   -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
@@ -7019,11 +7019,11 @@ img[data-deck-art-failed]{visibility:hidden}
 }
 /* Decklist grid Game Changer badge: bottom-left, in NEW's exact spot; directly above NEW when the card is also NEW. */
 #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
-  position:absolute;grid-area:1/1/2/2;inset:auto auto 10px 6px;z-index:3;
+  position:absolute;grid-area:1/1/2/2;inset:auto auto 4px 4px;z-index:3;
   min-height:0;padding:0;pointer-events:none;
 }
 #listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){
-  bottom:32px;
+  bottom:26px;
 }
 #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators .ec-card-grid-gc{
   height:18px;min-height:18px;padding:0 6px;border-radius:999px;
@@ -12676,10 +12676,10 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
    The full Game Changer name remains in the accessible label and card viewer. */
 .ec-card-grid-gc > .ec-gc-full{display:none}
 :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
-  inset:auto auto 6px 4px;max-inline-size:calc(100% - 54px);
+  inset:auto auto 4px 4px;max-inline-size:calc(100% - 54px);
 }
 :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){
-  bottom:32px;
+  bottom:26px;
 }
 :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators .ec-card-grid-gc{
   display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
@@ -12788,16 +12788,17 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
 
 /* Decklist / Deck Edit grid: owner-approved (Jan 1, 2027, 9:41 PM CT) one-line
    "Game Changer" pill in the card viewer's style (dark ember fill, orange text),
-   bottom-left and vertically centred on the visible three-dot button.
+   in the true bottom-left corner of the card, 4px from its left and bottom edges,
+   matching NEW. When both are present, Game Changer stacks 4px above NEW.
    Size exception: Jonathan approved about 9.5px for this badge only, below the
    13px caption minimum, so the full words fit beside the dots on phone tiles. */
 #listmain[data-decklist-layout=grid] #decklist-results .ec-card-grid-gc > .ec-gc-abbr{display:none}
 #listmain[data-decklist-layout=grid] #decklist-results .ec-card-grid-gc > .ec-gc-full{display:inline}
 :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
-  inset:auto auto 15px 5px;max-inline-size:none;
+  inset:auto auto 4px 4px;max-inline-size:none;
 }
 :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){
-  bottom:32px;
+  bottom:26px;
 }
 :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators .ec-card-grid-gc{
   flex:none;height:18px;min-height:18px;padding:0 5px;white-space:nowrap;text-align:center;
@@ -12808,20 +12809,39 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
   /* The visible three-dot circle ends 34px from the card's right edge. On tiles
      too narrow for the full pill, scale it down just enough to keep a 4px gap. */
   --ec-deck-gc-pill-scale:min(1, calc((100cqi - 43px) / 78.6px));
-  transform:scale(var(--ec-deck-gc-pill-scale));transform-origin:left center;
+  transform:scale(var(--ec-deck-gc-pill-scale));transform-origin:left bottom;
 }
 @media (min-width:768px){
   :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
-    inset:auto auto 15px 8px;max-inline-size:none;
+    inset:auto auto 4px 4px;max-inline-size:none;
   }
   :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){
-    bottom:32px;left:8px;
+    bottom:26px;left:4px;
   }
   :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators .ec-card-grid-gc{
     --ec-deck-gc-pill-scale:min(1, calc((100cqi - 46px) / 78.6px));
   }
 }
 
+/* Deck Edit grid New tag matches the Game Changer pill's typography and height. */
+:root body #app #listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.newtag{
+ height:18px;min-height:18px;padding:0 5px;border-radius:9px;box-sizing:border-box;
+ font-family:var(--font);font-size:var(--ec-type-deck-gc-badge);font-weight:var(--ec-weight-600);
+ line-height:var(--ec-leading-x1);letter-spacing:0;text-transform:none;
+ --ec-deck-new-pill-scale:min(1, calc((100cqi - 43px) / 78.6px));
+ transform:scale(var(--ec-deck-new-pill-scale));transform-origin:left bottom;
+}
+:root body #app #listmain[data-decklist-layout=grid] #decklist-results .grid .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){
+ bottom:calc(8px + 18px * min(1, calc((100cqi - 43px) / 78.6px)));
+}
+@media (min-width:768px){
+ :root body #app #listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.newtag{
+  --ec-deck-new-pill-scale:min(1, calc((100cqi - 46px) / 78.6px));
+ }
+ :root body #app #listmain[data-decklist-layout=grid] #decklist-results .grid .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){
+  bottom:calc(8px + 18px * min(1, calc((100cqi - 46px) / 78.6px)));
+ }
+}
 /* Signed-in Home holds its greeting until the account library state is known. */
 #greet[aria-hidden="true"]{visibility:hidden}
 .home-page [data-home-account-loading]{margin:14px var(--list-gutter);padding:16px;border-radius:var(--r);background:var(--panel)}

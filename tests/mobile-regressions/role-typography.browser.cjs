@@ -141,7 +141,7 @@ const directoryTypographyPreviews=Array.from({length:40},(_,i)=>{
           own.selectNodeContents(node);
           for(const q of own.getClientRects()){if(q.width){left=Math.min(left,q.left);right=Math.max(right,q.right);if(!tops.some(y=>Math.abs(y-q.top)<Math.min(q.height,8)))tops.push(q.top);}}
         }
-        return {text:text.replace(/\s+/g," ").slice(0,60),font:s.fontSize,weight:s.fontWeight,family:s.fontFamily,
+        return {deckEditBadge:!!e.closest("#listmain[data-decklist-layout=grid] #decklist-results .gc")&&(e.matches(".newtag")||e.matches(".deck-card-indicators .ec-card-grid-gc")),text:text.replace(/\s+/g," ").slice(0,60),font:s.fontSize,weight:s.fontWeight,family:s.fontFamily,
           left:r.left,right:r.right,width:r.width,height:r.height,textLeft:left,textRight:right,
           lines:tops.length,whiteSpace:s.whiteSpace,textWrap:s.textWrapStyle||s.textWrap,
           overflow:e.scrollWidth>e.clientWidth+1,lineHeight:parseFloat(s.lineHeight),
@@ -307,8 +307,8 @@ const directoryTypographyPreviews=Array.from({length:40},(_,i)=>{
 
    const expected={hero:"28px",section:"22px",links:"15px",rowTitle:"17px",rowCopy:"15px",badges:"13px",eyebrows:"13px"};
    for(const [group,size] of Object.entries(expected)){
-     // Owner-approved exception (Jan 1, 2027): the Deck Edit tile Game Changer pill is 9.5px; every other badge stays 13px.
-     const fonts=collected[group].filter(x=>!(group==="badges"&&x.text==="GCGame ChangerGame Changer"&&x.font==="9.5px")).map(x=>x.font);
+     // Owner-approved exceptions (Jan 1, 2027): the Deck Edit grid Game Changer and New pills are 9.5px; every other badge stays 13px.
+     const fonts=collected[group].filter(x=>!(group==="badges"&&x.deckEditBadge&&x.font==="9.5px")).map(x=>x.font);
      assert.deepEqual([...new Set(fonts)],[size],
        label+group+" "+JSON.stringify(collected[group].map(x=>x.text+"="+x.font)));
      for(const x of collected[group])assert.match(x.family,/Inter/,label+group+" uses Inter");

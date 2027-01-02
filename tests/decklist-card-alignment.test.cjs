@@ -24,7 +24,7 @@ test("Decklist grid uses identical row/column gaps and uniform 146/204 frames wi
 test("Decklist NEW badge overlays bottom-left corner with dark green-accent pill", () => {
   assert.match(
     css,
-    /#listmain\[data-decklist-layout=grid\] #decklist-results \.grid \.gc>\.newtag\{[^}]*inset:auto auto 10px 6px;[^}]*color:#4ade80;/
+    /#listmain\[data-decklist-layout=grid\] #decklist-results \.grid \.gc>\.newtag\{[^}]*inset:auto auto 4px 4px;[^}]*color:#4ade80;/
   );
 });
 

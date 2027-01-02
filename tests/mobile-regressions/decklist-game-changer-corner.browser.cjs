@@ -36,6 +36,15 @@ assert(["webkit","chromium"].includes(engine));
   for(const width of [320,375,390,430,440,1024,1280]){
    await page.setViewportSize({width,height:844});
    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   // WebKit can still be resizing the card frame after two animation frames.
+   // Wait for the unchanged menu control to settle against the card before measuring badges.
+   await page.waitForFunction(()=>["drannith-magistrate","the-one-ring"].every(id=>{
+    const tile=document.getElementById("g-"+id);
+    if(!tile)return false;
+    const c=tile.getBoundingClientRect(),o=tile.querySelector(":scope > .open").getBoundingClientRect();
+    const m=tile.querySelector(":scope > .ec-card-quick-trigger").getBoundingClientRect();
+    return Math.abs(c.bottom-m.bottom-2)<=1&&Math.abs(c.bottom-o.bottom)<=1;
+   }));
    const rows=await page.evaluate(()=>{
     const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
     return ["drannith-magistrate","the-one-ring"].map(id=>{
@@ -69,10 +78,9 @@ assert(["webkit","chromium"].includes(engine));
      assert.ok(gap>=2&&gap<=8,where+" directly above NEW "+gap);
     }else{
      assert.equal(row.t,null,where);
-     // Vertically centred on the visible 24px three-dot circle (10px inside its 44px target).
-     const dotCenter=(row.m.top+row.m.bottom)/2;
-     assert.ok(Math.abs(pillCenter-dotCenter)<=1.5,where+" level with the three-dot button "+(pillCenter-dotCenter));
-     assert.ok(row.c.bottom-row.p.bottom>=10,where+" bottom-left corner rather than rules text");
+     // Owner-approved corner placement: an even 4px inset, over the collector-info strip.
+     assert.ok(Math.abs(row.c.bottom-row.p.bottom-4)<=1,where+" 4px above the card's bottom edge "+(row.c.bottom-row.p.bottom));
+     assert.ok(Math.abs(row.p.left-row.c.left-4)<=1,where+" 4px from the card's left edge "+(row.p.left-row.c.left));
     }
    }
    if(width===390){
