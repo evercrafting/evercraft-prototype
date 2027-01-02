@@ -13502,3 +13502,10 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
     animation:none;
   }
 }
+
+/* Score breakdown bars stay neutral; only the single weakest "Improve first" row is orange. */
+.analysis-compact .analysis-compact-score-row:not(.analysis-attention) meter{accent-color:#e8e2d7}
+.analysis-compact .analysis-compact-score-row:not(.analysis-attention) meter::-webkit-meter-optimum-value,
+.analysis-compact .analysis-compact-score-row:not(.analysis-attention) meter::-webkit-meter-suboptimum-value,
+.analysis-compact .analysis-compact-score-row:not(.analysis-attention) meter::-webkit-meter-even-less-good-value{background:#e8e2d7}
+.analysis-compact .analysis-compact-score-row:not(.analysis-attention) meter::-moz-meter-bar{background:#e8e2d7}
