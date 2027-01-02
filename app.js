@@ -12952,30 +12952,20 @@ function cardQuickActionMenu(context,actions,riskyAction){
   // body selectors, inert state and focus. Size the detached menu first;
   // read the untransformed dimensions once after mount, not after modal focus.
   const anchor=readDecklistCardMenuAnchor();
-  let animate=false,triggerBox=null;
-  if(menu.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
-    animate=true;
-    triggerBox=trigger?.getClientRects().length?trigger.getBoundingClientRect():null;
-  }
+  const animate=menu.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
   sizeDecklistCardMenu(menu,anchor);
   mountShellOverlay(backdrop,menu);
   const motion=animate?compactPopupTiming(menu):null;
-  const geometry=positionDecklistCardMenu(menu,anchor);
-  const collapsed=motion?decklistCardMenuTriggerTransform(menu,trigger,{...geometry,box:triggerBox,fallback:motion.scale}):null;
+  positionDecklistCardMenu(menu,anchor);
   activateCoreModal(menu,trigger,menu.querySelector(".ec-card-quick-action")||menu);
   if(motion){
     const {timing}=motion;
-    const list=menu.querySelector(".deck-card-actions-list");
-    menu.style.transformOrigin="0 0";
-    menu.style.transform=collapsed;
-    menu.style.opacity="0";
-    if(list)list.style.opacity="0";
     backdrop.animate([{opacity:0},{opacity:1}],{...timing,fill:"none"});
-    // Keep the material contour fixed. Animating its radius while scaling a
-    // live backdrop requires a new clip and blur raster for every frame.
-    const entrance=menu.animate([{opacity:0,transform:collapsed},{opacity:1,offset:.28},{opacity:1,transform:"translate3d(0px,0px,0) scale(1,1)"}],
-      timing);
-    list?.animate([{opacity:0},{opacity:0,offset:.55},{opacity:1}],timing);
+    const entrance=menu.animate([
+      {opacity:0,transform:"translate3d(0,24px,0)",easing:"cubic-bezier(.18,.68,.32,1)"},
+      {opacity:1,transform:"translate3d(0,-2px,0)",offset:.78,easing:"ease-out"},
+      {opacity:1,transform:"translate3d(0,0,0)"}
+    ],{...timing,easing:"linear"});
     entrance.finished.then(()=>settleDecklistCardMenuMotion(menu),()=>settleDecklistCardMenuMotion(menu));
   }
   syncFloatingNotice();
