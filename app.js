@@ -18123,6 +18123,55 @@ function syncBrowseViewerCard(card){
   const center=L.slots.find(s=>s.k===0);
   if(center)Dd(center,true);
 }
+const viewerWishControls=new WeakMap();
+function syncViewerWishControl(parts,card,printing,finish){
+  const parent=parts.actions.node,surface=mountedCollectionsSurface();
+  const printId=printing?.id||card.sid,oracle=card.oid||printing?.oracle_id;
+  const eligible=surface?.openViewerWishSession&&exactArtworkPrinting(printId)&&exactArtworkPrinting(oracle)&&
+    ["nonfoil","foil","etched"].includes(finish);
+  const old=parts.wish;
+  if(eligible&&old?.surface===surface&&old.printId===printId&&old.oracle===oracle&&old.finish===finish&&old.root.isConnected)return;
+  if(old){old.controller.abort();old.root.remove();parts.wish=null;}
+  if(!eligible)return;
+  const root=document.createElement("div"),controller=new AbortController();
+  root.className="card-panel-actions";
+  parent.after(root);
+  const entry=parts.wish={surface,printId,oracle,finish,controller,root};
+  const current=()=>root.isConnected&&parts.wish===entry&&mountedCollectionsSurface()===surface&&
+    L.list[L.i]===card&&document.getElementById("vinfo")?.contains(root);
+  const button=(label,action)=>{
+    const node=document.createElement("button");
+    node.type="button";node.className="btn sm";node.textContent=label;
+    viewerWishControls.set(node,current);
+    node.addEventListener("click",()=>{if(current())action();});
+    return node;
+  };
+  const choices=document.createElement("div"),status=document.createElement("span");
+  choices.hidden=true;status.setAttribute("role","status");
+  const toggle=button("Add to Wish List",()=>{
+    choices.hidden=!choices.hidden;
+    toggle.setAttribute("aria-expanded",String(!choices.hidden));
+  });
+  toggle.setAttribute("aria-expanded","false");
+  let session=null,busy=false;
+  async function save(exact){
+    if(busy||!current())return;
+    busy=true;any.disabled=true;specific.disabled=true;
+    status.textContent="Saving…";
+    try{
+      session??=surface.openViewerWishSession({printing:printId,oracle,finish},current,controller.signal);
+      const saved=await session?.save(exact);
+      if(!current())return;
+      status.textContent=saved?"Saved to Wish List.":session?.canRetry()?"Save could not be confirmed. Retry the same save.":"Couldn’t verify this printing or save it.";
+      if(saved){choices.hidden=true;toggle.setAttribute("aria-expanded","false");}
+      if(session?.canRetry()){any.hidden=exact;specific.hidden=!exact;}
+      else {any.hidden=false;specific.hidden=false;}
+    }catch{if(current())status.textContent="Wish List is unavailable.";}
+    finally{busy=false;any.disabled=false;specific.disabled=false;}
+  }
+  const any=button("Any printing",()=>save(false)),specific=button("This printing · "+finish,()=>save(true));
+  choices.append(any,specific);root.append(toggle,choices,status);
+}
 function Xt(){
   const host=document.getElementById("vinfo"),card=L.list[L.i];
   if(!host||!card)return;
@@ -18222,6 +18271,7 @@ function Xt(){
   setViewerDetailPart(parts,"warning",issues.length?'<p class="warn">'+o(issues.join(". "))+".</p>":"");
   setViewerDetailPart(parts,"actions",!["list","deck"].includes(M.base)&&!readOnly&&inDeck&&!commander&&count>0?'<button class="printbtn rm" data-a="remove" data-s="'+card.s+'">'+m.trash+
     '<span><b class="neg">Remove from deck</b><small>'+(count>1?"All "+count+" copies · ":"")+"Undo stays available</small></span></button>":"");
+  syncViewerWishControl(parts,card,selected,hn(card));
   const artist=selected?.artist||card.artist;
   const source=selectedPrintingPageSource(selected,card.uri);
   setViewerDetailPart(parts,"credit",'<p class="credit"><span title="'+o(artist||"")+'">'+(artist?'Illustrated by '+o(artist):"")+
@@ -18329,6 +18379,7 @@ function renderBrowseViewerPanel(host,card){
     (commanderHtml?'<div id="discovery-card-action">'+commanderHtml+'</div>':"")+
     (dirPrintHtml?'<div class="directory-detail-actions">'+dirPrintHtml+'</div>':"")+
     scanHtml);
+  syncViewerWishControl(parts,card,p,fin);
 
   setViewerDetailPart(parts,"duplicate","");
   setViewerDetailPart(parts,"role","");
@@ -32480,6 +32531,7 @@ function accountAnalysisFeedbackControl(node){
     scope.deck===E&&scope.run===ue(E)&&Ht(E)==="current"&&node.matches?.("form[data-installed-feedback],#feedback-category,#fb,#feedback-shots,.feedback-picker,.feedback-submit,header button,.feedback-previews button");
 }
 function accountEditorControls(node){
+  if(viewerWishControls.get(node)?.()===true)return true;
   // Presentation-only alternate trigger/rows inherit the original select's
   // exact mounted-route admission. Never enable an account mutation.
   const pickerOwner=instantPickerOwners.get(node);

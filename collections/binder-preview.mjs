@@ -1,3 +1,4 @@
+import {mountGrimoireWishlist} from "./grimoire-wishlist.mjs";
 // Opt-in synthetic workspace only. Application routes must not import this until #119 acceptance.
 import {COLLECTION_LIMITS,collectionOwnership,collectionSnapshotReview,reviewCollectionFile,collectionValueSummary} from "./collection-store.mjs";
 
@@ -413,7 +414,7 @@ export function bindCollectionSearchClear(input,button,current=()=>true){
   input.addEventListener("compositionend",sync);
   sync();
 }
-export function mountBinderPreview(host,api,{signal,registerRefresh,registerControl}={}){
+export function mountBinderPreview(host,api,{signal,registerRefresh,registerControl,wishlist}={}){
   if(signal?.aborted)return Promise.resolve();
   const current=()=>!signal?.aborted;
   const doc=host.ownerDocument;
@@ -662,6 +663,7 @@ export function mountBinderPreview(host,api,{signal,registerRefresh,registerCont
       try{await refresh()}catch{}
     }finally{pending=false;retryButton.disabled=false;cancelPreparation.disabled=false;scheduleRevalidation();}
   }
+  const wishes=wishlist?mountGrimoireWishlist({...wishlist,signal,add,button}):null;
   function render(){
     if(!current())return;
     scanAbort?.abort();scanAbort=null;clearTimeout(lookupTimer);lookupTimer=null;lookupAbort?.abort();lookupAbort=null;inspectionAbort?.abort();inspectionAbort=null;stopPageDetails(true);releaseWarmImages();
@@ -670,6 +672,7 @@ export function mountBinderPreview(host,api,{signal,registerRefresh,registerCont
     const draftChecks=[];let displayedCopyReview=null;
     const intro=add(body,"header");add(intro,"h1","Grimoire");
     const inventoryHeading=add(intro,"h2","Collections");inventoryHeading.className="collection-inventory-heading";
+    wishes?.section(intro);
     const ownership=collectionOwnership(state.cards);
     const stats=add(intro,"dl");stats.className="collection-stats";stats.setAttribute("aria-label","Collection totals");
     for(const [label,value] of [["Owned copies",countText(ownership.totalCopies)],
@@ -921,6 +924,7 @@ export function mountBinderPreview(host,api,{signal,registerRefresh,registerCont
             const opt=add(choice,"option",finish);opt.value=finish;
           }
           choice.required=true;
+          wishes?.card(config,selection,()=>choice.value);
           const count=entryField(config,"Quantity","input");
           count.type="number";count.min="1";count.max="9999";count.step="1";count.value="1";count.required=true;
           const annotations=add(config,"details");annotations.className="binder-copy-annotations";
@@ -1366,7 +1370,7 @@ export function mountBinderPreview(host,api,{signal,registerRefresh,registerCont
 // The existing account adapter supplies a new, owner-scoped API on each verified
 // session transition. These UI lifetimes are not an authorization check. Never
 // rebind a client to a different user while its original request is in flight.
-export function mountSessionBinderPreview(host){
+export function mountSessionBinderPreview(host,wishlist){
   let lifetime,revalidate,registry,closed=false;
   const stop=()=>{registry?.close();registry=null;lifetime?.abort();lifetime=null;revalidate=null;host.replaceChildren();};
   return Object.freeze({
@@ -1381,7 +1385,7 @@ export function mountSessionBinderPreview(host){
         return Promise.resolve();
       }
       const entry=lifetime=new AbortController(),controls=registry=createCollectionNativeControls(host);
-      return mountBinderPreview(host,api,{signal:entry.signal,registerControl:controls.register,registerRefresh:fn=>{
+      return mountBinderPreview(host,api,{wishlist,signal:entry.signal,registerControl:controls.register,registerRefresh:fn=>{
         if(lifetime===entry&&!closed)revalidate=fn;
       }});
     },

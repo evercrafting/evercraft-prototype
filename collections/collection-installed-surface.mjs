@@ -1,3 +1,4 @@
+import {openViewerWishSession} from "./wishlist-viewer.mjs";
 // Installed #119 route/lifetime composition. The existing protected bootstrap
 // is the only caller that may enable it. No URL, user storage, global fixture
 // flag, parallel event subscription, or client-supplied owner can admit it.
@@ -11,7 +12,7 @@ const validScope=s=>typeof s?.subject==="string"&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){
 // withdraw notifications. It never registers competing global listeners.
 // The two mount functions are the existing owner-scoped workspace and
 // registered canonical deck ownership components, not separate inventories.
-export function bindInstalledCollectionsRoutes({ports,mountCollection,mountOwnership,resolveIdentity,collectionOnly=false}){
+export function bindInstalledCollectionsRoutes({ports,mountCollection,mountOwnership,resolveIdentity,wishlist,collectionOnly=false}){
  if(typeof ports?.account?.syncScope!=="function"||typeof ports?.connect!=="function"||
     typeof mountCollection!=="function"||(!collectionOnly&&(typeof ports?.registerOwnershipControls!=="function"||
     typeof mountOwnership!=="function"||typeof resolveIdentity!=="function")))
@@ -80,6 +81,10 @@ export function bindInstalledCollectionsRoutes({ports,mountCollection,mountOwner
  }
  return Object.freeze({
   available:check,
+  openViewerWishSession(selection,current,signal){
+   if(!wishlist||!check())return null;
+   return openViewerWishSession({...wishlist,account:ports.account},selection,()=>check()&&current(),signal);
+  },
   check,
   // Only the live Collection workspace admits its own exact native
   // controls. Deck ownership uses #185's existing registration directly.
@@ -101,7 +106,7 @@ export function bindInstalledCollectionsRoutes({ports,mountCollection,mountOwner
 export function createInstalledCollectionsSurface(options={}){
  if(options?.enabled!==true)return null;
  const ports=createInstalledCollectionPorts(options);
- return bindInstalledCollectionsRoutes({ports,mountCollection:mountVerifiedCollectionsWorkspace,
+ return bindInstalledCollectionsRoutes({ports,wishlist:{client:options.client,catalog:options.catalog},mountCollection:(host,view)=>mountVerifiedCollectionsWorkspace(host,{...view,wishlist:{account:view.account,client:options.client,catalog:options.catalog}}),
   mountOwnership:mountVerifiedDeckOwnership,resolveIdentity:options.resolveIdentity});
 }
 
@@ -127,5 +132,5 @@ export function createRetainedCollectionsSurface({enabled=false,account,client,c
   return createVerifiedCollectionConnection({account:scopedAccount,scope,readInventory,sender,
    describe:catalog.describeExactPrinting.bind(catalog),catalog,signal});
  }});
- return bindInstalledCollectionsRoutes({ports,mountCollection:mountVerifiedCollectionsWorkspace,collectionOnly:true});
+ return bindInstalledCollectionsRoutes({ports,wishlist:{client,catalog},mountCollection:(host,view)=>mountVerifiedCollectionsWorkspace(host,{...view,wishlist:{account:view.account,client,catalog}}),collectionOnly:true});
 }
