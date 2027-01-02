@@ -65,3 +65,18 @@ test("vertical pull owns the committed card and paints during a horizontal settl
   assert.match(app,/t\.requestedIndex=null;t\.afterDrag=null;t\.queuedSteps=\[\];\s*restoreDirectoryFullscreenDetail\(t\)/);
   assert.match(app,/if\(\(t\.slide\|\|t\.requestedIndex!=null\)&&!\(s\.axis==="y"&&\(?t\.directoryDetailSource(?:\|\|t\.sourceSurface\))?\)\)/);
 });
+
+ test("an on-demand Synergy swipe recovers a stale URL without a cached printing ID",async()=>{
+  const first={n:"Example",s:"example"},resolved={...first,sid:"exact"};
+  const view={list:["example"],synergy:["Example"]};
+  class FakeImage { dataset={}; naturalWidth=672; async decode(){} }
+  const get=runInNewContext(take("function enlargedNeighbor(","function warmEnlargedNeighbors")+"\nenlargedNeighbor",{
+    W:view,Image:FakeImage,synergyCard:()=>first,enlargedNeighborSources:()=>["stale"],navigator:{onLine:true},
+    bn:async url=>{if(url==="stale")throw Error("gone");return {naturalWidth:672}},
+    upgradeArtworkPrinting:c=>c.sid,exactArtworkPrinting:id=>id==="exact",In:{lock:0},nt:n=>n.toLowerCase(),
+    lookupSynergyCard:async()=>resolved,upgradeImage:()=>"fresh",recoverPrintingArtwork:async(url,id)=>id==="exact"?"fresh":null,
+    recoveredPrintingArt:new Map(),artworkRecoveryKey:()=>"key"
+  });
+  const neighbor=get(view,0);neighbor.urgent=true;
+  assert.equal(await neighbor.ready,true);assert.equal(neighbor.url,"fresh");assert.equal(neighbor.card,resolved);
+});
