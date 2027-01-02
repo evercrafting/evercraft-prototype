@@ -12989,3 +12989,33 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
 .forge-analysis-decks .forge-deck-card .forge-deck-bg.recent-deck-art{position:absolute;top:0;right:0;left:auto;width:68%;height:100%;margin:0;border-radius:0;object-fit:cover}
 .forge-analysis-decks .forge-deck-card .recent-deck-name{display:grid;grid-template-rows:22px 22px 20px;gap:4px}
 .forge-analysis-decks .forge-deck-card .recent-deck-name>b{font-size:var(--ec-type-body);font-weight:var(--ec-weight-680);line-height:var(--ec-leading-x1-25)}
+
+/* Both Library layouts share a 50px corner rail and a full menu touch target. */
+#app .decks-screen[data-library-layout] #dlist > .library-cover > .dt-more {
+  position: absolute;
+  grid-area: auto;
+  inset: auto 3px 3px auto;
+  margin: 0;
+  transform: none;
+}
+#app .decks-screen[data-library-layout] #dlist > .library-cover > .dt-flags:not(:empty) {
+  position: absolute;
+  grid-area: auto;
+  inset: 4px 0 auto auto;
+  width: 50px;
+  display: flex;
+  justify-content: center;
+  padding: 0;
+  pointer-events: none;
+}
+#app .decks-screen[data-library-layout=gallery] #dlist > .library-cover > .dt-cr {
+  max-width: calc(100% - 76px);
+}
+
+/* Keep all three stats above the menu's touch target, including on narrow phones. */
+#app .decks-screen[data-library-layout=gallery] #dlist > .library-cover > .dt-txt {
+  translate: 0 -14px;
+}
+#app .decks-screen[data-library-layout=gallery] #dlist > .library-cover:not(:has(> .dt-cr)) > .dt-txt {
+  translate: 0 -44px;
+}

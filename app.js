@@ -6716,7 +6716,7 @@ function Mn(){
     if(latest===undefined||(h.decks[id].opened||0)>(h.decks[latest].opened||0))latest=id;
   }
   return latest;
-}function ca(e,t){t=t||{};var n=Rt(e),art=deckCommanderCoverPresentation(e),cover=art?.source,priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=deckTileAssessmentStatus(e,r),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/list/"+e.id,g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":deckTileAssessmentMarkup(e,r,s)+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+(t.library?libraryDeckRasterStyle(a):"")+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" draggable="false" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+decorativeDeckImage(e,art,"tile",{priority:t.lead||priority==="high"})+'<div class="sh"></div>'+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+(t.library?deckCompactCountMarkup(i,c):"")+'</div></div>'+(u.length&&e.kind!=="showcase"?'<p class="dt-cr" data-commander-cover-caption>'+commanderCoverCaption(art,e)+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}
+}function ca(e,t){t=t||{};var n=Rt(e),art=deckCommanderCoverPresentation(e),cover=art?.source,priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=deckTileAssessmentStatus(e,r),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/list/"+e.id,g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":deckTileAssessmentMarkup(e,r,s)+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+(t.library?libraryDeckRasterStyle(a):"")+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" draggable="false" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+decorativeDeckImage(e,art,"tile",{priority:t.lead||priority==="high"})+'<div class="sh"></div>'+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+(t.library?deckCompactCountMarkup(i,c):"")+'</div></div>'+(u.length&&e.kind!=="showcase"?'<p class="dt-cr" data-commander-cover-caption>'+commanderCoverCaption(art,e)+'</p>':"")+'<div class="dt-flags">'+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}
 function deckCompactCountMarkup(count,draft){
   // Retain the exact current count and existing completion/legal draft semantics.
   // This one compact chip and the Gallery's own metadata share the mounted
@@ -7240,7 +7240,7 @@ function kr(rows=deckLibraryRows(),start=0){
   return rows.decks.slice(start,wt.limit).map((deck,offset)=>{
     const index=start+offset;
     const divider=rows.pinned&&index===rows.pinned?'<h2 class="vh2">All decks</h2>':"";
-    return divider+ca(deck,{lastOpened:deck.id===rows.latest,library:true,priority:index===0?"high":index<3?"auto":""});
+    return divider+ca(deck,{library:true,priority:index===0?"high":index<3?"auto":""});
   }).join("");
 }
 function refreshDeckLibraryPriceOrder(){
@@ -7274,7 +7274,7 @@ function reconcileSortedDeckLibrary(list,rows,ordered,mounted){
     }
     let node=existing.get("dt-"+deck.id);
     if(!node){
-      template.innerHTML=ca(deck,{lastOpened:deck.id===rows.latest,library:true,priority:index===0?"high":index<3?"auto":""});
+      template.innerHTML=ca(deck,{library:true,priority:index===0?"high":index<3?"auto":""});
       node=template.content.firstElementChild;added.push(node);
     }
     wanted.push(node);
@@ -30396,6 +30396,14 @@ function libraryPressButton(press){
   if(!button||button.disabled||button.getAttribute("aria-disabled")==="true"||button.hasAttribute("data-account-sync-disabled")||button.closest("[inert]"))return null;
   return button;
 }
+function isLibraryPressTarget(press,button,hit,x,y){
+  if(!button||!hit)return false;
+  if(hit.closest(libraryPressSelector)===button)return true;
+  // A redraw can shift the menu inside its own tile under a stationary finger.
+  // A drag, overlay, different deck, or unavailable button cancels the gesture.
+  return press.interrupted&&press.key.startsWith("more:")&&Math.hypot(x-press.startX,y-press.startY)<=2&&
+    hit.closest(".dt-hit")?.parentElement===button.parentElement;
+}
 function markLibraryPressInterrupted(){
   if(libraryPress&&!libraryPress.released)libraryPress.interrupted=true;
 }
@@ -30416,8 +30424,7 @@ if(typeof window!=="undefined"&&typeof document!=="undefined"){
     if(press.route!==location.hash||Math.abs(press.scroll-window.scrollY)>4||(event.pointerType!=="mouse"&&Math.hypot(event.clientX-press.startX,event.clientY-press.startY)>10)){clearLibraryPress();return;}
     const button=libraryPressButton(press);
     const hit=document.elementFromPoint(event.clientX,event.clientY);
-    const hitButton=hit?.closest?.(libraryPressSelector);
-    if(!button||!hitButton||libraryPressKey(hitButton)!==press.key){clearLibraryPress();return;}
+    if(!isLibraryPressTarget(press,button,hit,event.clientX,event.clientY)){clearLibraryPress();return;}
     press.released=true;press.x=event.clientX;press.y=event.clientY;
     // A library redraw during the press can move or replace the control, and the
     // browser then drops the click even when the release is still on that control.
@@ -30427,12 +30434,20 @@ if(typeof window!=="undefined"&&typeof document!=="undefined"){
       libraryPress=null;
       if(press.route!==location.hash||Math.abs(press.scroll-window.scrollY)>4||document.querySelector(".sheet:not([data-dismissing])"))return;
       const current=libraryPressButton(press),target=document.elementFromPoint(press.x,press.y);
-      const currentHit=target?.closest?.(libraryPressSelector);
-      if(current&&currentHit&&libraryPressKey(currentHit)===press.key)current.click();
+      if(isLibraryPressTarget(press,current,target,press.x,press.y))current.click();
     },0);
   },true);
   window.addEventListener("click",event=>{
-    if(libraryPress?.released)clearLibraryPress();
+    // WebKit can target the surviving card or document after replacing a pressed button.
+    // Only a click delivered to the current matching control completes that press.
+    const press=libraryPress;
+    if(!press?.released)return;
+    const current=libraryPressButton(press);
+    if(current&&event.target?.closest?.(libraryPressSelector)===current){clearLibraryPress();return;}
+    if(isLibraryPressTarget(press,current,event.target,press.x,press.y)){
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
   },true);
   window.addEventListener("pointermove",event=>{
     const press=libraryPress;

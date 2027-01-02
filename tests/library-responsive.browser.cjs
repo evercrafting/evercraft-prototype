@@ -53,7 +53,7 @@ async function assertCompactCenter(tile){
   const pin=flags.querySelector(".pin-tag"),last=flags.querySelector(".lo-tag");
   const compactNarrowAssessment=false;
   const visible=chips.length>0&&meta.scrollWidth<=meta.clientWidth+1;
-  return {compactNarrowAssessment,artCenter:Math.abs(midY(art)-midY(r)),menuCenter:Math.abs(midY(menu)-midY(art)),
+  return {compactNarrowAssessment,artCenter:Math.abs(midY(art)-midY(r)),menuBottom:r.bottom-menu.bottom,
     // The credit is deliberately anchored lower; the main copy retains the previous centered slot.
     groupCenter:Math.abs((copy.top+copy.bottom+(extras.length?16.85:0))/2-midY(art)),
     creditBottom:extras.length?r.bottom-extras[0].bottom:null,creditGap:extras.length?extras[0].top-copy.bottom:null,
@@ -87,7 +87,7 @@ async function assertCompactCenter(tile){
  }else assert(g.flags.hidden,"No empty status element on unflagged decks");
  if(g.chipCenter!==null)assert(g.chipCenter<=1.5,"Fitting chip group stays horizontally centered: "+JSON.stringify(g));
  if(!g.compactNarrowAssessment){
-  assert(g.menuCenter<=1.5&&g.groupCenter<=1.5,"Menu and original copy slot centered on artwork: "+JSON.stringify(g));
+  assert(Math.abs(g.menuBottom-3)<=1.5&&g.groupCenter<=1.5,"Menu at lower edge and copy centered on artwork: "+JSON.stringify(g));
   if(g.creditCenter!==null)assert(g.creditCenter<=1.5,"Credit shares copy alignment: "+JSON.stringify(g));
  }
 }
@@ -213,8 +213,8 @@ async function assertCompactCenter(tile){
    assert.equal(await first.locator(".deck-tile-art img:not([hidden])").first().getAttribute("src"),artSrc);
    await page.evaluate(()=>new Promise(requestAnimationFrame));
    await assertStatStrip(first);
+   assert.equal(await page.locator("#dlist .lo-tag").count(),0);
    if(mode==="list"){
-     assert.equal(await first.locator(".dt-flags>.lo-tag").innerText(),"Last opened");
      assert.equal(await first.locator(".dt-flags>.pin-tag").getAttribute("aria-label"),"Pinned");
      await assertCompactCenter(first);
      const pinOnly=page.locator("#dt-responsive-library-1");
@@ -225,11 +225,6 @@ async function assertCompactCenter(tile){
      await unflagged.waitFor();
      assert.equal(await unflagged.locator(".dt-flags>*").count(),0);
      await assertCompactCenter(unflagged);
-     // Exercise the same rendered status-only markup with Last opened alone.
-     const pin=await first.locator(".dt-flags>.pin-tag").elementHandle();
-     await pin.evaluate(el=>el.remove());
-     await assertCompactCenter(first);
-     await first.locator(".dt-flags").evaluate((el,node)=>el.append(node),pin);
    }
    const geometry=await screen.evaluate(root=>{
     const box=e=>e.getBoundingClientRect(),tile=root.querySelector(".library-cover"),a=box(tile.querySelector(".deck-tile-art")),t=box(tile.querySelector(".dt-txt")),m=box(tile.querySelector(".dt-more")),r=box(root);
