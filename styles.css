@@ -3937,8 +3937,24 @@ input[type=search]::-webkit-search-decoration{display:none}
   color:var(--text);font-size:var(--ec-type-subhead);font-weight:var(--ec-weight-500);line-height:var(--ec-leading-x1-3);
   font-variant-numeric:tabular-nums;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis
 }
-.home-page .recent-deck-name>[data-commander-cover-caption]{grid-row:4;min-width:0;min-height:var(--ec-leading-caption);margin:0;font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);}
-.home-page .recent-deck-name>[data-commander-cover-caption]:empty{display:block;}
+.home-page .recent-deck-cover{position:relative;display:block;min-width:0;margin:0;}
+.home-page .recent-deck-cover>[data-home-recent-credit]{
+  position:absolute;inset:auto 6px 6px 6px;z-index:1;display:flex;justify-content:flex-end;
+  min-width:0;margin:0;pointer-events:none;
+}
+.home-page .recent-deck-cover>[data-home-recent-credit]>.commander-rights-credit{
+  display:block;box-sizing:border-box;max-width:100%;margin:0;padding:0;border-radius:0;
+  color:var(--muted);background:transparent;font-size:var(--ec-type-caption);
+  line-height:var(--ec-leading-caption);font-weight:var(--ec-weight-400);
+  text-shadow:0 1px 6px var(--bg);
+  white-space:normal;overflow-wrap:anywhere;text-align:end;
+}
+.home-page .recent-deck:has(.recent-deck-art>img[data-deck-art-failed]) [data-home-recent-credit],
+.home-page .recent-deck:has(.recent-deck-art>img[data-commander-full-card]:not([hidden])) [data-home-recent-credit]{display:none;}
+.home-page .recent-deck-name>[data-commander-cover-caption]{grid-row:4;min-width:0;min-height:0;display:none;margin:0;font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);}
+.home-page .recent-deck-name>[data-commander-cover-caption]:has([data-deck-cover-fallback]),
+.home-page .recent-deck:has(.recent-deck-art>img[data-deck-art-failed]) .recent-deck-name>[data-commander-cover-caption],
+.home-page .recent-deck:has(.recent-deck-art>img[data-commander-full-card][data-full-card-ready]:not([hidden])) .recent-deck-name>[data-commander-cover-caption]{display:block;}
 .home-page .recent-deck-name>[data-commander-cover-caption] :is(.commander-rights-credit,.commander-cover-status){font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;}
 .home-page .recent-deck-next{display:none}
 /* Touch feedback belongs to the complete recent-deck link. A child-only
@@ -9117,14 +9133,14 @@ main.magic-screen.primary-five .magic-lair-series>h3{
   --overview-jade-deep: #397f68;
 }
 /* Overview owns one compact Back control at the artwork's top, not a
-   full-width navigation strip. Its opaque material is confined to the
-   44px accessible target and remains stable even over the moving score. */
+   full-width navigation strip. Its stable opaque contrast backing is
+   painted by the shared Back treatment inside the unchanged 44px target. */
 #app>.bar.over:has(+main.deck-overview),
 body.chrome #app>.bar.over:has(+main.deck-overview) {
   --overview-back-paint:#1f1f1f;
   inset:var(--sat) auto auto max(9px,calc((100vw - var(--appw,480px)) / 2 + 9px));
   inline-size:44px;block-size:44px;padding:0;margin:0;border:0;
-  background:var(--overview-back-paint)!important;
+  background:transparent!important;
   border-radius:7px;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   transition:none;
@@ -9134,11 +9150,7 @@ body.chrome #app>.bar.over:has(+main.deck-overview){inset-inline-start:9px}
   inline-size:44px;block-size:44px;padding:0;gap:0;
 }
 #app>.bar.over:has(+main.deck-overview) .bar-row>a[data-ec-context-back]{
-  --ec-floating-paint:var(--overview-back-paint);
-  background:var(--overview-back-paint);border-radius:7px;
-}
-#app>.bar.over:has(+main.deck-overview) .bar-row>a[data-ec-context-back]:active:not(:disabled){
-  background:rgb(44 44 44 / 100%);
+  --ec-back-contrast:var(--overview-back-paint);
 }
 .deck-overview > .lay,
 .deck-overview .lay:has(.lay-art[data-overview-full-card]) {
@@ -12243,9 +12255,34 @@ html body #app [role=tablist].seg.magic-tabs>a{
 .forge-analysis-decks>h2{margin:0;font-size:var(--ec-type-title2);line-height:var(--ec-leading-x1-2);font-weight:var(--ec-weight-650)}
 .forge-analysis-prompt{margin:4px 0 10px;color:var(--muted);font-size:var(--ec-type-subhead);line-height:var(--ec-leading-subhead)}
 .forge-analysis-decks nav{display:grid;gap:8px;min-width:0}
-.forge-analysis-decks .row-deck.recent-deck{margin:0;width:100%;min-width:0}
-.forge-analysis-decks .recent-deck-name{min-width:0}
-.forge-analysis-decks .recent-deck-name>b{white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
+/* Reserve stable rails in the existing 96px chooser row. Two caption lines
+   fit even when a long artist or fallback status replaces the previous one.
+   Unlike Home, this caption remains alongside the actual deck metadata. */
+.forge-analysis-decks .row-deck.recent-deck{margin:0;width:100%;min-width:0;padding-block:6px}
+.forge-analysis-decks .row-deck.recent-deck>:is(.recent-deck-art,.recent-deck-next){margin-block:0;flex:none}
+.forge-analysis-decks .recent-deck-name{
+  display:grid;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:var(--ec-leading-body) var(--ec-leading-subhead) calc(2 * var(--ec-leading-caption));
+  align-content:center;gap:2px;min-width:0;min-block-size:0;
+}
+.forge-analysis-decks .recent-deck-name>b{min-inline-size:0;margin:0;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
+.forge-analysis-decks .recent-deck-name>.dt-commander{
+  display:flex;align-items:center;min-inline-size:0;min-block-size:0;margin:0;gap:4px;flex-wrap:nowrap;
+}
+.forge-analysis-decks .recent-deck-name .dt-commander-name{
+  flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.forge-analysis-decks .recent-deck-name .dt-commander-pips{flex:none;margin:0}
+.forge-analysis-decks .recent-deck-name>[data-commander-cover-caption]{
+  display:block;min-inline-size:0;min-block-size:0;margin:0;max-block-size:calc(2 * var(--ec-leading-caption));overflow:hidden;
+}
+/* Low specificity is intentional: existing held, full-card and failed-art
+   selectors still own visibility. The original full text and rights
+   metadata remain in the linked caption for accessible description. */
+:where(.forge-analysis-decks) [data-commander-cover-caption]>:is(.commander-rights-credit,.commander-cover-status){
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  margin:0;overflow:hidden;white-space:normal;overflow-wrap:anywhere;
+}
 .utilities-hub .utilities-title{max-width:760px;margin:0 auto;padding:12px var(--tools-gutter);font-size:var(--ec-type-title1);line-height:var(--ec-leading-x1);box-sizing:border-box;white-space:normal;text-wrap:balance}
 .utilities-hub .tools-grid{padding-top:4px}
 /* The fifth real Explore destination keeps the same square, text, and press geometry. */
@@ -12369,6 +12406,8 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
 .analysis-compact .analysis-compact-score-row>strong{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
 .analysis-compact .analysis-fix-first{display:inline-flex;align-items:center;height:22px;padding:0 6px;border-radius:6px;background:#ffffff17;color:var(--analysis-ivory);font-size:var(--ec-type-caption);font-weight:var(--ec-weight-500);line-height:1;white-space:nowrap}
 .analysis-compact .analysis-compact-pill.analysis-pill-wrapped>.analysis-pill-divider{display:none}
+/* Keep a wrapped pill on two centered lines instead of collapsing back to one. */
+#app .analysis-screen.analysis-compact .analysis-compact-pill.analysis-pill-wrapped>:is(span:first-child,.analysis-pill-bracket){flex:0 0 100%}
 
 /* Date line spacing, two-column roles, breakdown chevrons, sheet card surface. */
 .analysis-compact .analysis-compact-meta{margin:12px 0 0}
@@ -12745,23 +12784,35 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
   color:var(--muted);font-size:var(--ec-type-caption);font-weight:var(--ec-weight-500);
 }
 
-/* Decklist / Deck Edit grid: opaque flame-orange full-word "Game Changer" pill.
-   Narrow cards keep it above the card menu; wider cards fit it into the bottom-left corner. */
+/* Decklist / Deck Edit grid: bottom-left flame-orange Game Changer pill.
+   Reserve the complete 44px dots target plus 2px separation. Wrap the full
+   label at its normal caption size rather than lifting it over printed rules. */
 #listmain[data-decklist-layout=grid] #decklist-results .ec-card-grid-gc > .ec-gc-abbr{display:none}
 #listmain[data-decklist-layout=grid] #decklist-results .ec-card-grid-gc > .ec-gc-full{display:inline}
-:root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc),
+:root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
+  inset:auto auto 10px 4px;max-inline-size:calc(100% - 50px);
+}
 :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){
-  inset:auto auto 50px 4px;max-inline-size:calc(100% - 8px);
+  bottom:32px;
 }
 :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators .ec-card-grid-gc{
-  height:auto;min-height:22px;padding:1px 6px;white-space:normal;text-align:center;
+  height:auto;min-height:18px;padding:1px var(--ec-gc-pill-pad,3px);white-space:normal;text-align:center;
+  letter-spacing:var(--ec-gc-pill-tracking,0);
   background:#f45b24;color:var(--ink);font-family:var(--font);
   border:0;border-radius:999px;box-shadow:none;outline:none;
-  font-size:var(--ec-type-caption);line-height:var(--ec-leading-caption);font-weight:var(--ec-weight-600);
+  font-size:var(--ec-type-caption);line-height:var(--ec-leading-16px);font-weight:var(--ec-weight-600);
+}
+/* Only the narrowest three-column phone cards need a little horizontal
+   compression. Preserve the 13px caption role, vertical scale and dot hitbox. */
+@media (max-width:350px){
+  :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
+    max-inline-size:calc((100% - 50px) / .8);transform:scaleX(.8);transform-origin:left bottom;
+    --ec-gc-pill-pad:2px;--ec-gc-pill-tracking:-.02em;
+  }
 }
 @media (min-width:768px){
   :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
-    inset:auto auto 8px 8px;max-inline-size:calc(100% - 16px);
+    inset:auto auto 8px 8px;max-inline-size:calc(100% - 54px);
   }
   :root body #app #listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){
     bottom:32px;left:8px;
@@ -12776,4 +12827,43 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
 .bar .avbtn:has(>.ec-header-sync)>.ec-header-presence:not(.ec-header-sync){display:none}
 .bar .avbtn>.ec-header-sync:is([data-account-sync="pending"],[data-account-sync="checking"]){
   --ec-presence-color:#f45b24;
+}
+
+/* Compact Back navigation. Keep the same 44px floating-control hit box,
+   glyph, focus and routes. Dark chrome needs no surrounding disk; only
+   artwork overlays need the existing inset 30px smoked-glass contrast.
+   Deliberately exclude Close, previous/next card, scroll-jump and inline
+   row controls. Social's versioned Back button uses the same paint. */
+:is(#app .bar-row>a[data-ec-context-back],.adder .ad-chrome .ad-back.ec-floating-control,#staging-friends .social-exit[data-social-exit]){
+  --ec-floating-paint:transparent;--ec-floating-pressed:transparent;
+  background:transparent;border:0;box-shadow:none;
+  /* The painted halo stays round; the invisible touch box must not clip corners. */
+  border-radius:0;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+:is(#app .bar-row>a[data-ec-context-back],.adder .ad-chrome .ad-back.ec-floating-control,#staging-friends .social-exit[data-social-exit])>svg{
+  transition:scale var(--ec-motion-feedback) ease-out,opacity var(--ec-motion-feedback) ease-out;
+}
+/* Use the established floating-control material at its compact optical
+   footprint, instead of introducing a second sampling blur over hero art. */
+#app .bar.over .bar-row>a[data-ec-context-back]{
+  position:relative;isolation:isolate;
+}
+#app .bar.over .bar-row>a[data-ec-context-back]::before{
+  content:"";position:absolute;inset:7px;border-radius:50%;
+  background:var(--ec-back-contrast,var(--ec-floating-glass));pointer-events:none;z-index:-1;
+}
+/* Feedback belongs to the existing glyph, not the hit target or hero paint. */
+:is(#app .bar-row>a[data-ec-context-back],.adder .ad-chrome .ad-back.ec-floating-control,#staging-friends .social-exit[data-social-exit]):active:not(:disabled):not([aria-disabled="true"]){
+  scale:none;transform:none;background:transparent;
+}
+:is(#app .bar-row>a[data-ec-context-back],.adder .ad-chrome .ad-back.ec-floating-control,#staging-friends .social-exit[data-social-exit]):active:not(:disabled):not([aria-disabled="true"])>svg{
+  scale:var(--ec-tap-scale);opacity:var(--ec-tap-icon-opacity);
+}
+@media(prefers-reduced-motion:reduce){
+  :is(#app .bar-row>a[data-ec-context-back],.adder .ad-chrome .ad-back.ec-floating-control,#staging-friends .social-exit[data-social-exit])>svg{transition:none}
+  :is(#app .bar-row>a[data-ec-context-back],.adder .ad-chrome .ad-back.ec-floating-control,#staging-friends .social-exit[data-social-exit]):active:not(:disabled):not([aria-disabled="true"])>svg{scale:none}
+}
+@media(forced-colors:active){
+  #app .bar.over .bar-row>a[data-ec-context-back]::before{border:1px solid ButtonText}
 }

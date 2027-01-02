@@ -91,7 +91,14 @@ test("native owner approval and serialized merge remain a full join; every failu
   assert.match(readiness,/ref: \$\{\{ needs\.resolve\.outputs\.main \}\}/);
   assert.match(readiness,/needs\.resolve\.outputs\.pr != ''/);
   assert.match(readiness,/needs\.resolve\.outputs\.behind == '0'/);
-  assert.doesNotMatch(readiness,/needs\.resolve\.outputs\.sensitive == 'yes'/);
+  // Readiness must still include *every* first attempt; only the newly
+  // authorized second-attempt path is sensitive-specific. Require the exact
+  // attempt disjunction, and disallow any extra sensitivity gate outside it.
+  const readinessCondition=readiness.match(/^    if: (.+)$/m)?.[1]||"";
+  const retryClause="(github.run_attempt == 1 || (github.run_attempt == 2 && needs.resolve.outputs.sensitive == 'yes'))";
+  assert.equal(readinessCondition.split(retryClause).length,2);
+  assert.doesNotMatch(readinessCondition.replace(retryClause,""),/needs\.resolve\.outputs\.sensitive\b/);
+  assert.match(readinessCondition,/ && \(github\.run_attempt == 1 \|\| \(github\.run_attempt == 2 && needs\.resolve\.outputs\.sensitive == 'yes'\)\)$/);
   assert.match(review,/needs\.review-readiness\.result == 'success'/);
   assert.match(review,/environment: sensitive-release/);
   assert.match(review,/needs\.resolve\.outputs\.sensitive == 'yes'/);

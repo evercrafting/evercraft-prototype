@@ -6116,11 +6116,11 @@ function exactCommanderFullCard(source,surface){
   // These are the same intact public front renditions used by the Card Viewer.
   return {source:We(id,["recent","discovery"].includes(surface)?"small":"normal"),retry:We(id,["recent","discovery"].includes(surface)?"normal":"small")};
 }
-function commanderCoverCaption(art,deck){
+function commanderCoverCaption(art,deck,includeCredit=true){
   if(!deck||deck.kind==="showcase"||!deck.cmd?.[0])return "";
   const reason=art?null:commanderArtworkFallbackReason(deck);
   const unavailable=reason==="held"?"Matching commander artwork has not been approved":"Matching commander artwork unavailable";
-  return commanderRightsCredit(art)+
+  return (includeCredit?commanderRightsCredit(art):"")+
     '<span class="commander-cover-status" data-full-card-caption'+(reason==="held"?' data-artwork-held':"")+'>'+
       (reason==="held"?"Artwork on hold · full card":"Selected printing · full card")+'</span>'+
     (art?'<span class="commander-cover-status" data-deck-load-status>Matching commander artwork couldn’t load</span>':
@@ -6143,6 +6143,17 @@ function refreshCommanderDecorationLayer(layer,deck,{retryFailed=false}={}){
     !(retryFailed&&art&&layer.querySelector("img[data-deck-decoration][data-deck-art-failed]")))return;
   const owner=layer.closest(surface==="overview"?".lay":surface==="decklist"?".list-chrome":surface==="recent"?".recent-deck":".dtile");
   const caption=owner?.querySelector("[data-commander-cover-caption]");
+  const homeCredit=owner?.querySelector("[data-home-recent-credit]");
+  const refreshCaption=()=>{
+    if(caption){
+      const content=commanderCoverCaption(art,deck,!homeCredit);
+      if(caption.innerHTML!==content)caption.innerHTML=content;
+    }
+    if(homeCredit){
+      const credit=homeRecentArtworkCredit(art,deck);
+      if(homeCredit.innerHTML!==credit)homeCredit.innerHTML=credit;
+    }
+  };
   const template=document.createElement("template");
   template.innerHTML=decorativeDeckImage(deck,art,surface,{priority:layer.dataset.commanderCoverPriority==="1"});
   const next=template.content.firstElementChild;
@@ -6150,11 +6161,11 @@ function refreshCommanderDecorationLayer(layer,deck,{retryFailed=false}={}){
   if(oldImage&&nextImage&&!retryFailed&&!oldImage.hasAttribute("data-deck-art-failed")&&oldImage.getAttribute("src")===nextImage.getAttribute("src")&&oldImage.dataset.fullCardSource===nextImage.dataset.fullCardSource&&oldImage.getAttribute("data-commander-frame")===nextImage.getAttribute("data-commander-frame")){
     oldImage.toggleAttribute("data-provider-artwork-fallback",nextImage.hasAttribute("data-provider-artwork-fallback"));
     layer.dataset.commanderCoverPresentation=marker;
-    if(caption&&caption.innerHTML!==commanderCoverCaption(art,deck))caption.innerHTML=commanderCoverCaption(art,deck);
+    refreshCaption();
     return;
   }
   layer.replaceWith(next);
-  if(caption)caption.innerHTML=commanderCoverCaption(art,deck);
+  refreshCaption();
   bindCommanderCoverFraming(next);
 }
 function exactDeckCardPreview(card,printing){
@@ -7015,17 +7026,23 @@ function finishPrimaryMotionOnHide(){
 document.addEventListener("visibilitychange",()=>{if(document.hidden)finishPrimaryMotionOnHide()});
 window.addEventListener("pagehide",finishPrimaryMotionOnHide);
 textMotionPreference.addEventListener("change",event=>{if(event.matches)cancelPrimaryEntrance()});
+function homeRecentArtworkCredit(art,deck){
+  return deck&&deck.kind!=="showcase"&&deck.cmd?.[0]?commanderRightsCredit(art):"";
+}
 function renderRecentDeck(deck,{analysis=false,priority=false}={}) {
   var art = deckCommanderCoverPresentation(deck), cover = art?.source;
   var showcase = deck.kind === "showcase";
   var commander = showcase ? [deck.cmdName||""] : Ae(deck);
   var colors = showcase ? deck.ci : Ft((deck.cmd || []).map(ee).filter(Boolean));
-  var tag = showcase ? 'button type="button" data-a="other"' : analysis?'a draggable="false" href="#/analysis/'+o(deck.id)+'" data-forge-analysis-deck aria-label="Analyze '+o(deck.name)+'"':'a draggable="false" href="#/list/'+o(deck.id)+'"';
+  const captionId=analysis?"forge-cover-"+encodeURIComponent(String(deck.id)):"";
+  var tag = showcase ? 'button type="button" data-a="other"' : analysis?'a draggable="false" href="#/analysis/'+o(deck.id)+'" data-forge-analysis-deck aria-label="Analyze '+o(deck.name)+'" aria-describedby="'+o(captionId)+'"':'a draggable="false" href="#/list/'+o(deck.id)+'"';
   var elapsed = deck.opened ? Math.max(0, (Date.now()-deck.opened)/60000) : null;
   var when = elapsed === null ? "" : elapsed < 1 ? "Just now" : elapsed < 60 ? Math.floor(elapsed)+" m ago" : elapsed < 1440 ? Math.floor(elapsed/60)+" h ago" : Math.floor(elapsed/1440)+" d ago";
   return '<'+tag+' class="row-deck recent-deck" id="recent-'+o(deck.id)+'">'+
-    decorativeDeckImage(deck,art,"recent",{full:!analysis,priority})+
-    '<div class="recent-deck-name"><b>'+o(deck.name)+'</b>'+deckCommanderLabel(commander,colors,true)+'<span data-commander-cover-caption>'+commanderCoverCaption(art,deck)+'</span>'+
+    (analysis?decorativeDeckImage(deck,art,"recent",{full:false,priority}):
+      '<span class="recent-deck-cover">'+decorativeDeckImage(deck,art,"recent",{full:true,priority})+
+      '<span data-home-recent-credit>'+homeRecentArtworkCredit(art,deck)+'</span></span>')+
+    '<div class="recent-deck-name"><b>'+o(deck.name)+'</b>'+deckCommanderLabel(commander,colors,true)+'<span'+(captionId?' id="'+o(captionId)+'"':"")+' data-commander-cover-caption>'+commanderCoverCaption(art,deck,analysis)+'</span>'+
     (!analysis&&when?'<time class="when" datetime="'+o(new Date(deck.opened).toISOString())+'">'+o(when)+'</time>':"")+'</div><span class="recent-deck-next" aria-hidden="true">'+m.next+'</span>'+
     (showcase ? '</button>' : '</a>');
 }
@@ -7260,6 +7277,11 @@ function reconcileSortedDeckLibrary(list,rows,ordered,mounted){
   }
 }
 function renderDeckLibraryResults({preserveWindow=false,reorder=false}={}){
+  const heldMain=document.querySelector('#app > main.decks-screen');
+  if(libraryAccountHold()||heldMain?.dataset.libraryAccountHold){
+    syncLibraryAccountHold();
+    return;
+  }
   if(!preserveWindow)wt.limit=deckLibraryBatchSize;
   const rows=deckLibraryRows();
   const list=document.getElementById("dlist");
@@ -7283,6 +7305,7 @@ function renderDeckLibraryResults({preserveWindow=false,reorder=false}={}){
   if(more.innerHTML!==next)more.innerHTML=next;
 }
 I["deck-library-more"]=function(){
+  if(libraryAccountHold())return;
   const rows=deckLibraryRows(),start=wt.limit;
   if(start>=rows.decks.length)return;
   wt.limit+=deckLibraryBatchSize;
@@ -7649,21 +7672,44 @@ document.addEventListener("error",event=>{
   const image=event.target;
   if(image.matches?.(".primary-five-banner img[srcset]")&&image.currentSrc!==image.src)image.removeAttribute("srcset");
 },true);
+function libraryAccountHold(){
+  // A stored session must not expose guest or sample decks before the
+  // account Library mounts. Mounted accounts and device libraries keep
+  // their existing rendering, including confirmed-empty accounts.
+  if(accountShellDocument)return "";
+  return homeAccountState();
+}
+function libraryAccountHoldMarkup(state){
+  return '<p role="status" aria-busy="'+(state==="checking"?"true":"false")+'" data-library-account-loading="'+state+'" class="ec-empty-state ec-empty-state--message">'+
+    (state==="unavailable"?"Account library is unavailable. Your saved device data has not changed.":"Checking your account library…")+'</p>';
+}
+function syncLibraryAccountHold(){
+  if(accountShellDocument)return;
+  const main=Bt.querySelector("main.decks-screen");
+  if(!main||!main.querySelector("#dlist"))return;
+  const state=libraryAccountHold(),previous=main.dataset.libraryAccountHold||"";
+  if(state===previous)return;
+  renderClassicScreen(false);
+}
+window.addEventListener("evercraft:home-account-state",syncLibraryAccountHold);
+window.addEventListener("evercraft:account-changed",syncLibraryAccountHold);
+
 function bc(){
   syncDeckLibraryIdentity();
-  const rows=deckLibraryRows(),layout=deckLibraryLayout();
+  const held=libraryAccountHold();
+  const rows=held?{decks:[],pinned:0,latest:null}:deckLibraryRows(),layout=deckLibraryLayout();
   var options=[["opened","Last opened"],["name","Name"],["price","Price"],["bracket","Bracket"]];
   const title='<h1 id="deck-library-title" class="deck-library-name primary-banner-caption"><span class="deck-library-display-name" data-illustrated-subtitle>'+o(deckLibraryDisplayName())+'</span> <span class="deck-library-label" data-illustrated-title>Library</span></h1>';
-  return ae({})+'<main class="screen decks-screen primary-five" data-library-layout="'+layout+'">'+primaryArtwork("decks","library-original-art",title)+'<section class="deck-masthead" aria-labelledby="deck-library-title">'+
-    '<div class="deck-masthead-row"><div class="deck-library-count">Decks <span class="n cnt">'+Object.keys(h.decks).length+'</span></div>'+deckLibraryLayoutControls(layout)+
+  return ae({})+'<main class="screen decks-screen primary-five"'+(held?' data-library-account-hold="'+held+'"':'')+' data-library-layout="'+layout+'">'+primaryArtwork("decks","library-original-art",title)+'<section class="deck-masthead" aria-labelledby="deck-library-title">'+
+    '<div class="deck-masthead-row"><div class="deck-library-count">Decks <span class="n cnt">'+(held?"":Object.keys(h.decks).length)+'</span></div>'+deckLibraryLayoutControls(layout)+
     '<button class="btn deck-create" data-a="newdeck">'+m.newd+'<span>New Deck</span></button></div>'+
     '<div class="libtools"><div class="search library-search"><label class="library-search-label">'+m.search+
     '<span class="vh">Search decks</span><input id="dq" type="search" placeholder="Search decks" value="'+o(wt.q)+'" autocomplete="off" enterkeyhint="search"></label>'+
     '<button type="button" class="ec-search-clear" data-ec-search-clear="library" aria-label="Clear search"'+(wt.q?'':' hidden')+'>'+m.x+'</button></div>'+
     '<label class="sortsel">'+m.sort+'<span class="vh">Sort decks</span><select id="dsort">'+options.map(function(option){
       return '<option value="'+option[0]+'"'+(wt.sort===option[0]?' selected':'')+'>'+option[1]+'</option>';
-    }).join("")+'</select></label></div><div class="library-view-row"><span id="library-results-count" class="'+(!wt.q.trim()&&rows.decks.length<=wt.limit?'is-total':'')+'" aria-live="polite">'+o(deckLibraryResultCount(rows))+'</span></div></section>'+
-    '<div id="dlist">'+kr(rows)+'</div><div id="deck-library-more">'+deckLibraryMore(rows)+'</div>'+'</main>';
+    }).join("")+'</select></label></div><div class="library-view-row"><span id="library-results-count" class="'+(!wt.q.trim()&&rows.decks.length<=wt.limit?'is-total':'')+'" aria-live="polite">'+(held?"":o(deckLibraryResultCount(rows)))+'</span></div></section>'+
+    '<div id="dlist">'+(held?libraryAccountHoldMarkup(held):kr(rows))+'</div><div id="deck-library-more">'+(held?"":deckLibraryMore(rows))+'</div>'+'</main>';
 }
 function yc(){h.shares=h.shares||{},h.social=h.social||{}}function dt(e){return Object.keys(h.shares||{}).map(function(t){return h.shares[t]}).filter(function(t){return t&&t.deckId===e&&!t.revoked})}function wc(){var e=new Uint8Array(16);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(e);else for(var t=0;t<16;t++)e[t]=Math.floor(Math.random()*256);return Array.prototype.map.call(e,function(n){return("0"+n.toString(16)).slice(-2)}).join("")}function Cr(e){return location.origin+location.pathname+"#/s/"+e}function ui(e){var t=wc();return h.shares[t]={token:t,deckId:e,revoked:!1,created:X()},P(),t}function Er(e){Object.keys(h.shares||{}).forEach(function(t){h.shares[t]&&h.shares[t].deckId===e&&(h.shares[t].revoked=!0)}),P()}async function copyDeckShareLink(field,button){
   if(!field?.isConnected||!field.value)return;
@@ -7701,6 +7747,7 @@ function refreshRenamedDeck(deck) {
   }
   var recent = document.getElementById("recent-"+deck.id);
   if (recent) recent.querySelector(".recent-deck-name b").textContent = deck.name;
+  if (libraryAccountHold()) return;
   var list = M.base === "decks" && document.getElementById("dlist");
   if (!list || (wt.sort !== "name" && !wt.q.trim())) return;
   var expected = document.createElement("template");
@@ -8802,6 +8849,7 @@ function fetchDirectorySetIndex(force=false){
     const snapshot={at:Date.now(),rows:normalizeDirectorySetIndex(body.data)};
     directorySetSnapshot=snapshot;directorySetIcons.clear();for(const row of snapshot.rows)directorySetIcons.set(row.code,row.icon);
     try{localStorage.setItem(directorySetIndexKey,JSON.stringify(snapshot))}catch{}
+    if(typeof syncCardPrintSetIcons==="function")syncCardPrintSetIcons();
     return snapshot;
   }).finally(()=>{directorySetRequest=null});
   return directorySetRequest;
@@ -12101,7 +12149,8 @@ function settingsDetail(id){
     const releaseDate=document.querySelector('meta[name="evercraft-release-date"]')?.content;
     return '<div class="settings-about"><div class="settings-red-brand"><img src="brand/evercraft-icon-small-red.svg" width="32" height="32" alt=""><img class="settings-brand" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft"></div><p class="settings-note">Independent Commander companion</p>'+
       (appVersion?'<p class="settings-version">Version '+o(appVersion)+'</p>':"")+
-      '<p class="settings-build-label">Build '+o(shortBuild)+(releaseDate?' · '+o(Ot(releaseDate)):'')+'</p>'+
+      '<p class="settings-build-label" title="App asset identity and metadata date">Build '+o(shortBuild)+(releaseDate?' · '+o(Ot(releaseDate)):'')+'</p>'+
+      '<p class="settings-note settings-loaded-shell">Loaded shell: '+o(version.length<=2050&&/^ec5\.0\.release-[a-z0-9.-]+$/i.test(version)?(version.length>120?version.slice(0,72)+"…"+version.slice(-40):version):"Unavailable")+'</p>'+
       '<button type="button" class="settings-copy-diagnostics" data-a="copy-diagnostics">'+m.paste+' Copy Diagnostics</button>'+
       '<textarea id="settings-diagnostics" class="ptext" aria-label="Diagnostic report to copy" readonly hidden></textarea></div>'+
       settingsGroup("Support &amp; legal",row("Help &amp; Feedback","","#/help",false,"support")+
@@ -14208,9 +14257,12 @@ const analysisEvidenceViews=new WeakMap();
 const analysisUnmatchedRoleEvidence="Saved card evidence is incomplete. Reanalyze to refresh the breakdown.";
 function analysisEvidenceView(run,deck){
   const cached=analysisEvidenceViews.get(run);
-  if(cached?.deck===deck)return cached;
-  const roles={};
   const rows=Ve(run.list,deck);
+  // Saved runs outlive the hydrated catalog. Reuse role classification only
+  // within this synchronous render pass and only for the same resolved rows.
+  if(cached?.deck===deck&&cached.rows.length===rows.length&&
+    rows.every((row,index)=>row.c===cached.rows[index].c&&row.q===cached.rows[index].q))return cached;
+  const roles={};
   rows.forEach(row=>{
     const detected=run.evidence?.cards?.[row.c.s]?.roles??deckCardEvidence(row.c,deck).roles;
     detected.forEach(role=>{if(_e[role])(roles[role]||=[]).push(row)});
@@ -14228,6 +14280,9 @@ function analysisEvidenceView(run,deck){
   }
   const view={deck,roles,rows,counts,savedEngineRoles,unmatchedEngineRoles};
   analysisEvidenceViews.set(run,view);
+  queueMicrotask(()=>{
+    if(analysisEvidenceViews.get(run)===view)analysisEvidenceViews.delete(run);
+  });
   return view;
 }
 function analysisArtworkGroup(rows,context,layout=true,warmCount=0){
@@ -15011,6 +15066,9 @@ let compositionWorkspace, compositionViewerReturn;
 function syncAnalysisPillWrap(pill){
   const strategy=pill.querySelector(":scope > span:first-child");
   const bracket=pill.querySelector(":scope > .analysis-pill-bracket");
+  // Measure the layout with the divider present; hiding it can make the pill
+  // fit on one line and then immediately wrap again when the divider returns.
+  if(pill.classList.contains("analysis-pill-wrapped"))pill.classList.remove("analysis-pill-wrapped");
   const wrapped=!!(strategy&&bracket&&pill.querySelector(":scope > .analysis-pill-divider")&&bracket.offsetTop>strategy.offsetTop+2);
   pill.classList.toggle("analysis-pill-wrapped",wrapped);
 }
@@ -20779,6 +20837,7 @@ const releaseRefreshInterval=30*60*1000;
 const bundledReleaseRetryDelays=[700,2600,8000];
 let bundledReleaseRetry,bundledReleaseRetryAttempt=0;
 let lastReleaseCheck=0,lastBundledReleaseCheck=0,bundledReleaseFeed,sharedReleaseFeed,sharedReleaseSignature;
+let sharedReleaseSnapshotDay,sharedReleaseSnapshotSignature,sharedReleaseSnapshotWrite;
 function fetchCurrentJson(url,signal){
   return fetch(url,{cache:"no-cache",signal}).then(response=>{
     if(!response.ok)throw new Error("JSON request failed: "+response.status);
@@ -20926,27 +20985,43 @@ function sharedPrintingsRecord(payload,slot="latest"){
 }
 async function restoreSharedPrintings(){
   try{
-    let feed=await sharedPrintingsRecord();
-    if(!feed){
-      const cache=await caches.open(sharedPrintingsCache);
-      const cached=await cache.match(sharedCardData+"releases.json");
-      if(!cached)return;
-      feed=await cached.json();
-    }
-    if(!sharedReleaseFeed&&validSharedReleaseFeed(feed)&&feed.printingCoverageDays===releaseWindows.printings&&
-       recentlyReleased(feed.asOf,releaseWindows.printings)){
+    // Both existing public storage paths are bounded and read in parallel.
+    // A successful fallback can be newer than an older nonempty IDB record.
+    const [record,cached]=await Promise.all([sharedPrintingsRecord(),cachedSharedPrintings()]);
+    const admitted=feed=>validSharedReleaseFeed(feed)&&feed.printingCoverageDays===releaseWindows.printings&&
+      recentlyReleased(feed.asOf,releaseWindows.printings);
+    const checked=feed=>{
+      const time=Date.parse(feed.checkedAt||"");
+      return Number.isFinite(time)&&time<=Date.now()+60000?time:-Infinity;
+    };
+    let feed=admitted(record)?record:null;
+    if(admitted(cached)&&(!feed||
+       (releaseDay(cached.asOf)>releaseDay(feed.asOf)||
+        releaseDay(cached.asOf)===releaseDay(feed.asOf)&&checked(cached)>checked(feed))&&
+       coversRetainedPrintings(cached,feed)))feed=cached;
+    if(!sharedReleaseFeed&&feed){
       sharedReleaseFeed=feed;sharedReleaseSignature=JSON.stringify([feed.previews,feed.prints,feed.previewPrints??null,feed.firstPaperReleases??null]);
+      sharedReleaseSnapshotDay=releaseDay(feed.asOf);sharedReleaseSnapshotSignature=sharedReleaseSignature;
       sharedReleaseStale=true;
       applyReleaseFeed(mergedReleaseFeed(),true);
     }
   }catch{}
 }
+function cachedSharedPrintings(){
+  return new Promise(resolve=>{
+    let finished=false;
+    const finish=value=>{if(finished)return;finished=true;clearTimeout(timer);resolve(value);};
+    const timer=setTimeout(()=>finish(null),1000);
+    Promise.resolve().then(()=>caches.open(sharedPrintingsCache)).then(cache=>
+      cache.match(sharedCardData+"releases.json")).then(cached=>cached?cached.json():null).then(finish,()=>finish(null));
+  });
+}
 function storeSharedPrintings(feed){
-  if(feed.printingCoverageDays!==releaseWindows.printings)return;
+  if(feed.printingCoverageDays!==releaseWindows.printings)return Promise.resolve(null);
   const payload=JSON.stringify(feed);
-  if(payload.length>1024*1024)return;
-  void sharedPrintingsRecord(feed).then(saved=>saved||caches.open(sharedPrintingsCache).then(cache=>
-    cache.put(sharedCardData+"releases.json",new Response(payload,{headers:{"Content-Type":"application/json"}})))).catch(()=>{});
+  if(payload.length>1024*1024)return Promise.resolve(null);
+  return sharedPrintingsRecord(feed).then(saved=>saved?true:caches.open(sharedPrintingsCache).then(cache=>
+    cache.put(sharedCardData+"releases.json",new Response(payload,{headers:{"Content-Type":"application/json"}}))).then(()=>true)).catch(()=>false);
 }
 function retrySharedPrintings(){
   const delay=[20000,90000][sharedReleaseRetryAttempt];
@@ -21055,9 +21130,26 @@ async function readSharedReleases(checkBundled,onlyBundled=false){
       clearTimeout(sharedReleaseRetry);sharedReleaseRetry=null;
       const signature=JSON.stringify([next.previews,next.prints,next.previewPrints??null,next.firstPaperReleases??null]);
       sharedReleaseFeed=next;
+      // Track the admitted complete offline snapshot separately from live content.
+      // Same-content UTC-day refreshes extend its lifetime without repainting;
+      // partial snapshots cannot reset the marker or cause duplicate writes.
+      const snapshotDay=releaseDay(next.asOf);
+      if(next.printingCoverageDays===releaseWindows.printings&&
+         (snapshotDay!==sharedReleaseSnapshotDay||signature!==sharedReleaseSnapshotSignature)){
+        sharedReleaseSnapshotDay=snapshotDay;sharedReleaseSnapshotSignature=signature;
+        const write={};
+        sharedReleaseSnapshotWrite=write;
+        // A failed durable write is not a retained snapshot. Keep the in-flight
+        // marker to coalesce identical refreshes, then allow the next ordinary
+        // refresh to retry only if both existing storage paths failed.
+        void storeSharedPrintings(next).then(saved=>{
+          if(sharedReleaseSnapshotWrite!==write)return;
+          sharedReleaseSnapshotWrite=null;
+          if(saved===false){sharedReleaseSnapshotDay=undefined;sharedReleaseSnapshotSignature=undefined;}
+        });
+      }
       if(signature!==sharedReleaseSignature){
         sharedReleaseSignature=signature;
-        storeSharedPrintings(next);
         if(mt)appendScanNames(mt,liveScanNames());
         changed=true;
       }
@@ -21396,7 +21488,8 @@ function Qr({forDecks=false}={}){
       const sameEdition=String(current.set).toLowerCase()+"/"+(current.cn??current.collector_number)===printKey&&(current.lang||"en")===lang;
       if(!sameId&&!sameEdition)targets.set(id,target);
     }
-    if(forDecks&&!targets.size)continue;
+    // Keep the exact current printing in the language/art comparison even
+    // when it is not a new-printing target for the selected decks.
     // Catalog metadata is optional, never eligibility or a substitute art/price.
     const card=matches?.values().next().value?.card||{s:sid||identity,n:name,oid,set,cn,sid,lang,fin:finishes||[],usd:null};
     const hasUuid=v=>typeof exactArtworkPrinting==="function"?exactArtworkPrinting(v):typeof v==="string"&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(v);
@@ -21404,7 +21497,7 @@ function Qr({forDecks=false}={}){
     rows.set(identity,{card,set,cn,released,finishes:finishes||[],promo:promo||[],uri,sl:linked?.drop,sid,illustration,lang,identity,targets,artKey,artQuality:"highres_scan"});
   }
   const admitted=typeof englishFirstBrowsePrintings==="function"?englishFirstBrowsePrintings([...rows.values()]):[...rows.values()];
-  rows.clear();for(const item of admitted)rows.set(item.identity,item);
+  rows.clear();for(const item of admitted)if(!forDecks||item.targets.size)rows.set(item.identity,item);
   return [...rows.values()].sort((a,b)=>releaseDay(b.released)-releaseDay(a.released)||
     a.card.n.localeCompare(b.card.n)||newPrintingOrder(a,b)||a.identity.localeCompare(b.identity));
 }
@@ -23031,13 +23124,41 @@ function cardPrintIdentity(card){
   const lang=directoryMetadataText(card?.lang);
   return {code,cn,language:/^[a-z]{2,3}$/i.test(lang)&&lang.toLowerCase()!=="en"?lang.toUpperCase():"",name:directoryMetadataText(card?.setName||card?.set_name)||code.toUpperCase()};
 }
+let cardPrintSetIconRequest=null,cardPrintSetIconFailed=false,cardPrintSetIconStyle=null;
+const cardPrintPendingSetIcons=new Set();
+function syncCardPrintSetIcons(){
+  if(typeof document==="undefined")return;
+  // CSS also fills pending markup that is mounted after the set index arrives.
+  let css="";
+  for(const code of cardPrintPendingSetIcons){
+    const uri=directorySetIcons.get(code);
+    if(uri)css+='[data-print-set="'+code+'"]>.ec-set-symbol[data-set-icon-pending]{--ec-set-symbol:url('+uri+')}';
+  }
+  if(css){
+    if(!cardPrintSetIconStyle){cardPrintSetIconStyle=document.createElement("style");document.head.append(cardPrintSetIconStyle);}
+    if(cardPrintSetIconStyle.textContent!==css)cardPrintSetIconStyle.textContent=css;
+  }
+}
+function cardPrintSetIcon(code){
+  const snapshot=cachedDirectorySetIndex(),uri=directorySetIcons.get(code);
+  if(uri)return setIconMarkup(code,uri);
+  cardPrintPendingSetIcons.add(code);
+  if(typeof document!=="undefined"&&!cardPrintSetIconRequest&&!cardPrintSetIconFailed&&
+     (!snapshot||Date.now()-snapshot.at>=directorySetIndexTTL)){
+    cardPrintSetIconRequest=Promise.resolve().then(()=>fetchDirectorySetIndex()).then(()=>{
+      syncCardPrintSetIcons();
+    }).catch(()=>{cardPrintSetIconFailed=true;}).finally(()=>{cardPrintSetIconRequest=null;});
+  }
+  // Reserve the icon's space without requesting a guessed URL.
+  return '<span class="ec-set-symbol " data-set-icon-pending="" aria-hidden="true"></span>';
+}
 function cardPrintMetadata(card,{fullName=false,pending=false,synergy=false}={}){
   const identity=cardPrintIdentity(card),{code,cn,language,name}=identity;
   const text=[fullName?name:code.toUpperCase(),cn?"#"+cn:"",language].filter(Boolean).join(" · ");
   const title=[name,cn?"#"+cn:"",language].filter(Boolean).join(" · ");
   return '<span class="directory-print-id ec-card-print-meta"'+(synergy?' data-synergy-print-meta data-print-identity="'+o([code,cn,language].join("|"))+'"':"")+(code?' data-print-set="'+o(code)+'"':"")+
     (cn?' data-print-collector="'+o(cn)+'"':"")+' title="'+o(title||"Printing unavailable")+'">'+
-    (code?setIconMarkup(code,directorySetIcons.get(code)):'<span class="ec-set-symbol-space" aria-hidden="true"></span>')+
+    (code?cardPrintSetIcon(code):'<span class="ec-set-symbol-space" aria-hidden="true"></span>')+
     '<span>'+o(text|| (pending?"Printing pending":"Printing unavailable"))+'</span></span>';
 }
 function synergyPrintSubject(card){
@@ -29426,7 +29547,12 @@ function beginRouteVisit(route,hashEvent){
   const cached=incoming?.entry||routeVisits.get(pin?.id);
   const known=cached?.hash===hash;
   const tab=routeTab(route);
-  const top=re();
+  // Hash navigation may apply native focus/scroll adjustments before this
+  // route render, especially on desktop. Prefer the pre-navigation offset
+  // only for the exact Library visit and accepted deck-link destination.
+  const departure=old.libraryDeparture;
+  delete old.libraryDeparture;
+  const top=M.base==="decks"&&departure?.hash===hash&&performance.now()-departure.at<=5000?departure.top:re();
   rememberRouteView(M,old,top);
   if(known){
     if(route.base==="new"&&cached.releaseView){
@@ -29591,6 +29717,17 @@ window.addEventListener("popstate",event=>{
     if(arrival){if(M.base==="new")H(false);restoreRouteOffset(arrival.top);}
   }
 },true);
+// Snapshot before ordinary hash navigation can adjust the departing screen.
+// Do not change the link, history behavior, permissions, or direct routes.
+window.addEventListener("click",event=>{
+  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||M.base!=="decks"||routeVisit?.hash!==visitHash())return;
+  const link=event.target.closest?.('main.decks-screen a[href^="#/list/"]');
+  if(!link||link.target||link.hasAttribute("download"))return;
+  const visit=routeVisit;
+  const captured=visit.libraryDeparture={hash:link.hash,top:re(),at:performance.now()};
+  // A canceled click must never supply an offset for a later navigation.
+  queueMicrotask(()=>{if(event.defaultPrevented&&visitHash()!==captured.hash&&visit.libraryDeparture===captured)delete visit.libraryDeparture;});
+},true);
 document.addEventListener("click",event=>{
   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   const link=event.target.closest?.('a[href^="#/"]');
@@ -29673,19 +29810,34 @@ function skipsDismissRoute(event){
 // the Library mounts. Borrow the existing Decklist return-guard pattern for
 // this exact Library visit, without changing native history mode or overlays.
 function guardLibraryRouteReturn(screen,top,route){
-  const scope=new AbortController();
-  const stop=()=>{clearTimeout(deadline);scope.abort()};
-  const deadline=setTimeout(stop,450);
+  const scope=new AbortController(),owner=routeVisit,root=screen.parentElement;
+  let retry=0,observed=null;
+  const stop=()=>{clearTimeout(deadline);clearTimeout(retry);scope.abort();observer.disconnect()};
+  // Align with the existing async route restoration window. Any actual
+  // input stops this bounded correction before the user scrolls again.
+  const deadline=setTimeout(stop,2500);
   const correct=()=>{
     if(scope.signal.aborted)return;
-    if(!screen.isConnected||location.hash!==route||M.base!=="decks"||
+    clearTimeout(retry);retry=0;
+    if(!root?.isConnected||location.hash!==route||M.base!=="decks"||routeVisit!==owner||
       document.querySelector(".sheet,.viewer,.adder,.drawer,dialog[open]")){stop();return}
-    if(screen.scrollHeight-screen.clientHeight>=top-1&&Math.abs(screen.scrollTop-top)>1)
-      screen.scrollTo({top,behavior:"instant"});
+    // Background data may replace the Library main within the same visit.
+    // A short layout can also clamp the offset, then grow without any
+    // additional scroll event. Track only this exact visit and retry only
+    // while the requested offset is not yet available.
+    const current=root.querySelector(":scope > main.decks-screen");
+    if(current&&observed!==current){
+      observed=current;
+      current.addEventListener("scroll",correct,{passive:true,signal:scope.signal});
+    }
+    if(current&&current.scrollHeight-current.clientHeight>=top-1&&Math.abs(current.scrollTop-top)>1)
+      current.scrollTo({top,behavior:"instant"});
+    if(!current||Math.abs(current.scrollTop-top)>1)retry=setTimeout(correct,80);
   };
+  const observer=new MutationObserver(correct);
+  if(root)observer.observe(root,{childList:true});
   for(const event of ["pointerdown","touchstart","wheel","keydown"])
     document.addEventListener(event,stop,{capture:true,passive:true,signal:scope.signal});
-  screen.addEventListener("scroll",correct,{passive:true,signal:scope.signal});
   requestAnimationFrame(correct);
 }
 let restoredRouteScreen=null;
@@ -32812,7 +32964,7 @@ const scheduleCommanderRefresh=()=>{
 // tiles stay connected (a full remount detached tiles under an in-flight tap).
 function refreshDecklistPolicyIndicators(){
   const root=document.getElementById("decklist-results");
-  if(M.base!=="list"||!root||!E||document.querySelector(".viewer"))return false;
+  if(M.base!=="list"||!root||!E)return false;
   for(const tile of root.querySelectorAll(".gc[id^='g-']")){
     const card=$(tile.id.slice(2));
     if(!card)continue;
@@ -32854,7 +33006,17 @@ function refreshDecklistPolicyIndicators(){
 const reconcileCommanderPolicy=()=>refreshCommanderRuntime().then(()=>{
   refreshInboxBell();refreshOpenInbox();
   const state=currentCommanderRuntime(),key=state?.policy?.artifactSha256??null;
-  if(document.hidden||Dt()||ot.running)return;
+  if(document.hidden)return;
+  // A policy receipt can arrive while a retained deck is dirty or its card
+  // viewer is open. Patch the mounted indicators and the existing viewer
+  // panel before the full-screen refresh guard: neither action saves edits,
+  // replaces the card tiles, nor closes the viewer.
+  if(M.base==="list"&&key!==commanderRenderedPolicyKey){
+    const listReady=refreshDecklistPolicyIndicators();
+    if(document.getElementById("vinfo")&&L.list[L.i])Xt();
+    if(listReady){commanderRenderedPolicyKey=key;return;}
+  }
+  if(Dt()||ot.running)return;
   // A refresh can replace the runtime receipt without changing its policy
   // digest, or the catalog may have failed earlier under the same policy.
   if(M.base==="synergy"&&E){commanderRenderedPolicyKey=key;void prepareDeckSynergy(E,{refreshCatalog:["stale","unavailable","error"].includes(currentDeckSynergyState()?.status)});return}
@@ -32870,7 +33032,6 @@ const reconcileCommanderPolicy=()=>refreshCommanderRuntime().then(()=>{
   // Refresh its existing catalog reader after a policy receipt, rather than
   // discarding the mounted public shelf and restarting the entire screen.
   else if(M.base==="cards"&&M.id==="commanders"&&document.querySelector("[data-commander-community-slot]")&&Et.refreshCommanderPolicy)Et.refreshCommanderPolicy();
-  else if(M.base==="list"&&refreshDecklistPolicyIndicators()){}
   else if(["deck","list","analysis","upgrades","guide","cards","home","decks"].includes(M.base))H(true);
 }).catch(()=>{}).finally(scheduleCommanderRefresh);
 void reconcileCommanderPolicy();

@@ -45,13 +45,51 @@ const GC=["drannith-magistrate","the-one-ring"];
   const viewer=await page.evaluate(()=>document.querySelector(".viewer")?.innerText.replace(/\s+/g," ")||"");
   assert.match(viewer,/Game Changer/,"viewer Game Changer pill kept after 403: "+viewer.slice(0,200));
 
-  // Without a previously verified policy, the 403 still leaves the badges unavailable (no unverified fallback).
-  await page.evaluate(()=>localStorage.removeItem("evercraft:commander-policy:last-verified:v1"));
+  // A first visit has no stored policy. With api.github.com rate-limited (403 or 429), the badges
+  // still come from the protected rules-data files on raw.githubusercontent.com, verified against the seal.
+  const branch="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/rules-data/";
+  let tamperBranch=null;
+  for(const status of [403,429]){
+   const fresh=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],serviceWorkers:"block"});
+   await useLocalLibrary(fresh,"GC first visit QA",{decks:{gandalf:deck}});
+   await fresh.route("**/*",async route=>{
+    const url=new URL(route.request().url());
+    if(url.hostname==="api.github.com")return route.fulfill({status,contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:JSON.stringify({message:"API rate limit exceeded"})});
+    const body=fixture.routes.get(url.href);
+    if(body){let out=body;if(tamperBranch&&url.href===branch+tamperBranch){out=Buffer.from(body);out[out.length-3]^=1;}
+     return route.fulfill({body:out,contentType:url.pathname.endsWith("/index.html")?"text/html":"application/json",headers:{"access-control-allow-origin":"*"}});}
+    if(url.protocol==="https:"&&url.origin!==new URL(host.base).origin){try{const res=await fetch(url.href,{headers:{"user-agent":"EverCraftQA/1.0"}});return route.fulfill({status:res.status,headers:{"content-type":res.headers.get("content-type")||"application/octet-stream","access-control-allow-origin":"*"},body:Buffer.from(await res.arrayBuffer())});}catch{return route.abort();}}
+    return route.continue();
+   });
+   const first=await fresh.newPage();
+   await first.goto(host.base+"#/list/gandalf",{waitUntil:"domcontentloaded"});
+   await first.locator("#decklist-results .gc .cardimg").first().waitFor({timeout:30000});
+   await first.locator("#decklist-results .ec-card-grid-gc").first().waitFor({state:"attached",timeout:20000});
+   assert.equal((await settledPolicy(first)).status,"current","first visit policy verified from rules-data while api.github.com returns "+status);
+   const shown=await first.evaluate(()=>[...document.querySelectorAll('#decklist-results .gc')].filter(g=>g.querySelector('.ec-card-grid-gc')).map(g=>g.id.replace('g-','')));
+   for(const s of GC)assert.ok(shown.includes(s),"first visit badge while api.github.com returns "+status+": "+s+" "+JSON.stringify(shown));
+   await first.locator("#g-drannith-magistrate button.open").click();
+   await first.waitForFunction(()=>/Game Changer/.test(document.querySelector(".viewer")?.innerText||""),null,{timeout:10000});
+   if(status===403){
+    // Tampered rules-data bytes must not produce badges on a first visit.
+    for(const path of ["commander/registry.json","commander/seal.json"]){
+     tamperBranch=path;
+     await first.evaluate(()=>localStorage.clear());
+     await first.goto(host.base+"#/list/gandalf",{waitUntil:"domcontentloaded"});
+     await first.reload({waitUntil:"domcontentloaded"});
+     await first.locator("#decklist-results .gc .cardimg").first().waitFor({timeout:30000});
+     assert.notEqual((await settledPolicy(first)).status,"current","tampered "+path+" refused on first visit");
+     assert.equal(await first.locator("#decklist-results .ec-card-grid-gc").count(),0,"no badges from tampered "+path);
+    }
+    tamperBranch=null;
+   }
+   await fresh.close();
+  }
+  assert.deepEqual(errors,[],"page errors");
+  // Leave the original page on the deck list, as the earlier reload did, before the release-gap check.
   await page.goto(host.base+"#/list/gandalf",{waitUntil:"domcontentloaded"});
   await page.reload({waitUntil:"domcontentloaded"});
-  await page.locator("#decklist-results .gc .cardimg").first().waitFor({timeout:30000});
-  assert.notEqual((await settledPolicy(page)).status,"current","no policy without a previously verified copy");
-  assert.equal(await page.locator("#decklist-results .ec-card-grid-gc").count(),0,"no badges without a previously verified policy");
+  await page.locator("#decklist-results .ec-card-grid-gc").first().waitFor({state:"attached",timeout:20000});
   assert.deepEqual(errors,[],"page errors");
   console.log("PASS",wk?"webkit":"chromium","Game Changer badges survive api.github.com 403 after a verified policy load");
   blocked=false;

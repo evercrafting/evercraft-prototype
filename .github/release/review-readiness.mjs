@@ -3,9 +3,10 @@
 import {pathToFileURL} from 'node:url';
 import {waitForOtherHeadChecks} from './head-checks.mjs';
 import {verifiedLiveBaseline} from './live-baseline.mjs';
+import {verifySensitiveRetry} from './sensitive-retry.mjs';
 const REPO='evercrafting/evercraft-prototype';
 const SHA=/^[a-f0-9]{40}$/;
-export async function reviewReadiness({api,repo,pr,head,base,runId,wait=waitForOtherHeadChecks,verify=verifiedLiveBaseline}){
+export async function reviewReadiness({api,repo,pr,head,base,runId,attempt='1',sensitive=false,wait=waitForOtherHeadChecks,verify=verifiedLiveBaseline,retry=verifySensitiveRetry}){
   if(repo!==REPO||!Number.isSafeInteger(pr)||pr<=0||!SHA.test(head||'')||!SHA.test(base||'')||
      !/^\d+$/.test(String(runId||'')))throw Error('Invalid native review scope');
   const matches=async()=>{
@@ -13,6 +14,11 @@ export async function reviewReadiness({api,repo,pr,head,base,runId,wait=waitForO
     return p?.state==='open'&&(p.draft!==true||p.user?.id===368116457&&p.user?.type==='Bot')&&p.base?.ref==='main'&&p.head?.repo?.full_name===repo&&p.head?.sha===head&&ref?.object?.sha===base;
   };
   if(!await matches())return {ok:false,reason:'head, base or release readiness changed before review'};
+  if(attempt!=='1'){
+    if(attempt!=='2'||!sensitive)return {ok:false,reason:'ineligible native review retry'};
+    const proof=await retry({api,repo,pr,head,base,runId,attempt,phase:'before-review'});
+    if(!proof.ok)return proof;
+  }
   const checks=await wait({api,repo,head,runId,isCurrent:matches});
   if(!checks.ok)return checks;
   if(!await verify({api,repo,main:base}))return {ok:false,reason:'previous live revision not yet verified'};
@@ -29,7 +35,7 @@ async function main(){
     return r.json();
   };
   const outcome=await reviewReadiness({api,repo,pr:Number(process.env.PR),head:process.env.TESTED_HEAD,
-    base:process.env.TESTED_MAIN,runId:process.env.RUN_ID});
+    base:process.env.TESTED_MAIN,runId:process.env.RUN_ID,attempt:process.env.RUN_ATTEMPT||'1',sensitive:process.env.SENSITIVE==='yes'});
   if(!outcome.ok){console.log('Not ready for owner review: '+outcome.reason);process.exitCode=1;return;}
   console.log('Exact head, standalone checks and prior production eligible for native review');
 }

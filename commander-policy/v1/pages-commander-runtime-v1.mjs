@@ -4,6 +4,7 @@
 import {resolvePublishedCommanderSource} from './commander-publication-source-v1.mjs';
 import {bindCommanderPublication} from './commander-publication-binding-v1.mjs';
 import {readPagesCommanderRoster} from './pages-commander-roster-v1.mjs';
+import {inspectFormatMonitoring,compatibleFormatMonitoring} from './format-monitoring-v1.mjs';
 import {compareCommanderPolicyReports,planCommanderRulesNotice,resolveCommanderRecommendationTarget,commanderPlayRosterKey,validateCommanderPlayProfile} from './commander-deck-policy-v1.mjs';
 
 export {planCommanderRulesNotice};
@@ -104,12 +105,75 @@ async function reuseUnchangedPolicyAcrossShells({source,now}){
  }catch{return null;}
 }
 
+// A first visit has no stored policy, so when the unauthenticated
+// api.github.com reads are rate-limited (403/429) the badges disappeared.
+// The same protected rules-data branch files are also served by
+// raw.githubusercontent.com, which has no API rate limit. Accept them only
+// when every artifact matches what the seal attests (Commander registry,
+// Comprehensive Rules and format observation SHA-256), the seal's monitoring
+// and rules status checks pass exactly as in the protected source reader, the
+// sealed Pages revision serves this exact shell, and the unchanged binder
+// accepts the result (seal pin, publisher proof, artifact hashes, freshness).
+const branchRoot='https://raw.githubusercontent.com/'+repo+'/rules-data/';
+const branchFiles=Object.freeze({seal:['commander/seal.json',64*1024],commander:['commander/registry.json',512*1024],
+ comprehensive:['commander/comprehensive.json',5*1024*1024],observation:['format-observation.json',512*1024],status:['status.json',64*1024]});
+const sha256Hex=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+async function readBranchFile(fetcher,path,max){
+ const response=await fetcher(branchRoot+path,{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});
+ if(!response?.ok)return null;
+ const length=Number(response.headers?.get?.('content-length')??0);
+ if(Number.isFinite(length)&&length>max)return null;
+ const bytes=new Uint8Array(await response.arrayBuffer());
+ return bytes.length>0&&bytes.length<=max?bytes:null;
+}
+async function readPublishedBranchPolicy({appBuild,shellVersion,workerVersion,now,fetcher}){
+ try{
+  const entries=await Promise.all(Object.entries(branchFiles).map(async([key,[path,max]])=>[key,await readBranchFile(fetcher,path,max)]));
+  const data=Object.fromEntries(entries);
+  if(Object.values(data).some(bytes=>!bytes))return null;
+  const parse=bytes=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+  const seal=parse(data.seal),proof=seal?.proof,status=seal?.status;
+  if(seal?.schemaVersion!==1||!revisionPattern.test(proof?.producerRevision??'')||
+     typeof proof?.producerRunId!=='string'||!/^\d+$/.test(proof.producerRunId)||!revisionPattern.test(proof?.predecessor??''))return null;
+  if(await sha256Hex(data.commander)!==status?.commander?.artifactSha256||
+     await sha256Hex(data.comprehensive)!==status?.comprehensive?.artifactSha256||
+     await sha256Hex(data.observation)!==proof?.observationSha256)return null;
+  const registry=parse(data.commander);
+  const accepted=registry.sources.filter(s=>s.kind==='format-announcement').map(s=>s.url).sort();
+  if(!Array.isArray(proof.monitoring?.acceptedAnnouncements)||JSON.stringify(accepted)!==JSON.stringify(proof.monitoring.acceptedAnnouncements))return null;
+  const monitor=inspectFormatMonitoring(parse(data.observation),accepted,now);
+  if(monitor.status!=='verified'||!compatibleFormatMonitoring(proof.monitoring,monitor.proof))return null;
+  const currentCR=parse(data.status),checked=Date.parse(currentCR?.checkedAt);
+  if(!/^[a-f0-9]{64}$/.test(currentCR?.artifactSha256??'')||!Number.isFinite(checked)||checked>Date.parse(now)||Date.parse(now)-checked>maxAgeMs)return null;
+  if(currentCR.sha256!==status.comprehensive.sourceSha256||currentCR.effective!==status.comprehensive.effectiveLabel)return null;
+  const revision=proof.consumers?.pages?.revision;
+  if(!revisionPattern.test(revision??''))return null;
+  const shell=await fetcher('https://raw.githubusercontent.com/'+repo+'/'+revision+'/index.html',{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(5000)});
+  if(!shell?.ok)return null;
+  const htmlBytes=new Uint8Array(await shell.arrayBuffer());
+  if(htmlBytes.length>512*1024)return null;
+  const html=new TextDecoder('utf-8',{fatal:true}).decode(htmlBytes);
+  if(!exactPagesShellMatches(html,{appBuild,shellVersion,workerVersion}))return null;
+  const publicationRevision=proof.predecessor;
+  const payload={publicationRevision,seal:data.seal,commander:data.commander,comprehensive:data.comprehensive};
+  const trustedPointer={publicationRevision,producerRevision:proof.producerRevision,producerRunId:proof.producerRunId,sealSha256:await sha256Hex(data.seal)};
+  const bound=await bindCommanderPublication({trustedPointer,payload,surface:'pages',consumerRevision:revision,now,maxAgeMs});
+  if(bound?.status!=='current')return null;
+  rememberVerifiedPolicy({trustedPointer,payload,revision,appBuild,shellVersion});
+  return bound;
+ }catch{return null;}
+}
+
 export async function bootPagesCommanderPolicy({appBuild,shellVersion,workerVersion=null,now=new Date().toISOString(),fetcher=globalThis.fetch,signal}={}){
  const source=await resolvePublishedCommanderSource({now,fetcher,signal});
  if(source.status!=='verified-source'){
   if(fallbackReasons.has(source.reason)){
    const reused=await reuseLastVerifiedPolicy({appBuild,shellVersion,workerVersion,now});
    if(reused)return reused;
+  }
+  if(source.reason==='protected-source-unavailable'){
+   const branch=await readPublishedBranchPolicy({appBuild,shellVersion,workerVersion,now,fetcher});
+   if(branch)return branch;
   }
   return source;
  }
