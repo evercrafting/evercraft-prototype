@@ -16,7 +16,8 @@ test("Forge and the deck tab share one Analysis renderer; Forge keeps the exact 
  const ctx=scope({accountShellDocument:null,h:{decks},ae:()=>"<header></header>",primaryArtwork:(route,cls,caption)=>'<div data-route="'+route+'" class="'+cls+'">'+caption+'</div>',renderRecentDeck:(d,{analysis})=>'<a href="#/'+(analysis?"analysis":"list")+'/'+d.id+'">'+d.name+'</a>',m:{decks:"deck",scan:"scanner",next:"next"}},section("function forgeAnalysisDecks(","function hi("));
  const forge=ctx.mi();
  assert.match(forge,/data-route="tools" class="tools-original-art".*<h1>Forge<\/h1>/);
- assert.match(forge,/<h2 id="forge-analysis-title">Analysis<\/h2>/);
+ assert.match(forge,/class="directory-search archive-search"/);
+ assert.match(forge,/class="seg directory-tabs directory-category-rail forge-tabs"/);
  assert.match(forge,/#\/analysis\/b/);assert.match(forge,/#\/analysis\/a/);
  assert.doesNotMatch(forge,/Rules &amp; Interactions|Card Price Scanner|tools-tile/);
  const tools=ctx.utilitiesHub();
