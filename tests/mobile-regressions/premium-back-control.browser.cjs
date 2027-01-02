@@ -101,6 +101,27 @@ async function measure(back,overlay=false){
     await link.evaluate(el=>el.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"}));
     await library.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const before=await library.evaluate(e=>e.scrollTop);
+    if(ctx===desktop)await page.evaluate(()=>{
+     // Diagnostics only: sample the real route/main/offset and delegate
+     // the native setter unchanged. No test-side scroll correction.
+     const trace=[],ids=new WeakMap();let seq=0,last="";
+     const record=(event,requested)=>{
+      const main=document.querySelector("#app > main.screen");
+      if(main&&!ids.has(main))ids.set(main,++seq);
+      const row={event,hash:location.hash,main:main&&ids.get(main),top:main?.scrollTop,max:main?main.scrollHeight-main.clientHeight:null,overlay:!!document.querySelector(".sheet,.viewer,.adder,.drawer,dialog[open]"),requested};
+      const key=JSON.stringify({...row,event:""});
+      if(key!==last||requested!==undefined){trace.push(row);last=key;if(trace.length>100)trace.shift();}
+     };
+     const desc=Object.getOwnPropertyDescriptor(Element.prototype,"scrollTop");
+     if(desc?.set&&desc.configurable)Object.defineProperty(Element.prototype,"scrollTop",{...desc,set(value){desc.set.call(this,value);if(this.matches?.("#app > main.screen"))record("set scrollTop",value);}});
+     for(const event of ["hashchange","popstate","click"])window.addEventListener(event,()=>record(event),true);
+     document.addEventListener("scroll",()=>record("scroll"),true);
+     const mo=new MutationObserver(()=>record("main mutation"));mo.observe(document.querySelector("#app"),{childList:true});
+     const timer=setInterval(()=>record("sample"),80);
+     window.__backQaTrace=trace;
+     window.__backQaTraceStop=()=>{clearInterval(timer);mo.disconnect();if(desc?.set&&desc.configurable)Object.defineProperty(Element.prototype,"scrollTop",desc);};
+     record("departure");
+    });
     await link.evaluate(el=>{
      window.__backQaDeparture=null;
      window.addEventListener("click",event=>{
@@ -120,7 +141,8 @@ async function measure(back,overlay=false){
     await library.waitFor();
     assert.equal(new URL(page.url()).hash,"#/decks");
     try{await page.waitForFunction(y=>Math.abs(document.querySelector("main.decks-screen").scrollTop-y)<=2,scroll);}
-    catch(error){const actual=await library.evaluate(e=>({top:e.scrollTop,max:e.scrollHeight-e.clientHeight}));throw Error(engine+" Library Back "+width+"x"+height+" expected "+scroll+" actual "+JSON.stringify(actual),{cause:error});}
+    catch(error){const actual=await library.evaluate(e=>({top:e.scrollTop,max:e.scrollHeight-e.clientHeight}));const trace=ctx===desktop?await page.evaluate(()=>window.__backQaTrace):null;throw Error(engine+" Library Back "+width+"x"+height+" expected "+scroll+" actual "+JSON.stringify(actual)+" trace "+JSON.stringify(trace),{cause:error});}
+    finally{if(ctx===desktop)await page.evaluate(()=>window.__backQaTraceStop?.());}
    }
    if(ctx===mobile){
     await page.setViewportSize({width:390,height:844});
@@ -136,7 +158,7 @@ async function measure(back,overlay=false){
      // A generic Back selector could match the previous route's header.
      // Require the actual ordinary destination before input, not merely any Back.
      const routeBack=page.locator(backSelector+'[href="'+href+'"]');
-     await measure(routeBack);
+     try{await measure(routeBack);}catch(error){const observed=await page.evaluate(()=>({hash:location.hash,heading:document.querySelector("#app h1,#app h2")?.textContent,backs:[...document.querySelectorAll("#app .bar-row>a[data-ec-context-back]")].map(a=>({href:a.getAttribute("href"),text:a.getAttribute("aria-label")}))}));throw Error(engine+" direct route "+route+" expected Back "+href+" actual "+JSON.stringify(observed),{cause:error});}
      assert.equal(await routeBack.getAttribute("href"),href);
      console.log(engine,"direct Back",route,"expected",href);
      if(route==="#/settings/privacy"){

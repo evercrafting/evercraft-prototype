@@ -79,18 +79,26 @@ test("Library departure retains the exact accepted link offset, not the later ha
  context.hash=visit.hash;context.offset=866;depart();context.hash=link.hash;context.now=5001;context.offset=831;assert.equal(read(),831);
  context.hash=visit.hash;context.now=0;context.offset=866;depart();event.defaultPrevented=true;context.cleanup();assert.equal(visit.libraryDeparture,undefined);
 });
-test("Library return correction is bounded and immediately yields to user input",()=>{
+test("Library return correction survives same-visit remount and short content, then immediately yields to input",()=>{
  const start=app.indexOf("function guardLibraryRouteReturn"),end=app.indexOf("let restoredRouteScreen",start);
- const vm=require("node:vm"),events=new Map();let timeout,cleared=false;
- const screen={isConnected:true,scrollHeight:1710,clientHeight:844,scrollTop:831,
-  scrollTo:({top})=>{screen.scrollTop=top},addEventListener:(name,fn)=>events.set(name,fn)};
- const context={screen,M:{base:"decks"},location:{hash:"#/decks"},AbortController,
+ const vm=require("node:vm"),events=new Map(),timers=new Map();let nextTimer=0,observe,disconnected=false;
+ const makeScreen=(top,max)=>({isConnected:true,scrollHeight:max+844,clientHeight:844,scrollTop:top,
+  scrollTo:({top})=>{root.current.scrollTop=top},addEventListener:(name,fn)=>events.set(name,fn)});
+ const root={isConnected:true,current:makeScreen(831,831),querySelector:()=>root.current};
+ const screen=root.current;screen.parentElement=root;
+ const context={screen,M:{base:"decks"},routeVisit:{key:1},location:{hash:"#/decks"},AbortController,
   document:{querySelector:()=>null,addEventListener:(name,fn)=>events.set(name,fn)},
-  setTimeout:(fn,ms)=>{assert.equal(ms,2500);timeout=fn;return 1},clearTimeout:()=>cleared=true,
-  requestAnimationFrame:fn=>fn()};
+  MutationObserver:class{constructor(fn){observe=fn}observe(target,options){assert.equal(target,root);assert.equal(options.childList,true)}disconnect(){disconnected=true}},
+  setTimeout:(fn,ms)=>{assert([80,2500].includes(ms));const id=++nextTimer;timers.set(id,{fn,ms});return id},
+  clearTimeout:id=>timers.delete(id),requestAnimationFrame:fn=>fn()};
  vm.createContext(context);vm.runInContext(app.slice(start,end)+'guardLibraryRouteReturn(screen,866,"#/decks");',context);
- assert.equal(screen.scrollTop,866);
- screen.scrollTop=831;events.get("scroll")();assert.equal(screen.scrollTop,866);
- events.get("wheel")();assert(cleared);screen.scrollTop=770;events.get("scroll")();assert.equal(screen.scrollTop,770);
- timeout();
+ assert.equal(screen.scrollTop,831,"short content cannot restore yet");
+ const retry=()=>{const [id,timer]=[...timers].find(([,t])=>t.ms===80);timers.delete(id);timer.fn()};
+ screen.scrollHeight=1710;retry();assert.equal(screen.scrollTop,866,"growth without a scroll event is corrected");
+ // A new same-visit main may temporarily clamp the restored position.
+ root.current=makeScreen(831,831);screen.isConnected=false;observe();assert.equal(root.current.scrollTop,831);
+ root.current.scrollHeight=1710;retry();assert.equal(root.current.scrollTop,866,"same-route replacement is corrected");
+ root.current.scrollTop=831;events.get("scroll")();assert.equal(root.current.scrollTop,866);
+ events.get("wheel")();assert(disconnected);assert.equal(timers.size,0);
+ root.current.scrollTop=770;events.get("scroll")();assert.equal(root.current.scrollTop,770,"real user input wins");
 });
