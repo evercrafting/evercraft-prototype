@@ -8651,6 +8651,7 @@ function syncDirectoryGridDensity(root){
       select.value=directoryGridDensity(isCommander);A("Preference couldn’t be saved. Try again.",!1);return;
     }
     root.dataset.directoryGridColumns=next;
+    if(typeof upgradeDirectoryGridTileArt==="function")upgradeDirectoryGridTileArt(root);
     const button=root.querySelector("#directory-density-trigger");
     button.innerHTML=directoryDensityIcon(next);
     button.title=select.selectedOptions[0].textContent;
@@ -9038,9 +9039,17 @@ function directoryEffectiveQuery(value){
   const selection=Et.discoverySelection;
   return selection&&selection.label===value?selection.query:value;
 }
-function directorySearchResults(cards,query,filters,error,limit=24,more=false,natural=null){
+// Appended batches only need the cards that are not on screen yet. Returning the
+// already rendered count lets the renderer build markup for the new cards alone.
+function directoryAppendOffset(results,group,append){
+  if(!append)return 0;
+  return results.querySelector("[data-release-group="+group+"]")?.children.length||0;
+}
+function directorySearchResults(cards,query,filters,error,limit=24,more=false,natural=null,from=0){
   Et.exactCards??=new Map();
-  Et.exactCards.clear();
+  // An appended batch renders only new cards, so the exact identities of the
+  // cards already on screen must stay registered for the viewer.
+  if(!from)Et.exactCards.clear();
   const list=h.prefs.cxLayout==="list";
   const all=discoveryDecks();
   const decks=directoryFitDecks(all);
@@ -9057,7 +9066,7 @@ function directorySearchResults(cards,query,filters,error,limit=24,more=false,na
     directorySortOptions.map(option=>'<option value="'+o(option.id)+'"'+(option.id===activeSort.id?' selected':'')+'>'+o(option.label)+'</option>').join("")+'</select></label>';
   return toolbar+directoryActiveChipsMarkup(filters)+'<section class="directory-section" id="directory-panel" aria-label="Search results"><div class="directory-heading-row directory-search-heading"><h2 class="directory-heading">'+o(heading)+'</h2>'+sortControl+'</div>'+
     (error?directoryEmpty("Scryfall didn’t answer","Try again when your connection is ready.",'<button class="btn sm" data-a="cxretry">Retry search</button>'):
-      shown.length?'<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory-search">'+shown.map(({card,matches},i)=>directoryCard(card,list,matches,i)).join("")+'</ul>':
+      shown.length?'<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory-search"'+(from?' data-directory-append=""':"")+'>'+shown.slice(from).map(({card,matches},i)=>directoryCard(card,list,matches,from+i)).join("")+'</ul>':
       directoryEmpty(query?'No matches for “'+query+'”':'No matching cards',
         h.prefs.cxFits?(more?"No checked deck fits in this page. Load more cards, show all cards or choose other decks.":"No checked deck fits in these results. Show all cards or choose other decks."):"Try a shorter name or fewer filters.",
         (Object.keys(filters).length?'<button class="btn sm" data-a="cxclearfilters">Clear filters</button>':"")+
@@ -9070,7 +9079,7 @@ function progressiveBrowseMarkup(action,label="Load more cards",manual=false){
     '><span class="browse-loading-note" role="status" aria-live="polite" hidden><span class="spin" aria-hidden="true"></span>Loading more cards…</span>'+
     '<button type="button" class="btn sm browse-continue" data-a="'+action+'">'+o(label)+'</button></div>';
 }
-function bindProgressiveBrowse(root,scroll,advance,onDispose){
+function bindProgressiveBrowse(root,scroll,advance,onDispose,prefetchMargin=600){
   const automatic=typeof IntersectionObserver==="function"&&!navigator.connection?.saveData;
   const actions=new AbortController();
   const options={signal:actions.signal,passive:true};
@@ -9097,7 +9106,7 @@ function bindProgressiveBrowse(root,scroll,advance,onDispose){
     for(const entry of entries){
       if(entry.isIntersecting)maybeAdvance(entry.target);
     }
-  },{root:scroll,rootMargin:"600px 0px",threshold:0}):null;
+  },{root:scroll,rootMargin:prefetchMargin+"px 0px",threshold:0}):null;
   function syncObserver(){
     if(!io)return;
     const tail=currentTail();
@@ -9115,7 +9124,7 @@ function bindProgressiveBrowse(root,scroll,advance,onDispose){
     hasScrolled=true;
     scroll.removeEventListener("scroll",firstScroll);
     const tail=observedTail;
-    if(tail&&tail!==triggered&&tail.getBoundingClientRect().top<=scroll.getBoundingClientRect().bottom+600)
+    if(tail&&tail!==triggered&&tail.getBoundingClientRect().top<=scroll.getBoundingClientRect().bottom+prefetchMargin)
       maybeAdvance(tail);
   }
   if(automatic&&!hasScrolled)scroll.addEventListener("scroll",firstScroll,options);
@@ -9462,18 +9471,19 @@ function createDirectorySetArchive(input,results,screen){
   function renderCards(append=false,error=false){
     if(!active()||!state.code)return;
     const set=currentSet(),list=h.prefs.cxLayout==="list",shown=state.cards.slice(0,state.limit);
+    const appendFrom=directoryAppendOffset(results,"directory-search",append);
     const name=set?.name||state.code.toUpperCase();
-    Et.exactCards??=new Map();Et.exactCards.clear();
+    Et.exactCards??=new Map();if(!appendFrom)Et.exactCards.clear();
     Et.releaseViewer=shown;Et.viewerResults=shown.map(card=>card.s);
     const back='<button type="button" class="link directory-set-back" data-a="directory-set-back">'+m.back+' All sets</button>';
     const sort='<label class="directory-inline-sort"><span class="vh">Sort set cards</span><select id="directory-set-sort" class="directory-sort-select" name="directory-set-sort" aria-label="Sort set cards">'+directorySetSorts.map(item=>'<option value="'+item.id+'"'+(item.id===state.sort?' selected':'')+'>'+o(item.label)+'</option>').join("")+'</select></label>';
     const setHead='<div class="directory-set-detail-title"><span class="directory-set-emblem">'+setIconMarkup(state.code,set?.icon)+'</span><div><h2 class="directory-heading">'+o(name)+'</h2><small>'+o(state.code.toUpperCase()+(state.total!==null?" · "+state.total.toLocaleString()+" printings":""))+'</small></div></div>';
     const tools='<div class="directory-set-tools">'+sort+directoryBrowseLayout()+'</div>';
     const body=error?directoryEmpty("Set cards couldn’t load","Try again when your connection is ready.",'<button type="button" class="btn sm" data-a="directory-set-retry">Retry</button>'):
-      shown.length?'<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory-search" data-set-prints="'+o(state.code)+'">'+shown.map((card,index)=>directoryCard(card,list,[],index,null,false,{setArchive:true})).join("")+'</ul>':
+      shown.length?'<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory-search" data-set-prints="'+o(state.code)+'"'+(appendFrom?' data-directory-append=""':"")+'>'+shown.slice(appendFrom).map((card,index)=>directoryCard(card,list,[],appendFrom+index,null,false,{setArchive:true})).join("")+'</ul>':
       loading?catalogStatus("Loading set cards…",true):directoryEmpty("No cards found",state.cardQuery?"Try another name.":"No printings are available for this set yet.");
     const tail=!error&&(state.cards.length>state.limit||state.more)?progressiveBrowseMarkup("directory-set-more","Load more cards"):"";
-    directoryReplaceResults(results,toolbar()+'<section id="directory-panel" role="tabpanel" aria-labelledby="directory-tab-sets" class="directory-section directory-set-panel">'+back+setHead+tools+body+tail+'</section>',append);
+    directoryReplaceResults(results,toolbar()+'<section id="directory-panel" role="tabpanel" aria-labelledby="directory-tab-sets" class="directory-section directory-set-panel">'+back+setHead+tools+body+tail+'</section>',append,appendFrom);
     const field=results.querySelector('[name="directory-set-sort"]');
     if(field)field.onchange=()=>{state.sort=field.value;state.signature="";update(0)};
     if(field)bindInstantPicker(field);
@@ -9619,6 +9629,8 @@ function bindDirectorySearch(input, results){
   if(saved&&Date.now()-saved.at<5*60*1000){({rendered,limit,page}=saved);}
   const screen=results.closest(".directory-page");
   const setArchive=createDirectorySetArchive(input,results,screen);
+  // Start the next batch about two screens early so it is mounted and its art
+  // decoded before a fast scroll reaches it.
   const directoryBrowse=bindProgressiveBrowse(results,screen,(tail,manual)=>{
     if(h.prefs.cxView==="sets"){setArchive.advance(tail,manual);return}
     const rawQuery=input.value.trim();
@@ -9645,9 +9657,9 @@ function bindDirectorySearch(input, results){
     }
     const before=results.querySelector("[data-release-group=directory]")?.children.length||0;
     Et.lim=(Et.lim||12)+24;
-    directoryReplaceResults(results,Br(),true);
+    directoryReplaceResults(results,Br(before),true,before);
     if(manual)results.querySelector("[data-release-group=directory]")?.children[before]?.querySelector("button")?.focus({preventScroll:true});
-  },()=>{clearTimeout(timer);request?.abort();setArchive.dispose()});
+  },()=>{clearTimeout(timer);request?.abort();setArchive.dispose()},1200);
   let pendingScroll=Et.scroll||0;
   // Category changes must not inherit the previous category's auto-scroll
   // eligibility or a pending restoration that can expand a fresh preview.
@@ -9683,7 +9695,8 @@ function bindDirectorySearch(input, results){
     const show=()=>{
       results.classList.remove("busy");
       results.setAttribute("aria-busy","false");
-      directoryReplaceResults(results,directorySearchResults(rendered.cards,input.value.trim(),filters,rendered.error,limit,rendered.more,natural),append&&!h.prefs.cxFits);
+      const from=directoryAppendOffset(results,"directory-search",append&&!h.prefs.cxFits);
+      directoryReplaceResults(results,directorySearchResults(rendered.cards,input.value.trim(),filters,rendered.error,limit,rendered.more,natural,from),append&&!h.prefs.cxFits,from);
       if(!rendered.error)Et.catalogPageState={rendered,limit,page,at:Date.now()};
       if(append&&manual)results.querySelector("[data-release-group=directory-search]")?.children[prior]?.querySelector("button")?.focus({preventScroll:true});
       restoreScroll();
@@ -10601,7 +10614,7 @@ function syncViewerUpcomingRows(){
     button.setAttribute("aria-pressed",String(!!h.feed.alerts[button.dataset.v]));
   }
 }
-function Br(){return Jd()}
+function Br(from=0){return Jd(from)}
 var q={};function collectionInspectPriceMarkup(card,printing,finish){
   const subject=priceSubject(card,printing,finish),quote=resolvePrice(subject,{refresh:false});
   const text=quote?quoteText(quote,false,subject):"";
@@ -17834,7 +17847,7 @@ function Od(e,t){const browsePrinting=L.ctx?.browse&&t===0&&q?.c?.s===e.s&&q.p?q
   const current=()=>e.artworkRequest===request&&e.key===s&&e.el.isConnected&&
     !e.el.closest(".viewer[data-artwork-frozen]");
   const previous=e.hi.dataset.viewerArt,sameCard=e.key&&e.key.startsWith(a.s+"|");
-  if(browse&&e.k===0&&!selectedBack){const keep=tile||fallback;if(keep){if(e.lo.getAttribute("src")!==keep)e.lo.src=keep;e.lo.classList.add("on");}}
+  if(browse&&e.k===0&&!selectedBack){const keep=(tile&&q?.tileFull&&q.tileFull!==tile&&/cards\.scryfall\.io\/normal\/|[?&]version=normal(?:&|$)/.test(tile)?q.tileFull:tile)||fallback;if(keep){if(e.lo.getAttribute("src")!==keep)e.lo.src=keep;e.lo.classList.add("on");}}
   if(e.key!==s)e.decklistArtworkBridge?.release();
   if(e.key!==s&&previous!==tile&&!sources.includes(previous)){
     e.hi.classList.remove("on");
@@ -19776,6 +19789,14 @@ var cardArtObserver=typeof IntersectionObserver==="function"?new IntersectionObs
     if(!pendingCardArtTargets.has(image))return;
     if(!image.isConnected){retireCardArtTarget(image,true);return}
     if(!entry.isIntersecting||!retireCardArtTarget(image))return;
+    // Decode card-grid art ahead of the viewport (this observer reaches 150%
+    // past it), so tiles that a fast fling brings in are already decoded
+    // instead of briefly blank. Only the displayed image is decoded.
+    if(typeof image.decode==="function"&&!navigator.connection?.saveData&&image.matches?.(".directory-grid img[data-exact-feed-art]")){
+      const decode=()=>{if(image.isConnected)image.decode().catch(()=>{})};
+      if(image.complete)decode();
+      else image.addEventListener("load",decode,{once:true});
+    }
     image.loading="eager";
     const tile=image.closest?.("[data-cxpick],[data-a=commander-discover-detail]");
     if(tile)void warmDiscoveryDetailIdentity(discoveryIdentityCard(tile));
@@ -19808,6 +19829,8 @@ function discoveryIdentityCard(tile){
     tile.dataset.a==="commander-discover-detail"?commanderBrowse.exact.get(tile.dataset.key):null;
 }
 function warmVisibleCardArt(root){
+  if(typeof upgradeDirectoryGridTileArt==="function")upgradeDirectoryGridTileArt(root);
+  if(typeof bindDirectoryTileArtResize==="function")bindDirectoryTileArtResize();
   if(!cardArtObserver||navigator.connection?.saveData)return;
   // Also prune synchronously on a rebind, including the legacy no-MO case.
   pruneDetachedCardArt();
@@ -23429,7 +23452,7 @@ function warmDirectoryThumbnails(view,urgent){
     return;
   }
   const grid=M.base==="cards"&&h.prefs.cxLayout!=="list";
-  const rendition=url=>grid?fullCardArtworkSource(url,"large"):url;
+  const rendition=url=>grid?directoryTileArtworkSource(url,directoryGridTileUsesNormalArt()):url;
   const cards=view==="upcoming"?exactUpcomingCards():lo().slice(0,8);
   cards.slice(0,6).forEach((card,index)=>{
     const thumbnail=rendition(feedThumbnail(card));
@@ -23677,7 +23700,26 @@ function directoryToolbar(view,allDecks,decks,count=null,status=""){
       (allDecks.length?decks.length+' '+(decks.length===1?"deck":"decks"):"Decks")+m.down+'</button>')+
     directoryBrowseLayout()+'</div>')+(status?'<p class="directory-fit-status" role="status">'+o(status)+'</p>':"")+'</div>';
 }
-function directoryReplaceResults(root,markup,append=false){
+// New cards from an appended batch join the grid in small chunks on separate
+// frames, so one batch never holds a scroll frame. Existing tiles are untouched.
+const directoryAppendChunkSize=6;
+function appendDirectoryCardsInChunks(list,nodes,done){
+  const queue=nodes.slice();
+  const step=()=>{
+    if(!list.isConnected){list.directoryAppendFinish=null;return}
+    list.append(...queue.splice(0,directoryAppendChunkSize));
+    if(queue.length)requestAnimationFrame(step);
+    else{list.directoryAppendFinish=null;done()}
+  };
+  // A full re-render or the next batch first settles any cards still queued.
+  list.directoryAppendFinish=()=>{if(queue.length&&list.isConnected)list.append(...queue.splice(0));list.directoryAppendFinish=null;done()};
+  step();
+}
+function settleDirectoryAppend(root){
+  for(const list of root.querySelectorAll("[data-release-group]"))list.directoryAppendFinish?.();
+}
+function directoryReplaceResults(root,markup,append=false,from=0){
+  if(typeof settleDirectoryAppend==="function")settleDirectoryAppend(root);
   const active=root.contains(document.activeElement)?document.activeElement:null;
   const key=active?.dataset.a, value=active?.dataset.v;
   if(root.directoryMarkup===markup)return;
@@ -23686,19 +23728,30 @@ function directoryReplaceResults(root,markup,append=false){
     const old=root.querySelector("[data-release-group=directory-search],[data-release-group=directory]"),next=document.createElement("template");
     next.innerHTML=markup;
     const fresh=next.content.querySelector("[data-release-group=directory-search],[data-release-group=directory]");
-    if(old&&fresh&&fresh.children.length>old.children.length){
-      old.append(...[...fresh.children].slice(old.children.length));
+    const partial=from>0&&fresh?.hasAttribute("data-directory-append");
+    if(partial&&!(old&&old.children.length===from&&fresh.children.length>0))return;
+    if(partial||old&&fresh&&fresh.children.length>old.children.length){
+      const added=partial?[...fresh.children]:[...fresh.children].slice(old.children.length);
       const previousTail=old.parentElement.querySelector("[data-browse-tail]");
       const newTail=fresh.parentElement.querySelector("[data-browse-tail]");
-      if(newTail&&previousTail)previousTail.replaceWith(newTail);
-      else previousTail?.remove();
       if(old.matches("[data-release-group=directory]")){
         const heading=old.parentElement.querySelector(".directory-heading-row");
         const nextHeading=fresh.parentElement.querySelector(".directory-heading-row");
         const seeAll=heading?.querySelector('[data-a="cxallbrowse"]');
         if(seeAll&&!nextHeading?.querySelector('[data-a="cxallbrowse"]'))seeAll.remove();
       }
-      Qa(root); return;
+      // The tail (and its loading state) changes only after the whole batch is
+      // mounted, so the next batch cannot start from a partial count.
+      const finishAppend=()=>{
+        if(!root.isConnected)return;
+        const tail=previousTail?.isConnected?previousTail:old.parentElement.querySelector("[data-browse-tail]");
+        if(newTail&&tail)tail.replaceWith(newTail);
+        else if(!newTail)tail?.remove();
+        Qa(root);
+      };
+      if(added.length>directoryAppendChunkSize&&typeof requestAnimationFrame==="function")appendDirectoryCardsInChunks(old,added,finishAppend);
+      else{old.append(...added);finishAppend()}
+      return;
     }
   }
   const whySelector=".directory-rec-why[data-rec-printing]";
@@ -23919,6 +23972,66 @@ function directoryCommanderNote(row){
   if(row.eligibility==="pair"||row.eligibility==="optional-pair")return commanderLabel(row);
   return row.discoveryReason||row.potential?.evidence[0]?.label||row.roles[0]||"";
 }
+// Grid tiles are small on phones: a 3-column tile is about 115-122pt wide, so the
+// 488px Scryfall "normal" scan is already sharper than the tile's physical pixels.
+// Larger tiles (one/two columns, landscape, wide screens) keep the 672px "large" scan.
+const directoryTileNormalArtWidth=488;
+function directoryGridTileArtWidth(){
+  const screen=document.querySelector("#app > main.screen");
+  const mounted=screen?.querySelector(".directory-results.directory-grid > li > .directory-card > .directory-card-art");
+  const measured=mounted?.getBoundingClientRect().width||0;
+  if(measured>0)return measured;
+  const width=screen?.clientWidth||document.documentElement.clientWidth||innerWidth||390;
+  const density=typeof directoryGridDensity==="function"?+directoryGridDensity(false)||3:3;
+  // Before the first tile exists, estimate from the viewport and density. The
+  // estimate errs wide (it ignores page padding), so it never picks a soft scan.
+  return Math.max(0,width-16)/density;
+}
+function directoryGridTileUsesNormalArt(){
+  const dpr=Math.max(1,window.devicePixelRatio||1);
+  return directoryGridTileArtWidth()*dpr<=directoryTileNormalArtWidth;
+}
+function directoryTileArtworkSource(url,normal){
+  if(!url||!normal)return fullCardArtworkSource(url,"large");
+  if(/^https:\/\/cards\.scryfall\.io\/(small|normal|large)\//.test(url))
+    return url.replace(/(cards\.scryfall\.io\/)(small|normal|large)\//,"$1normal/");
+  if(/^https:\/\/api\.scryfall\.com\/cards\//.test(url)&&/[?&]format=image(?:&|$)/.test(url)&&/[?&]version=(?:small|normal|large)(?:&|$)/.test(url))
+    return url.replace(/([?&]version=)(?:small|normal|large)(?=&|$)/,"$1normal");
+  // Bundled and other sources keep the existing readable rendition.
+  return fullCardArtworkSource(url,"large");
+}
+// Density, rotation or window changes can make a tile wider than its 488px scan.
+// Show the large scan those tiles already carry for the viewer on top of them;
+// never downgrade or replace a decoded tile, so nothing blinks or reloads.
+function upgradeDirectoryGridTileArt(root=document){
+  const wide=!directoryGridTileUsesNormalArt();
+  for(const image of root.querySelectorAll(".directory-grid img[data-exact-feed-art][data-release-art]")){
+    const src=image.getAttribute("src")||"",large=image.dataset.releaseArt;
+    const overlay=image.parentElement?.querySelector(":scope > img[data-tile-art-upgrade]");
+    if(!wide){overlay?.remove();continue}
+    if(!large||src===large||!/cards\.scryfall\.io\/normal\/|[?&]version=normal(?:&|$)/.test(src))continue;
+    if(overlay){if(overlay.getAttribute("src")!==large)overlay.src=large;continue}
+    // Keep the tile's own decoded image node and source untouched (density
+    // changes must retain it); lay the sharper large scan over it once decoded.
+    const sharp=image.cloneNode(false);
+    for(const attr of ["data-exact-feed-art","data-release-art","data-feed-fallback","loading","id","srcset","sizes"])sharp.removeAttribute(attr);
+    sharp.setAttribute("data-tile-art-upgrade","");
+    sharp.setAttribute("aria-hidden","true");
+    sharp.alt="";
+    sharp.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
+    sharp.src=large;
+    const place=()=>{if(!sharp.isConnected&&image.isConnected&&!directoryGridTileUsesNormalArt()){
+      const host=image.parentElement;if(getComputedStyle(host).position==="static")host.style.position="relative";
+      host.append(sharp)}};
+    if(typeof sharp.decode==="function")sharp.decode().then(place,()=>{});else sharp.onload=place;
+  }
+}
+let directoryTileArtResizeBound=false;
+function bindDirectoryTileArtResize(){
+  if(directoryTileArtResizeBound)return;
+  directoryTileArtResizeBound=true;
+  addEventListener("resize",()=>upgradeDirectoryGridTileArt(),{passive:true});
+}
 function directoryCard(card,list,matches=[],index=0,printing=null,recommended=false,options={}){
   const commanderRow=options.commander,synergy=options.synergy;
   const magicPreview=options.magicPreview===true,magicPrinting=options.magicPrinting===true,magicMatch=options.magicMatch===true,magicLinked=options.magicLinked===true;
@@ -23927,8 +24040,10 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const alternate=commanderRow?feedThumbnail(exact):printing?directoryPrintingArtwork(printing):feedAlternateThumbnail(exact);
   // The same card can occupy one, two or three columns without a remount.
   // Use exact large art from the start, so expanding density cannot expose a thumbnail.
-  const url=list?source:fullCardArtworkSource(source,"large");
-  const fallback=list?alternate:[source,alternate].map(value=>fullCardArtworkSource(value)).find(value=>isReadableCardArtwork(value)&&value!==url);
+  const tileNormalArt=!list&&directoryGridTileUsesNormalArt();
+  const url=list?source:directoryTileArtworkSource(source,tileNormalArt);
+  const fallback=list?alternate:tileNormalArt&&isReadableCardArtwork(fullCardArtworkSource(source,"large"))&&fullCardArtworkSource(source,"large")!==url?fullCardArtworkSource(source,"large"):
+    [source,alternate].map(value=>fullCardArtworkSource(value)).find(value=>isReadableCardArtwork(value)&&value!==url);
   const key=commanderRow?commanderDetailKey(exact):exact.sid||exact.set+"/"+exact.cn+":"+exact.s;
   if(synergy){/* This deck viewer uses the existing analyzed gallery instead. */}
   else if(commanderRow){/* commanderDetailKey records the exact printing */}
@@ -24187,8 +24302,9 @@ function directoryPrintingPreference(a,b){
     String(a.cn).localeCompare(String(b.cn),undefined,{numeric:true});
 }
 function Jd(){
+  const from=+arguments[0]||0;
   Et.exactCards??=new Map();
-  Et.exactCards.clear();
+  if(!from)Et.exactCards.clear();
   const view=Object.hasOwn(La,h.prefs.cxView)?h.prefs.cxView:"released";
   const list=h.prefs.cxLayout==="list",fits=!!h.prefs.cxFits,limit=Et.lim||12,allMode=Et.directoryAllScope===view;
   const allDecks=view==="printings"?[]:discoveryDecks();
@@ -24215,8 +24331,8 @@ function Jd(){
     '<div class="directory-heading-row"><h2 class="directory-heading" tabindex="-1">'+(upcomingFallback.length?La.upcoming:La[view])+'</h2>'+
     (upcomingFallback.length?'<button type="button" class="link" data-a="cxv" data-v="upcoming">See all '+m.next+'</button>':
       size>limit&&!allMode?'<button type="button" class="link" data-a="cxallbrowse" aria-controls="directory-panel">See all '+m.next+'</button>':"")+'</div>'+
-    (visible.length?'<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory">'+
-      visible.slice(0,limit).map(({card,matches,printing},index)=>directoryCard(card,list,matches,index,printing)).join("")+'</ul>'+
+    (visible.length?'<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory"'+(from?' data-directory-append=""':"")+'>'+
+      visible.slice(Math.min(from,limit),limit).map(({card,matches,printing},index)=>directoryCard(card,list,matches,Math.min(from,limit)+index,printing)).join("")+'</ul>'+
       (size>limit?progressiveBrowseMarkup("cxmore"):""):
       upcomingFallback.length?'<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory">'+
         upcomingFallback.map((card,index)=>directoryCard(card,list,[],index)).join("")+'</ul>'+
