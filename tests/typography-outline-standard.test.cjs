@@ -108,6 +108,8 @@ test("type tokens keep readable text at 13px or larger",()=>{
  for(const [k,v] of Object.entries(tok)){
   const m=/^([\d.]+)px$/.exec(v); if(!m)continue;
   if(k==="--ec-type-tab"){ assert.ok(+m[1]>=11,"dock tab labels stay iOS-like"); continue; }
+  // Owner-approved exception (Jonathan, Jan 1, 2027, 9:41 PM CT): the Deck Edit tile Game Changer pill only.
+  if(k==="--ec-type-deck-gc-badge"){ assert.equal(m[1],"9.5",`${k} is the approved 9.5px Deck Edit Game Changer badge size`); continue; }
   assert.ok(+m[1]>=13,`${k} is ${v}; readable text is never below 13px`);
  }
 });
