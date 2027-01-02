@@ -66,7 +66,10 @@ test("grid cached-art admission is only the preferred readable source and shared
     vm.runInContext(lines+"globalThis.cached=cachedSynergyArt",c);
     assert.equal(c.cached,list?We(id,"small"):null);
   }
-  assert.match(block,/const url=list\?source:fullCardArtworkSource\(source,"large"\)/);
+  // Compact phone grid tiles use the right-sized 488px scan when it covers the
+  // tile's physical pixels; wider tiles still get the large scan.
+  assert.match(block,/const url=list\?source:directoryTileArtworkSource\(source,tileNormalArt\)/);
+  assert.match(block,/const tileNormalArt=!list&&directoryGridTileUsesNormalArt\(\)/);
 });
 test("native lifted artwork only uses same exact full card and face PNG",()=>{
   assert.equal(ctx.exactNativePreviewPNG(We(id,"large","back")+"?123"),"https://cards.scryfall.io/png/back/1/2/"+id+".png?123");

@@ -85,7 +85,10 @@ const { commanderBrowserFixture } = require("../support/commander-policy-browser
         await page.waitForFunction(({selector,number})=>{
           const node=document.querySelector(selector);
           if(!node?.isConnected||!node.querySelector(number))return false;
-          if(window.scoreSetupNode!==node){
+          const box=node.getBoundingClientRect();
+          // The redesigned Analysis hero places the ring lower, so after a scroll
+          // back to the top the same mounted ring can sit below the fold.
+          if(window.scoreSetupNode!==node||box.top<0||box.bottom>innerHeight){
             window.scoreSetupNode=node;
             node.scrollIntoView({block:"center",behavior:"instant"});
             return false;
