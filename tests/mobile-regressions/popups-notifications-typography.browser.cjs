@@ -73,6 +73,15 @@ async function inspect(page,selector){
     if(profile.installed)await context.addInitScript(()=>Object.defineProperty(navigator,"standalone",{configurable:true,value:true}));
     await context.route("**/*",r=>{
       const u=new URL(r.request().url());
+      // Keep the offline fixture deterministic: a blocked Scryfall lookup that
+      // is torn down by a later full navigation surfaces as a WebKit page error.
+      if(u.hostname==="api.scryfall.com"&&u.pathname==="/cards/collection"){
+        const headers={"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":r.request().headers()["access-control-request-headers"]||"accept, content-type, cache-control"};
+        if(r.request().method()==="OPTIONS")return r.fulfill({status:204,headers});
+        let identifiers=[];
+        try{identifiers=JSON.parse(r.request().postData()||"{}").identifiers||[]}catch{}
+        return r.fulfill({status:200,headers,contentType:"application/json",body:JSON.stringify({object:"list",data:[],not_found:identifiers})});
+      }
       return u.origin===new URL(host.base).origin||u.protocol==="data:"||u.protocol==="blob:"?r.continue():r.abort();
     });
     const page=await context.newPage();
