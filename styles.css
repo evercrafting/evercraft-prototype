@@ -12939,3 +12939,21 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
 .analysis-live-theme-pills{display:flex;flex-wrap:wrap;gap:8px}
 .analysis-live-theme-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--panel);font-size:var(--ec-type-caption);color:var(--soft)}
 .analysis-live-theme-pill b{color:var(--text)}
+
+/* Unready Analysis live snapshot: reuse the compact Analysis curve and role layout (scoped, no analysis-compact on the unready main). */
+.analysis-unready .analysis-live-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.analysis-unready .analysis-live-head h2{flex:1 1 auto;min-width:0}
+.analysis-unready .analysis-live-note{flex:none;white-space:nowrap}
+.analysis-unready .analysis-curve-heading{display:flex;justify-content:space-between;align-items:baseline;gap:5px;margin-bottom:10px}
+.analysis-unready .analysis-curve-heading h3{font-size:var(--ec-type-title3);font-weight:var(--ec-weight-650)}
+.analysis-unready .analysis-curve-heading span{font-size:var(--ec-type-caption);color:var(--muted)}
+.analysis-unready .analysis-curve-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px;margin:0}
+.analysis-unready .analysis-curve-bars .analysis-curve-column{display:flex;align-items:center;justify-content:flex-end;flex-direction:column;gap:5px;height:auto;color:var(--muted);font-size:var(--ec-type-caption)}
+.analysis-unready .analysis-curve-bars .analysis-curve-track{display:flex;align-items:flex-end;justify-content:center;width:100%;height:119px;padding-top:15px}
+.analysis-unready .analysis-curve-bars .analysis-curve-fill{position:relative;width:min(100%,28px);height:var(--curve-height);min-height:0;display:block;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#ece9e1,#777674);box-shadow:inset 0 1px 0 #fff4}
+.analysis-unready .analysis-curve-fill b{position:absolute;bottom:calc(100% + 3px);left:0;right:0;font-size:var(--ec-type-caption);font-weight:var(--ec-weight-500);text-align:center;color:var(--text)}
+.analysis-unready .analysis-compact-role-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid #ffffff14}
+.analysis-unready .analysis-compact-role{position:relative;display:grid;align-content:start;justify-items:center;text-align:center;gap:4px;padding:10px 3px;min-height:64px;min-width:0;color:var(--muted);font-size:var(--ec-type-body)}
+.analysis-unready .analysis-compact-role>b{color:var(--text);font-size:var(--ec-type-title3);font-weight:var(--ec-weight-650)}
+.analysis-unready .analysis-compact-role:nth-child(n+3){border-top:1px solid #ffffff14}
+.analysis-unready .analysis-compact-role:nth-child(odd)::after{content:"";height:27px;width:1px;background:#ffffff14;position:absolute;right:0;top:50%;transform:translateY(-50%);pointer-events:none}
