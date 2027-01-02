@@ -102,6 +102,8 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
      action:parseFloat(getComputedStyle(el.querySelector(".deck-readiness-action")).fontSize),
      height:el.querySelector(".deck-readiness-action").getBoundingClientRect().height,
      primary:getComputedStyle(el.querySelector(".deck-readiness-action")).backgroundColor,
+     bgImage:getComputedStyle(el.querySelector(".deck-readiness-action")).backgroundImage,
+     copperArc:!!el.querySelector(".deck-readiness-action svg.analysis-copper-arc"),
      overflow:document.documentElement.scrollWidth>innerWidth+1
     }));
     assert.equal(styles.title,22,JSON.stringify(styles));
@@ -109,7 +111,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
     assert.equal(styles.count,15,JSON.stringify(styles));
     assert([15,17].includes(styles.action),JSON.stringify(styles));
     assert(styles.height>=44);assert.equal(styles.overflow,false);
-    if(action==="Analyze deck")assert.equal(styles.primary,"rgb(244, 91, 36)");
+    if(action==="Analyze deck"){assert.match(styles.bgImage,/linear-gradient/);assert.equal(styles.copperArc,true);}
     else assert.equal(styles.primary,"rgb(38, 38, 38)");
     await checkDock(true,area==="analysis"?"Analysis":"Synergy");
     return control;

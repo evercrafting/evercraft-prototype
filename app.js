@@ -14871,6 +14871,10 @@ function animateScoreDial(id,numberId){
   if(!number||!arc||number.hasAttribute("data-score-pending")||animatedScoreDials.has(number))return;
   animatedScoreDials.add(number);
   const reveal=id==="analysis"&&analysisReveal?.id===E?.id?analysisReveal:null;
+  const tilesEl=id==="analysis"?document.querySelector(".analysis-reveal-tiles"):null;
+  const firstViewKey=id==="analysis"&&tilesEl?.dataset.revealState==="pending"&&!reveal?tilesEl.dataset.revealKey||null:null;
+  const firstViewDuration=900;
+  let firstViewDone=!firstViewKey;
   const score=Number(number.dataset.score);
   const art=arc.closest("svg"),dial=art.parentElement;
   const embers=art.querySelectorAll(".forge-ember");
@@ -14890,9 +14894,23 @@ function animateScoreDial(id,numberId){
     arc.setAttribute("stroke-dasharray",(progress*100)+" 100");
     arc.style.opacity=progress>0?"1":"0";
   }
+  function settleTiles(withEmber){
+    if(!tilesEl)return;
+    const key=tilesEl.dataset.revealKey;
+    if(key)analysisRevealedRuns.add(key);
+    if(tilesEl.dataset.revealState==="settled")return;
+    if(withEmber&&!motion.matches){
+      tilesEl.dataset.revealState="revealing";
+      requestAnimationFrame(()=>{if(tilesEl.isConnected)tilesEl.dataset.revealState="settled";});
+    }else{
+      tilesEl.dataset.revealState="settled";
+    }
+  }
   function finish(){
     setProgress(1);
+    firstViewDone=true;
     for(const ember of embers)ember.style.opacity="0";
+    settleTiles(true);
     if(reveal&&analysisReveal===reveal){
       analysisReveal=null;
       analysisCompletion={id:reveal.id,at:reveal.at};
@@ -14924,7 +14942,7 @@ function animateScoreDial(id,numberId){
       wasOnScreen=onScreen;
       dial.classList.toggle("forge-effects-paused",!onScreen);
     }
-    if(onScreen&&(fire||revealing())){
+    if(onScreen&&(fire||revealing()||!firstViewDone)){
       clearTimeout(settleTimer);
       settleTimer=0;
       if(!frameId)frameId=requestAnimationFrame(frame);
@@ -15010,6 +15028,17 @@ function animateScoreDial(id,numberId){
         progress=analysisRevealProgress(elapsed);
         setProgress(progress);
         paintForgeSparks(embers,elapsed);
+      }
+    }else if(!firstViewDone){
+      const fvElapsed=now-started;
+      if(fvElapsed>=firstViewDuration){
+        firstViewDone=true;
+        setProgress(1);
+        settleTiles(true);
+      }else{
+        const ratio=Math.min(1,Math.max(0,fvElapsed)/firstViewDuration);
+        progress=ratio*ratio*(3-2*ratio);
+        setProgress(progress);
       }
     }
     if(fire&&now-lastFire>=30){
@@ -15208,7 +15237,7 @@ function analysisInsights(run){
   return insight+'<section class="sec" id="analysis-scores">'+analysisSectionTitle("Score breakdown",'<span>Points earned</span>',true)+
     '<div class="analysis-compact-card analysis-breakdown"><div class="analysis-component-grid">'+parts.map(part=>
     '<button type="button" class="analysis-compact-score-row'+(showFocus&&part===lowest?' analysis-attention':'')+'" data-a="composition-open" data-metric="component-'+o(part.id)+'" aria-haspopup="dialog"><span>'+o(analysisScoreReview[part.id]?.label||part.title)+'</span>'+
-    '<meter aria-hidden="true" min="0" max="'+part.max+'" value="'+part.points+'"></meter><strong class="n">'+(showFocus&&part===lowest?'<span class="analysis-fix-first">Fix first</span>':"")+points(part)+'</strong>'+m.next+'</button>').join("")+'</div>'+
+    '<meter aria-hidden="true" min="0" max="'+part.max+'" value="'+part.points+'"></meter><strong class="n">'+points(part)+'</strong>'+m.next+'</button>').join("")+'</div>'+
     (Number.isFinite(proof.tensionPenalty)&&proof.tensionPenalty>0?'<button type="button" class="analysis-compact-row analysis-tensions" data-a="analysis-tension" aria-haspopup="dialog"><span>Deck tension</span><strong class="n">−'+compactAnalysisPoints({points:proof.tensionPenalty})+'</strong>'+m.next+'</button>':"")+
     (Number.isFinite(run.score)&&parts.length===order.length?'<div class="analysis-compact-row deck-workspace-score-total"><span>Final score</span><strong class="n">'+o(run.score.toFixed(1))+'</strong></div>':"")+'</div></section>';
 }
@@ -15599,9 +15628,11 @@ function analysisSnapshot(report,run,deck){
   const body=analysisSnapshotEvidence(run,deck);
   const numbers=(known?'<button type="button" class="analysis-land-stat" data-a="composition-open" data-metric="lands" aria-haspopup="dialog"><b class="n" id="anlands">'+lands.eff+'</b><span>Effective lands '+m.next+'</span></button>':"")+
     (odds?'<div class="analysis-opening"><b class="n">'+odds+'</b><span>0–1 land opening hand</span></div>':"");
+  const pipMarkup=analysisManaSymbolsMarkup(view.rows);
+  const themeMarkup=analysisDetectedThemesMarkup(view.rows);
   return '<section class="sec analysis-snapshot" id="analysis-plan">'+analysisSectionTitle("Mana &amp; composition","",true)+
     '<div class="analysis-compact-card analysis-snapshot-panel">'+(numbers?'<div class="analysis-compact-mana">'+numbers+'</div>':"")+
-    (caveats.length?'<p class="analysis-mana-caveat">'+o(caveats.join(" · "))+'</p>':"")+body+analysisGameChangerSummary(deck,run)+'</div></section>';
+    (caveats.length?'<p class="analysis-mana-caveat">'+o(caveats.join(" · "))+'</p>':"")+body+pipMarkup+themeMarkup+'</div></section>';
 }
 function scoreWordmark(){
   return '<img src="brand/evercraft-wordmark-ivory.svg" width="1203" height="231" alt="EverCraft"> <span>Score</span>';
@@ -15736,8 +15767,8 @@ function deckReadinessMarkup(deck,upgrades=false){
     const percent=Math.max(0,Math.min(100,validation.count));
     let lockedAction=action;
     if(lockedAction&&["ready","stale","failure"].includes(mode)&&!running){
-      lockedAction=lockedAction.replace('class="btn ec-action deck-readiness-action"','class="btn ec-action ec-action--primary deck-readiness-action"');
-      if(lockedAction.includes('id="ovan"'))lockedAction=lockedAction.replace(m.bars,"");
+      lockedAction=lockedAction.replace('class="btn ec-action deck-readiness-action"','class="btn ec-action deck-readiness-action analysis-action-btn analysis-action-analyze"');
+      if(lockedAction.includes('id="ovan"'))lockedAction=lockedAction.replace(m.bars,analysisCopperArcIcon(false));
     }
     const check=validation.count===100&&validation.ok&&!pending;
     const badge=check?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12l5 5L20 7"></path></svg>':deckLockGlyph();
@@ -15857,12 +15888,163 @@ I["analysis-history-open"]=(_data,trigger)=>{
 };
 function analysisCompactActions(deck,run,report){
   const history=report?.engine?compactAnalysisHistoryRuns(deck):[];
-  const rows=analysisPlaytestLink(deck)+(history.length?'<button type="button" class="analysis-compact-row analysis-compact-action" data-a="analysis-history-open" aria-haspopup="dialog"><span><strong>Analysis history</strong><small>'+o("Latest "+history[0].score.toFixed(1)+(history.length>1?' · '+(history.length-1)+' earlier':""))+'</small></span>'+m.next+'</button>':"")+
+  const rows=(history.length?'<button type="button" class="analysis-compact-row analysis-compact-action" data-a="analysis-history-open" aria-haspopup="dialog"><span><strong>Analysis history</strong><small>'+o("Latest "+history[0].score.toFixed(1)+(history.length>1?' · '+(history.length-1)+' earlier':""))+'</small></span>'+m.next+'</button>':"")+
     (report?.engine?'<button type="button" class="analysis-compact-row analysis-compact-action" data-a="scoreinfo" aria-label="How it’s scored" aria-haspopup="dialog"><span><strong>How it’s scored</strong><small>Score evidence and methodology</small></span>'+m.next+'</button>':"");
-  return '<section class="sec analysis-compact-actions" aria-label="More analysis"><div class="analysis-compact-card">'+rows+'</div></section>';
+  return rows?'<section class="sec analysis-compact-actions" aria-label="More analysis"><div class="analysis-compact-card">'+rows+'</div></section>':"";
 }
 function synergyDeckComboEntry(){
   return '<button class="btn deck-workspace-combos" type="button" data-a="analysis-deck-combos" aria-haspopup="dialog">Deck combos &amp; engines '+m.next+'</button>';
+}
+const analysisRevealedRuns=new Set();
+const analysisOfficialBracketNames={1:"Exhibition",2:"Core",3:"Upgraded",4:"Optimized",5:"cEDH"};
+function analysisCopperArcIcon(reanalyze=false){
+  if(reanalyze){
+    return '<svg class="analysis-copper-arc" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">'+
+      '<path d="M19.2 14.5A7.6 7.6 0 1 1 17.6 6.8" stroke="#c88d64" stroke-width="2" stroke-linecap="round"/>'+
+      '<path d="M15.4 5.2 18.6 7.4 15.2 9.4" stroke="#f07238" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'+
+      '</svg>';
+  }
+  return '<svg class="analysis-copper-arc" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">'+
+    '<path d="M19.2 14.5A7.6 7.6 0 1 1 17.8 7.2" stroke="#c88d64" stroke-width="2" stroke-linecap="round"/>'+
+    '</svg>';
+}
+function analysisPlayTriangleIcon(){
+  return '<svg class="analysis-play-tri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="8,5 19,12 8,19"/></svg>';
+}
+function analysisLegalCheckIcon(){
+  return '<svg class="analysis-legal-check" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="9" fill="#9ad4a8"/><path d="M6.2 10.2 8.8 12.8 14 7.5" fill="none" stroke="#0d1410" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+function analysisManaSymbolsMarkup(rows){
+  const pips={W:0,U:0,B:0,R:0,G:0,C:0};
+  for(const row of rows||[]){
+    if(!row?.c||bt(row.c))continue;
+    const mc=row.c.mc||"";
+    for(const sym of mc.match(/\{[WUBRGC]\}/g)||[])pips[sym[1]]+=row.q;
+  }
+  const active=Object.entries(pips).filter(([,v])=>v>0);
+  if(!active.length)return "";
+  const total=active.reduce((s,[,v])=>s+v,0);
+  const names={W:"White",U:"Blue",B:"Black",R:"Red",G:"Green",C:"Colorless"};
+  return '<div class="analysis-live-pips"><h3>Mana symbols</h3><div class="analysis-live-pip-list">'+
+    active.map(([sym,cnt])=>'<div class="analysis-live-pip-row"><span class="analysis-live-pip-name">'+names[sym]+'</span><div class="analysis-live-pip-track" aria-hidden="true"><span style="width:'+Math.round(cnt/Math.max(1,total)*100)+'%"></span></div><b class="n">'+cnt+'</b></div>').join("")+
+    '</div></div>';
+}
+function analysisDetectedThemesMarkup(rows){
+  const checks=[
+    ["Tokens",/\bcreate [^.\n]*\btoken/i],
+    ["Sacrifice",/\bsacrifice (?:a|another|one or more) /i],
+    ["Graveyard",/\bfrom (?:your|a|any) graveyard\b|\bmill\b/i],
+    ["+1/+1 Counters",/\+1\/\+1 counter/i],
+    ["Artifacts",/\bartifact(?:s)?\b/i],
+    ["Enchantments",/\benchantment(?:s)?\b/i],
+    ["Lifegain",/\bgain(?:s)? [^.\n]*\blife\b/i],
+    ["Equipment",/\bequip\b|\bequipped creature\b/i],
+    ["Spellslinger",/\binstant or sorcery\b/i]
+  ];
+  const found=[];
+  for(const [name,rx] of checks){
+    let n=0;
+    for(const row of rows||[]){
+      if(!row?.c)continue;
+      const txt=(row.c.faces?.map(f=>f.ot||"").join("\n")||row.c.ot||"");
+      if(rx.test(txt))n+=row.q;
+    }
+    if(n>=4)found.push({name,n});
+  }
+  found.sort((a,b)=>b.n-a.n);
+  if(!found.length)return "";
+  return '<div class="analysis-live-themes"><h3>Detected themes</h3><div class="analysis-live-theme-pills">'+
+    found.slice(0,5).map(t=>'<span class="analysis-live-theme-pill">'+o(t.name)+' <b class="n">'+t.n+'</b></span>').join("")+
+    '</div></div>';
+}
+function analysisCardArtCropSource(card,deck){
+  if(!card)return null;
+  const pr=deck?.pr?.[card.s];
+  if(pr?.art)return pr.art;
+  if(card.remote?.art)return card.remote.art;
+  const id=pr?.id||card.sid;
+  if(id&&typeof We==="function")return We(id,"art_crop");
+  return null;
+}
+function analysisStrategyTileArt(deck,run,fallbackArt){
+  if(typeof analysisEvidenceView!=="function"||typeof analysisComponentRows!=="function")return fallbackArt?.source||null;
+  const cmdSet=new Set(deck?.cmd||[]);
+  const view=analysisEvidenceView(run,deck);
+  const planRows=analysisComponentRows(view,"plan").filter(r=>r?.c&&!cmdSet.has(r.c.s));
+  const pool=planRows.length?planRows:view.rows.filter(r=>r?.c&&!cmdSet.has(r.c.s)&&typeof bt==="function"&&!bt(r.c));
+  const candidates=pool.map(r=>({card:r.c,src:analysisCardArtCropSource(r.c,deck)})).filter(x=>x.src);
+  if(!candidates.length)return fallbackArt?.source||null;
+  candidates.sort((a,b)=>{
+    const legA=/Legendary/i.test(a.card.tl||"")?1:0;
+    const legB=/Legendary/i.test(b.card.tl||"")?1:0;
+    if(legA!==legB)return legB-legA;
+    return String(a.card.s||"").localeCompare(String(b.card.s||""));
+  });
+  return candidates[0].src;
+}
+function analysisBracketInfo(deck,run){
+  const official=commanderDisplayReport(deck,run),lastBracket=official?null:commanderHistoricalBracket(deck,run);
+  const row=official?.brackets?.find(item=>item.id===official.minimumNotRuledOut);
+  const ordinal=row?.ordinal??(official?commanderRunNumber(run,deck):lastBracket?.ordinal);
+  const validOrdinal=Number.isInteger(ordinal);
+  const name=row?.label||(validOrdinal?analysisOfficialBracketNames[ordinal]:null)||(validOrdinal?"Bracket "+ordinal:"Unverified");
+  return {official,ordinal:validOrdinal?ordinal:null,name,minimum:!!official&&validOrdinal};
+}
+function analysisOverviewHero(deck,run,report,strategy){
+  if(typeof deckCommanderCoverPresentation!=="function"||typeof decorativeDeckImage!=="function")return "";
+  const art=deckCommanderCoverPresentation(deck);
+  const commanders=(deck.cmd||[]).map(slug=>(typeof ee==="function"&&ee(slug))||(typeof F==="object"&&F?.[slug])).filter(Boolean);
+  const identity=typeof Ft==="function"?Ft(commanders):[];
+  const count=Number.isInteger(run.count)&&run.count>0?run.count:(typeof Ai==="function"?Ai(deck.cards||{}):100);
+  const status=Ht(deck);
+  const legal=status!=="invalid"&&count===100;
+  let avgMv=null;
+  if(typeof analysisEvidenceView==="function"&&typeof bt==="function"){
+    const view=analysisEvidenceView(run,deck);
+    const spells=view.rows.filter(r=>r?.c&&!bt(r.c));
+    if(spells.length&&spells.every(r=>Number.isFinite(r.c.mv)&&r.c.mv>=0)){
+      const total=spells.reduce((s,r)=>s+r.q,0);
+      avgMv=(spells.reduce((s,r)=>s+r.c.mv*r.q,0)/Math.max(1,total)).toFixed(2);
+    }
+  }
+  const gameChangers=typeof deckGameChangerFact==="function"?deckGameChangerFact(deck,run):{status:"unavailable",count:null};
+  const gcLabel=gameChangers.status==="last-verified"?"Last verified Game Changers count":
+    gameChangers.status==="unavailable"?"Game Changers count unavailable":"Verified Game Changers count";
+  const combos=globalThis.EvercraftComboCheck?.snapshot&&typeof deckInfiniteCombos==="function"?deckInfiniteCombos(deck):[];
+  const comboCount=combos.length;
+  const comboText=comboCount?comboCount+" found":"None found";
+  const marketSummary=typeof deckMarketSummary==="function"?deckMarketSummary(deck):null;
+  const marketAmount=marketSummary&&typeof deckMarketAmount==="function"?deckMarketAmount(marketSummary):"—";
+  const marketAria=marketSummary&&typeof deckMarketAccessibleLabel==="function"?deckMarketAccessibleLabel(marketSummary):"USD deck value";
+  const cardsMarkup=commanders.length?'<div class="analysis-hero-cards" aria-label="Command zone">'+commanders.map((card,index)=>{
+    const changer=typeof isDeckGameChanger==="function"&&isDeckGameChanger(card,deck);
+    const printing=typeof deckTilePrinting==="function"?deckTilePrinting(card,deck):null;
+    const preview=typeof exactDeckCardPreview==="function"?exactDeckCardPreview(card,printing):null;
+    return '<button type="button" class="lay-card analysis-hero-card'+(index?' second':'')+'" data-card="'+o(card.s)+'" aria-label="Open '+o(card.n)+(changer?', Game Changer':'')+'">'+
+      (preview&&typeof be==="function"?be(card,{source:preview.source,pri:!index,deckTile:true}):'<span class="commander-art-placeholder">'+o(card.n)+'</span>')+'</button>';
+  }).join("")+'</div>':"";
+  const credit=deck.cmd?.[0]&&typeof commanderCoverCaption==="function"?'<span class="analysis-hero-credit" data-commander-cover-caption>'+commanderCoverCaption(art,deck)+'</span>':"";
+  const cmdNames=commanders.map(c=>c.n).join(" & ");
+  const subParts=[cmdNames,strategy].filter(Boolean).join(" · ");
+  const styleAttr=typeof Ja==="function"&&typeof Ka==="function"?' style="'+Ja(Ka())+'"':"";
+  return '<section class="analysis-hero"'+styleAttr+'>'+
+    decorativeDeckImage(deck,art,"overview",{priority:true})+
+    '<div class="analysis-hero-shade" aria-hidden="true"></div>'+
+    '<div class="analysis-hero-top">'+cardsMarkup+credit+'</div>'+
+    '<div class="analysis-hero-id">'+
+      '<p class="analysis-hero-eyebrow">Commander · '+o(typeof Qc==="function"?Qc(identity):"Colorless")+' '+(typeof ed==="function"?ed(identity):"")+'</p>'+
+      '<h2 class="analysis-hero-title">'+o(deck.name||"")+'</h2>'+
+      (subParts?'<p class="analysis-hero-sub">'+o(subParts)+'</p>':"")+
+      '<div class="analysis-hero-chips" aria-label="Analyzed deck statistics">'+
+        '<span class="chip analysis-hero-chip analysis-hero-legality" aria-label="'+o(legal?"Legal, "+count+" of 100 cards":count+" of 100 cards, not legal")+'">'+
+          (legal?analysisLegalCheckIcon():'<span class="neg" aria-hidden="true">!</span>')+'<b class="n">'+count+' / 100</b></span>'+
+        (avgMv!==null?'<span class="chip analysis-hero-chip"><b class="n">'+avgMv+'</b> avg MV</span>':"")+
+        '<span class="chip analysis-hero-chip deck-workspace-game-changers" data-gc-status="'+o(gameChangers.status)+'" title="'+o(gcLabel)+'" aria-label="'+o(gcLabel+(gameChangers.count===null?"":": "+gameChangers.count))+'"><strong class="n analysis-gc-count">'+(gameChangers.count??"—")+'</strong> Game Changers</span>'+
+        '<button type="button" class="chip analysis-hero-chip infinite-combo-chip" data-a="infinite-combos" aria-haspopup="dialog" aria-label="Infinite combos '+o(comboText)+'">'+
+          (typeof overviewInfinityIcon==="function"?overviewInfinityIcon():"")+'<span>Infinite combos</span><b class="'+(comboCount?"combo-found":"combo-none")+'">'+o(comboText)+'</b>'+m.next+'</button>'+
+        '<span class="chip analysis-hero-chip overview-market"><b class="n" id="deck-overview-price" title="USD deck value" aria-label="'+o(marketAria)+'">'+o(marketAmount)+'</b></span>'+
+      '</div>'+
+    '</div></section>';
 }
 function yd(){
   const deck=E,header=deckAnalysisHeader(deck),entering=ot.entryDeck===deck.id;
@@ -15870,21 +16052,41 @@ function yd(){
   if(!a||!Number.isFinite(a.score))return header+deckReadinessMarkup(deck);
   const running=ot.running&&ot.deckId===deck.id;
   const completion=running?"Recalculating…":analysisCompletion?.id===deck.id&&analysisCompletion.at===run.at?analysisCompletionMarkup():analysisReveal?.id===deck.id?"Score calculated · Revealing result…":"";
-  const official=commanderDisplayReport(deck,run),lastBracket=official?null:commanderHistoricalBracket(deck,run);
-  const bracket=official?commanderRunNumber(run,deck):lastBracket?.ordinal;
-  const bracketText=Number.isInteger(bracket)?'<b>Bracket <span id="anbracket">'+bracket+'</span></b> <span>'+(official?"minimum":"unverified")+'</span>':'<b id="anbracket">Bracket unverified</b>';
+  const bracketInfo=analysisBracketInfo(deck,run);
   const strategy=(a.engine?commanderPlanPresentation(a,run).name:a.planLabel)||"";
-  const pill='<button type="button" class="analysis-bracket analysis-compact-pill" data-a="analysisbracket" aria-haspopup="dialog" aria-label="Assessed bracket details">'+
-    (strategy?'<span>Strategy <b>'+o(strategy)+'</b></span><span class="analysis-pill-divider"></span>':"")+'<span class="analysis-pill-bracket"><i aria-hidden="true"></i>'+bracketText+m.next+'</span></button>';
+  const coverArt=typeof deckCommanderCoverPresentation==="function"?deckCommanderCoverPresentation(deck):null;
+  const bracketArtSrc=coverArt?.source||null;
+  const strategyArtSrc=analysisStrategyTileArt(deck,run,coverArt);
+  const frameAttrs=bracketArtSrc&&typeof deckCoverFrameAttributes==="function"?deckCoverFrameAttributes(deck,bracketArtSrc,"tile"):"";
+  const revealKey=deck.id+":"+(run.at||"");
+  const reducedMotion=typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const revealPending=!reducedMotion&&(analysisReveal?.id===deck.id||!analysisRevealedRuns.has(revealKey));
+  if(!revealPending)analysisRevealedRuns.add(revealKey);
+  const bracketTitle=Number.isInteger(bracketInfo.ordinal)?"Bracket "+bracketInfo.ordinal+" · "+bracketInfo.name+(bracketInfo.minimum?" minimum":""):"Assessed bracket details";
+  const bracketTile='<button type="button" class="analysis-art-tile analysis-bracket-tile analysis-bracket" data-a="analysisbracket" aria-haspopup="dialog" aria-label="Assessed bracket details" title="'+o(bracketTitle)+'">'+
+    '<div class="analysis-tile-art" aria-hidden="true">'+(bracketArtSrc?'<img src="'+o(bracketArtSrc)+'" alt=""'+frameAttrs+' decoding="async" loading="eager">':"")+'</div>'+
+    '<div class="analysis-tile-text"><span class="analysis-tile-eyebrow analysis-bracket-eyebrow">'+(Number.isInteger(bracketInfo.ordinal)?'Bracket <span id="anbracket">'+bracketInfo.ordinal+'</span>':'Bracket')+'</span>'+
+    '<strong class="analysis-tile-title"'+(Number.isInteger(bracketInfo.ordinal)?'':' id="anbracket"')+'>'+o(bracketInfo.name)+'</strong></div></button>';
+  const fallbackOnError=bracketArtSrc&&strategyArtSrc&&strategyArtSrc!==bracketArtSrc?' onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src=this.dataset.fallback}else{this.hidden=true}" data-fallback="'+o(bracketArtSrc)+'"':' onerror="this.hidden=true"';
+  const strategyTile='<div class="analysis-art-tile analysis-strategy-tile">'+
+    '<div class="analysis-tile-art" aria-hidden="true">'+(strategyArtSrc?'<img src="'+o(strategyArtSrc)+'" alt=""'+fallbackOnError+' decoding="async" loading="lazy">':"")+'</div>'+
+    '<div class="analysis-tile-text"><span class="analysis-tile-eyebrow analysis-strategy-eyebrow">Strategy</span>'+
+    '<strong class="analysis-tile-title">'+o(strategy||"Balanced")+'</strong></div></div>';
+  const tiles='<div class="analysis-reveal-tiles" data-reveal-state="'+(revealPending?"pending":"settled")+'" data-reveal-key="'+o(revealKey)+'">'+bracketTile+strategyTile+'</div>';
+  const actions='<div class="analysis-primary-actions">'+
+    '<button class="analysis-action-btn analysis-action-reanalyze" type="button" data-a="analyze" id="analysis-rerun"'+(ot.running?' disabled':"")+'>'+analysisCopperArcIcon(true)+'<span>'+(running?"Analyzing…":"Reanalyze")+'</span></button>'+
+    '<a class="analysis-action-btn analysis-action-playtest" href="#/play/'+o(deck.id)+'" data-analysis-playtest>'+analysisPlayTriangleIcon()+'<span>Playtest</span></a>'+
+    '</div>';
   const metadata=[Number.isInteger(run.count)&&run.count>0?run.count+" cards":"",
-    run.at&&Number.isFinite(new Date(run.at).getTime())?Oe(run.at):""].filter(Boolean).join(" · ");
-  const hero='<section class="sec dial analysis-summary analysis-compact-card'+(entering?' analysis-entering':'')+'" aria-labelledby="analysis-score-title">'+
-    '<div class="analysis-summary-head">'+analysisScoreTitle()+'<div class="analysis-head-actions"><button class="analysis-compact-rerun" type="button" data-a="analyze" id="analysis-rerun"'+(ot.running?' disabled':"")+'>'+m.refresh+'<span>'+(running?"Analyzing…":"Reanalyze")+'</span></button>'+
-    '</div></div>'+
-    '<div class="analysis-score-stage">'+analysisDial(a.score,deck,false)+'</div>'+pill+
+    run.at&&Number.isFinite(new Date(run.at).getTime())?"Analyzed "+Oe(run.at):""].filter(Boolean).join(" · ");
+  const overviewHero=analysisOverviewHero(deck,run,a,strategy);
+  const scoreSection='<section class="sec dial analysis-summary'+(entering?' analysis-entering':'')+'" aria-labelledby="analysis-score-title">'+
+    '<div class="analysis-summary-head">'+analysisScoreTitle()+'</div>'+
+    '<div class="analysis-score-stage">'+analysisDial(a.score,deck,false)+'</div>'+
+    tiles+actions+
     (metadata?'<p class="analysis-compact-meta">'+o(metadata)+'</p>':"")+'<div class="vh analysis-completion" id="analysis-completion" role="status">'+completion+'</div>'+
     (a.incomplete?'<p class="analysis-coverage">Card data incomplete</p>':"")+'</section>';
-  return header+'<main class="screen analysis-screen analysis-compact">'+hero+
+  return header+'<main class="screen analysis-screen analysis-compact">'+overviewHero+scoreSection+
     (a.engine?analysisInsights(run)+analysisSnapshot(a,run,deck):"")+analysisCompactActions(deck,run,a)+
     (a.engine?.scoreEvidence?.parts?.length?'<div class="analysis-feedback-slot"><button type="button" class="link analysis-feedback-entry" data-a="analysisfeedback"'+(ot.running||analysisReveal?.id===deck.id?' disabled':"")+'>Give analysis feedback</button></div>':"")+'</main>';
 }

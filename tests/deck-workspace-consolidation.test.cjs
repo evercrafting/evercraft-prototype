@@ -44,10 +44,12 @@ test("Deck Edit keeps the original three live stats and no duplicate legality or
 test("Playtest has one entry in shared Analysis, including not-yet-analyzed decks",()=>{
  const ctx=scope({o:String,m:{dice:"<svg>dice</svg>",next:"<svg>next</svg>"},compactAnalysisHistoryRuns:()=>[{score:72.5}]},section("function analysisPlaytestLink(","function deckReadinessMarkup(")+section("function analysisCompactActions(","function synergyDeckComboEntry("));
  const deck={id:"test-deck"};
- for(const html of [ctx.analysisPlaytestLink(deck,true),ctx.analysisCompactActions(deck,null,{}),ctx.analysisCompactActions(deck,{}, {engine:{}})]){
-  assert.equal((html.match(/data-analysis-playtest/g)||[]).length,1);
-  assert.match(html,/href="#\/play\/test-deck"/);
- }
+ assert.equal((ctx.analysisPlaytestLink(deck,true).match(/data-analysis-playtest/g)||[]).length,1);
+ assert.match(ctx.analysisPlaytestLink(deck,true),/href="#\/play\/test-deck"/);
+ const ydSrc=section("function yd(","var kd=");
+ assert.equal((ydSrc.match(/data-analysis-playtest/g)||[]).length,1);
+ assert.match(ydSrc,/href="#\/play\/'\+o\(deck\.id\)/);
+ assert.equal((ctx.analysisCompactActions(deck,{},{engine:{}}).match(/data-analysis-playtest/g)||[]).length,0);
  assert.match(ctx.analysisCompactActions(deck,{}, {engine:{}}),/Analysis history/);
  assert.doesNotMatch(ctx.analysisCompactActions(deck,null,{}),/Analysis history/);
  const readiness=section("function deckReadinessMarkup(","function compactAnalysisHistoryRuns(");
