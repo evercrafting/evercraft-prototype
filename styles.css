@@ -13154,6 +13154,9 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
 .analysis-hero-card.lay-card{
   display:block;
   width:94px;
+  aspect-ratio:488/680;
+  min-height:0;
+  position:relative;
   padding:0;
   border:0;
   background:transparent;
@@ -13166,10 +13169,13 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
   transform:rotate(1.5deg);
   margin-top:8px;
 }
-.analysis-hero-card.lay-card img{
+.analysis-hero-card.lay-card :is(img,.img-fallback){
+  position:absolute;
+  inset:0;
+  box-sizing:border-box;
   display:block;
   width:100%;
-  height:auto;
+  height:100%;
   aspect-ratio:488/680;
   object-fit:cover;
   border-radius:var(--cr,6px);

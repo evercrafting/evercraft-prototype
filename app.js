@@ -14871,10 +14871,7 @@ function animateScoreDial(id,numberId){
   if(!number||!arc||number.hasAttribute("data-score-pending")||animatedScoreDials.has(number))return;
   animatedScoreDials.add(number);
   const reveal=id==="analysis"&&analysisReveal?.id===E?.id?analysisReveal:null;
-  const tilesEl=id==="analysis"?document.querySelector(".analysis-reveal-tiles"):null;
-  const firstViewKey=id==="analysis"&&tilesEl?.dataset.revealState==="pending"&&!reveal?tilesEl.dataset.revealKey||null:null;
-  const firstViewDuration=900;
-  let firstViewDone=!firstViewKey;
+  const tilesEl=id==="analysis"&&typeof document.querySelector==="function"?document.querySelector(".analysis-reveal-tiles"):null;
   const score=Number(number.dataset.score);
   const art=arc.closest("svg"),dial=art.parentElement;
   const embers=art.querySelectorAll(".forge-ember");
@@ -14906,9 +14903,11 @@ function animateScoreDial(id,numberId){
       tilesEl.dataset.revealState="settled";
     }
   }
+  // A saved result opened again (reload or first view) shows its final tiles at once;
+  // only a fresh analysis holds them until the ring finishes.
+  if(tilesEl&&!reveal&&tilesEl.dataset.revealState==="pending")settleTiles(false);
   function finish(){
     setProgress(1);
-    firstViewDone=true;
     for(const ember of embers)ember.style.opacity="0";
     settleTiles(true);
     if(reveal&&analysisReveal===reveal){
@@ -14942,7 +14941,7 @@ function animateScoreDial(id,numberId){
       wasOnScreen=onScreen;
       dial.classList.toggle("forge-effects-paused",!onScreen);
     }
-    if(onScreen&&(fire||revealing()||!firstViewDone)){
+    if(onScreen&&(fire||revealing())){
       clearTimeout(settleTimer);
       settleTimer=0;
       if(!frameId)frameId=requestAnimationFrame(frame);
@@ -15028,17 +15027,6 @@ function animateScoreDial(id,numberId){
         progress=analysisRevealProgress(elapsed);
         setProgress(progress);
         paintForgeSparks(embers,elapsed);
-      }
-    }else if(!firstViewDone){
-      const fvElapsed=now-started;
-      if(fvElapsed>=firstViewDuration){
-        firstViewDone=true;
-        setProgress(1);
-        settleTiles(true);
-      }else{
-        const ratio=Math.min(1,Math.max(0,fvElapsed)/firstViewDuration);
-        progress=ratio*ratio*(3-2*ratio);
-        setProgress(progress);
       }
     }
     if(fire&&now-lastFire>=30){
@@ -15628,8 +15616,8 @@ function analysisSnapshot(report,run,deck){
   const body=analysisSnapshotEvidence(run,deck);
   const numbers=(known?'<button type="button" class="analysis-land-stat" data-a="composition-open" data-metric="lands" aria-haspopup="dialog"><b class="n" id="anlands">'+lands.eff+'</b><span>Effective lands '+m.next+'</span></button>':"")+
     (odds?'<div class="analysis-opening"><b class="n">'+odds+'</b><span>0–1 land opening hand</span></div>':"");
-  const pipMarkup=analysisManaSymbolsMarkup(view.rows);
-  const themeMarkup=analysisDetectedThemesMarkup(view.rows);
+  const pipMarkup=typeof analysisManaSymbolsMarkup==="function"?analysisManaSymbolsMarkup(view.rows):"";
+  const themeMarkup=typeof analysisDetectedThemesMarkup==="function"?analysisDetectedThemesMarkup(view.rows):"";
   return '<section class="sec analysis-snapshot" id="analysis-plan">'+analysisSectionTitle("Mana &amp; composition","",true)+
     '<div class="analysis-compact-card analysis-snapshot-panel">'+(numbers?'<div class="analysis-compact-mana">'+numbers+'</div>':"")+
     (caveats.length?'<p class="analysis-mana-caveat">'+o(caveats.join(" · "))+'</p>':"")+body+pipMarkup+themeMarkup+'</div></section>';
