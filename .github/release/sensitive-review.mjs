@@ -113,8 +113,13 @@ export function sensitivePaths(files){
       (f.status!=='added'&&(PROTECTED_REGRESSION.test(n)||LIVE_REGRESSION_CONTRACTS.has(n))&&!routineApprovedVisualTarget(f,n))||
       (['tests/fixtures/responsive-layout-targets.json','tests/fixtures/cinematic-visual-targets.json'].includes(n)&&(f.status!=='modified'||!!f.previous_filename))))))].sort();
 }
-export function ownerApproved({reviews,owner,environment,attempt,jobResult}){
-  if(attempt!=='1'||jobResult!=='success'||!Array.isArray(reviews)||owner?.type!=='User'||
+export function ownerApproved(args){
+  return args.attempt==='1'&&ownerApprovalMatches(args);
+}
+// Shared exact native identity/environment/decision validation. An attempt-two
+// result additionally requires the trusted pre-review and post-review proof.
+export function ownerApprovalMatches({reviews,owner,environment,jobResult}){
+  if(jobResult!=='success'||!Array.isArray(reviews)||owner?.type!=='User'||
     !Number.isSafeInteger(owner.id)||environment?.name!==SENSITIVE_ENV||!Number.isSafeInteger(environment.id))return false;
   const configured=environment.protection_rules?.find(r=>r.type==='required_reviewers');
   if(!configured||!Array.isArray(configured.reviewers)||configured.reviewers.length!==1||

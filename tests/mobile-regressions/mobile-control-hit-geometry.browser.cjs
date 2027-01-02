@@ -46,6 +46,17 @@ const rects=(locator)=>locator.evaluate(el=>{
     await page.evaluate(()=>document.fonts.ready);
     const brand=page.getByRole('link',{name:'Evercraft home',exact:true});
     await brand.waitFor();
+    // The header can be replaced during startup; wait until the wordmark
+    // control has been laid out before checking its geometry.
+    await page.waitForFunction(()=>{
+      for(const el of document.querySelectorAll('a')){
+        if(el.querySelector('.w')&&el.closest('.bar')){
+          const r=el.getBoundingClientRect();
+          if(r.width>0&&r.height>0)return true;
+        }
+      }
+      return false;
+    });
     const header=await brand.evaluate(el=>{
       const r=n=>n.getBoundingClientRect().toJSON(),bar=el.closest('.bar');
       return {hit:r(el),word:r(el.querySelector('.w')),bar:r(bar),

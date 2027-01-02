@@ -22,7 +22,7 @@ test("Forge and the deck tab share one Analysis renderer; Forge keeps the exact 
  const tools=ctx.utilitiesHub();
  assert.match(tools,/#\/tools\/ask/);assert.match(tools,/#\/tools\/scan/);
  assert.doesNotMatch(tools,/tools-original-art|forge-analysis-title/);
- const rowCtx=scope({deckCommanderCoverPresentation:()=>null,Ae:()=>[],Ft:()=>[],ee:()=>null,o:String,decorativeDeckImage:()=>"",deckCommanderLabel:()=>"",commanderCoverCaption:()=>"",m:{next:"next"}},section("function renderRecentDeck(","function emptyStateAction("));
+ const rowCtx=scope({deckCommanderCoverPresentation:()=>null,Ae:()=>[],Ft:()=>[],ee:()=>null,o:String,decorativeDeckImage:()=>"",deckCommanderLabel:()=>"",commanderCoverCaption:()=>"",m:{next:"next"}},section("function homeRecentArtworkCredit(","function emptyStateAction("));
  assert.match(rowCtx.renderRecentDeck(decks.a),/href="#\/list\/a"/);
  assert.match(rowCtx.renderRecentDeck(decks.a,{analysis:true}),/href="#\/analysis\/a" data-forge-analysis-deck aria-label="Analyze A"/);
  assert.doesNotMatch(rowCtx.renderRecentDeck(decks.show,{analysis:true}),/href=/);

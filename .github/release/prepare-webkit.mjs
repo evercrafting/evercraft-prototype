@@ -27,13 +27,44 @@ export function parseWebKitPlan(stdout) {
   return packages;
 }
 
+// The hosted image includes a Microsoft product feed unrelated to the pinned
+// Playwright WebKit dependency plan. APT's strict update fails even if every
+// Ubuntu index succeeded when that exact feed returns HTTP 429. Only diagnose
+// the explicit APT error, not arbitrary text or another provider's failure.
+export function microsoftFeedRateLimited(error) {
+  return typeof error?.aptUpdateOutput === 'string' &&
+    /^E: Failed to fetch https:\/\/packages\.microsoft\.com\/ubuntu\/24\.04\/prod\/dists\/noble\/InRelease[ \t]+429(?:[ \t]|$)/m.test(error.aptUpdateOutput);
+}
+function withoutRateLimitedMicrosoftFeed(text, name) {
+  let count=0;
+  const uri='https://packages.microsoft.com/ubuntu/24.04/prod';
+  const listLine=/^[ \t]*deb[ \t]+(?:\[[^\]\r\n]+\][ \t]+)?https:\/\/packages\.microsoft\.com\/ubuntu\/24\.04\/prod\/?[ \t]+noble[ \t]+main[ \t]*(?:#.*)?$/;
+  const keep = part => {
+    if (name.endsWith('.sources')) {
+      if (/^[ \t]+\S/m.test(part)) return part; // unknown/multiline stanza: leave intact
+      const field = key => {
+        const values=[...part.matchAll(new RegExp('^'+key+':[ \t]*([^\r\n]*)$', 'gm'))].map(x=>x[1].trim());
+        return values.length===1?values[0]:'';
+      };
+      if (field('Types')!=='deb' || ![uri,uri+'/'].includes(field('URIs')) ||
+          field('Suites')!=='noble' || field('Components')!=='main') return part;
+    } else if (!listLine.test(part.replace(/\r?\n$/,''))) return part;
+    count++;return '';
+  };
+  const parts=name.endsWith('.sources')?text.split(/(\r?\n[ \t]*\r?\n)/):text.split(/(?<=\n)/);
+  const value=parts.map((part,i)=>name.endsWith('.sources')&&i%2?part:keep(part)).join('');
+  return {value,count};
+}
+
 // Only change the official Ubuntu Azure mirror, in disposable copies of APT
-// sources. Preserve suites, Signed-By, third-party URLs, and trust options.
-export function makeFallbackSources(sourceRoot, targetRoot) {
+// sources. Preserve suites, Signed-By, and trust options. When specifically
+// rate-limited, exclude just the unrelated Microsoft feed for this one APT
+// transaction; never edit the runner's original sources or retry a dpkg install.
+export function makeFallbackSources(sourceRoot, targetRoot, {omitRateLimitedMicrosoftFeed=false}={}) {
   const sourceList = join(targetRoot, 'sources.list');
   const sourceParts = join(targetRoot, 'sources.list.d');
   mkdirSync(sourceParts, {recursive:true});
-  let changed = false;
+  let changed = false, omitted = 0;
   // GitHub Ubuntu runners may use a local APT mirror list instead of a
   // literal Azure URI. Only recognize that exact runner-managed list, and
   // only if it actually contains the official Azure Ubuntu archive.
@@ -46,6 +77,10 @@ export function makeFallbackSources(sourceRoot, targetRoot) {
     let after = before.replace(azureURI, 'https://archive.ubuntu.com/ubuntu');
     if (hasAzureMirror) after = after.replace(runnerMirrorURI, 'https://archive.ubuntu.com/ubuntu');
     if (before !== after) changed = true;
+    if (omitRateLimitedMicrosoftFeed) {
+      const filtered=withoutRateLimitedMicrosoftFeed(after, dest);
+      after=filtered.value;omitted+=filtered.count;
+    }
     writeFileSync(dest, after, {mode:0o644});
   };
   copy(join(sourceRoot, 'sources.list'), sourceList);
@@ -56,13 +91,21 @@ export function makeFallbackSources(sourceRoot, targetRoot) {
     }
   }
   if (!changed) throw Error('No official Azure Ubuntu source found; no arbitrary mirror substitution');
+  if (omitRateLimitedMicrosoftFeed && !omitted) throw Error('Rate-limited Microsoft feed source could not be identified exactly');
   return ['-o', 'Dir::Etc::sourcelist='+sourceList, '-o', 'Dir::Etc::sourceparts='+sourceParts];
 }
 
 function execute(command, args, {capture=false}={}) {
-  const result = spawnSync(command, args, {encoding:'utf8', stdio:capture?['ignore','pipe','inherit']:'inherit'});
+  const aptUpdate = command==='sudo' && args.includes('apt-get') && args.at(-1)==='update';
+  const stdio = aptUpdate?['ignore','pipe','pipe']:capture?['ignore','pipe','inherit']:'inherit';
+  const result = spawnSync(command, args, {encoding:'utf8', stdio, ...(aptUpdate?{maxBuffer:16*1024*1024}:{})});
+  if (aptUpdate) { if(result.stdout)process.stdout.write(result.stdout);if(result.stderr)process.stderr.write(result.stderr); }
   if (result.error) throw result.error;
-  if (result.status !== 0) throw Error(command+' exited '+(result.status ?? result.signal ?? 'unknown'));
+  if (result.status !== 0) {
+    const error=Error(command+' exited '+(result.status ?? result.signal ?? 'unknown'));
+    if(aptUpdate)error.aptUpdateOutput=(result.stdout||'')+'\n'+(result.stderr||'');
+    throw error;
+  }
   return result.stdout || '';
 }
 
@@ -87,7 +130,9 @@ export function prepareWebKit({cli, temp, sourceRoot='/etc/apt', run=execute, lo
       fetch(source);
     } catch(error) {
       log('WebKit setup: primary APT acquisition failed: '+error.message+'; trying official alternate once');
-      source = makeFallbackSources(sourceRoot, work);
+      const omitRateLimitedMicrosoftFeed=microsoftFeedRateLimited(error);
+      if(omitRateLimitedMicrosoftFeed)log('WebKit setup: isolate the rate-limited unrelated Microsoft feed in disposable APT sources; keep strict Ubuntu signature and download checks');
+      source = makeFallbackSources(sourceRoot, work, {omitRateLimitedMicrosoftFeed});
       fetch(source);
     }
     log('WebKit setup: archives ready; installing without network downloads');

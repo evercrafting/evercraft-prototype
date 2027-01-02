@@ -76,6 +76,10 @@ export function createAccountSyncLifecycle({enabled=false,analyzedPublicationEna
   // or partial page is never assumed to be a confirmed deletion.
   async function reconcile(s){
     report(s,'checking');
+    // The deck list read does not depend on the tombstone reads or the outbox
+    // drain, so start it now. It is applied below only after every tombstone
+    // page and the outbox drain, exactly as when it was sent afterwards.
+    const firstList=typeof library.prefetchFirstPage==='function'?library.prefetchFirstPage():null;
     let after=null,partial=false;
     const seen=new Set();
     try{
@@ -101,7 +105,7 @@ export function createAccountSyncLifecycle({enabled=false,analyzedPublicationEna
       after=null;
       do{
         fence(s);
-        const page=await library.refreshPage(after);
+        const page=await library.refreshPage(after,after===null?firstList:null);
         fence(s);after=page.next;
         for(const row of page.decks)seen.add(row.deckId);
         // Fetch full canonical content with bounded concurrency. Even when

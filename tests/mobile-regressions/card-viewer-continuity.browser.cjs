@@ -43,18 +43,18 @@ const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cj
           el.scrollIntoView({block:"center",inline:"nearest"});
           return el.isConnected;
         },surface.tile);
-        // Another tile's image can finish loading before this tile is laid out.
-        // Measure only the selected, connected thumbnail after it has a size.
-        await page.waitForFunction(sel=>{
+        // Another tile's image can finish loading before this tile is laid out,
+        // and Home can replace the thumbnail between a readiness check and a
+        // separate measurement. Capture the measurement in the same browser task.
+        const sourceHandle=await page.waitForFunction(sel=>{
           const img=document.querySelector(sel)?.querySelector("img");
           if(!img||!img.isConnected||!img.complete||!img.naturalWidth)return false;
           const r=img.getBoundingClientRect();
-          return r.width>0&&r.height>0;
+          if(!(r.width>0&&r.height>0))return false;
+          return {ready:true,x:r.x,y:r.y,w:r.width,h:r.height};
         },surface.tile);
-        const source=await tile.locator("img").first().evaluate(img=>{
-          const r=img.getBoundingClientRect();
-          return {ready:img.complete&&img.naturalWidth>0,x:r.x,y:r.y,w:r.width,h:r.height};
-        });
+        const source=await sourceHandle.jsonValue();
+        await sourceHandle.dispose();
         assert(source.ready,device+" "+surface.name+" thumbnail was not loaded before opening");
         assert(source.w>0&&source.h>0,device+" "+surface.name+" thumbnail had no layout before opening: "+JSON.stringify(source));
 
