@@ -460,6 +460,6 @@ export function createCollectionsScopeBridge({account,workspace,connect}){
   });
 }
 
-export function mountVerifiedCollectionsWorkspace(host,{account,connect}){
-  return createCollectionsScopeBridge({account,connect,workspace:mountSessionBinderPreview(host)});
+export function mountVerifiedCollectionsWorkspace(host,{account,connect,wishlist}){
+  return createCollectionsScopeBridge({account,connect,workspace:mountSessionBinderPreview(host,wishlist)});
 }

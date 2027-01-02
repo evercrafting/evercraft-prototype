@@ -101,7 +101,7 @@ export function bindInstalledCollectionsRoutes({ports,mountCollection,mountOwner
 export function createInstalledCollectionsSurface(options={}){
  if(options?.enabled!==true)return null;
  const ports=createInstalledCollectionPorts(options);
- return bindInstalledCollectionsRoutes({ports,mountCollection:mountVerifiedCollectionsWorkspace,
+ return bindInstalledCollectionsRoutes({ports,mountCollection:(host,view)=>mountVerifiedCollectionsWorkspace(host,{...view,wishlist:{account:view.account,client:options.client,catalog:options.catalog}}),
   mountOwnership:mountVerifiedDeckOwnership,resolveIdentity:options.resolveIdentity});
 }
 
@@ -127,5 +127,5 @@ export function createRetainedCollectionsSurface({enabled=false,account,client,c
   return createVerifiedCollectionConnection({account:scopedAccount,scope,readInventory,sender,
    describe:catalog.describeExactPrinting.bind(catalog),catalog,signal});
  }});
- return bindInstalledCollectionsRoutes({ports,mountCollection:mountVerifiedCollectionsWorkspace,collectionOnly:true});
+ return bindInstalledCollectionsRoutes({ports,mountCollection:(host,view)=>mountVerifiedCollectionsWorkspace(host,{...view,wishlist:{account:view.account,client,catalog}}),collectionOnly:true});
 }
