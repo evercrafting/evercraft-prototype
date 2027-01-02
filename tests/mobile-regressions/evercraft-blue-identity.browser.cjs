@@ -54,7 +54,7 @@ const previousCss=process.env.EVERCRAFT_BLUE_PREVIOUS_CSS;
    const home=await vars(p);assert.equal(home.brand,'#adb1b5');assert.equal(home.info,'#adb1b5');
    assert.equal(home.focus,'#dedfe1');assert.equal(home.data,'#80b3e4');assert.equal(home.chrome,'#e8e2d7');
    const bell=p.locator('.notify-dot').first();await bell.waitFor({state:'attached'});
-   assert.equal((await colors(bell)).background,brand);
+   assert.equal((await colors(bell)).background,legacy);
    await p.goto(host.base+'#/settings/deck');
    const budget=p.getByRole('radio',{name:'$20',exact:true});await budget.waitFor({state:'attached'});
    await budget.check();

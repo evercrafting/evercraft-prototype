@@ -49,13 +49,14 @@ function expectSize(rows,want,label){
 
    const forgeRows=await page.locator(".forge-analysis-decks .row-deck.recent-deck").evaluateAll(rows=>rows.map(e=>{
     const s=getComputedStyle(e);
-    return {borders:[s.borderTopColor,s.borderRightColor,s.borderBottomColor,s.borderLeftColor],background:s.backgroundColor,image:s.backgroundImage,shadow:s.boxShadow};
+    return {borderWidths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],background:s.backgroundColor,image:s.backgroundImage,shadow:s.boxShadow,outline:s.outlineStyle};
    }));
    assert.ok(forgeRows.length>0,where+" Forge deck rows were not rendered");
    for(const row of forgeRows){
-    assert.deepEqual(row.borders,Array(4).fill("rgba(255, 255, 255, 0.06)"),where+" Forge deck row border "+JSON.stringify(row));
+    // The approved Forge redesign uses filled art cards separated by depth, with no outline.
+    assert.deepEqual(row.borderWidths,Array(4).fill("0px"),where+" Forge deck row outline "+JSON.stringify(row));
     assert.notEqual(row.background,"rgba(0, 0, 0, 0)",where+" Forge deck row has no filled surface");
-    assert.equal(row.shadow,"none",where+" Forge deck row has an extra shadow or outline");
+    assert.equal(row.outline,"none",where+" Forge deck row has an extra outline");
    }
    const forgeFirst=page.locator(".forge-analysis-decks .row-deck.recent-deck").first();
    await forgeFirst.focus();
