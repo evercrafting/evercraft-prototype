@@ -127,21 +127,20 @@ function midwordBreaks(el){
       if(await analyze.isVisible().catch(()=>false)){await analyze.click(); await page.waitForTimeout(2500);}
       await page.waitForFunction(()=>{
         const h=document.querySelector(".analysis-summary-head");
-        return h?.querySelector(".score-wordmark")&&h.querySelector(".analysis-compact-rerun");
+        return h?.querySelector(".score-wordmark")&&document.querySelector("#analysis-rerun");
       });
       const analysis=await page.evaluate(()=>{
-        const h=document.querySelector(".analysis-summary-head");
-        const wm=h&&h.querySelector(".score-wordmark");
-        const rerun=h&&h.querySelector(".analysis-compact-rerun");
-        if(!wm||!rerun) return {missing:true};
-        const a=wm.getBoundingClientRect(), b=rerun.getBoundingClientRect();
-        const info=h.querySelector(".analysis-score-info");
-        return {missing:false, sameRow:Math.abs((a.top+a.height/2)-(b.top+b.height/2))<20, overlap:a.right>b.left+1, infoRight:info?info.getBoundingClientRect().right:0, vw:innerWidth};
+        const wm=document.querySelector(".analysis-summary-head .score-wordmark");
+        const rerun=document.querySelector("#analysis-rerun");
+        const play=document.querySelector("[data-analysis-playtest]");
+        if(!wm||!rerun||!play) return {missing:true};
+        const a=rerun.getBoundingClientRect(), b=play.getBoundingClientRect();
+        return {missing:false, sameRow:Math.abs((a.top+a.height/2)-(b.top+b.height/2))<4, overlap:a.right>b.left+1, rightOk:b.right<=innerWidth+0.5};
       });
-      assert.equal(analysis.missing,false, engine+" "+width+" analysis header missing");
-      assert.equal(analysis.sameRow,true, engine+" "+width+" Reanalyze wrapped below the score title");
-      assert.equal(analysis.overlap,false, engine+" "+width+" Reanalyze overlaps the score title");
-      assert.ok(analysis.infoRight<=width+0.5, engine+" "+width+" analysis info icon clipped");
+      assert.equal(analysis.missing,false, engine+" "+width+" analysis controls missing");
+      assert.equal(analysis.sameRow,true, engine+" "+width+" Reanalyze and Playtest not side-by-side");
+      assert.equal(analysis.overlap,false, engine+" "+width+" Reanalyze overlaps Playtest");
+      assert.equal(analysis.rightOk,true, engine+" "+width+" Playtest clipped");
 
       if(width===320){
         await page.goto(host.base+"#/synergy/gandalf",{waitUntil:"domcontentloaded"});

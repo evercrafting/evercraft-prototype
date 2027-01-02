@@ -8651,6 +8651,7 @@ function syncDirectoryGridDensity(root){
       select.value=directoryGridDensity(isCommander);A("Preference couldn’t be saved. Try again.",!1);return;
     }
     root.dataset.directoryGridColumns=next;
+    if(typeof upgradeDirectoryGridTileArt==="function")upgradeDirectoryGridTileArt(root);
     const button=root.querySelector("#directory-density-trigger");
     button.innerHTML=directoryDensityIcon(next);
     button.title=select.selectedOptions[0].textContent;
@@ -9038,9 +9039,17 @@ function directoryEffectiveQuery(value){
   const selection=Et.discoverySelection;
   return selection&&selection.label===value?selection.query:value;
 }
-function directorySearchResults(cards,query,filters,error,limit=24,more=false,natural=null){
+// Appended batches only need the cards that are not on screen yet. Returning the
+// already rendered count lets the renderer build markup for the new cards alone.
+function directoryAppendOffset(results,group,append){
+  if(!append)return 0;
+  return results.querySelector("[data-release-group="+group+"]")?.children.length||0;
+}
+function directorySearchResults(cards,query,filters,error,limit=24,more=false,natural=null,from=0){
   Et.exactCards??=new Map();
-  Et.exactCards.clear();
+  // An appended batch renders only new cards, so the exact identities of the
+  // cards already on screen must stay registered for the viewer.
+  if(!from)Et.exactCards.clear();
   const list=h.prefs.cxLayout==="list";
   const all=discoveryDecks();
   const decks=directoryFitDecks(all);
@@ -9057,7 +9066,7 @@ function directorySearchResults(cards,query,filters,error,limit=24,more=false,na
     directorySortOptions.map(option=>'<option value="'+o(option.id)+'"'+(option.id===activeSort.id?' selected':'')+'>'+o(option.label)+'</option>').join("")+'</select></label>';
   return toolbar+directoryActiveChipsMarkup(filters)+'<section class="directory-section" id="directory-panel" aria-label="Search results"><div class="directory-heading-row directory-search-heading"><h2 class="directory-heading">'+o(heading)+'</h2>'+sortControl+'</div>'+
     (error?directoryEmpty("Scryfall didn’t answer","Try again when your connection is ready.",'<button class="btn sm" data-a="cxretry">Retry search</button>'):
-      shown.length?'<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory-search">'+shown.map(({card,matches},i)=>directoryCard(card,list,matches,i)).join("")+'</ul>':
+      shown.length?'<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory-search"'+(from?' data-directory-append=""':"")+'>'+shown.slice(from).map(({card,matches},i)=>directoryCard(card,list,matches,from+i)).join("")+'</ul>':
       directoryEmpty(query?'No matches for “'+query+'”':'No matching cards',
         h.prefs.cxFits?(more?"No checked deck fits in this page. Load more cards, show all cards or choose other decks.":"No checked deck fits in these results. Show all cards or choose other decks."):"Try a shorter name or fewer filters.",
         (Object.keys(filters).length?'<button class="btn sm" data-a="cxclearfilters">Clear filters</button>':"")+
@@ -9070,7 +9079,7 @@ function progressiveBrowseMarkup(action,label="Load more cards",manual=false){
     '><span class="browse-loading-note" role="status" aria-live="polite" hidden><span class="spin" aria-hidden="true"></span>Loading more cards…</span>'+
     '<button type="button" class="btn sm browse-continue" data-a="'+action+'">'+o(label)+'</button></div>';
 }
-function bindProgressiveBrowse(root,scroll,advance,onDispose){
+function bindProgressiveBrowse(root,scroll,advance,onDispose,prefetchMargin=600){
   const automatic=typeof IntersectionObserver==="function"&&!navigator.connection?.saveData;
   const actions=new AbortController();
   const options={signal:actions.signal,passive:true};
@@ -9097,7 +9106,7 @@ function bindProgressiveBrowse(root,scroll,advance,onDispose){
     for(const entry of entries){
       if(entry.isIntersecting)maybeAdvance(entry.target);
     }
-  },{root:scroll,rootMargin:"600px 0px",threshold:0}):null;
+  },{root:scroll,rootMargin:prefetchMargin+"px 0px",threshold:0}):null;
   function syncObserver(){
     if(!io)return;
     const tail=currentTail();
@@ -9115,7 +9124,7 @@ function bindProgressiveBrowse(root,scroll,advance,onDispose){
     hasScrolled=true;
     scroll.removeEventListener("scroll",firstScroll);
     const tail=observedTail;
-    if(tail&&tail!==triggered&&tail.getBoundingClientRect().top<=scroll.getBoundingClientRect().bottom+600)
+    if(tail&&tail!==triggered&&tail.getBoundingClientRect().top<=scroll.getBoundingClientRect().bottom+prefetchMargin)
       maybeAdvance(tail);
   }
   if(automatic&&!hasScrolled)scroll.addEventListener("scroll",firstScroll,options);
@@ -9462,18 +9471,19 @@ function createDirectorySetArchive(input,results,screen){
   function renderCards(append=false,error=false){
     if(!active()||!state.code)return;
     const set=currentSet(),list=h.prefs.cxLayout==="list",shown=state.cards.slice(0,state.limit);
+    const appendFrom=directoryAppendOffset(results,"directory-search",append);
     const name=set?.name||state.code.toUpperCase();
-    Et.exactCards??=new Map();Et.exactCards.clear();
+    Et.exactCards??=new Map();if(!appendFrom)Et.exactCards.clear();
     Et.releaseViewer=shown;Et.viewerResults=shown.map(card=>card.s);
     const back='<button type="button" class="link directory-set-back" data-a="directory-set-back">'+m.back+' All sets</button>';
     const sort='<label class="directory-inline-sort"><span class="vh">Sort set cards</span><select id="directory-set-sort" class="directory-sort-select" name="directory-set-sort" aria-label="Sort set cards">'+directorySetSorts.map(item=>'<option value="'+item.id+'"'+(item.id===state.sort?' selected':'')+'>'+o(item.label)+'</option>').join("")+'</select></label>';
     const setHead='<div class="directory-set-detail-title"><span class="directory-set-emblem">'+setIconMarkup(state.code,set?.icon)+'</span><div><h2 class="directory-heading">'+o(name)+'</h2><small>'+o(state.code.toUpperCase()+(state.total!==null?" · "+state.total.toLocaleString()+" printings":""))+'</small></div></div>';
     const tools='<div class="directory-set-tools">'+sort+directoryBrowseLayout()+'</div>';
     const body=error?directoryEmpty("Set cards couldn’t load","Try again when your connection is ready.",'<button type="button" class="btn sm" data-a="directory-set-retry">Retry</button>'):
-      shown.length?'<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory-search" data-set-prints="'+o(state.code)+'">'+shown.map((card,index)=>directoryCard(card,list,[],index,null,false,{setArchive:true})).join("")+'</ul>':
+      shown.length?'<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory-search" data-set-prints="'+o(state.code)+'"'+(appendFrom?' data-directory-append=""':"")+'>'+shown.slice(appendFrom).map((card,index)=>directoryCard(card,list,[],appendFrom+index,null,false,{setArchive:true})).join("")+'</ul>':
       loading?catalogStatus("Loading set cards…",true):directoryEmpty("No cards found",state.cardQuery?"Try another name.":"No printings are available for this set yet.");
     const tail=!error&&(state.cards.length>state.limit||state.more)?progressiveBrowseMarkup("directory-set-more","Load more cards"):"";
-    directoryReplaceResults(results,toolbar()+'<section id="directory-panel" role="tabpanel" aria-labelledby="directory-tab-sets" class="directory-section directory-set-panel">'+back+setHead+tools+body+tail+'</section>',append);
+    directoryReplaceResults(results,toolbar()+'<section id="directory-panel" role="tabpanel" aria-labelledby="directory-tab-sets" class="directory-section directory-set-panel">'+back+setHead+tools+body+tail+'</section>',append,appendFrom);
     const field=results.querySelector('[name="directory-set-sort"]');
     if(field)field.onchange=()=>{state.sort=field.value;state.signature="";update(0)};
     if(field)bindInstantPicker(field);
@@ -9619,6 +9629,8 @@ function bindDirectorySearch(input, results){
   if(saved&&Date.now()-saved.at<5*60*1000){({rendered,limit,page}=saved);}
   const screen=results.closest(".directory-page");
   const setArchive=createDirectorySetArchive(input,results,screen);
+  // Start the next batch about two screens early so it is mounted and its art
+  // decoded before a fast scroll reaches it.
   const directoryBrowse=bindProgressiveBrowse(results,screen,(tail,manual)=>{
     if(h.prefs.cxView==="sets"){setArchive.advance(tail,manual);return}
     const rawQuery=input.value.trim();
@@ -9645,9 +9657,9 @@ function bindDirectorySearch(input, results){
     }
     const before=results.querySelector("[data-release-group=directory]")?.children.length||0;
     Et.lim=(Et.lim||12)+24;
-    directoryReplaceResults(results,Br(),true);
+    directoryReplaceResults(results,Br(before),true,before);
     if(manual)results.querySelector("[data-release-group=directory]")?.children[before]?.querySelector("button")?.focus({preventScroll:true});
-  },()=>{clearTimeout(timer);request?.abort();setArchive.dispose()});
+  },()=>{clearTimeout(timer);request?.abort();setArchive.dispose()},1200);
   let pendingScroll=Et.scroll||0;
   // Category changes must not inherit the previous category's auto-scroll
   // eligibility or a pending restoration that can expand a fresh preview.
@@ -9683,7 +9695,8 @@ function bindDirectorySearch(input, results){
     const show=()=>{
       results.classList.remove("busy");
       results.setAttribute("aria-busy","false");
-      directoryReplaceResults(results,directorySearchResults(rendered.cards,input.value.trim(),filters,rendered.error,limit,rendered.more,natural),append&&!h.prefs.cxFits);
+      const from=directoryAppendOffset(results,"directory-search",append&&!h.prefs.cxFits);
+      directoryReplaceResults(results,directorySearchResults(rendered.cards,input.value.trim(),filters,rendered.error,limit,rendered.more,natural,from),append&&!h.prefs.cxFits,from);
       if(!rendered.error)Et.catalogPageState={rendered,limit,page,at:Date.now()};
       if(append&&manual)results.querySelector("[data-release-group=directory-search]")?.children[prior]?.querySelector("button")?.focus({preventScroll:true});
       restoreScroll();
@@ -10601,7 +10614,7 @@ function syncViewerUpcomingRows(){
     button.setAttribute("aria-pressed",String(!!h.feed.alerts[button.dataset.v]));
   }
 }
-function Br(){return Jd()}
+function Br(from=0){return Jd(from)}
 var q={};function collectionInspectPriceMarkup(card,printing,finish){
   const subject=priceSubject(card,printing,finish),quote=resolvePrice(subject,{refresh:false});
   const text=quote?quoteText(quote,false,subject):"";
@@ -14861,6 +14874,7 @@ function animateScoreDial(id,numberId){
   if(!number||!arc||number.hasAttribute("data-score-pending")||animatedScoreDials.has(number))return;
   animatedScoreDials.add(number);
   const reveal=id==="analysis"&&analysisReveal?.id===E?.id?analysisReveal:null;
+  const tilesEl=id==="analysis"&&typeof document.querySelector==="function"?document.querySelector(".analysis-reveal-tiles"):null;
   const score=Number(number.dataset.score);
   const art=arc.closest("svg"),dial=art.parentElement;
   const embers=art.querySelectorAll(".forge-ember");
@@ -14880,9 +14894,25 @@ function animateScoreDial(id,numberId){
     arc.setAttribute("stroke-dasharray",(progress*100)+" 100");
     arc.style.opacity=progress>0?"1":"0";
   }
+  function settleTiles(withEmber){
+    if(!tilesEl)return;
+    const key=tilesEl.dataset.revealKey;
+    if(key)analysisRevealedRuns.add(key);
+    if(tilesEl.dataset.revealState==="settled")return;
+    if(withEmber&&!motion.matches){
+      tilesEl.dataset.revealState="revealing";
+      requestAnimationFrame(()=>{if(tilesEl.isConnected)tilesEl.dataset.revealState="settled";});
+    }else{
+      tilesEl.dataset.revealState="settled";
+    }
+  }
+  // A saved result opened again (reload or first view) shows its final tiles at once;
+  // only a fresh analysis holds them until the ring finishes.
+  if(tilesEl&&!reveal&&tilesEl.dataset.revealState==="pending")settleTiles(false);
   function finish(){
     setProgress(1);
     for(const ember of embers)ember.style.opacity="0";
+    settleTiles(true);
     if(reveal&&analysisReveal===reveal){
       analysisReveal=null;
       analysisCompletion={id:reveal.id,at:reveal.at};
@@ -15198,7 +15228,7 @@ function analysisInsights(run){
   return insight+'<section class="sec" id="analysis-scores">'+analysisSectionTitle("Score breakdown",'<span>Points earned</span>',true)+
     '<div class="analysis-compact-card analysis-breakdown"><div class="analysis-component-grid">'+parts.map(part=>
     '<button type="button" class="analysis-compact-score-row'+(showFocus&&part===lowest?' analysis-attention':'')+'" data-a="composition-open" data-metric="component-'+o(part.id)+'" aria-haspopup="dialog"><span>'+o(analysisScoreReview[part.id]?.label||part.title)+'</span>'+
-    '<meter aria-hidden="true" min="0" max="'+part.max+'" value="'+part.points+'"></meter><strong class="n">'+(showFocus&&part===lowest?'<span class="analysis-fix-first">Fix first</span>':"")+points(part)+'</strong>'+m.next+'</button>').join("")+'</div>'+
+    '<meter aria-hidden="true" min="0" max="'+part.max+'" value="'+part.points+'"></meter><strong class="n">'+points(part)+'</strong>'+m.next+'</button>').join("")+'</div>'+
     (Number.isFinite(proof.tensionPenalty)&&proof.tensionPenalty>0?'<button type="button" class="analysis-compact-row analysis-tensions" data-a="analysis-tension" aria-haspopup="dialog"><span>Deck tension</span><strong class="n">−'+compactAnalysisPoints({points:proof.tensionPenalty})+'</strong>'+m.next+'</button>':"")+
     (Number.isFinite(run.score)&&parts.length===order.length?'<div class="analysis-compact-row deck-workspace-score-total"><span>Final score</span><strong class="n">'+o(run.score.toFixed(1))+'</strong></div>':"")+'</div></section>';
 }
@@ -15589,9 +15619,11 @@ function analysisSnapshot(report,run,deck){
   const body=analysisSnapshotEvidence(run,deck);
   const numbers=(known?'<button type="button" class="analysis-land-stat" data-a="composition-open" data-metric="lands" aria-haspopup="dialog"><b class="n" id="anlands">'+lands.eff+'</b><span>Effective lands '+m.next+'</span></button>':"")+
     (odds?'<div class="analysis-opening"><b class="n">'+odds+'</b><span>0–1 land opening hand</span></div>':"");
+  const pipMarkup=typeof analysisManaSymbolsMarkup==="function"?analysisManaSymbolsMarkup(view.rows):"";
+  const themeMarkup=typeof analysisDetectedThemesMarkup==="function"?analysisDetectedThemesMarkup(view.rows):"";
   return '<section class="sec analysis-snapshot" id="analysis-plan">'+analysisSectionTitle("Mana &amp; composition","",true)+
     '<div class="analysis-compact-card analysis-snapshot-panel">'+(numbers?'<div class="analysis-compact-mana">'+numbers+'</div>':"")+
-    (caveats.length?'<p class="analysis-mana-caveat">'+o(caveats.join(" · "))+'</p>':"")+body+analysisGameChangerSummary(deck,run)+'</div></section>';
+    (caveats.length?'<p class="analysis-mana-caveat">'+o(caveats.join(" · "))+'</p>':"")+body+pipMarkup+themeMarkup+'</div></section>';
 }
 function scoreWordmark(){
   return '<img src="brand/evercraft-wordmark-ivory.svg" width="1203" height="231" alt="EverCraft"> <span>Score</span>';
@@ -15726,8 +15758,8 @@ function deckReadinessMarkup(deck,upgrades=false){
     const percent=Math.max(0,Math.min(100,validation.count));
     let lockedAction=action;
     if(lockedAction&&["ready","stale","failure"].includes(mode)&&!running){
-      lockedAction=lockedAction.replace('class="btn ec-action deck-readiness-action"','class="btn ec-action ec-action--primary deck-readiness-action"');
-      if(lockedAction.includes('id="ovan"'))lockedAction=lockedAction.replace(m.bars,"");
+      lockedAction=lockedAction.replace('class="btn ec-action deck-readiness-action"','class="btn ec-action deck-readiness-action analysis-action-btn analysis-action-analyze"');
+      if(lockedAction.includes('id="ovan"'))lockedAction=lockedAction.replace(m.bars,analysisCopperArcIcon(false));
     }
     const check=validation.count===100&&validation.ok&&!pending;
     const badge=check?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12l5 5L20 7"></path></svg>':deckLockGlyph();
@@ -15847,12 +15879,163 @@ I["analysis-history-open"]=(_data,trigger)=>{
 };
 function analysisCompactActions(deck,run,report){
   const history=report?.engine?compactAnalysisHistoryRuns(deck):[];
-  const rows=analysisPlaytestLink(deck)+(history.length?'<button type="button" class="analysis-compact-row analysis-compact-action" data-a="analysis-history-open" aria-haspopup="dialog"><span><strong>Analysis history</strong><small>'+o("Latest "+history[0].score.toFixed(1)+(history.length>1?' · '+(history.length-1)+' earlier':""))+'</small></span>'+m.next+'</button>':"")+
+  const rows=(history.length?'<button type="button" class="analysis-compact-row analysis-compact-action" data-a="analysis-history-open" aria-haspopup="dialog"><span><strong>Analysis history</strong><small>'+o("Latest "+history[0].score.toFixed(1)+(history.length>1?' · '+(history.length-1)+' earlier':""))+'</small></span>'+m.next+'</button>':"")+
     (report?.engine?'<button type="button" class="analysis-compact-row analysis-compact-action" data-a="scoreinfo" aria-label="How it’s scored" aria-haspopup="dialog"><span><strong>How it’s scored</strong><small>Score evidence and methodology</small></span>'+m.next+'</button>':"");
-  return '<section class="sec analysis-compact-actions" aria-label="More analysis"><div class="analysis-compact-card">'+rows+'</div></section>';
+  return rows?'<section class="sec analysis-compact-actions" aria-label="More analysis"><div class="analysis-compact-card">'+rows+'</div></section>':"";
 }
 function synergyDeckComboEntry(){
   return '<button class="btn deck-workspace-combos" type="button" data-a="analysis-deck-combos" aria-haspopup="dialog">Deck combos &amp; engines '+m.next+'</button>';
+}
+const analysisRevealedRuns=new Set();
+const analysisOfficialBracketNames={1:"Exhibition",2:"Core",3:"Upgraded",4:"Optimized",5:"cEDH"};
+function analysisCopperArcIcon(reanalyze=false){
+  if(reanalyze){
+    return '<svg class="analysis-copper-arc" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">'+
+      '<path d="M19.2 14.5A7.6 7.6 0 1 1 17.6 6.8" stroke="#c88d64" stroke-width="2" stroke-linecap="round"/>'+
+      '<path d="M15.4 5.2 18.6 7.4 15.2 9.4" stroke="#f07238" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'+
+      '</svg>';
+  }
+  return '<svg class="analysis-copper-arc" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">'+
+    '<path d="M19.2 14.5A7.6 7.6 0 1 1 17.8 7.2" stroke="#c88d64" stroke-width="2" stroke-linecap="round"/>'+
+    '</svg>';
+}
+function analysisPlayTriangleIcon(){
+  return '<svg class="analysis-play-tri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="8,5 19,12 8,19"/></svg>';
+}
+function analysisLegalCheckIcon(){
+  return '<svg class="analysis-legal-check" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="9" fill="#9ad4a8"/><path d="M6.2 10.2 8.8 12.8 14 7.5" fill="none" stroke="#0d1410" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+function analysisManaSymbolsMarkup(rows){
+  const pips={W:0,U:0,B:0,R:0,G:0,C:0};
+  for(const row of rows||[]){
+    if(!row?.c||bt(row.c))continue;
+    const mc=row.c.mc||"";
+    for(const sym of mc.match(/\{[WUBRGC]\}/g)||[])pips[sym[1]]+=row.q;
+  }
+  const active=Object.entries(pips).filter(([,v])=>v>0);
+  if(!active.length)return "";
+  const total=active.reduce((s,[,v])=>s+v,0);
+  const names={W:"White",U:"Blue",B:"Black",R:"Red",G:"Green",C:"Colorless"};
+  return '<div class="analysis-live-pips"><h3>Mana symbols</h3><div class="analysis-live-pip-list">'+
+    active.map(([sym,cnt])=>'<div class="analysis-live-pip-row"><span class="analysis-live-pip-name">'+names[sym]+'</span><div class="analysis-live-pip-track" aria-hidden="true"><span style="width:'+Math.round(cnt/Math.max(1,total)*100)+'%"></span></div><b class="n">'+cnt+'</b></div>').join("")+
+    '</div></div>';
+}
+function analysisDetectedThemesMarkup(rows){
+  const checks=[
+    ["Tokens",/\bcreate [^.\n]*\btoken/i],
+    ["Sacrifice",/\bsacrifice (?:a|another|one or more) /i],
+    ["Graveyard",/\bfrom (?:your|a|any) graveyard\b|\bmill\b/i],
+    ["+1/+1 Counters",/\+1\/\+1 counter/i],
+    ["Artifacts",/\bartifact(?:s)?\b/i],
+    ["Enchantments",/\benchantment(?:s)?\b/i],
+    ["Lifegain",/\bgain(?:s)? [^.\n]*\blife\b/i],
+    ["Equipment",/\bequip\b|\bequipped creature\b/i],
+    ["Spellslinger",/\binstant or sorcery\b/i]
+  ];
+  const found=[];
+  for(const [name,rx] of checks){
+    let n=0;
+    for(const row of rows||[]){
+      if(!row?.c)continue;
+      const txt=(row.c.faces?.map(f=>f.ot||"").join("\n")||row.c.ot||"");
+      if(rx.test(txt))n+=row.q;
+    }
+    if(n>=4)found.push({name,n});
+  }
+  found.sort((a,b)=>b.n-a.n);
+  if(!found.length)return "";
+  return '<div class="analysis-live-themes"><h3>Detected themes</h3><div class="analysis-live-theme-pills">'+
+    found.slice(0,5).map(t=>'<span class="analysis-live-theme-pill">'+o(t.name)+' <b class="n">'+t.n+'</b></span>').join("")+
+    '</div></div>';
+}
+function analysisCardArtCropSource(card,deck){
+  if(!card)return null;
+  const pr=deck?.pr?.[card.s];
+  if(pr?.art)return pr.art;
+  if(card.remote?.art)return card.remote.art;
+  const id=pr?.id||card.sid;
+  if(id&&typeof We==="function")return We(id,"art_crop");
+  return null;
+}
+function analysisStrategyTileArt(deck,run,fallbackArt){
+  if(typeof analysisEvidenceView!=="function"||typeof analysisComponentRows!=="function")return fallbackArt?.source||null;
+  const cmdSet=new Set(deck?.cmd||[]);
+  const view=analysisEvidenceView(run,deck);
+  const planRows=analysisComponentRows(view,"plan").filter(r=>r?.c&&!cmdSet.has(r.c.s));
+  const pool=planRows.length?planRows:view.rows.filter(r=>r?.c&&!cmdSet.has(r.c.s)&&typeof bt==="function"&&!bt(r.c));
+  const candidates=pool.map(r=>({card:r.c,src:analysisCardArtCropSource(r.c,deck)})).filter(x=>x.src);
+  if(!candidates.length)return fallbackArt?.source||null;
+  candidates.sort((a,b)=>{
+    const legA=/Legendary/i.test(a.card.tl||"")?1:0;
+    const legB=/Legendary/i.test(b.card.tl||"")?1:0;
+    if(legA!==legB)return legB-legA;
+    return String(a.card.s||"").localeCompare(String(b.card.s||""));
+  });
+  return candidates[0].src;
+}
+function analysisBracketInfo(deck,run){
+  const official=commanderDisplayReport(deck,run),lastBracket=official?null:commanderHistoricalBracket(deck,run);
+  const row=official?.brackets?.find(item=>item.id===official.minimumNotRuledOut);
+  const ordinal=row?.ordinal??(official?commanderRunNumber(run,deck):lastBracket?.ordinal);
+  const validOrdinal=Number.isInteger(ordinal);
+  const name=row?.label||(validOrdinal?analysisOfficialBracketNames[ordinal]:null)||(validOrdinal?"Bracket "+ordinal:"Unverified");
+  return {official,ordinal:validOrdinal?ordinal:null,name,minimum:!!official&&validOrdinal};
+}
+function analysisOverviewHero(deck,run,report,strategy){
+  if(typeof deckCommanderCoverPresentation!=="function"||typeof decorativeDeckImage!=="function")return "";
+  const art=deckCommanderCoverPresentation(deck);
+  const commanders=(deck.cmd||[]).map(slug=>(typeof ee==="function"&&ee(slug))||(typeof F==="object"&&F?.[slug])).filter(Boolean);
+  const identity=typeof Ft==="function"?Ft(commanders):[];
+  const count=Number.isInteger(run.count)&&run.count>0?run.count:(typeof Ai==="function"?Ai(deck.cards||{}):100);
+  const status=Ht(deck);
+  const legal=status!=="invalid"&&count===100;
+  let avgMv=null;
+  if(typeof analysisEvidenceView==="function"&&typeof bt==="function"){
+    const view=analysisEvidenceView(run,deck);
+    const spells=view.rows.filter(r=>r?.c&&!bt(r.c));
+    if(spells.length&&spells.every(r=>Number.isFinite(r.c.mv)&&r.c.mv>=0)){
+      const total=spells.reduce((s,r)=>s+r.q,0);
+      avgMv=(spells.reduce((s,r)=>s+r.c.mv*r.q,0)/Math.max(1,total)).toFixed(2);
+    }
+  }
+  const gameChangers=typeof deckGameChangerFact==="function"?deckGameChangerFact(deck,run):{status:"unavailable",count:null};
+  const gcLabel=gameChangers.status==="last-verified"?"Last verified Game Changers count":
+    gameChangers.status==="unavailable"?"Game Changers count unavailable":"Verified Game Changers count";
+  const combos=globalThis.EvercraftComboCheck?.snapshot&&typeof deckInfiniteCombos==="function"?deckInfiniteCombos(deck):[];
+  const comboCount=combos.length;
+  const comboText=comboCount?comboCount+" found":"None found";
+  const marketSummary=typeof deckMarketSummary==="function"?deckMarketSummary(deck):null;
+  const marketAmount=marketSummary&&typeof deckMarketAmount==="function"?deckMarketAmount(marketSummary):"—";
+  const marketAria=marketSummary&&typeof deckMarketAccessibleLabel==="function"?deckMarketAccessibleLabel(marketSummary):"USD deck value";
+  const cardsMarkup=commanders.length?'<div class="analysis-hero-cards" aria-label="Command zone">'+commanders.map((card,index)=>{
+    const changer=typeof isDeckGameChanger==="function"&&isDeckGameChanger(card,deck);
+    const printing=typeof deckTilePrinting==="function"?deckTilePrinting(card,deck):null;
+    const preview=typeof exactDeckCardPreview==="function"?exactDeckCardPreview(card,printing):null;
+    return '<button type="button" class="lay-card analysis-hero-card'+(index?' second':'')+'" data-card="'+o(card.s)+'" aria-label="Open '+o(card.n)+(changer?', Game Changer':'')+'">'+
+      (preview&&typeof be==="function"?be(card,{source:preview.source,pri:!index,deckTile:true}):'<span class="commander-art-placeholder">'+o(card.n)+'</span>')+'</button>';
+  }).join("")+'</div>':"";
+  const credit=deck.cmd?.[0]&&typeof commanderCoverCaption==="function"?'<span class="analysis-hero-credit" data-commander-cover-caption>'+commanderCoverCaption(art,deck)+'</span>':"";
+  const cmdNames=commanders.map(c=>c.n).join(" & ");
+  const subParts=[cmdNames,strategy].filter(Boolean).join(" · ");
+  const styleAttr=typeof Ja==="function"&&typeof Ka==="function"?' style="'+Ja(Ka())+'"':"";
+  return '<section class="analysis-hero"'+styleAttr+'>'+
+    decorativeDeckImage(deck,art,"overview",{priority:true})+
+    '<div class="analysis-hero-shade" aria-hidden="true"></div>'+
+    '<div class="analysis-hero-top">'+cardsMarkup+credit+'</div>'+
+    '<div class="analysis-hero-id">'+
+      '<p class="analysis-hero-eyebrow">Commander · '+o(typeof Qc==="function"?Qc(identity):"Colorless")+' '+(typeof ed==="function"?ed(identity):"")+'</p>'+
+      '<h2 class="analysis-hero-title">'+o(deck.name||"")+'</h2>'+
+      (subParts?'<p class="analysis-hero-sub">'+o(subParts)+'</p>':"")+
+      '<div class="analysis-hero-chips" aria-label="Analyzed deck statistics">'+
+        '<span class="chip analysis-hero-chip analysis-hero-legality" aria-label="'+o(legal?"Legal, "+count+" of 100 cards":count+" of 100 cards, not legal")+'">'+
+          (legal?analysisLegalCheckIcon():'<span class="neg" aria-hidden="true">!</span>')+'<b class="n">'+count+' / 100</b></span>'+
+        (avgMv!==null?'<span class="chip analysis-hero-chip"><b class="n">'+avgMv+'</b> avg MV</span>':"")+
+        '<span class="chip analysis-hero-chip deck-workspace-game-changers" data-gc-status="'+o(gameChangers.status)+'" title="'+o(gcLabel)+'" aria-label="'+o(gcLabel+(gameChangers.count===null?"":": "+gameChangers.count))+'"><strong class="n analysis-gc-count">'+(gameChangers.count??"—")+'</strong> Game Changers</span>'+
+        '<button type="button" class="chip analysis-hero-chip infinite-combo-chip" data-a="infinite-combos" aria-haspopup="dialog" aria-label="Infinite combos '+o(comboText)+'">'+
+          (typeof overviewInfinityIcon==="function"?overviewInfinityIcon():"")+'<span>Infinite combos</span><b class="'+(comboCount?"combo-found":"combo-none")+'">'+o(comboText)+'</b>'+m.next+'</button>'+
+        '<span class="chip analysis-hero-chip overview-market"><b class="n" id="deck-overview-price" title="USD deck value" aria-label="'+o(marketAria)+'">'+o(marketAmount)+'</b></span>'+
+      '</div>'+
+    '</div></section>';
 }
 function yd(){
   const deck=E,header=deckAnalysisHeader(deck),entering=ot.entryDeck===deck.id;
@@ -15860,21 +16043,41 @@ function yd(){
   if(!a||!Number.isFinite(a.score))return header+deckReadinessMarkup(deck);
   const running=ot.running&&ot.deckId===deck.id;
   const completion=running?"Recalculating…":analysisCompletion?.id===deck.id&&analysisCompletion.at===run.at?analysisCompletionMarkup():analysisReveal?.id===deck.id?"Score calculated · Revealing result…":"";
-  const official=commanderDisplayReport(deck,run),lastBracket=official?null:commanderHistoricalBracket(deck,run);
-  const bracket=official?commanderRunNumber(run,deck):lastBracket?.ordinal;
-  const bracketText=Number.isInteger(bracket)?'<b>Bracket <span id="anbracket">'+bracket+'</span></b> <span>'+(official?"minimum":"unverified")+'</span>':'<b id="anbracket">Bracket unverified</b>';
+  const bracketInfo=analysisBracketInfo(deck,run);
   const strategy=(a.engine?commanderPlanPresentation(a,run).name:a.planLabel)||"";
-  const pill='<button type="button" class="analysis-bracket analysis-compact-pill" data-a="analysisbracket" aria-haspopup="dialog" aria-label="Assessed bracket details">'+
-    (strategy?'<span>Strategy <b>'+o(strategy)+'</b></span><span class="analysis-pill-divider"></span>':"")+'<span class="analysis-pill-bracket"><i aria-hidden="true"></i>'+bracketText+m.next+'</span></button>';
+  const coverArt=typeof deckCommanderCoverPresentation==="function"?deckCommanderCoverPresentation(deck):null;
+  const bracketArtSrc=coverArt?.source||null;
+  const strategyArtSrc=analysisStrategyTileArt(deck,run,coverArt);
+  const frameAttrs=bracketArtSrc&&typeof deckCoverFrameAttributes==="function"?deckCoverFrameAttributes(deck,bracketArtSrc,"tile"):"";
+  const revealKey=deck.id+":"+(run.at||"");
+  const reducedMotion=typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const revealPending=!reducedMotion&&(analysisReveal?.id===deck.id||!analysisRevealedRuns.has(revealKey));
+  if(!revealPending)analysisRevealedRuns.add(revealKey);
+  const bracketTitle=Number.isInteger(bracketInfo.ordinal)?"Bracket "+bracketInfo.ordinal+" · "+bracketInfo.name+(bracketInfo.minimum?" minimum":""):"Assessed bracket details";
+  const bracketTile='<button type="button" class="analysis-art-tile analysis-bracket-tile analysis-bracket" data-a="analysisbracket" aria-haspopup="dialog" aria-label="Assessed bracket details" title="'+o(bracketTitle)+'">'+
+    '<div class="analysis-tile-art" aria-hidden="true">'+(bracketArtSrc?'<img src="'+o(bracketArtSrc)+'" alt=""'+frameAttrs+' decoding="async" loading="eager">':"")+'</div>'+
+    '<div class="analysis-tile-text"><span class="analysis-tile-eyebrow analysis-bracket-eyebrow">'+(Number.isInteger(bracketInfo.ordinal)?'Bracket <span id="anbracket">'+bracketInfo.ordinal+'</span>':'Bracket')+'</span>'+
+    '<strong class="analysis-tile-title"'+(Number.isInteger(bracketInfo.ordinal)?'':' id="anbracket"')+'>'+o(bracketInfo.name)+'</strong></div></button>';
+  const fallbackOnError=bracketArtSrc&&strategyArtSrc&&strategyArtSrc!==bracketArtSrc?' onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src=this.dataset.fallback}else{this.hidden=true}" data-fallback="'+o(bracketArtSrc)+'"':' onerror="this.hidden=true"';
+  const strategyTile='<div class="analysis-art-tile analysis-strategy-tile">'+
+    '<div class="analysis-tile-art" aria-hidden="true">'+(strategyArtSrc?'<img src="'+o(strategyArtSrc)+'" alt=""'+fallbackOnError+' decoding="async" loading="lazy">':"")+'</div>'+
+    '<div class="analysis-tile-text"><span class="analysis-tile-eyebrow analysis-strategy-eyebrow">Strategy</span>'+
+    '<strong class="analysis-tile-title">'+o(strategy||"Balanced")+'</strong></div></div>';
+  const tiles='<div class="analysis-reveal-tiles" data-reveal-state="'+(revealPending?"pending":"settled")+'" data-reveal-key="'+o(revealKey)+'">'+bracketTile+strategyTile+'</div>';
+  const actions='<div class="analysis-primary-actions">'+
+    '<button class="analysis-action-btn analysis-action-reanalyze" type="button" data-a="analyze" id="analysis-rerun"'+(ot.running?' disabled':"")+'>'+analysisCopperArcIcon(true)+'<span>'+(running?"Analyzing…":"Reanalyze")+'</span></button>'+
+    '<a class="analysis-action-btn analysis-action-playtest" href="#/play/'+o(deck.id)+'" data-analysis-playtest>'+analysisPlayTriangleIcon()+'<span>Playtest</span></a>'+
+    '</div>';
   const metadata=[Number.isInteger(run.count)&&run.count>0?run.count+" cards":"",
-    run.at&&Number.isFinite(new Date(run.at).getTime())?Oe(run.at):""].filter(Boolean).join(" · ");
-  const hero='<section class="sec dial analysis-summary analysis-compact-card'+(entering?' analysis-entering':'')+'" aria-labelledby="analysis-score-title">'+
-    '<div class="analysis-summary-head">'+analysisScoreTitle()+'<div class="analysis-head-actions"><button class="analysis-compact-rerun" type="button" data-a="analyze" id="analysis-rerun"'+(ot.running?' disabled':"")+'>'+m.refresh+'<span>'+(running?"Analyzing…":"Reanalyze")+'</span></button>'+
-    '</div></div>'+
-    '<div class="analysis-score-stage">'+analysisDial(a.score,deck,false)+'</div>'+pill+
+    run.at&&Number.isFinite(new Date(run.at).getTime())?"Analyzed "+Oe(run.at):""].filter(Boolean).join(" · ");
+  const overviewHero=analysisOverviewHero(deck,run,a,strategy);
+  const scoreSection='<section class="sec dial analysis-summary'+(entering?' analysis-entering':'')+'" aria-labelledby="analysis-score-title">'+
+    '<div class="analysis-summary-head">'+analysisScoreTitle()+'</div>'+
+    '<div class="analysis-score-stage">'+analysisDial(a.score,deck,false)+'</div>'+
+    tiles+actions+
     (metadata?'<p class="analysis-compact-meta">'+o(metadata)+'</p>':"")+'<div class="vh analysis-completion" id="analysis-completion" role="status">'+completion+'</div>'+
     (a.incomplete?'<p class="analysis-coverage">Card data incomplete</p>':"")+'</section>';
-  return header+'<main class="screen analysis-screen analysis-compact">'+hero+
+  return header+'<main class="screen analysis-screen analysis-compact">'+overviewHero+scoreSection+
     (a.engine?analysisInsights(run)+analysisSnapshot(a,run,deck):"")+analysisCompactActions(deck,run,a)+
     (a.engine?.scoreEvidence?.parts?.length?'<div class="analysis-feedback-slot"><button type="button" class="link analysis-feedback-entry" data-a="analysisfeedback"'+(ot.running||analysisReveal?.id===deck.id?' disabled':"")+'>Give analysis feedback</button></div>':"")+'</main>';
 }
@@ -17634,7 +17837,7 @@ function Od(e,t){const browsePrinting=L.ctx?.browse&&t===0&&q?.c?.s===e.s&&q.p?q
   const current=()=>e.artworkRequest===request&&e.key===s&&e.el.isConnected&&
     !e.el.closest(".viewer[data-artwork-frozen]");
   const previous=e.hi.dataset.viewerArt,sameCard=e.key&&e.key.startsWith(a.s+"|");
-  if(browse&&e.k===0&&!selectedBack){const keep=tile||fallback;if(keep){if(e.lo.getAttribute("src")!==keep)e.lo.src=keep;e.lo.classList.add("on");}}
+  if(browse&&e.k===0&&!selectedBack){const keep=(tile&&q?.tileFull&&q.tileFull!==tile&&/cards\.scryfall\.io\/normal\/|[?&]version=normal(?:&|$)/.test(tile)?q.tileFull:tile)||fallback;if(keep){if(e.lo.getAttribute("src")!==keep)e.lo.src=keep;e.lo.classList.add("on");}}
   if(e.key!==s)e.decklistArtworkBridge?.release();
   if(e.key!==s&&previous!==tile&&!sources.includes(previous)){
     e.hi.classList.remove("on");
@@ -19576,6 +19779,14 @@ var cardArtObserver=typeof IntersectionObserver==="function"?new IntersectionObs
     if(!pendingCardArtTargets.has(image))return;
     if(!image.isConnected){retireCardArtTarget(image,true);return}
     if(!entry.isIntersecting||!retireCardArtTarget(image))return;
+    // Decode card-grid art ahead of the viewport (this observer reaches 150%
+    // past it), so tiles that a fast fling brings in are already decoded
+    // instead of briefly blank. Only the displayed image is decoded.
+    if(typeof image.decode==="function"&&!navigator.connection?.saveData&&image.matches?.(".directory-grid img[data-exact-feed-art]")){
+      const decode=()=>{if(image.isConnected)image.decode().catch(()=>{})};
+      if(image.complete)decode();
+      else image.addEventListener("load",decode,{once:true});
+    }
     image.loading="eager";
     const tile=image.closest?.("[data-cxpick],[data-a=commander-discover-detail]");
     if(tile)void warmDiscoveryDetailIdentity(discoveryIdentityCard(tile));
@@ -19608,6 +19819,8 @@ function discoveryIdentityCard(tile){
     tile.dataset.a==="commander-discover-detail"?commanderBrowse.exact.get(tile.dataset.key):null;
 }
 function warmVisibleCardArt(root){
+  if(typeof upgradeDirectoryGridTileArt==="function")upgradeDirectoryGridTileArt(root);
+  if(typeof bindDirectoryTileArtResize==="function")bindDirectoryTileArtResize();
   if(!cardArtObserver||navigator.connection?.saveData)return;
   // Also prune synchronously on a rebind, including the legacy no-MO case.
   pruneDetachedCardArt();
@@ -23229,7 +23442,7 @@ function warmDirectoryThumbnails(view,urgent){
     return;
   }
   const grid=M.base==="cards"&&h.prefs.cxLayout!=="list";
-  const rendition=url=>grid?fullCardArtworkSource(url,"large"):url;
+  const rendition=url=>grid?directoryTileArtworkSource(url,directoryGridTileUsesNormalArt()):url;
   const cards=view==="upcoming"?exactUpcomingCards():lo().slice(0,8);
   cards.slice(0,6).forEach((card,index)=>{
     const thumbnail=rendition(feedThumbnail(card));
@@ -23477,7 +23690,26 @@ function directoryToolbar(view,allDecks,decks,count=null,status=""){
       (allDecks.length?decks.length+' '+(decks.length===1?"deck":"decks"):"Decks")+m.down+'</button>')+
     directoryBrowseLayout()+'</div>')+(status?'<p class="directory-fit-status" role="status">'+o(status)+'</p>':"")+'</div>';
 }
-function directoryReplaceResults(root,markup,append=false){
+// New cards from an appended batch join the grid in small chunks on separate
+// frames, so one batch never holds a scroll frame. Existing tiles are untouched.
+const directoryAppendChunkSize=6;
+function appendDirectoryCardsInChunks(list,nodes,done){
+  const queue=nodes.slice();
+  const step=()=>{
+    if(!list.isConnected){list.directoryAppendFinish=null;return}
+    list.append(...queue.splice(0,directoryAppendChunkSize));
+    if(queue.length)requestAnimationFrame(step);
+    else{list.directoryAppendFinish=null;done()}
+  };
+  // A full re-render or the next batch first settles any cards still queued.
+  list.directoryAppendFinish=()=>{if(queue.length&&list.isConnected)list.append(...queue.splice(0));list.directoryAppendFinish=null;done()};
+  step();
+}
+function settleDirectoryAppend(root){
+  for(const list of root.querySelectorAll("[data-release-group]"))list.directoryAppendFinish?.();
+}
+function directoryReplaceResults(root,markup,append=false,from=0){
+  if(typeof settleDirectoryAppend==="function")settleDirectoryAppend(root);
   const active=root.contains(document.activeElement)?document.activeElement:null;
   const key=active?.dataset.a, value=active?.dataset.v;
   if(root.directoryMarkup===markup)return;
@@ -23486,19 +23718,30 @@ function directoryReplaceResults(root,markup,append=false){
     const old=root.querySelector("[data-release-group=directory-search],[data-release-group=directory]"),next=document.createElement("template");
     next.innerHTML=markup;
     const fresh=next.content.querySelector("[data-release-group=directory-search],[data-release-group=directory]");
-    if(old&&fresh&&fresh.children.length>old.children.length){
-      old.append(...[...fresh.children].slice(old.children.length));
+    const partial=from>0&&fresh?.hasAttribute("data-directory-append");
+    if(partial&&!(old&&old.children.length===from&&fresh.children.length>0))return;
+    if(partial||old&&fresh&&fresh.children.length>old.children.length){
+      const added=partial?[...fresh.children]:[...fresh.children].slice(old.children.length);
       const previousTail=old.parentElement.querySelector("[data-browse-tail]");
       const newTail=fresh.parentElement.querySelector("[data-browse-tail]");
-      if(newTail&&previousTail)previousTail.replaceWith(newTail);
-      else previousTail?.remove();
       if(old.matches("[data-release-group=directory]")){
         const heading=old.parentElement.querySelector(".directory-heading-row");
         const nextHeading=fresh.parentElement.querySelector(".directory-heading-row");
         const seeAll=heading?.querySelector('[data-a="cxallbrowse"]');
         if(seeAll&&!nextHeading?.querySelector('[data-a="cxallbrowse"]'))seeAll.remove();
       }
-      Qa(root); return;
+      // The tail (and its loading state) changes only after the whole batch is
+      // mounted, so the next batch cannot start from a partial count.
+      const finishAppend=()=>{
+        if(!root.isConnected)return;
+        const tail=previousTail?.isConnected?previousTail:old.parentElement.querySelector("[data-browse-tail]");
+        if(newTail&&tail)tail.replaceWith(newTail);
+        else if(!newTail)tail?.remove();
+        Qa(root);
+      };
+      if(added.length>directoryAppendChunkSize&&typeof requestAnimationFrame==="function")appendDirectoryCardsInChunks(old,added,finishAppend);
+      else{old.append(...added);finishAppend()}
+      return;
     }
   }
   const whySelector=".directory-rec-why[data-rec-printing]";
@@ -23719,6 +23962,66 @@ function directoryCommanderNote(row){
   if(row.eligibility==="pair"||row.eligibility==="optional-pair")return commanderLabel(row);
   return row.discoveryReason||row.potential?.evidence[0]?.label||row.roles[0]||"";
 }
+// Grid tiles are small on phones: a 3-column tile is about 115-122pt wide, so the
+// 488px Scryfall "normal" scan is already sharper than the tile's physical pixels.
+// Larger tiles (one/two columns, landscape, wide screens) keep the 672px "large" scan.
+const directoryTileNormalArtWidth=488;
+function directoryGridTileArtWidth(){
+  const screen=document.querySelector("#app > main.screen");
+  const mounted=screen?.querySelector(".directory-results.directory-grid > li > .directory-card > .directory-card-art");
+  const measured=mounted?.getBoundingClientRect().width||0;
+  if(measured>0)return measured;
+  const width=screen?.clientWidth||document.documentElement.clientWidth||innerWidth||390;
+  const density=typeof directoryGridDensity==="function"?+directoryGridDensity(false)||3:3;
+  // Before the first tile exists, estimate from the viewport and density. The
+  // estimate errs wide (it ignores page padding), so it never picks a soft scan.
+  return Math.max(0,width-16)/density;
+}
+function directoryGridTileUsesNormalArt(){
+  const dpr=Math.max(1,window.devicePixelRatio||1);
+  return directoryGridTileArtWidth()*dpr<=directoryTileNormalArtWidth;
+}
+function directoryTileArtworkSource(url,normal){
+  if(!url||!normal)return fullCardArtworkSource(url,"large");
+  if(/^https:\/\/cards\.scryfall\.io\/(small|normal|large)\//.test(url))
+    return url.replace(/(cards\.scryfall\.io\/)(small|normal|large)\//,"$1normal/");
+  if(/^https:\/\/api\.scryfall\.com\/cards\//.test(url)&&/[?&]format=image(?:&|$)/.test(url)&&/[?&]version=(?:small|normal|large)(?:&|$)/.test(url))
+    return url.replace(/([?&]version=)(?:small|normal|large)(?=&|$)/,"$1normal");
+  // Bundled and other sources keep the existing readable rendition.
+  return fullCardArtworkSource(url,"large");
+}
+// Density, rotation or window changes can make a tile wider than its 488px scan.
+// Show the large scan those tiles already carry for the viewer on top of them;
+// never downgrade or replace a decoded tile, so nothing blinks or reloads.
+function upgradeDirectoryGridTileArt(root=document){
+  const wide=!directoryGridTileUsesNormalArt();
+  for(const image of root.querySelectorAll(".directory-grid img[data-exact-feed-art][data-release-art]")){
+    const src=image.getAttribute("src")||"",large=image.dataset.releaseArt;
+    const overlay=image.parentElement?.querySelector(":scope > img[data-tile-art-upgrade]");
+    if(!wide){overlay?.remove();continue}
+    if(!large||src===large||!/cards\.scryfall\.io\/normal\/|[?&]version=normal(?:&|$)/.test(src))continue;
+    if(overlay){if(overlay.getAttribute("src")!==large)overlay.src=large;continue}
+    // Keep the tile's own decoded image node and source untouched (density
+    // changes must retain it); lay the sharper large scan over it once decoded.
+    const sharp=image.cloneNode(false);
+    for(const attr of ["data-exact-feed-art","data-release-art","data-feed-fallback","loading","id","srcset","sizes"])sharp.removeAttribute(attr);
+    sharp.setAttribute("data-tile-art-upgrade","");
+    sharp.setAttribute("aria-hidden","true");
+    sharp.alt="";
+    sharp.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
+    sharp.src=large;
+    const place=()=>{if(!sharp.isConnected&&image.isConnected&&!directoryGridTileUsesNormalArt()){
+      const host=image.parentElement;if(getComputedStyle(host).position==="static")host.style.position="relative";
+      host.append(sharp)}};
+    if(typeof sharp.decode==="function")sharp.decode().then(place,()=>{});else sharp.onload=place;
+  }
+}
+let directoryTileArtResizeBound=false;
+function bindDirectoryTileArtResize(){
+  if(directoryTileArtResizeBound)return;
+  directoryTileArtResizeBound=true;
+  addEventListener("resize",()=>upgradeDirectoryGridTileArt(),{passive:true});
+}
 function directoryCard(card,list,matches=[],index=0,printing=null,recommended=false,options={}){
   const commanderRow=options.commander,synergy=options.synergy;
   const magicPreview=options.magicPreview===true,magicPrinting=options.magicPrinting===true,magicMatch=options.magicMatch===true,magicLinked=options.magicLinked===true;
@@ -23727,8 +24030,10 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const alternate=commanderRow?feedThumbnail(exact):printing?directoryPrintingArtwork(printing):feedAlternateThumbnail(exact);
   // The same card can occupy one, two or three columns without a remount.
   // Use exact large art from the start, so expanding density cannot expose a thumbnail.
-  const url=list?source:fullCardArtworkSource(source,"large");
-  const fallback=list?alternate:[source,alternate].map(value=>fullCardArtworkSource(value)).find(value=>isReadableCardArtwork(value)&&value!==url);
+  const tileNormalArt=!list&&directoryGridTileUsesNormalArt();
+  const url=list?source:directoryTileArtworkSource(source,tileNormalArt);
+  const fallback=list?alternate:tileNormalArt&&isReadableCardArtwork(fullCardArtworkSource(source,"large"))&&fullCardArtworkSource(source,"large")!==url?fullCardArtworkSource(source,"large"):
+    [source,alternate].map(value=>fullCardArtworkSource(value)).find(value=>isReadableCardArtwork(value)&&value!==url);
   const key=commanderRow?commanderDetailKey(exact):exact.sid||exact.set+"/"+exact.cn+":"+exact.s;
   if(synergy){/* This deck viewer uses the existing analyzed gallery instead. */}
   else if(commanderRow){/* commanderDetailKey records the exact printing */}
@@ -23987,8 +24292,9 @@ function directoryPrintingPreference(a,b){
     String(a.cn).localeCompare(String(b.cn),undefined,{numeric:true});
 }
 function Jd(){
+  const from=+arguments[0]||0;
   Et.exactCards??=new Map();
-  Et.exactCards.clear();
+  if(!from)Et.exactCards.clear();
   const view=Object.hasOwn(La,h.prefs.cxView)?h.prefs.cxView:"released";
   const list=h.prefs.cxLayout==="list",fits=!!h.prefs.cxFits,limit=Et.lim||12,allMode=Et.directoryAllScope===view;
   const allDecks=view==="printings"?[]:discoveryDecks();
@@ -24015,8 +24321,8 @@ function Jd(){
     '<div class="directory-heading-row"><h2 class="directory-heading" tabindex="-1">'+(upcomingFallback.length?La.upcoming:La[view])+'</h2>'+
     (upcomingFallback.length?'<button type="button" class="link" data-a="cxv" data-v="upcoming">See all '+m.next+'</button>':
       size>limit&&!allMode?'<button type="button" class="link" data-a="cxallbrowse" aria-controls="directory-panel">See all '+m.next+'</button>':"")+'</div>'+
-    (visible.length?'<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory">'+
-      visible.slice(0,limit).map(({card,matches,printing},index)=>directoryCard(card,list,matches,index,printing)).join("")+'</ul>'+
+    (visible.length?'<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory"'+(from?' data-directory-append=""':"")+'>'+
+      visible.slice(Math.min(from,limit),limit).map(({card,matches,printing},index)=>directoryCard(card,list,matches,Math.min(from,limit)+index,printing)).join("")+'</ul>'+
       (size>limit?progressiveBrowseMarkup("cxmore"):""):
       upcomingFallback.length?'<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory">'+
         upcomingFallback.map((card,index)=>directoryCard(card,list,[],index)).join("")+'</ul>'+
