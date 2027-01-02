@@ -30396,6 +30396,14 @@ function libraryPressButton(press){
   if(!button||button.disabled||button.getAttribute("aria-disabled")==="true"||button.hasAttribute("data-account-sync-disabled")||button.closest("[inert]"))return null;
   return button;
 }
+function isLibraryPressTarget(press,button,hit,x,y){
+  if(!button||!hit)return false;
+  if(hit.closest(libraryPressSelector)===button)return true;
+  // A redraw can shift the menu inside its own tile under a stationary finger.
+  // A drag, overlay, different deck, or unavailable button cancels the gesture.
+  return press.interrupted&&press.key.startsWith("more:")&&Math.hypot(x-press.startX,y-press.startY)<=2&&
+    hit.closest(".dt-hit")?.parentElement===button.parentElement;
+}
 function markLibraryPressInterrupted(){
   if(libraryPress&&!libraryPress.released)libraryPress.interrupted=true;
 }
@@ -30416,8 +30424,7 @@ if(typeof window!=="undefined"&&typeof document!=="undefined"){
     if(press.route!==location.hash||Math.abs(press.scroll-window.scrollY)>4||(event.pointerType!=="mouse"&&Math.hypot(event.clientX-press.startX,event.clientY-press.startY)>10)){clearLibraryPress();return;}
     const button=libraryPressButton(press);
     const hit=document.elementFromPoint(event.clientX,event.clientY);
-    const hitButton=hit?.closest?.(libraryPressSelector);
-    if(!button||!hitButton||libraryPressKey(hitButton)!==press.key){clearLibraryPress();return;}
+    if(!isLibraryPressTarget(press,button,hit,event.clientX,event.clientY)){clearLibraryPress();return;}
     press.released=true;press.x=event.clientX;press.y=event.clientY;
     // A library redraw during the press can move or replace the control, and the
     // browser then drops the click even when the release is still on that control.
@@ -30427,15 +30434,20 @@ if(typeof window!=="undefined"&&typeof document!=="undefined"){
       libraryPress=null;
       if(press.route!==location.hash||Math.abs(press.scroll-window.scrollY)>4||document.querySelector(".sheet:not([data-dismissing])"))return;
       const current=libraryPressButton(press),target=document.elementFromPoint(press.x,press.y);
-      const currentHit=target?.closest?.(libraryPressSelector);
-      if(current&&currentHit&&libraryPressKey(currentHit)===press.key)current.click();
+      if(isLibraryPressTarget(press,current,target,press.x,press.y))current.click();
     },0);
   },true);
   window.addEventListener("click",event=>{
     // WebKit can target the surviving card or document after replacing a pressed button.
     // Only a click delivered to the current matching control completes that press.
     const press=libraryPress;
-    if(press?.released&&event.target?.closest?.(libraryPressSelector)===libraryPressButton(press))clearLibraryPress();
+    if(!press?.released)return;
+    const current=libraryPressButton(press);
+    if(current&&event.target?.closest?.(libraryPressSelector)===current){clearLibraryPress();return;}
+    if(isLibraryPressTarget(press,current,event.target,press.x,press.y)){
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
   },true);
   window.addEventListener("pointermove",event=>{
     const press=libraryPress;
