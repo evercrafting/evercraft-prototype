@@ -803,8 +803,9 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.mouse.move(mbox2.x+mbox2.width/2, mbox2.y+mbox2.height/2);
     await page.mouse.down();
     const moreRefresh=await page.evaluate(async()=>{const before=document.querySelector('[aria-label="More for Gandalf the White (imported)"]'); await fixture.mount.refresh(); const now=document.querySelector('[aria-label="More for Gandalf the White (imported)"]'); return {replaced:before!==now, connected:before?before.isConnected:null};});
+    const releasePoint=await page.evaluate(({x,y})=>({hit:document.elementFromPoint(x,y)?.closest('button,a')?.outerHTML.slice(0,220),scroll:scrollY,route:location.hash}),{x:mbox2.x+mbox2.width/2,y:mbox2.y+mbox2.height/2});
     await page.mouse.up();
-    await page.getByRole('button',{name:'Rename deck',exact:true}).waitFor({timeout:5000});
+    await page.getByRole('button',{name:'Rename deck',exact:true}).waitFor({timeout:5000}).catch(error=>{throw Error(error.message+' release point '+JSON.stringify(releasePoint)+' refresh '+JSON.stringify(moreRefresh));});
     assert.equal(await page.locator('.sheet.deck-options-sheet').count(),1,engineName+' More opens options once after refresh during press');
     assert.equal(moreRefresh.replaced,true,engineName+' refresh replaced More during the press');
     await page.locator('.sheet.deck-options-sheet').getByRole('button',{name:'Close',exact:true}).click();

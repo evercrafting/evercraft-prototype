@@ -30432,7 +30432,10 @@ if(typeof window!=="undefined"&&typeof document!=="undefined"){
     },0);
   },true);
   window.addEventListener("click",event=>{
-    if(libraryPress?.released)clearLibraryPress();
+    // WebKit can target the surviving card or document after replacing a pressed button.
+    // Only a click delivered to the current matching control completes that press.
+    const press=libraryPress;
+    if(press?.released&&event.target?.closest?.(libraryPressSelector)===libraryPressButton(press))clearLibraryPress();
   },true);
   window.addEventListener("pointermove",event=>{
     const press=libraryPress;
