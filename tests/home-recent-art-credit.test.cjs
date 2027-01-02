@@ -39,7 +39,13 @@ test("Unavailable artwork keeps explicit metadata status, no artist on fallback 
 });
 test("Home overlay uses shared readable caption, wrap, unobtrusive bottom-right, and cannot intercept taps",()=>{
   assert.match(css,/\.home-page \.recent-deck-cover>\[data-home-recent-credit\]\s*\{[^}]*inset:auto 6px 6px 6px;[^}]*pointer-events:none/);
-  assert.match(css,/\.home-page \.recent-deck-cover>\[data-home-recent-credit\]>\.commander-rights-credit\s*\{[^}]*font-size:var\(--ec-type-tab\)[^}]*white-space:normal;overflow-wrap:anywhere;text-align:end/);
+  assert.match(css,/\.home-page \.recent-deck-cover>\[data-home-recent-credit\]>\.commander-rights-credit\s*\{[^}]*font-size:var\(--ec-type-caption\)[^}]*white-space:normal;overflow-wrap:anywhere;text-align:end/);
+  const overlay=css.match(/\.home-page \.recent-deck-cover>\[data-home-recent-credit\]>\.commander-rights-credit\s*\{([^}]*)\}/)?.[1];
+  assert.ok(overlay);
+  assert.match(overlay,/padding:0;border-radius:0/);
+  assert.match(overlay,/color:var\(--muted\);background:transparent/);
+  assert.match(overlay,/font-weight:var\(--ec-weight-400\)/);
+  assert.match(overlay,/text-shadow:0 1px 6px var\(--bg\)/);
   assert.match(css,/\.home-page \.recent-deck:has\(\.recent-deck-art>img\[data-commander-full-card\]:not\(\[hidden\]\)\)\s*\[data-home-recent-credit\]\{display:none/);
 });
 test("Hydration replaces rather than duplicates current artwork credit",()=>{
