@@ -57,3 +57,40 @@ test("Back press retains the hit box and contrast; existing glyph tokens and red
  assert.match(css,/inline-size:44px;block-size:44px;min-inline-size:44px;min-block-size:44px/);
  assert.match(css,/inline-size:var\(--ec-floating-glyph,18px\);block-size:var\(--ec-floating-glyph,18px\)/);
 });
+test("Library departure retains the exact accepted link offset, not the later hash-render offset",()=>{
+ const vm=require("node:vm");
+ const start=app.indexOf('window.addEventListener("click",event=>{',app.indexOf("// Snapshot before ordinary hash navigation"));
+ const end=app.indexOf('\ndocument.addEventListener("click",event=>{',start);
+ assert(start>=0&&end>start);
+ const readStart=app.indexOf("  const departure=libraryDeparture;");
+ const readEnd=app.indexOf("  rememberRouteView(M,old,top);",readStart);
+ const restoreSource=app.slice(readStart,readEnd);
+ const visit={hash:"#/decks"},link={hash:"#/list/gisa",target:"",hasAttribute:()=>false};
+ const context={M:{base:"decks"},routeVisit:visit,libraryDeparture:null,now:0,hash:visit.hash,old:visit,offset:866,
+  visitHash:()=>context.hash,re:()=>context.offset,performance:{now:()=>context.now},
+  queueMicrotask:fn=>context.cleanup=fn,window:{addEventListener:(name,fn,capture)=>{assert.equal(name,"click");assert.equal(capture,true);context.click=fn}}};
+ vm.createContext(context);vm.runInContext(app.slice(start,end),context);
+ const event={button:0,target:{closest:selector=>{assert.equal(selector,'main.decks-screen a[href^="#/list/"]');return link;}}};
+ const depart=()=>context.click(event);
+ const read=()=>vm.runInContext("(function(){"+restoreSource+"return top;})()",context);
+ depart();context.hash=link.hash;context.offset=831;assert.equal(read(),866);
+ assert.equal(context.libraryDeparture,null);assert.equal(read(),831);
+ context.hash=visit.hash;context.offset=866;depart();context.hash="#/list/another";context.offset=831;assert.equal(read(),831);
+ context.hash=visit.hash;context.offset=866;depart();context.hash=link.hash;context.now=5001;context.offset=831;assert.equal(read(),831);
+ context.hash=visit.hash;context.now=0;context.offset=866;depart();event.defaultPrevented=true;context.cleanup();assert.equal(context.libraryDeparture,null);
+});
+test("Library return correction is bounded and immediately yields to user input",()=>{
+ const start=app.indexOf("function guardLibraryRouteReturn"),end=app.indexOf("let restoredRouteScreen",start);
+ const vm=require("node:vm"),events=new Map();let timeout,cleared=false;
+ const screen={isConnected:true,scrollHeight:1710,clientHeight:844,scrollTop:831,
+  scrollTo:({top})=>{screen.scrollTop=top},addEventListener:(name,fn)=>events.set(name,fn)};
+ const context={screen,M:{base:"decks"},location:{hash:"#/decks"},AbortController,
+  document:{querySelector:()=>null,addEventListener:(name,fn)=>events.set(name,fn)},
+  setTimeout:(fn,ms)=>{assert.equal(ms,2500);timeout=fn;return 1},clearTimeout:()=>cleared=true,
+  requestAnimationFrame:fn=>fn()};
+ vm.createContext(context);vm.runInContext(app.slice(start,end)+'guardLibraryRouteReturn(screen,866,"#/decks");',context);
+ assert.equal(screen.scrollTop,866);
+ screen.scrollTop=831;events.get("scroll")();assert.equal(screen.scrollTop,866);
+ events.get("wheel")();assert(cleared);screen.scrollTop=770;events.get("scroll")();assert.equal(screen.scrollTop,770);
+ timeout();
+});

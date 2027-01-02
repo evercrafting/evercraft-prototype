@@ -29423,6 +29423,7 @@ const routeVisitKey="ecRouteVisit";
 const routeVisitEpoch=Date.now().toString(36)+Math.random().toString(36).slice(2);
 const tabVisits=new Map(),routeVisits=new Map(),workspaceViews=new Map();
 let routeVisit,routeSequence=0,routePosition=0,routeArrival=null,routeNativeDismiss=null,routeDismissReturn=null,routeBackPending=false;
+let libraryDeparture=null;
 const mainTabs=new Set(["home","decks","tools","cards","commanders","new"]);
 function routeTab(route){
   if(route.base==="collections"&&mountedCollectionsSurface())return "collections";
@@ -29505,7 +29506,12 @@ function beginRouteVisit(route,hashEvent){
   const cached=incoming?.entry||routeVisits.get(pin?.id);
   const known=cached?.hash===hash;
   const tab=routeTab(route);
-  const top=re();
+  // Hash navigation may apply native focus/scroll adjustments before this
+  // route render, especially on desktop. Prefer the pre-navigation offset
+  // only for the exact Library visit and accepted deck-link destination.
+  const departure=libraryDeparture;
+  libraryDeparture=null;
+  const top=M.base==="decks"&&departure?.visit===old&&departure.hash===hash&&performance.now()-departure.at<=5000?departure.top:re();
   rememberRouteView(M,old,top);
   if(known){
     if(route.base==="new"&&cached.releaseView){
@@ -29670,6 +29676,16 @@ window.addEventListener("popstate",event=>{
     if(arrival){if(M.base==="new")H(false);restoreRouteOffset(arrival.top);}
   }
 },true);
+// Snapshot before ordinary hash navigation can adjust the departing screen.
+// Do not change the link, history behavior, permissions, or direct routes.
+window.addEventListener("click",event=>{
+  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||M.base!=="decks"||routeVisit?.hash!==visitHash())return;
+  const link=event.target.closest?.('main.decks-screen a[href^="#/list/"]');
+  if(!link||link.target||link.hasAttribute("download"))return;
+  const captured=libraryDeparture={visit:routeVisit,hash:link.hash,top:re(),at:performance.now()};
+  // A canceled click must never supply an offset for a later navigation.
+  queueMicrotask(()=>{if(event.defaultPrevented&&visitHash()!==captured.hash&&libraryDeparture===captured)libraryDeparture=null;});
+},true);
 document.addEventListener("click",event=>{
   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   const link=event.target.closest?.('a[href^="#/"]');
@@ -29754,7 +29770,9 @@ function skipsDismissRoute(event){
 function guardLibraryRouteReturn(screen,top,route){
   const scope=new AbortController();
   const stop=()=>{clearTimeout(deadline);scope.abort()};
-  const deadline=setTimeout(stop,450);
+  // Align with the existing async route restoration window. Any actual
+  // input stops this bounded correction before the user scrolls again.
+  const deadline=setTimeout(stop,2500);
   const correct=()=>{
     if(scope.signal.aborted)return;
     if(!screen.isConnected||location.hash!==route||M.base!=="decks"||
