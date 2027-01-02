@@ -50,7 +50,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     const describe=e=>{
      const c=getComputedStyle(e);
-     return {font:c.fontSize,color:c.color,weight:c.fontWeight,background:c.backgroundColor,padding:c.padding,radius:c.borderRadius,text:e.textContent};
+     return {font:c.fontSize,color:c.color,weight:c.fontWeight,background:c.backgroundColor,padding:c.padding,radius:c.borderRadius,shadow:c.textShadow,text:e.textContent};
     };
     const hero=root.querySelector("#dt-home-caption-4 .dt-cr .commander-rights-credit");
     const recent=[...root.querySelectorAll('.recent-deck[id^="recent-home-caption-"] [data-home-recent-credit] .commander-rights-credit')].filter(e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0);
@@ -63,10 +63,35 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
     assert.equal(credit.background,"rgba(0, 0, 0, 0)");
     assert.equal(credit.padding,"0px");
     assert.equal(credit.radius,"0px");
+    const offsets=credit.shadow.split(/,(?![^(]*\))/).map(s=>(s.match(/-?\d*\.?\d+px/g)||[]).map(parseFloat));
+    assert.equal(offsets.length,4,"four crisp outline edges, no diffuse shadow");
+    assert.deepEqual(offsets.map(x=>x.join(',')).sort(),[[-.75,0,0],[.75,0,0],[0,-.75,0],[0,.75,0]].map(x=>x.join(',')).sort());
     assert.deepEqual({font:credit.font,color:credit.color,weight:credit.weight},{font:result.hero.font,color:result.hero.color,weight:result.hero.weight});
     assert.match(credit.text,/^Art by /);
    }
-   console.log(engine,width,"PASS Recent Decks use the featured artist caption without capsules");
+   // Exercise the very light and dark artwork backgrounds from the owner's
+   // report using the actual production caption selectors, with a full long
+   // co-artist label. This is a temporary visual probe, never stored deck data.
+   const probe=await screen.evaluate(root=>{
+    const cover=document.createElement("div");
+    cover.className="recent-deck-cover";
+    cover.style.cssText="position:fixed;left:10px;top:100px;width:"+Math.floor((innerWidth-40)/2)+"px;height:115px;z-index:5000";
+    const art=document.createElement("span");art.className="recent-deck-art";art.style.cssText="position:absolute;inset:0;height:100%;aspect-ratio:auto";
+    const caption=document.createElement("span");caption.setAttribute("data-home-recent-credit","");
+    const text=document.createElement("span");text.className="commander-rights-credit";text.textContent="Art by Alexander Konstantinov & Genevieve de la Fontaine";caption.append(text);cover.append(art,caption);root.append(cover);
+    try{return ["#fff","#101010"].map(background=>{
+     art.style.background=background;const c=getComputedStyle(text),f=cover.getBoundingClientRect(),r=text.getBoundingClientRect();
+     return {background,font:c.fontSize,weight:c.fontWeight,color:c.color,fill:c.backgroundColor,shadow:c.textShadow,overflow:c.overflowWrap,within:r.left>=f.left&&r.right<=f.right&&r.top>=f.top&&r.bottom<=f.bottom,text:text.textContent};
+    });}finally{cover.remove();}
+   });
+   for(const item of probe){
+    assert(item.within,"full long co-artist text must remain inside bright and dark cover");
+    assert.equal(item.text,"Art by Alexander Konstantinov & Genevieve de la Fontaine");
+    assert.equal(item.font,result.hero.font);assert.equal(item.color,result.hero.color);assert.equal(item.weight,result.hero.weight);
+    assert.equal(item.fill,"rgba(0, 0, 0, 0)");assert.equal(item.overflow,"anywhere");
+    assert.equal(item.shadow,result.recent[0].shadow,"same crisp outline on all artwork brightness");
+   }
+   console.log(engine,width,"PASS Recent Decks use the featured artist caption without capsules, crisp outline and long names on light/dark art");
   }
   assert.deepEqual(errors,[]);
  }finally{await browser.close();await host.close();}

@@ -7034,14 +7034,15 @@ function renderRecentDeck(deck,{analysis=false,priority=false}={}) {
   var showcase = deck.kind === "showcase";
   var commander = showcase ? [deck.cmdName||""] : Ae(deck);
   var colors = showcase ? deck.ci : Ft((deck.cmd || []).map(ee).filter(Boolean));
-  var tag = showcase ? 'button type="button" data-a="other"' : analysis?'a draggable="false" href="#/analysis/'+o(deck.id)+'" data-forge-analysis-deck aria-label="Analyze '+o(deck.name)+'"':'a draggable="false" href="#/list/'+o(deck.id)+'"';
+  const captionId=analysis?"forge-cover-"+encodeURIComponent(String(deck.id)):"";
+  var tag = showcase ? 'button type="button" data-a="other"' : analysis?'a draggable="false" href="#/analysis/'+o(deck.id)+'" data-forge-analysis-deck aria-label="Analyze '+o(deck.name)+'" aria-describedby="'+o(captionId)+'"':'a draggable="false" href="#/list/'+o(deck.id)+'"';
   var elapsed = deck.opened ? Math.max(0, (Date.now()-deck.opened)/60000) : null;
   var when = elapsed === null ? "" : elapsed < 1 ? "Just now" : elapsed < 60 ? Math.floor(elapsed)+" m ago" : elapsed < 1440 ? Math.floor(elapsed/60)+" h ago" : Math.floor(elapsed/1440)+" d ago";
   return '<'+tag+' class="row-deck recent-deck" id="recent-'+o(deck.id)+'">'+
     (analysis?decorativeDeckImage(deck,art,"recent",{full:false,priority}):
       '<span class="recent-deck-cover">'+decorativeDeckImage(deck,art,"recent",{full:true,priority})+
       '<span data-home-recent-credit>'+homeRecentArtworkCredit(art,deck)+'</span></span>')+
-    '<div class="recent-deck-name"><b>'+o(deck.name)+'</b>'+deckCommanderLabel(commander,colors,true)+'<span data-commander-cover-caption>'+commanderCoverCaption(art,deck,analysis)+'</span>'+
+    '<div class="recent-deck-name"><b>'+o(deck.name)+'</b>'+deckCommanderLabel(commander,colors,true)+'<span'+(captionId?' id="'+o(captionId)+'"':"")+' data-commander-cover-caption>'+commanderCoverCaption(art,deck,analysis)+'</span>'+
     (!analysis&&when?'<time class="when" datetime="'+o(new Date(deck.opened).toISOString())+'">'+o(when)+'</time>':"")+'</div><span class="recent-deck-next" aria-hidden="true">'+m.next+'</span>'+
     (showcase ? '</button>' : '</a>');
 }
@@ -12148,7 +12149,8 @@ function settingsDetail(id){
     const releaseDate=document.querySelector('meta[name="evercraft-release-date"]')?.content;
     return '<div class="settings-about"><div class="settings-red-brand"><img src="brand/evercraft-icon-small-red.svg" width="32" height="32" alt=""><img class="settings-brand" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft"></div><p class="settings-note">Independent Commander companion</p>'+
       (appVersion?'<p class="settings-version">Version '+o(appVersion)+'</p>':"")+
-      '<p class="settings-build-label">Build '+o(shortBuild)+(releaseDate?' · '+o(Ot(releaseDate)):'')+'</p>'+
+      '<p class="settings-build-label" title="App asset identity and metadata date">Build '+o(shortBuild)+(releaseDate?' · '+o(Ot(releaseDate)):'')+'</p>'+
+      '<p class="settings-note settings-loaded-shell">Loaded shell: '+o(version.length<=2050&&/^ec5\.0\.release-[a-z0-9.-]+$/i.test(version)?(version.length>120?version.slice(0,72)+"…"+version.slice(-40):version):"Unavailable")+'</p>'+
       '<button type="button" class="settings-copy-diagnostics" data-a="copy-diagnostics">'+m.paste+' Copy Diagnostics</button>'+
       '<textarea id="settings-diagnostics" class="ptext" aria-label="Diagnostic report to copy" readonly hidden></textarea></div>'+
       settingsGroup("Support &amp; legal",row("Help &amp; Feedback","","#/help",false,"support")+
@@ -14255,9 +14257,12 @@ const analysisEvidenceViews=new WeakMap();
 const analysisUnmatchedRoleEvidence="Saved card evidence is incomplete. Reanalyze to refresh the breakdown.";
 function analysisEvidenceView(run,deck){
   const cached=analysisEvidenceViews.get(run);
-  if(cached?.deck===deck)return cached;
-  const roles={};
   const rows=Ve(run.list,deck);
+  // Saved runs outlive the hydrated catalog. Reuse role classification only
+  // within this synchronous render pass and only for the same resolved rows.
+  if(cached?.deck===deck&&cached.rows.length===rows.length&&
+    rows.every((row,index)=>row.c===cached.rows[index].c&&row.q===cached.rows[index].q))return cached;
+  const roles={};
   rows.forEach(row=>{
     const detected=run.evidence?.cards?.[row.c.s]?.roles??deckCardEvidence(row.c,deck).roles;
     detected.forEach(role=>{if(_e[role])(roles[role]||=[]).push(row)});
@@ -14275,6 +14280,9 @@ function analysisEvidenceView(run,deck){
   }
   const view={deck,roles,rows,counts,savedEngineRoles,unmatchedEngineRoles};
   analysisEvidenceViews.set(run,view);
+  queueMicrotask(()=>{
+    if(analysisEvidenceViews.get(run)===view)analysisEvidenceViews.delete(run);
+  });
   return view;
 }
 function analysisArtworkGroup(rows,context,layout=true,warmCount=0){
@@ -20829,6 +20837,7 @@ const releaseRefreshInterval=30*60*1000;
 const bundledReleaseRetryDelays=[700,2600,8000];
 let bundledReleaseRetry,bundledReleaseRetryAttempt=0;
 let lastReleaseCheck=0,lastBundledReleaseCheck=0,bundledReleaseFeed,sharedReleaseFeed,sharedReleaseSignature;
+let sharedReleaseSnapshotDay,sharedReleaseSnapshotSignature,sharedReleaseSnapshotWrite;
 function fetchCurrentJson(url,signal){
   return fetch(url,{cache:"no-cache",signal}).then(response=>{
     if(!response.ok)throw new Error("JSON request failed: "+response.status);
@@ -20976,27 +20985,43 @@ function sharedPrintingsRecord(payload,slot="latest"){
 }
 async function restoreSharedPrintings(){
   try{
-    let feed=await sharedPrintingsRecord();
-    if(!feed){
-      const cache=await caches.open(sharedPrintingsCache);
-      const cached=await cache.match(sharedCardData+"releases.json");
-      if(!cached)return;
-      feed=await cached.json();
-    }
-    if(!sharedReleaseFeed&&validSharedReleaseFeed(feed)&&feed.printingCoverageDays===releaseWindows.printings&&
-       recentlyReleased(feed.asOf,releaseWindows.printings)){
+    // Both existing public storage paths are bounded and read in parallel.
+    // A successful fallback can be newer than an older nonempty IDB record.
+    const [record,cached]=await Promise.all([sharedPrintingsRecord(),cachedSharedPrintings()]);
+    const admitted=feed=>validSharedReleaseFeed(feed)&&feed.printingCoverageDays===releaseWindows.printings&&
+      recentlyReleased(feed.asOf,releaseWindows.printings);
+    const checked=feed=>{
+      const time=Date.parse(feed.checkedAt||"");
+      return Number.isFinite(time)&&time<=Date.now()+60000?time:-Infinity;
+    };
+    let feed=admitted(record)?record:null;
+    if(admitted(cached)&&(!feed||
+       (releaseDay(cached.asOf)>releaseDay(feed.asOf)||
+        releaseDay(cached.asOf)===releaseDay(feed.asOf)&&checked(cached)>checked(feed))&&
+       coversRetainedPrintings(cached,feed)))feed=cached;
+    if(!sharedReleaseFeed&&feed){
       sharedReleaseFeed=feed;sharedReleaseSignature=JSON.stringify([feed.previews,feed.prints,feed.previewPrints??null,feed.firstPaperReleases??null]);
+      sharedReleaseSnapshotDay=releaseDay(feed.asOf);sharedReleaseSnapshotSignature=sharedReleaseSignature;
       sharedReleaseStale=true;
       applyReleaseFeed(mergedReleaseFeed(),true);
     }
   }catch{}
 }
+function cachedSharedPrintings(){
+  return new Promise(resolve=>{
+    let finished=false;
+    const finish=value=>{if(finished)return;finished=true;clearTimeout(timer);resolve(value);};
+    const timer=setTimeout(()=>finish(null),1000);
+    Promise.resolve().then(()=>caches.open(sharedPrintingsCache)).then(cache=>
+      cache.match(sharedCardData+"releases.json")).then(cached=>cached?cached.json():null).then(finish,()=>finish(null));
+  });
+}
 function storeSharedPrintings(feed){
-  if(feed.printingCoverageDays!==releaseWindows.printings)return;
+  if(feed.printingCoverageDays!==releaseWindows.printings)return Promise.resolve(null);
   const payload=JSON.stringify(feed);
-  if(payload.length>1024*1024)return;
-  void sharedPrintingsRecord(feed).then(saved=>saved||caches.open(sharedPrintingsCache).then(cache=>
-    cache.put(sharedCardData+"releases.json",new Response(payload,{headers:{"Content-Type":"application/json"}})))).catch(()=>{});
+  if(payload.length>1024*1024)return Promise.resolve(null);
+  return sharedPrintingsRecord(feed).then(saved=>saved?true:caches.open(sharedPrintingsCache).then(cache=>
+    cache.put(sharedCardData+"releases.json",new Response(payload,{headers:{"Content-Type":"application/json"}}))).then(()=>true)).catch(()=>false);
 }
 function retrySharedPrintings(){
   const delay=[20000,90000][sharedReleaseRetryAttempt];
@@ -21105,9 +21130,26 @@ async function readSharedReleases(checkBundled,onlyBundled=false){
       clearTimeout(sharedReleaseRetry);sharedReleaseRetry=null;
       const signature=JSON.stringify([next.previews,next.prints,next.previewPrints??null,next.firstPaperReleases??null]);
       sharedReleaseFeed=next;
+      // Track the admitted complete offline snapshot separately from live content.
+      // Same-content UTC-day refreshes extend its lifetime without repainting;
+      // partial snapshots cannot reset the marker or cause duplicate writes.
+      const snapshotDay=releaseDay(next.asOf);
+      if(next.printingCoverageDays===releaseWindows.printings&&
+         (snapshotDay!==sharedReleaseSnapshotDay||signature!==sharedReleaseSnapshotSignature)){
+        sharedReleaseSnapshotDay=snapshotDay;sharedReleaseSnapshotSignature=signature;
+        const write={};
+        sharedReleaseSnapshotWrite=write;
+        // A failed durable write is not a retained snapshot. Keep the in-flight
+        // marker to coalesce identical refreshes, then allow the next ordinary
+        // refresh to retry only if both existing storage paths failed.
+        void storeSharedPrintings(next).then(saved=>{
+          if(sharedReleaseSnapshotWrite!==write)return;
+          sharedReleaseSnapshotWrite=null;
+          if(saved===false){sharedReleaseSnapshotDay=undefined;sharedReleaseSnapshotSignature=undefined;}
+        });
+      }
       if(signature!==sharedReleaseSignature){
         sharedReleaseSignature=signature;
-        storeSharedPrintings(next);
         if(mt)appendScanNames(mt,liveScanNames());
         changed=true;
       }
@@ -32922,7 +32964,7 @@ const scheduleCommanderRefresh=()=>{
 // tiles stay connected (a full remount detached tiles under an in-flight tap).
 function refreshDecklistPolicyIndicators(){
   const root=document.getElementById("decklist-results");
-  if(M.base!=="list"||!root||!E||document.querySelector(".viewer"))return false;
+  if(M.base!=="list"||!root||!E)return false;
   for(const tile of root.querySelectorAll(".gc[id^='g-']")){
     const card=$(tile.id.slice(2));
     if(!card)continue;
@@ -32964,7 +33006,17 @@ function refreshDecklistPolicyIndicators(){
 const reconcileCommanderPolicy=()=>refreshCommanderRuntime().then(()=>{
   refreshInboxBell();refreshOpenInbox();
   const state=currentCommanderRuntime(),key=state?.policy?.artifactSha256??null;
-  if(document.hidden||Dt()||ot.running)return;
+  if(document.hidden)return;
+  // A policy receipt can arrive while a retained deck is dirty or its card
+  // viewer is open. Patch the mounted indicators and the existing viewer
+  // panel before the full-screen refresh guard: neither action saves edits,
+  // replaces the card tiles, nor closes the viewer.
+  if(M.base==="list"&&key!==commanderRenderedPolicyKey){
+    const listReady=refreshDecklistPolicyIndicators();
+    if(document.getElementById("vinfo")&&L.list[L.i])Xt();
+    if(listReady){commanderRenderedPolicyKey=key;return;}
+  }
+  if(Dt()||ot.running)return;
   // A refresh can replace the runtime receipt without changing its policy
   // digest, or the catalog may have failed earlier under the same policy.
   if(M.base==="synergy"&&E){commanderRenderedPolicyKey=key;void prepareDeckSynergy(E,{refreshCatalog:["stale","unavailable","error"].includes(currentDeckSynergyState()?.status)});return}
@@ -32980,7 +33032,6 @@ const reconcileCommanderPolicy=()=>refreshCommanderRuntime().then(()=>{
   // Refresh its existing catalog reader after a policy receipt, rather than
   // discarding the mounted public shelf and restarting the entire screen.
   else if(M.base==="cards"&&M.id==="commanders"&&document.querySelector("[data-commander-community-slot]")&&Et.refreshCommanderPolicy)Et.refreshCommanderPolicy();
-  else if(M.base==="list"&&refreshDecklistPolicyIndicators()){}
   else if(["deck","list","analysis","upgrades","guide","cards","home","decks"].includes(M.base))H(true);
 }).catch(()=>{}).finally(scheduleCommanderRefresh);
 void reconcileCommanderPolicy();
