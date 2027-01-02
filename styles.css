@@ -13074,3 +13074,22 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
  .deck-locked-banner+.deck-locked-content{margin-top:0}
  .deck-locked-content{padding-inline:16px}
 }
+
+/* Home deck controls share the library corners. Leave room for the menu when credits wrap. */
+#app .home-resume-section > .home-resume-tile > .dt-flags { inset: 12px 12px auto auto; }
+#app .home-resume-section > .home-resume-tile > .dt-more { inset: auto 6px 6px auto; }
+#app .home-resume-section > .home-resume-tile > .dt-cr { margin-inline-end: 54px; }
+.home-page .recent-deck-art:has(> img[data-deck-decoration]:not([data-deck-art-failed])):not(:has(> img[data-commander-full-card]:not([hidden])))::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg,rgba(var(--bg2-rgb),.04),rgba(var(--bg2-rgb),.18) 33%,rgba(var(--bg2-rgb),.78) 76%,var(--bg2)),linear-gradient(90deg,rgba(var(--bg2-rgb),.28),transparent 70%);
+}
+.home-page .recent-deck-cover > [data-home-recent-credit] > .commander-rights-credit { text-shadow: none; }
+
+/* Reserve the menu's 44px hit area and its bottom inset below the stat chips. */
+#app .home-resume-section > .home-resume-tile:not(:has(> .deck-tile-art > img[data-commander-full-card]:not([hidden]))) {
+  grid-template-rows: minmax(37px, 1fr) auto minmax(50px, auto);
+}
+#app .home-resume-section > .home-resume-tile > .dt-cr { align-self: end; }
