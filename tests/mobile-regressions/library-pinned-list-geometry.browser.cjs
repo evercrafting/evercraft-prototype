@@ -100,7 +100,7 @@ const IDs=['featured-score','featured-draft','ordinary-score','ordinary-draft'];
     assert(row.hiddenStats&&row.chips.length===1,msg+' only count visible');
     assert(row.menu.width>=43.9&&row.menu.height>=43.9,msg+' independent menu');
     near(my(row.art),my(row.card),msg+' art centered vertically');
-    near(my(row.menu),my(row.card),msg+' menu centered vertically');
+    near(row.card.bottom-row.menu.bottom,3,msg+' menu bottom inset');
     near(mx(row.copy),mx(row.meta),msg+' metadata shares copy rail');
     near(mx(row.copy),mx(row.title),msg+' title shares copy rail');
     near(mx(row.copy),mx(row.credit),msg+' credit shares copy rail');
