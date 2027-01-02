@@ -2,6 +2,7 @@
 // and the account-library waiting screen must retain the application header.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto');
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const {scryfallFixtureDrain}=require('./support/scryfall-fixture-drain.cjs');
 const origin='https://joinevercraft.com',broker='https://evercraft-owner-social.evercraft-app.workers.dev';
 const A='60000000-0000-4000-8000-000000000001',D='60000000-0000-4000-8000-000000000099';
 const ts='2026-12-01T12:00:00Z',name='Ordinary canonical fixture deck',root=process.cwd();
@@ -21,6 +22,39 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
   const release=()=>{holding=false;for(const resolve of waiters.splice(0))resolve();};
   const setup=async(empty=false,transfer=false)=>{
   const context=await browser.newContext({...devices[device],serviceWorkers:'block',reducedMotion:'reduce'});
+  // Preserve native rejection behavior and observe fetch/route settlement
+  // before intentional document lifecycle boundaries in this fixture.
+  const scryfall=scryfallFixtureDrain({observeExternal:true});
+  await context.addInitScript(()=>{
+    if(window!==window.top)return;
+    // Observe all cross-origin fetch and body activity, including non-Scryfall data.
+    const state={pending:0,activity:0};
+    window.__viewerExternalRequests=state;
+    const begin=()=>{state.pending++;state.activity++;};
+    const end=()=>{state.pending--;state.activity++;};
+    const observe=promise=>{
+      begin();
+      promise.then(end,end);
+      return promise;
+    };
+    const external=new WeakSet();
+    const nativeFetch=window.fetch;
+    window.fetch=function(input,...rest){
+      const promise=nativeFetch.call(this,input,...rest);
+      let cross=false;
+      try{cross=new URL(input?.url||input,location.href).origin!==location.origin;}catch{}
+      if(!cross)return promise;
+      promise.then(response=>external.add(response),()=>{});
+      return observe(promise);
+    };
+    for(const method of ["json","text"]){
+      const native=Response.prototype[method];
+      Response.prototype[method]=function(...args){
+        const promise=native.apply(this,args);
+        return external.has(this)?observe(promise):promise;
+      };
+    }
+  });
   await context.addInitScript(({origin,device,empty,transfer})=>{
    if(location.origin!==origin||window.top!==window)return;
    if(device==='iPhone 13')Object.defineProperty(navigator,'standalone',{value:true});
@@ -81,7 +115,7 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
     // protected browser suites. Only ordinary verified storage is in scope.
     return json(200,{data:action==='friends.ownCode'?'AB12CD34EF56':[]});
    }
-   if(u.href==='https://api.scryfall.com/cards/collection' && ['OPTIONS','POST'].includes(req.method())){
+   if(u.href==='https://api.scryfall.com/cards/collection' && ['OPTIONS','POST'].includes(req.method()))return scryfall.fulfill(route,async route=>{
     const headers={
      'Access-Control-Allow-Origin':origin,
      'Access-Control-Allow-Methods':'POST, OPTIONS',
@@ -91,17 +125,17 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
     const {identifiers}=req.postDataJSON();
     assert(Array.isArray(identifiers),'expected a Scryfall collection lookup');
     return route.fulfill({status:200,headers,json:{object:'list',data:[],not_found:identifiers,has_more:false}});
-   }
+   });
    if(u.origin!==origin)return route.abort();
    const file=path.resolve(root,u.pathname.slice(1)||'index.html');
    if(!file.startsWith(root+'/')||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404});
    return route.fulfill({status:200,path:file,contentType:mime[path.extname(file)]||'application/octet-stream'});
   });
-  return context;
+  return {context,scryfall};
   };
 
 
- let context=null;
+ let context=null,scryfall=null,phaseLabel='setup';
  const gates=new Map();
  function hold(action){
    let resolve;
@@ -113,7 +147,8 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
  const openAll=()=>{for(const gate of [...gates.values()])gate.open();};
  const errors=[];
  async function prepare(guest=false){
-   const ctx=await setup(true);
+   const {context:ctx,scryfall:observer}=await setup(true);
+   scryfall=observer;
    await ctx.addInitScript(({guest})=>{
      if(location.origin!=='https://joinevercraft.com'||window.top!==window)return;
      if(guest){
@@ -149,7 +184,8 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
      return route.fallback();
    });
    const page=await ctx.newPage();page.setDefaultTimeout(15000);
-   page.on('pageerror',e=>errors.push(e.message));
+   await observer.attach(page);
+   page.on('pageerror',e=>{errors.push(e.message);console.error('Library pageerror during '+phaseLabel+':',e.stack||e.message);});
    return {ctx,page};
  }
  async function seen(gate){
@@ -182,10 +218,12 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
    assert.deepEqual(frames.filter(f=>f.sample),[],label+': sample decks appeared during startup');
    assert.deepEqual(frames.filter(f=>f.decks.some(id=>id!=='dt-'+D)),[],label+': unexpected decks appeared');
  }
- const close=async()=>{openAll();await context.close();context=null;};
+ const close=async()=>{openAll();await scryfall.drain(phaseLabel+': before context close');await context.close();context=null;scryfall=null;};
  try{
    let fixture=await prepare();context=fixture.ctx;page=fixture.page;
    for(const phase of ['initial','reload']){
+     if(phase==='reload')await scryfall.drain('signed-in: before real reload');
+     phaseLabel='signed-in '+phase;
      const auth=hold('profile.read');
      if(phase==='initial')await page.goto(origin+'/#/decks',{waitUntil:'commit'});
      else await page.reload({waitUntil:'commit'});
@@ -215,6 +253,8 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
 
    fixture=await prepare(true);context=fixture.ctx;page=fixture.page;
    for(const phase of ['initial','reload']){
+     if(phase==='reload')await scryfall.drain('guest: before real reload');
+     phaseLabel='guest '+phase;
      if(phase==='initial')await page.goto(origin+'/#/decks',{waitUntil:'commit'});
      else await page.reload({waitUntil:'commit'});
      await page.waitForFunction(()=>document.querySelector('#app > main.decks-screen #dlist')?.textContent.includes('Gandalf'));
@@ -229,6 +269,7 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
    await close();
 
    remote.clear();
+   phaseLabel='confirmed-empty account';
    fixture=await prepare();context=fixture.ctx;page=fixture.page;
    const auth=hold('profile.read');
    await page.goto(origin+'/#/decks',{waitUntil:'commit'});
@@ -254,6 +295,7 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
    // A signed-in account using a device library gets its own device decks
    // once that storage mode is confirmed.
    mode='legacy';
+   phaseLabel='device library';
    fixture=await prepare();context=fixture.ctx;page=fixture.page;
    const deviceAuth=hold('profile.read');
    await page.goto(origin+'/#/decks',{waitUntil:'commit'});
