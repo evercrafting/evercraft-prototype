@@ -53,10 +53,11 @@ async function main() {
       const page = await context.newPage();
       page.setDefaultTimeout(15000);
       await page.goto(base + "#/analysis/gisa");
-      const revealStarted = Date.now();
+      let revealStarted = Date.now();
       await page.getByRole("button", { name: "Analyze deck", exact: true }).click();
       const score = page.locator("#anrating");
       await score.waitFor();
+      revealStarted = Date.now();
       const final = Number(await score.getAttribute("data-score"));
       assert.equal(await page.locator(".charred-score-track path").count(),7);
       const glow = page.locator(".forge-flame");
@@ -94,7 +95,8 @@ async function main() {
         assert.equal(await score.innerText(), final.toFixed(1));
       }
       await page.getByRole("status").filter({ hasText: "Analysis ready" }).first().waitFor({ timeout: 20000 });
-      if (reducedMotion === "no-preference") assert.ok(Date.now() - revealStarted >= 15000, "full reveal takes at least 15 seconds");
+      const revealMs = Date.now() - revealStarted;
+      if (reducedMotion === "no-preference") assert.ok(revealMs >= 1000 && revealMs <= 4500, "short score reveal settles in about 2-3 seconds, took " + revealMs + "ms");
       assert.equal(await score.innerText(), final.toFixed(1));
       assert.equal(await page.locator("#analysis-score-arc").getAttribute("stroke-dasharray"), "100 100");
       assert.equal(await page.locator("#anbracket").innerText(), "3");

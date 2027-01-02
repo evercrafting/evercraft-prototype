@@ -1597,7 +1597,14 @@ function analysisInputsKey(deck){
     a.gameChangers=Ve(e.cards,e).map(row=>row.c).filter(card=>hits.has(card.oid||card.oracle_id)).map(card=>card.n);
     a.bracketReasons=report.brackets.flatMap(row=>row.checks.filter(check=>check.status==="not-met").map(check=>({label:check.id,detail:check.summary,cards:[]})));
   }else{
-    a.commanderPolicy=null;a.bracket=null;a.gcCount=null;a.gameChangers=[];a.bracketReasons=[];a.upgrades=[];a.synergyCandidates=[];a.synergyFits=[];
+    // The protected policy is unavailable, but the engine still computed a bracket and
+    // Game Changer list from the deck itself. Keep those computed facts for display
+    // instead of discarding them; only policy-bound recommendations are cleared.
+    a.commanderPolicy=null;
+    if(!Number.isInteger(a.bracket))a.bracket=null;
+    if(!Number.isInteger(a.gcCount))a.gcCount=Array.isArray(a.gameChangers)?a.gameChangers.length:null;
+    if(!Array.isArray(a.gameChangers))a.gameChangers=[];
+    a.bracketReasons=[];a.upgrades=[];a.synergyCandidates=[];a.synergyFits=[];
   }
   return V.ms=r,V.live={id:e.id,key:it(e),commit:a.engineCommit,ms:r},Rl(e,a,"engine",gameChangers)}function Fl(e){var t=e.engine||e,n=t.plan&&t.plan.features||[];return{valid:!0,score:t.score,bracket:t.bracket,planLabel:t.plan&&t.plan.label||e.plan||"",detected:{id:t.plan?.id||"engine",support:n.map(function(a){return a.label})},plan:"engine",engine:t,incomplete:!!e.incomplete,bwhy:["Game Changers in the list: "+(Number.isInteger(t.gcCount)?t.gcCount:"unavailable")+"."],bracketReasons:t.bracketReasons||[],comboCheckComplete:t.comboCheckComplete===true,missing:[],gc:Array.isArray(t.gameChangers)?t.gameChangers:[],lands:null,rec:null,avg:0,jobCards:{},comboFlags:t.comboFlags||e.comboFlags||[],roleCounts:t.roleCounts||{},features:n,engineCommit:t.engineCommit||e.engineCommit||zt,sections:null}}function dr(e){return e&&(e.from==="engine"||e.engineCommit)?'<em class="sample src">Plan-based</em>':e&&e.from==="sample"?'<em class="sample">Sample</em>':""}function _l(e){return'<button class="score-src" data-a="scoreinfo" type="button">Plan-based EverCraft Score</button>'}function Cn(e){if(!e)return null;var t=String(e).toLowerCase(),n=t.split(" // ")[0];function a(c){if(!c)return!1;var u=(c.n||"").toLowerCase();return u===t||u===n||u.split(" // ")[0]===n}var r,s,i=N.cards||{};for(r in i)if(a(i[r]))return i[r];if(h.cardDB){for(r in h.cardDB)if(a(h.cardDB[r]))return h.cardDB[r]}if(typeof te=="object"){for(r in te)if(a(te[r]))return te[r]}if(typeof F=="object"){for(r in F)if(a(F[r]))return F[r]}var l=n.replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");return{s:l,n:e,tl:"",mc:"",mv:0,usd:null,legal:"legal",ot:"",ci:[],kw:[],remote:null,layout:"normal"}}function recommendationCardFields(oracle){
   return {tl:oracle.type_line,ot:oracle.oracle_text||"",mv:oracle.cmc,ci:oracle.color_identity,
@@ -1718,7 +1725,12 @@ function deckGameChangerFact(deck,run=ue(deck)){
     if(membership)return {...membership,status:"current"};
   }
   const saved=savedGameChangerFact(deck,run);
-  return saved?{...saved,status:"last-verified"}:{count:null,status:"unavailable"};
+  if(saved)return {...saved,status:"last-verified"};
+  if(run&&typeof analysisComputedDeckFacts==="function"){
+    const computed=analysisComputedDeckFacts(deck,run);
+    if(computed&&Number.isInteger(computed.gcCount))return {count:computed.gcCount,names:computed.gameChangers,status:"computed"};
+  }
+  return {count:null,status:"unavailable"};
 }
 // One historical roster lookup per synchronous render, rather than a full
 // list fingerprint for every thumbnail. Never carry this cache across tasks.
@@ -14556,12 +14568,16 @@ function md(report){
   const intended=official?.brackets.find(row=>row.id===official.intended?.bracketId);
   const used=analysisEvidenceView(run,E).rows;
   const rows=names.flatMap(name=>used.filter(({c})=>c.n===name));
+  const computedFacts=!official&&typeof analysisComputedDeckFacts==="function"?analysisComputedDeckFacts(E,run):null;
+  const computedBracket=computedFacts&&Number.isInteger(computedFacts.bracket)?computedFacts.bracket:null;
+  const computedNames=computedFacts&&Array.isArray(computedFacts.gameChangers)?computedFacts.gameChangers:[];
+  const computedCount=computedFacts&&Number.isInteger(computedFacts.gcCount)?computedFacts.gcCount:null;
   const evidence=reasons.length?reasons.map(reason=>'<li><h3>'+o(reason.label)+'</h3><p>'+o(reason.detail)+'</p>'+
     (reason.cards?.length&&reason.label!=="Game Changers"?'<div class="analysis-card-list">'+reason.cards.map(name=>
       analysisCardLink(used.find(({c})=>c.n===name)?.c,name,"analysis-bracket-evidence",1,false)).join("")+'</div>':"")+'</li>').join(""):
-    (official?report.bwhy||[]:["Current official Commander policy unavailable. Saved results are not a new assessment."]).map(reason=>'<li><p>'+o(reason)+'</p></li>').join("");
+    (official?report.bwhy||[]:computedBracket?["Computed from this deck’s cards with the bundled Game Changers list."+(computedNames.length?" Game Changers: "+computedNames.join(", ")+".":"")]:["Current official Commander policy unavailable. Saved results are not a new assessment."]).map(reason=>'<li><p>'+o(reason)+'</p></li>').join("");
   return '<section class="sec analysis-bracket-checks" id="bracket"><h2 class="h3" tabindex="-1">Bracket &amp; Combo Checks</h2>'+
-    '<div class="analysis-bracket-overview"><p><strong>'+o(commanderRunLabel(run))+'</strong> · '+(official?(official.membership.count??'Unverified'):'Unverified')+
+    '<div class="analysis-bracket-overview"><p><strong>'+o(computedBracket?"Bracket "+computedBracket+" · "+(analysisOfficialBracketNames[computedBracket]||"Bracket "+computedBracket):commanderRunLabel(run))+'</strong> · '+(official?(official.membership.count??'Unverified'):computedCount??'Unverified')+
     (official?.membership?.count===1?' Game Changer':' Game Changers')+(official?' · '+o(official.membership.categoryCounts?.["permanent-fast-mana"]??"Unverified")+' Permanent Fast Mana':"")+'</p>'+(intended?'<p>Declared play intent: '+o(intended.ordinal+'. '+intended.label)+'. '+o(official.intended.status==='outside-default-expectations'?'Conflicts with current policy.':official.intended.status==='expectations-unconfirmed'?'Expectations remain unconfirmed.':'No default conflict found; confirm with your table.')+'</p>':'')+'</div>'+(policyNotice?'<p class="analysis-section-note">'+o(policyNotice)+'</p>':"")+commanderTargetMarkup(E)+
     '<details class="analysis-disclosure analysis-bracket-details"><summary>Why this bracket?</summary>'+
     (rows.length?analysisArtworkGroup(rows,"analysis-game-changers",false):"")+
@@ -14697,7 +14713,7 @@ function analysisAllRoleDetails(run,deck){
   }).join("");
   return roleGroups?'<details class="analysis-disclosure" id="analysis-roles"><summary>All card roles</summary>'+roleGroups+'</details>':"";
 }
-const analysisRevealDuration=15000;
+const analysisRevealDuration=2200;
 function analysisRevealProgress(elapsed){
   var ratio=Math.min(1,Math.max(0,elapsed)/analysisRevealDuration);
   return ratio*ratio*(3-2*ratio);
@@ -15983,11 +15999,60 @@ function analysisStrategyTileArt(deck,run,fallbackArt){
   });
   return candidates[0].src;
 }
+const analysisComputedFactsCache=new Map();
+// Bracket and Game Changer facts the analysis engine computed for this run.
+// Runs saved while the protected policy was unavailable stored nulls, so those
+// are recomputed from the run's own card list with the same engine.
+function analysisComputedDeckFacts(deck,run){
+  if(!run)return null;
+  const engine=run.engine||{};
+  const storedBracket=[run.bracket,engine.bracket].find(value=>Number.isInteger(value)&&value>=1&&value<=5);
+  const storedNames=Array.isArray(engine.gameChangers)?engine.gameChangers:null;
+  const storedCount=[engine.gcCount].find(value=>Number.isInteger(value)&&value>=0);
+  if(Number.isInteger(storedBracket)&&(Number.isInteger(storedCount)||storedNames))
+    return {bracket:storedBracket,gcCount:Number.isInteger(storedCount)?storedCount:storedNames.length,gameChangers:storedNames||[]};
+  const key=(deck?.id||"")+":"+(run.at||"")+":"+(run.key||"");
+  if(analysisComputedFactsCache.has(key)){
+    const cached=analysisComputedFactsCache.get(key);
+    return {bracket:storedBracket??cached?.bracket??null,gcCount:storedCount??cached?.gcCount??null,gameChangers:storedNames||cached?.gameChangers||[]};
+  }
+  let computed=null;
+  if(!globalThis.Evercraft?.analyze){
+    // The scoring engine loads on demand; fetch it once, then redraw so the
+    // saved run shows its computed bracket and Game Changer count.
+    if(!analysisComputedFactsCache.loading&&typeof lr==="function"){
+      analysisComputedFactsCache.loading=true;
+      Promise.resolve().then(()=>lr()).then(()=>{analysisComputedFactsCache.loading=false;if(typeof H==="function")H();}).catch(()=>{analysisComputedFactsCache.loading=false;});
+    }
+    return {bracket:storedBracket??null,gcCount:storedCount??null,gameChangers:storedNames||[]};
+  }
+  try{
+    const list=run.list&&Object.keys(run.list).length?run.list:deck?.cards;
+    const cards=list&&typeof $s==="function"?$s(list,deck):null;
+    if(cards&&cards.length&&typeof Ks==="function"){
+      const result=Ks(cards,deck,false);
+      if(result){
+        const names=Array.isArray(result.gameChangers)?result.gameChangers:[];
+        computed={bracket:Number.isInteger(result.bracket)?result.bracket:null,gcCount:Number.isInteger(result.gcCount)?result.gcCount:names.length,gameChangers:names};
+      }
+    }
+  }catch(error){computed=null}
+  if(analysisComputedFactsCache.size>40)analysisComputedFactsCache.clear();
+  analysisComputedFactsCache.set(key,computed);
+  return {bracket:storedBracket??computed?.bracket??null,gcCount:storedCount??computed?.gcCount??null,gameChangers:storedNames||computed?.gameChangers||[]};
+}
 function analysisBracketInfo(deck,run){
   const official=commanderDisplayReport(deck,run),lastBracket=official?null:commanderHistoricalBracket(deck,run);
   const row=official?.brackets?.find(item=>item.id===official.minimumNotRuledOut);
   const ordinal=row?.ordinal??(official?commanderRunNumber(run,deck):lastBracket?.ordinal);
   const validOrdinal=Number.isInteger(ordinal);
+  if(!validOrdinal&&!official){
+    const computed=analysisComputedDeckFacts(deck,run);
+    if(computed&&Number.isInteger(computed.bracket)){
+      const computedName=analysisOfficialBracketNames[computed.bracket]||"Bracket "+computed.bracket;
+      return {official:null,ordinal:computed.bracket,name:computedName,minimum:false,computed:true};
+    }
+  }
   const name=row?.label||(validOrdinal?analysisOfficialBracketNames[ordinal]:null)||(validOrdinal?"Bracket "+ordinal:"Unverified");
   return {official,ordinal:validOrdinal?ordinal:null,name,minimum:!!official&&validOrdinal};
 }
