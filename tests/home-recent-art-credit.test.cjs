@@ -45,8 +45,7 @@ test("Home overlay uses shared readable caption, wrap, unobtrusive bottom-right,
   assert.match(overlay,/padding:0;border-radius:0/);
   assert.match(overlay,/color:var\(--muted\);background:transparent/);
   assert.match(overlay,/font-weight:var\(--ec-weight-400\)/);
-  // The newer screenshot clarified that only the letter edges need a clean outline.
-  assert.match(overlay,/text-shadow:-\.75px 0 0 var\(--bg\),\.75px 0 0 var\(--bg\),0 -\.75px 0 var\(--bg\),0 \.75px 0 var\(--bg\)/);
+  assert.ok(css.includes("[data-home-recent-credit] > .commander-rights-credit { text-shadow: none; }"));
   assert.match(css,/\.home-page \.recent-deck:has\(\.recent-deck-art>img\[data-commander-full-card\]:not\(\[hidden\]\)\)\s*\[data-home-recent-credit\]\{display:none/);
 });
 test("Hydration replaces rather than duplicates current artwork credit",()=>{
