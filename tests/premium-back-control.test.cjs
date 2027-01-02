@@ -20,6 +20,7 @@ test("actual Back entry points narrowly share a transparent surface without chan
  const base=rule(selector);
  assert.match(base,/background:transparent;border:0;box-shadow:none/);
  assert.match(base,/backdrop-filter:none/);
+ assert.match(base,/border-radius:0;/,"transparent Back target must retain its rectangular hit area");
  assert.doesNotMatch(base,/color:|(?:min-)?(?:inline-size|block-size|width|height):|padding:|margin:|position:/,"inherit the approved glyph, palette and 44px geometry");
  const selectors=back.replace(/\/\*[\s\S]*?\*\//g,"");
  assert.doesNotMatch(selectors,/\.v-arrow|\.decklist-return|\.ec-card-quick-trigger|\[aria-label=["']Close|\.social-threads-back|\.directory-set-back/);

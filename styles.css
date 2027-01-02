@@ -12809,6 +12809,8 @@ html body #app [role=tablist].seg.magic-tabs>a{font-size:var(--ec-type-subhead)}
 :is(#app .bar-row>a[data-ec-context-back],.adder .ad-chrome .ad-back.ec-floating-control,#staging-friends .social-exit[data-social-exit]){
   --ec-floating-paint:transparent;--ec-floating-pressed:transparent;
   background:transparent;border:0;box-shadow:none;
+  /* The painted halo stays round; the invisible touch box must not clip corners. */
+  border-radius:0;
   -webkit-backdrop-filter:none;backdrop-filter:none;
 }
 :is(#app .bar-row>a[data-ec-context-back],.adder .ad-chrome .ad-back.ec-floating-control,#staging-friends .social-exit[data-social-exit])>svg{

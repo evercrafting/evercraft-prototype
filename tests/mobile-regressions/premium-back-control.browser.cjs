@@ -19,7 +19,7 @@ async function measure(back,overlay=false){
     .map(([x,y])=>el.contains(document.elementFromPoint(x,y)));
   const row=el.closest(".bar-row,.ad-top,.social-header-inner"),title=row?.querySelector(".bar-title,.ad-t,.social-heading");
   return {r,g,hits,bg:s.backgroundColor,shadow:s.boxShadow,outline:s.outlineStyle,
-    border:s.borderTopWidth,contrast:p.backgroundColor,pointer:p.pointerEvents,content:p.content,
+    border:s.borderTopWidth,radius:s.borderRadius,contrast:p.backgroundColor,pointer:p.pointerEvents,content:p.content,
     inset:[p.top,p.right,p.bottom,p.left],position:p.position,ink:s.color,
     title:title&&rect(title),overflow:document.documentElement.scrollWidth>innerWidth};
  });
@@ -28,7 +28,8 @@ async function measure(back,overlay=false){
  near(m.g.width,18,"shared chevron width");near(m.g.height,18,"shared chevron height");
  near(m.g.x+m.g.width/2,m.r.x+m.r.width/2,"horizontal center");
  near(m.g.y+m.g.height/2,m.r.y+m.r.height/2,"vertical center");
- assert(m.hits.every(Boolean),"whole 44px target is hit-testable, not merely the glyph");
+ assert(m.hits.every(Boolean),"whole 44px target is hit-testable, not merely the glyph: "+JSON.stringify({r:m.r,hits:m.hits,radius:m.radius}));
+ assert.equal(m.radius,"0px","invisible target must not clip corners");
  assert.equal(m.bg,"rgba(0, 0, 0, 0)","no intrusive painted 44px disk");
  assert.equal(m.shadow,"none");assert.equal(m.border,"0px");
  assert(!m.overflow,"no horizontal overflow");
