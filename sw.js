@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.release-259d192b-43acc2e24dd3f703-premium-back';
+var V='ec5.0.release-8f8522c4-97bb5807c5d5610c-plain-art-credit';
 var ART='ec5-tile-art-v1';
 // Match the classic script manifest and stylesheet in index.html.
 const SHELL=[
@@ -114,7 +114,7 @@ const SHELL=[
   'app.js?v=5.0.release-c019a768e93a478ba24ccd54cdc356771d22258b12f01fc66914a98c057774e2-diagnostics1-integrated1',
   'data5.js?v=5.0.mobilepolish18i-headers62-synergy-art-sid1',
   'owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
-  'styles.css?v=release-43acc2e24dd3f7038c96',
+  'styles.css?v=release-97bb5807c5d5610cb7ff',
   'installed-dock-viewport.css?v=4',
   'deck-stat-chips.css',
   'fonts/inter.css',
@@ -388,7 +388,7 @@ const SHELL_INTEGRITY = {
   "app.js?v=5.0.release-c019a768e93a478ba24ccd54cdc356771d22258b12f01fc66914a98c057774e2-diagnostics1-integrated1": "sha256-wBmnaOk6R4uiTM1UzcNWdx0iJYsS8B/GaRSpjAV3dOI=",
   "data5.js?v=5.0.mobilepolish18i-headers62-synergy-art-sid1": "sha256-EAfrHgOqMXnQagFiIKJ3ODTQNlmD9WDYoQmcCczgKi4=",
   "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-MXbTgCh0L+6ugEnkcRK29/i2IaKcxWWUyVO+AoO/wJk=",
-  "styles.css?v=release-43acc2e24dd3f7038c96": "sha256-Q6zC4k3T9wOMlsh4g3HRrJ4rf+2Y15YXOSx/cKIfTP8=",
+  "styles.css?v=release-97bb5807c5d5610cb7ff": "sha256-Q6zC4k3T9wOMlsh4g3HRrJ4rf+2Y15YXOSx/cKIfTP8=",
   "installed-dock-viewport.css?v=4": "sha256-FmQYmGTN49xjRFg0EoV46iFiqZkMnH7Y+6HgK/r+zkE=",
   "deck-stat-chips.css": "sha256-v4nQfmPC1jdFjDi1lS1aTjYzuntBANdI6Dqzr13R010=",
   "fonts/inter.css": "sha256-JTAMc699rcch4jK9aYXyTXS/2a3hn8mB1y6ObYPU/k4=",

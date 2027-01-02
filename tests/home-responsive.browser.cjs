@@ -62,12 +62,12 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
         rows:Object.fromEntries([["title",title],["commander",name.querySelector(".dt-commander-name")],["pips",name.querySelector(".dt-commander-pips")],["status",status]].map(([key,el])=>[key,el?{top:b(el).top-b(row).top,height:b(el).height,font:getComputedStyle(el).fontSize,weight:getComputedStyle(el).fontWeight,white:getComputedStyle(el).whiteSpace}:null])),
         overflow:row.scrollWidth>row.clientWidth+1||name.scrollWidth>name.clientWidth+1,fullCardFit:image?getComputedStyle(image).objectFit:null,credit:!!creditSlot&&!!status&&!name.querySelector("[data-commander-rights]"),when:!!when,
         hasApprovedArt:!!art.querySelector("img[data-deck-decoration]:not([data-deck-art-failed]):not([hidden])")&&!image,
-        creditOverlay:credit&&b(credit).width>0&&b(credit).height>0?{right:b(art).right-b(credit).right,bottom:b(art).bottom-b(credit).bottom,left:b(credit).left-b(art).left,top:b(credit).top-b(art).top,font:getComputedStyle(credit).fontSize,white:getComputedStyle(credit).whiteSpace,overflow:credit.scrollWidth>credit.clientWidth+1,full:credit.dataset.fullAttribution,label:credit.getAttribute("aria-label"),text:credit.textContent,pointer:getComputedStyle(creditSlot).pointerEvents}:null,
+        creditOverlay:credit&&b(credit).width>0&&b(credit).height>0?{right:b(art).right-b(credit).right,bottom:b(art).bottom-b(credit).bottom,left:b(credit).left-b(art).left,top:b(credit).top-b(art).top,font:getComputedStyle(credit).fontSize,color:getComputedStyle(credit).color,weight:getComputedStyle(credit).fontWeight,background:getComputedStyle(credit).backgroundColor,padding:getComputedStyle(credit).padding,borderRadius:getComputedStyle(credit).borderRadius,white:getComputedStyle(credit).whiteSpace,overflow:credit.scrollWidth>credit.clientWidth+1,full:credit.dataset.fullAttribution,label:credit.getAttribute("aria-label"),text:credit.textContent,pointer:getComputedStyle(creditSlot).pointerEvents}:null,
         timeBadge:when?{top:b(when).top-b(art).top,right:b(art).right-b(when).right,bottom:b(art).bottom-b(when).bottom,left:b(when).left-b(art).left,
           noDot:["none","normal"].includes(getComputedStyle(when,"::before").content),pointer:getComputedStyle(when).pointerEvents,position:getComputedStyle(when).position,text:when.textContent}:null};
     });
     return {inset:b(tile).left-b(section).left,ratio:getComputedStyle(tile,"::before").aspectRatio,actionGap:b(actions).top-b(tile).bottom,actionInset:b(actions).left-b(section).left,sectionGap:b(recent).top-b(actions).bottom,
-      cards,headingDelta:Math.abs(b(heading).left-cards[0].x),headingGap:cards[0].y-b(heading).bottom,creditGap:b(tile.querySelector(".dt-cr")).top-b(tile.querySelector(".dt-meta")).bottom};
+      cards,heroCredit:(()=>{const e=tile.querySelector('.dt-cr .commander-rights-credit');if(!e)return null;const c=getComputedStyle(e);return {font:c.fontSize,color:c.color,weight:c.fontWeight};})(),headingDelta:Math.abs(b(heading).left-cards[0].x),headingGap:cards[0].y-b(heading).bottom,creditGap:b(tile.querySelector(".dt-cr")).top-b(tile.querySelector(".dt-meta")).bottom};
   });
   assert(Math.abs(density.inset-layoutTargets.homeWorkspaceInset)<=1&&Math.abs(density.actionInset-layoutTargets.homeWorkspaceInset)<=1&&Math.abs(density.actionGap-layoutTargets.homeActionGap)<=1,JSON.stringify(density));
   assert.equal(density.ratio,"16 / 9");assert(density.creditGap>=-1,JSON.stringify(density));
@@ -91,7 +91,8 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
     if(card.hasApprovedArt)assert(card.creditOverlay,"Approved illustration retains its visible artist credit: "+JSON.stringify(card));
     if(card.creditOverlay){
       const c=card.creditOverlay;
-      assert(!card.fullCardFit&&Math.abs(c.right-6)<=1&&Math.abs(c.bottom-6)<=1&&c.left>=5&&c.top>=0&&c.font==="12px"&&c.white==="normal"&&!c.overflow&&c.full&&c.label===c.text&&c.pointer==="none","Artist credit is legible at bottom right of art, with full attribution: "+JSON.stringify(card));
+      assert(!card.fullCardFit&&Math.abs(c.right-6)<=1&&Math.abs(c.bottom-6)<=1&&c.left>=5&&c.top>=0&&c.font==="13px"&&c.weight==="400"&&c.background==="rgba(0, 0, 0, 0)"&&c.padding==="0px"&&c.borderRadius==="0px"&&c.white==="normal"&&!c.overflow&&c.full&&c.label===c.text&&c.pointer==="none","Artist credit is legible at bottom right of art, with full attribution: "+JSON.stringify(card));
+      if(density.heroCredit)assert.deepEqual({font:c.font,color:c.color,weight:c.weight},density.heroCredit,"Recent credit uses the same muted regular caption as the hero");
       assert(c.top>=card.timeBadge.top+0&&c.top>=card.artHeight-card.timeBadge.bottom-1,"Credit does not overlap time badge: "+JSON.stringify(card));
     }
   }
