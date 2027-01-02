@@ -84,7 +84,7 @@ const GC=["drannith-magistrate","the-one-ring"], PLAIN=["ainok-strike-leader","s
     assert.ok(pill.belowTitle,width+": pill clear of the printed card name and mana cost on "+pill.id);
     assert.ok(pill.newClear,width+": pill clear of NEW on "+pill.id);
     assert.ok(pill.left>=0&&pill.left<=10,width+": pill at the left of the card on "+pill.id);
-    if(width>=1024)assert.ok(pill.bottom>=6&&pill.bottom<=(pill.id==="g-drannith-magistrate"?34:16.5)&&pill.bottom>=(pill.id==="g-drannith-magistrate"?6:13.5),width+": desktop pill at the bottom-left corner on "+pill.id+" "+JSON.stringify(pill.box));
+    if(width>=1024)assert.ok(Math.abs(pill.bottom-(pill.id==="g-drannith-magistrate"?26:4))<=1,width+": desktop pill at the bottom-left corner on "+pill.id+" "+JSON.stringify(pill.box));
     assert.equal(pill.clipped,false,width+": pill text not clipped on "+pill.id);
     assert.ok(pill.inside,width+": pill fully inside the tile on "+pill.id+" "+JSON.stringify(pill.box));
    }

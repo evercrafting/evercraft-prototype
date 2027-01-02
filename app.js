@@ -2530,8 +2530,8 @@ function deckNewCardState(quantity,previousQuantity,savedAt,now){
 }
 function deckNewCardBadge(slug,quantity){
   const state=deckNewCardState(quantity,deckSaveValue(b.base,slug),deckSaveValue(E.newAt,slug),X());
-  if(state?.pending)return '<span class="newtag pend" title="New addition · not yet saved" aria-label="New addition, not yet saved">NEW</span>';
-  if(state)return '<span class="newtag" data-new-until="'+state.expires+'" title="Added within the last 24 hours">NEW</span>';
+  if(state?.pending)return '<span class="newtag pend" title="New addition · not yet saved" aria-label="New addition, not yet saved">New</span>';
+  if(state)return '<span class="newtag" data-new-until="'+state.expires+'" title="Added within the last 24 hours">New</span>';
   return "";
 }
 let deckNewCardExpiryTimer;

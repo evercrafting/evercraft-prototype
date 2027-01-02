@@ -34,7 +34,7 @@ async function run(browser,device,plains,status) {
     assert.equal(await page.locator("#g-plains .newtag").count(),0);
     await add();
     await pending.waitFor();
-    assert.equal(await pending.innerText(),"NEW");
+    assert.equal(await pending.innerText(),"New");
     assert.equal(await stored(),undefined);
     await page.locator("#ubundo").tap();
     await pending.waitFor({state:"detached"});
@@ -51,6 +51,7 @@ async function run(browser,device,plains,status) {
     assert.equal(Number(await saved.getAttribute("data-new-until")),at+86400000);
     await page.reload();
     await saved.waitFor();
+    assert.equal(await saved.innerText(),"New");
     assert.equal(await stored(),at);
     const view=page.getByRole("dialog",{name:"Card viewer"});
     await page.locator("#g-sol-ring button.open").tap();

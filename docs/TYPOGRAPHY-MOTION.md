@@ -211,7 +211,7 @@ Weights and line heights also come from tokens (`--ec-weight-*`, `--ec-leading-*
 - Bottom dock labels → tab 12px.
 
 ### Typography exceptions (the only allowed ones)
-- **Deck Edit tile Game Changer pill, 9.5px** (`--ec-type-deck-gc-badge`): approved by Jonathan on Jan 1, 2027 (9:41 PM CT) for this badge only, so the full words "Game Changer" fit on one line at the bottom-left of a three-column phone tile beside the three-dot button.
+- **Deck Edit tile Game Changer pill, 9.5px** (`--ec-type-deck-gc-badge`): approved by Jonathan on Jan 1, 2027 (9:41 PM CT) for this badge only, so the full words "Game Changer" fit on one line at the bottom-left of a three-column phone tile beside the three-dot button. Jonathan extended this exception to the Deck Edit grid "New" tag on Jan 1, 2027, so the two badges match.
 - **Bottom dock tab labels, 12px** (`--ec-type-tab`): matches the iOS tab bar convention; labels are short and paired with icons.
 - **Avatar initials**: sized to the avatar circle (about 40% of its diameter), decorative identity marks, not reading text.
 - **Emoji glyphs** in the emoji picker and reactions: pictures, not text.
