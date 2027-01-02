@@ -176,7 +176,7 @@ async function assertCompactCenter(tile){
   assert.equal(controls.mastBorder,clear);
   assert(!controls.overflow,JSON.stringify(controls));
   if(width<=340){
-   assert.equal(controls.narrow.searchInset,8);assert.equal(controls.narrow.sortInset,6);assert.equal(controls.narrow.gap,6);
+   assert.equal(controls.narrow.searchInset,layoutTargets.libraryNarrowSearchInset);assert.equal(controls.narrow.sortInset,layoutTargets.libraryNarrowSortInset);assert.equal(controls.narrow.gap,layoutTargets.libraryNarrowControlsGap);
    assert(controls.narrow.textRoom>=controls.narrow.labelWidth-1,"The native search field has room for its entire prompt: "+JSON.stringify(controls.narrow));
   }
   for(const item of controls.states){
@@ -194,7 +194,7 @@ async function assertCompactCenter(tile){
    return {fill:s.backgroundColor,stroke:s.borderTopColor,w:r.width,h:r.height,x:r.x,icon:[icon.width,icon.height],overflow:el.scrollWidth>el.clientWidth+1};
   }));
   assert.equal(rows.length,3);
-  for(const row of rows){assert.equal(row.fill,tonal);assert.equal(row.stroke,clear);assert(row.h>=58&&!row.overflow);assert.deepEqual(row.icon,[20,20]);assert(Math.abs(row.x-rows[0].x)<=1&&Math.abs(row.w-rows[0].w)<=1);}
+  for(const row of rows){assert.equal(row.fill,tonal);assert.equal(row.stroke,clear);assert(row.h>=58&&!row.overflow);assert.deepEqual(row.icon,[layoutTargets.libraryCreateIconPx,layoutTargets.libraryCreateIconPx]);assert(Math.abs(row.x-rows[0].x)<=1&&Math.abs(row.w-rows[0].w)<=1);}
   if(process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN+"-new-deck.png",scale:"css"});
   await newSheet.getByRole("button",{name:"Close New Deck"}).click();
   await newSheet.waitFor({state:"hidden"});
@@ -257,9 +257,9 @@ async function assertCompactCenter(tile){
    assert(density.headingAlignment<=1&&density.searchAlignment<=1,JSON.stringify(density));
    if(width<650)assert(density.gap===(mode==="gallery"?layoutTargets.libraryGalleryGap:layoutTargets.libraryCompactGap)&&density.inset===layoutTargets.libraryInset,JSON.stringify(density));
    if(mode==="gallery"){assert.equal(density.ratio,"16 / 9");assert(density.creditGap>=-1,JSON.stringify(density));}
-   assert.equal(geometry.radius,"20px","retain the original cover radius");
-   if(mode==="gallery")assert.equal(geometry.titleSize,"20px","Gallery titles use the 20px card-title token");
-   else assert.equal(geometry.titleSize,"17px","Compact titles use the 17px body token");
+   assert.equal(geometry.radius,layoutTargets.coverRadiusPx+"px","retain the configured shared cover radius");
+   if(mode==="gallery")assert.equal(geometry.titleSize,layoutTargets.libraryGalleryTitleFontPx+"px","Gallery titles use the configured shared title token");
+   else assert.equal(geometry.titleSize,layoutTargets.libraryCompactTitleFontPx+"px","Compact titles use the configured shared title token");
    assert.equal(geometry.weight,"600");
    if(mode==="gallery")assert(geometry.artWidth>=geometry.tileWidth-2&&geometry.artPosition==="absolute","Gallery uses the original full-bleed art viewport");
    else {

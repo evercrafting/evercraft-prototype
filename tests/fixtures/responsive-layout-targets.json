@@ -12,5 +12,17 @@
   "homeDesktopWorkspaceGap": 24,
   "libraryGalleryGap": 12,
   "libraryCompactGap": 8,
-  "libraryInset": 16
+  "libraryInset": 16,
+  "homeRecentCreditRight": 6,
+  "homeRecentCreditBottom": 6,
+  "homeRecentCreditFontPx": 13,
+  "homeRecentTitleFontPx": 17,
+  "homeRecentCommanderFontPx": 15,
+  "coverRadiusPx": 20,
+  "libraryGalleryTitleFontPx": 20,
+  "libraryCompactTitleFontPx": 17,
+  "libraryNarrowSearchInset": 8,
+  "libraryNarrowSortInset": 6,
+  "libraryNarrowControlsGap": 6,
+  "libraryCreateIconPx": 20
 }

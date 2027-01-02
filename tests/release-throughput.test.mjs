@@ -110,7 +110,7 @@ test('read-only readiness polls before serialized release for routine and sensit
   const readiness=yaml.split('  review-readiness:\n')[1].split('  sensitive-review:\n')[0];
   const sensitive=yaml.split('  sensitive-review:\n')[1].split('  release-gate:\n')[0];
   const writer=yaml.split('  release-gate:\n')[1];
-  assert.ok(readiness.includes("needs.resolve.outputs.pr != ''"));assert.ok(!readiness.includes("needs.resolve.outputs.sensitive == 'yes'"));
+  assert.ok(readiness.includes("needs.resolve.outputs.pr != ''"));assert.ok(readiness.includes("(github.run_attempt == 1 || (github.run_attempt == 2 && needs.resolve.outputs.sensitive == 'yes'))"));
   assert.ok(sensitive.includes("needs.resolve.outputs.sensitive == 'yes'"));assert.ok(sensitive.includes("needs.review-readiness.result == 'success'"));
   assert.ok(writer.includes('review-readiness, sensitive-review]'));assert.ok(writer.includes('group: release-merge'));
 });
