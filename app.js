@@ -20830,6 +20830,7 @@ const releaseRefreshInterval=30*60*1000;
 const bundledReleaseRetryDelays=[700,2600,8000];
 let bundledReleaseRetry,bundledReleaseRetryAttempt=0;
 let lastReleaseCheck=0,lastBundledReleaseCheck=0,bundledReleaseFeed,sharedReleaseFeed,sharedReleaseSignature;
+let sharedReleaseSnapshotDay,sharedReleaseSnapshotSignature,sharedReleaseSnapshotWrite;
 function fetchCurrentJson(url,signal){
   return fetch(url,{cache:"no-cache",signal}).then(response=>{
     if(!response.ok)throw new Error("JSON request failed: "+response.status);
@@ -20977,27 +20978,43 @@ function sharedPrintingsRecord(payload,slot="latest"){
 }
 async function restoreSharedPrintings(){
   try{
-    let feed=await sharedPrintingsRecord();
-    if(!feed){
-      const cache=await caches.open(sharedPrintingsCache);
-      const cached=await cache.match(sharedCardData+"releases.json");
-      if(!cached)return;
-      feed=await cached.json();
-    }
-    if(!sharedReleaseFeed&&validSharedReleaseFeed(feed)&&feed.printingCoverageDays===releaseWindows.printings&&
-       recentlyReleased(feed.asOf,releaseWindows.printings)){
+    // Both existing public storage paths are bounded and read in parallel.
+    // A successful fallback can be newer than an older nonempty IDB record.
+    const [record,cached]=await Promise.all([sharedPrintingsRecord(),cachedSharedPrintings()]);
+    const admitted=feed=>validSharedReleaseFeed(feed)&&feed.printingCoverageDays===releaseWindows.printings&&
+      recentlyReleased(feed.asOf,releaseWindows.printings);
+    const checked=feed=>{
+      const time=Date.parse(feed.checkedAt||"");
+      return Number.isFinite(time)&&time<=Date.now()+60000?time:-Infinity;
+    };
+    let feed=admitted(record)?record:null;
+    if(admitted(cached)&&(!feed||
+       (releaseDay(cached.asOf)>releaseDay(feed.asOf)||
+        releaseDay(cached.asOf)===releaseDay(feed.asOf)&&checked(cached)>checked(feed))&&
+       coversRetainedPrintings(cached,feed)))feed=cached;
+    if(!sharedReleaseFeed&&feed){
       sharedReleaseFeed=feed;sharedReleaseSignature=JSON.stringify([feed.previews,feed.prints,feed.previewPrints??null,feed.firstPaperReleases??null]);
+      sharedReleaseSnapshotDay=releaseDay(feed.asOf);sharedReleaseSnapshotSignature=sharedReleaseSignature;
       sharedReleaseStale=true;
       applyReleaseFeed(mergedReleaseFeed(),true);
     }
   }catch{}
 }
+function cachedSharedPrintings(){
+  return new Promise(resolve=>{
+    let finished=false;
+    const finish=value=>{if(finished)return;finished=true;clearTimeout(timer);resolve(value);};
+    const timer=setTimeout(()=>finish(null),1000);
+    Promise.resolve().then(()=>caches.open(sharedPrintingsCache)).then(cache=>
+      cache.match(sharedCardData+"releases.json")).then(cached=>cached?cached.json():null).then(finish,()=>finish(null));
+  });
+}
 function storeSharedPrintings(feed){
-  if(feed.printingCoverageDays!==releaseWindows.printings)return;
+  if(feed.printingCoverageDays!==releaseWindows.printings)return Promise.resolve(null);
   const payload=JSON.stringify(feed);
-  if(payload.length>1024*1024)return;
-  void sharedPrintingsRecord(feed).then(saved=>saved||caches.open(sharedPrintingsCache).then(cache=>
-    cache.put(sharedCardData+"releases.json",new Response(payload,{headers:{"Content-Type":"application/json"}})))).catch(()=>{});
+  if(payload.length>1024*1024)return Promise.resolve(null);
+  return sharedPrintingsRecord(feed).then(saved=>saved?true:caches.open(sharedPrintingsCache).then(cache=>
+    cache.put(sharedCardData+"releases.json",new Response(payload,{headers:{"Content-Type":"application/json"}}))).then(()=>true)).catch(()=>false);
 }
 function retrySharedPrintings(){
   const delay=[20000,90000][sharedReleaseRetryAttempt];
@@ -21106,9 +21123,26 @@ async function readSharedReleases(checkBundled,onlyBundled=false){
       clearTimeout(sharedReleaseRetry);sharedReleaseRetry=null;
       const signature=JSON.stringify([next.previews,next.prints,next.previewPrints??null,next.firstPaperReleases??null]);
       sharedReleaseFeed=next;
+      // Track the admitted complete offline snapshot separately from live content.
+      // Same-content UTC-day refreshes extend its lifetime without repainting;
+      // partial snapshots cannot reset the marker or cause duplicate writes.
+      const snapshotDay=releaseDay(next.asOf);
+      if(next.printingCoverageDays===releaseWindows.printings&&
+         (snapshotDay!==sharedReleaseSnapshotDay||signature!==sharedReleaseSnapshotSignature)){
+        sharedReleaseSnapshotDay=snapshotDay;sharedReleaseSnapshotSignature=signature;
+        const write={};
+        sharedReleaseSnapshotWrite=write;
+        // A failed durable write is not a retained snapshot. Keep the in-flight
+        // marker to coalesce identical refreshes, then allow the next ordinary
+        // refresh to retry only if both existing storage paths failed.
+        void storeSharedPrintings(next).then(saved=>{
+          if(sharedReleaseSnapshotWrite!==write)return;
+          sharedReleaseSnapshotWrite=null;
+          if(saved===false){sharedReleaseSnapshotDay=undefined;sharedReleaseSnapshotSignature=undefined;}
+        });
+      }
       if(signature!==sharedReleaseSignature){
         sharedReleaseSignature=signature;
-        storeSharedPrintings(next);
         if(mt)appendScanNames(mt,liveScanNames());
         changed=true;
       }
