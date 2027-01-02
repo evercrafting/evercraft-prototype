@@ -32926,7 +32926,7 @@ const scheduleCommanderRefresh=()=>{
 // tiles stay connected (a full remount detached tiles under an in-flight tap).
 function refreshDecklistPolicyIndicators(){
   const root=document.getElementById("decklist-results");
-  if(M.base!=="list"||!root||!E||document.querySelector(".viewer"))return false;
+  if(M.base!=="list"||!root||!E)return false;
   for(const tile of root.querySelectorAll(".gc[id^='g-']")){
     const card=$(tile.id.slice(2));
     if(!card)continue;
@@ -32968,7 +32968,17 @@ function refreshDecklistPolicyIndicators(){
 const reconcileCommanderPolicy=()=>refreshCommanderRuntime().then(()=>{
   refreshInboxBell();refreshOpenInbox();
   const state=currentCommanderRuntime(),key=state?.policy?.artifactSha256??null;
-  if(document.hidden||Dt()||ot.running)return;
+  if(document.hidden)return;
+  // A policy receipt can arrive while a retained deck is dirty or its card
+  // viewer is open. Patch the mounted indicators and the existing viewer
+  // panel before the full-screen refresh guard: neither action saves edits,
+  // replaces the card tiles, nor closes the viewer.
+  if(key!==commanderRenderedPolicyKey){
+    const listReady=refreshDecklistPolicyIndicators();
+    if(document.getElementById("vinfo")&&L.list[L.i])Xt();
+    if(listReady){commanderRenderedPolicyKey=key;return;}
+  }
+  if(Dt()||ot.running)return;
   // A refresh can replace the runtime receipt without changing its policy
   // digest, or the catalog may have failed earlier under the same policy.
   if(M.base==="synergy"&&E){commanderRenderedPolicyKey=key;void prepareDeckSynergy(E,{refreshCatalog:["stale","unavailable","error"].includes(currentDeckSynergyState()?.status)});return}
@@ -32984,7 +32994,6 @@ const reconcileCommanderPolicy=()=>refreshCommanderRuntime().then(()=>{
   // Refresh its existing catalog reader after a policy receipt, rather than
   // discarding the mounted public shelf and restarting the entire screen.
   else if(M.base==="cards"&&M.id==="commanders"&&document.querySelector("[data-commander-community-slot]")&&Et.refreshCommanderPolicy)Et.refreshCommanderPolicy();
-  else if(M.base==="list"&&refreshDecklistPolicyIndicators()){}
   else if(["deck","list","analysis","upgrades","guide","cards","home","decks"].includes(M.base))H(true);
 }).catch(()=>{}).finally(scheduleCommanderRefresh);
 void reconcileCommanderPolicy();
