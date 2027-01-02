@@ -778,9 +778,13 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.locator('#capin').getByRole('link',{name:'Back to Decks',exact:true}).click();
     await page.locator('main.decks-screen').waitFor();
     await page.waitForTimeout(600);
+    await page.evaluate(()=>fixture.mount.refresh());
     const more=page.getByRole('button',{name:'More for Gandalf the White (imported)',exact:true});
     await more.evaluate(button=>button.scrollIntoView({block:'center',behavior:'instant'}));
-    await more.click({trial:true});
+    assert.ok(await more.evaluate(button=>{
+      const rect=button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
+    }),engineName+' More center receives pointer input');
     const mbox=await more.boundingBox();
     assert.ok(mbox,'More button is visible');
     const mx=mbox.x+mbox.width/2, my=mbox.y+mbox.height/2;
@@ -791,7 +795,10 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.waitForTimeout(250);
     assert.equal(await page.locator('.sheet.deck-options-sheet').count(),0,engineName+' release outside More does not open options');
     await more.evaluate(button=>button.scrollIntoView({block:'center',behavior:'instant'}));
-    await more.click({trial:true});
+    assert.ok(await more.evaluate(button=>{
+      const rect=button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
+    }),engineName+' More center receives pointer input');
     const mbox2=await more.boundingBox();
     await page.mouse.move(mbox2.x+mbox2.width/2, mbox2.y+mbox2.height/2);
     await page.mouse.down();
