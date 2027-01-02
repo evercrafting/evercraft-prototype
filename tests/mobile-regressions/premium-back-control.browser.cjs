@@ -65,9 +65,24 @@ async function measure(back,overlay=false){
    // instead; this keeps the original exact scroll and edge-hit assertions.
    const tap=async(locator,position)=>{
     const box=await locator.boundingBox();assert(box,"visible input target");
-    const x=box.x+(position?.x??box.width/2),y=box.y+(position?.y??box.height/2);
-    assert(await locator.evaluate((el,p)=>el.contains(document.elementFromPoint(p.x,p.y)),{x,y}),"real input point must hit intended target");
-    if(ctx===mobile)await page.touchscreen.tap(x,y);else await page.mouse.click(x,y);
+    // In landscape a tall deck tile can intersect the fixed dock or header.
+    // Select a genuinely visible point within the link; never synthesize a
+    // DOM click or silently move the scroll position. Explicit Back edge
+    // coordinates are unchanged and must still hit exactly as requested.
+    const point=await locator.evaluate((el,{box,position})=>{
+     const hit=(x,y)=>el.contains(document.elementFromPoint(x,y));
+     const center={x:box.x+box.width/2,y:box.y+box.height/2};
+     if(position){const p={x:box.x+position.x,y:box.y+position.y};return hit(p.x,p.y)?p:null;}
+     if(hit(center.x,center.y))return center;
+     const left=Math.max(1,box.x+4),right=Math.min(innerWidth-1,box.x+box.width-4);
+     const top=Math.max(1,box.y+4),bottom=Math.min(innerHeight-1,box.y+box.height-4);
+     const points=[];
+     for(let y=top;y<=bottom;y+=8)for(let x=left;x<=right;x+=8)if(hit(x,y))points.push({x,y});
+     points.sort((a,b)=>Math.hypot(a.x-center.x,a.y-center.y)-Math.hypot(b.x-center.x,b.y-center.y));
+     return points[0]??null;
+    },{box,position});
+    assert(point,"real input point must hit intended target: "+JSON.stringify({box,position,viewport:page.viewportSize()}));
+    if(ctx===mobile)await page.touchscreen.tap(point.x,point.y);else await page.mouse.click(point.x,point.y);
    };
    const back=page.locator(backSelector);
    const library=page.locator("main.decks-screen");
