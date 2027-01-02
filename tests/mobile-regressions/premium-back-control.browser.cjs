@@ -60,7 +60,15 @@ async function measure(back,overlay=false){
   const errors=[];
   const real=async(ctx,sizes)=>{
    const page=await ctx.newPage();page.setDefaultTimeout(20000);page.on("pageerror",e=>errors.push(e.message));
-   const tap=async(locator,position)=>ctx===mobile?locator.tap({position}):locator.click({position});
+   // Locator.tap/click may silently scroll a fully visible tile again before
+   // delivering input. Sample the real geometry and use raw device input
+   // instead; this keeps the original exact scroll and edge-hit assertions.
+   const tap=async(locator,position)=>{
+    const box=await locator.boundingBox();assert(box,"visible input target");
+    const x=box.x+(position?.x??box.width/2),y=box.y+(position?.y??box.height/2);
+    assert(await locator.evaluate((el,p)=>el.contains(document.elementFromPoint(p.x,p.y)),{x,y}),"real input point must hit intended target");
+    if(ctx===mobile)await page.touchscreen.tap(x,y);else await page.mouse.click(x,y);
+   };
    const back=page.locator(backSelector);
    const library=page.locator("main.decks-screen");
    for(const [width,height] of sizes){
@@ -69,8 +77,12 @@ async function measure(back,overlay=false){
     await library.waitFor();
     const link=library.locator('a[href="#/list/gisa"]').first();
     // A retained library entry must be reached through its real link.
-    await link.scrollIntoViewIfNeeded();
+    // Center the target once and let its actual position settle before
+    // measuring. Neither raw tap nor mouse click runs locator auto-scroll.
+    await link.evaluate(el=>el.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"}));
+    await library.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const scroll=await library.evaluate(e=>e.scrollTop);
+    console.log(engine,"Library Back",width,height,"departing",scroll);
     await tap(link);
     await page.locator("#listmain").waitFor();
     await measure(back);
@@ -79,20 +91,33 @@ async function measure(back,overlay=false){
     await tap(back,{x:3,y:box.height/2}); // outside the glyph
     await library.waitFor();
     assert.equal(new URL(page.url()).hash,"#/decks");
-    await page.waitForFunction(y=>Math.abs(document.querySelector("main.decks-screen").scrollTop-y)<=2,scroll);
+    try{await page.waitForFunction(y=>Math.abs(document.querySelector("main.decks-screen").scrollTop-y)<=2,scroll);}
+    catch(error){const actual=await library.evaluate(e=>({top:e.scrollTop,max:e.scrollHeight-e.clientHeight}));throw Error(engine+" Library Back "+width+"x"+height+" expected "+scroll+" actual "+JSON.stringify(actual),{cause:error});}
    }
    if(ctx===mobile){
     await page.setViewportSize({width:390,height:844});
-    for(const route of ["#/settings/privacy","#/profile/edit","#/scan","#/ask","#/help","#/cards/commanders"]){
+    const directRoutes=[
+     ["#/settings/privacy","#/settings"],["#/profile/edit","#/profile"],
+     ["#/scan","#/utilities"],["#/ask","#/utilities"],
+     ["#/tools/scan","#/utilities"],["#/tools/ask","#/utilities"],
+     ["#/help","#/home"],["#/cards/commanders","#/cards"]
+    ];
+    for(const [route,href] of directRoutes){
      await page.goto(server.base+route,{waitUntil:"domcontentloaded"});
-     await measure(back);
-     const href=await back.getAttribute("href");assert(href?.startsWith("#/"));
+     // Fragment goto can resolve before WebKit finishes mounting the route.
+     // A generic Back selector could match the previous route's header.
+     // Require the actual ordinary destination before input, not merely any Back.
+     const routeBack=page.locator(backSelector+'[href="'+href+'"]');
+     await measure(routeBack);
+     assert.equal(await routeBack.getAttribute("href"),href);
+     console.log(engine,"direct Back",route,"expected",href);
      if(route==="#/settings/privacy"){
-      await back.focus();await page.keyboard.press("Tab");await page.keyboard.press("Shift+Tab");
-      assert(await back.evaluate(e=>e===document.activeElement&&getComputedStyle(e).outlineStyle==="solid"),"keyboard focus remains visible");
+      await routeBack.focus();await page.keyboard.press("Tab");await page.keyboard.press("Shift+Tab");
+      assert(await routeBack.evaluate(e=>e===document.activeElement&&getComputedStyle(e).outlineStyle==="solid"),"keyboard focus remains visible");
      }
-     await tap(back,{x:3,y:22});
-     await page.waitForFunction(hash=>location.hash===hash,href);
+     await tap(routeBack,{x:3,y:22});
+     try{await page.waitForFunction(hash=>location.hash===hash,href);}
+     catch(error){throw Error(engine+" Back from "+route+" expected "+href+" actual "+new URL(page.url()).hash,{cause:error});}
     }
     await page.goto(server.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
     await page.locator("#listmain").waitFor();
