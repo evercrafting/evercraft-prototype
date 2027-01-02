@@ -142,19 +142,22 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
       return {name:item.name,colors:item.colors.length,count:symbols.length,full:label.title,visible:prefix.textContent+last.textContent,lines:Math.round(box.height/line),height:box.height,line,gap:box.top-title.bottom,
        groupVisible:g.left>=box.left-1&&g.right<=box.right+1&&g.top>=box.top-1&&g.bottom<=box.bottom+1,
        sameRow:symbols.every(r=>Math.abs(r.top-symbols[0].top)<1&&r.width>0),tailTogether:Math.abs(l.top-t.top)<=5&&g.left>=l.right-1,
-       oneLineFits,spanCount:fullRects.length,accessible:next.querySelector('.vh').textContent};
+       oneLineFits,spanCount:fullRects.length,accessible:next.querySelector('.vh').textContent,font:style.fontSize,prefixFont:getComputedStyle(prefix).fontSize,lastFont:getComputedStyle(last).fontSize,tailHeight:t.height,scrollHeight:label.scrollHeight,clientHeight:label.clientHeight,boxWidth:box.width};
      });
     },{batch,batchIndex});
    for(const item of pips){
     assert.equal(item.full,item.name,"full accessible title retained");
     assert.equal(item.accessible,item.name,"full screen-reader name retained");
     assert.equal(item.count,item.colors,"all actual pips retained");
+    assert.equal(item.prefixFont,item.font,"prefix inherits the commander font, not legacy body typography");
+    assert.equal(item.lastFont,item.font,"last word inherits the commander font");
+    assert(Math.abs(item.tailHeight-item.line)<=1,"atomic tail occupies exactly one subhead line "+JSON.stringify(item));
     assert(item.groupVisible&&item.sameRow&&item.tailTogether,"pips stay together beside final word within tile "+JSON.stringify(item));
     assert(item.height<=item.line*2+1&&item.height>=item.line-1,"at most two lines "+JSON.stringify(item));
     assert(item.gap>=-1&&item.gap<=3,"existing tight title gap "+JSON.stringify(item));
     if(item.oneLineFits)assert.equal(item.lines,1,"names that fit must not wrap "+JSON.stringify(item));
     if(item.name==="Kaalia of the Vast"&&width>=402)assert.equal(item.lines,1,"Kaalia plus its three symbols fits the full-width iPhone tile "+JSON.stringify(item));
-    if(item.name==="Ghoulcaller Gisa"||item.name==="Kaalia of the Vast"&&width>=390)assert.equal(item.visible,item.name,"ordinary names must not be shortened");
+    if(item.name==="Ghoulcaller Gisa"||item.name==="Kaalia of the Vast"&&width>=390)assert.equal(item.visible,item.name,"ordinary names must not be shortened at "+width+"px: "+JSON.stringify(item));
    }
 
     if(batchIndex===1)assert(pips.at(-1).visible.includes("…"),"extreme name uses an ellipsis and retains all five pips");

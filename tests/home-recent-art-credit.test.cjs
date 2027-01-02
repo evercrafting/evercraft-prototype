@@ -68,6 +68,9 @@ test("Home only uses an inline atomic last-word plus mana group, with full acces
  assert.match(recent,/deckCommanderLabel\(commander,colors,true,!analysis\)/);
  assert.match(css,/\.home-page \.recent-deck-name \.dt-commander--home \.home-commander-tail\{[^}]*display:inline-flex;[^}]*white-space:nowrap/);
  assert.match(css,/\.home-page \.recent-deck-name \.dt-commander--home \.dt-commander-pips\{[^}]*flex:none/);
+ assert.match(css,/\.dt-commander--home \.dt-commander-name>\[data-home-commander-prefix\]\{[^}]*font:inherit/);
+ assert.match(css,/\.dt-commander--home \.home-commander-tail\{[^}]*vertical-align:top;[^}]*block-size:var\(--ec-leading-subhead\);[^}]*font:inherit/);
+ assert.match(css,/\.dt-commander--home \.home-commander-last\{[^}]*font:inherit/);
  assert.match(css,/\.home-page \.recent-deck-name \.dt-commander--home \.dt-commander-name\{[^}]*max-block-size:calc\(2 \* var\(--ec-leading-subhead\)\)/);
 });
 test("only exceptional overflow shortens the visible prefix and wider layouts restore it",()=>{
