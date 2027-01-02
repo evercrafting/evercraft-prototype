@@ -29505,7 +29505,12 @@ function beginRouteVisit(route,hashEvent){
   const cached=incoming?.entry||routeVisits.get(pin?.id);
   const known=cached?.hash===hash;
   const tab=routeTab(route);
-  const top=re();
+  // Hash navigation may apply native focus/scroll adjustments before this
+  // route render, especially on desktop. Prefer the pre-navigation offset
+  // only for the exact Library visit and accepted deck-link destination.
+  const departure=old.libraryDeparture;
+  delete old.libraryDeparture;
+  const top=M.base==="decks"&&departure?.hash===hash&&performance.now()-departure.at<=5000?departure.top:re();
   rememberRouteView(M,old,top);
   if(known){
     if(route.base==="new"&&cached.releaseView){
@@ -29670,6 +29675,17 @@ window.addEventListener("popstate",event=>{
     if(arrival){if(M.base==="new")H(false);restoreRouteOffset(arrival.top);}
   }
 },true);
+// Snapshot before ordinary hash navigation can adjust the departing screen.
+// Do not change the link, history behavior, permissions, or direct routes.
+window.addEventListener("click",event=>{
+  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||M.base!=="decks"||routeVisit?.hash!==visitHash())return;
+  const link=event.target.closest?.('main.decks-screen a[href^="#/list/"]');
+  if(!link||link.target||link.hasAttribute("download"))return;
+  const visit=routeVisit;
+  const captured=visit.libraryDeparture={hash:link.hash,top:re(),at:performance.now()};
+  // A canceled click must never supply an offset for a later navigation.
+  queueMicrotask(()=>{if(event.defaultPrevented&&visitHash()!==captured.hash&&visit.libraryDeparture===captured)delete visit.libraryDeparture;});
+},true);
 document.addEventListener("click",event=>{
   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   const link=event.target.closest?.('a[href^="#/"]');
@@ -29752,19 +29768,34 @@ function skipsDismissRoute(event){
 // the Library mounts. Borrow the existing Decklist return-guard pattern for
 // this exact Library visit, without changing native history mode or overlays.
 function guardLibraryRouteReturn(screen,top,route){
-  const scope=new AbortController();
-  const stop=()=>{clearTimeout(deadline);scope.abort()};
-  const deadline=setTimeout(stop,450);
+  const scope=new AbortController(),owner=routeVisit,root=screen.parentElement;
+  let retry=0,observed=null;
+  const stop=()=>{clearTimeout(deadline);clearTimeout(retry);scope.abort();observer.disconnect()};
+  // Align with the existing async route restoration window. Any actual
+  // input stops this bounded correction before the user scrolls again.
+  const deadline=setTimeout(stop,2500);
   const correct=()=>{
     if(scope.signal.aborted)return;
-    if(!screen.isConnected||location.hash!==route||M.base!=="decks"||
+    clearTimeout(retry);retry=0;
+    if(!root?.isConnected||location.hash!==route||M.base!=="decks"||routeVisit!==owner||
       document.querySelector(".sheet,.viewer,.adder,.drawer,dialog[open]")){stop();return}
-    if(screen.scrollHeight-screen.clientHeight>=top-1&&Math.abs(screen.scrollTop-top)>1)
-      screen.scrollTo({top,behavior:"instant"});
+    // Background data may replace the Library main within the same visit.
+    // A short layout can also clamp the offset, then grow without any
+    // additional scroll event. Track only this exact visit and retry only
+    // while the requested offset is not yet available.
+    const current=root.querySelector(":scope > main.decks-screen");
+    if(current&&observed!==current){
+      observed=current;
+      current.addEventListener("scroll",correct,{passive:true,signal:scope.signal});
+    }
+    if(current&&current.scrollHeight-current.clientHeight>=top-1&&Math.abs(current.scrollTop-top)>1)
+      current.scrollTo({top,behavior:"instant"});
+    if(!current||Math.abs(current.scrollTop-top)>1)retry=setTimeout(correct,80);
   };
+  const observer=new MutationObserver(correct);
+  if(root)observer.observe(root,{childList:true});
   for(const event of ["pointerdown","touchstart","wheel","keydown"])
     document.addEventListener(event,stop,{capture:true,passive:true,signal:scope.signal});
-  screen.addEventListener("scroll",correct,{passive:true,signal:scope.signal});
   requestAnimationFrame(correct);
 }
 let restoredRouteScreen=null;

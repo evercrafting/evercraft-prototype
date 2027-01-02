@@ -61,11 +61,14 @@ test("a Library arrival guard corrects delayed native replay but yields to the n
  Object.assign(screen,{isConnected:true,scrollTop:2200,scrollHeight:10000,clientHeight:844,
   scrollTo:({top})=>screen.scrollTop=top});
  doc.querySelector=()=>null;
+ const root={isConnected:true,querySelector:selector=>{assert.equal(selector,":scope > main.decks-screen");return screen}};
+ screen.parentElement=root;
  let deadline,frame;
- const ctx=vm.createContext({AbortController,document:doc,location:loc,M,
+ const ctx=vm.createContext({AbortController,document:doc,location:loc,M,routeVisit:{key:1},
+  MutationObserver:class{observe(target,options){assert.equal(target,root);assert.equal(options.childList,true)}disconnect(){}},
   setTimeout:fn=>(deadline=fn,1),clearTimeout:()=>{},requestAnimationFrame:fn=>(frame=fn,1)});
  vm.runInContext(source.slice(from,to),ctx);
- ctx.guardLibraryRouteReturn(screen,2200,loc.hash);
+ ctx.guardLibraryRouteReturn(screen,2200,loc.hash);frame();
  screen.scrollTop=1588;screen.dispatchEvent(new Event("scroll"));assert.equal(screen.scrollTop,2200);
  doc.dispatchEvent(new Event("pointerdown"));screen.scrollTop=1600;screen.dispatchEvent(new Event("scroll"));frame();
  assert.equal(screen.scrollTop,1600,"actual user interaction ends the return guard");
