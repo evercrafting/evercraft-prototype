@@ -23814,8 +23814,10 @@ function directoryReplaceResults(root,markup,append=false,from=0){
         else if(!newTail)tail?.remove();
         Qa(root);
       };
-      if(added.length>directoryAppendChunkSize&&typeof requestAnimationFrame==="function")appendDirectoryCardsInChunks(old,added,finishAppend);
-      else{old.append(...added);finishAppend()}
+      // Mount the whole appended batch in one step. Spreading it over several
+      // frames added a ~33-50ms frame per chunk on Chromium phones, while one
+      // append of only the new cards stays within the previous frame budget.
+      old.append(...added);finishAppend();
       return;
     }
   }
