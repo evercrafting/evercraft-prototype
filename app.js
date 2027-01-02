@@ -18141,13 +18141,14 @@ function readCardPull(panel,backdrop){
 function settleCardPull(panel,backdrop,from,to,dismiss,velocity,done,{sharedReveal=false,underlay=null,chrome=[],sides=[]}={}){
   const nominalDuration=dismiss?Math.max(135,Math.min(200,185-24*velocity)):sharedReveal?160:245;
   const duration=sharedReveal?cardFlightDuration(nominalDuration,dismiss?"close":"pullCancel"):nominalDuration;
+  const deckReturn=!dismiss&&panel.closest(".decklist-card-viewer");
   const keys=Array.from({length:15},(_,i)=>{
     const t=i/14,k=7.5;
     // Critically damped return, with no overshoot. Exit releases more quickly
     // after a flick and fades the moving surface only after travel has started.
     const ease=dismiss?1-(1-t)**1.55:(1-(1+k*t)*Math.exp(-k*t))/(1-(1+k)*Math.exp(-k));
     const mix=(a,b)=>a+(b-a)*ease;
-    return {offset:t,transform:cardPullTransform(mix(from.y,to.y),mix(from.scale,to.scale)),
+    return {offset:t,transform:cardPullTransform(deckReturn?to.y+(from.y-to.y)*(1-t)**2:mix(from.y,to.y),deckReturn?to.scale+(from.scale-to.scale)*(1-t)**2:mix(from.scale,to.scale)),
       shade:mix(from.shade,to.shade),opacity:dismiss?1-ease:1,ease};
   });
   const options={duration,fill:"both"};
@@ -18263,7 +18264,7 @@ function bindViewerPullToClose(carousel){
       return;
     }
     if(reduced.matches||!panel.animate){reset();viewer.classList.remove("is-card-pulling");return;}
-    settle=settleCardPull(panel,backdrop,from,{y:0,scale:1,shade:1},false,speed,()=>{
+    settle=settleCardPull(panel,backdrop,readCardPull(panel,backdrop),{y:0,scale:1,shade:1},false,speed,()=>{
       settle=null;reset();viewer.classList.remove("is-card-pulling");
     },{sharedReveal,chrome:sharedReveal?decklistViewerPullChrome(viewer):[],sides:decklistPullSidePreviews(viewer)});
   }
