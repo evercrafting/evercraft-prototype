@@ -107,8 +107,14 @@ test("draft and unanalyzed tiles are unchanged", () => {
   assert.doesNotMatch(none, /Bracket|EverCraft Score/);
 });
 
-test("#696 policy gating is preserved: manual analysis still saves bracket null while policy is inactive", () => {
-  assert.match(app, /a\.commanderPolicy=null;a\.bracket=null;a\.gcCount=null;a\.gameChangers=\[\];a\.bracketReasons=\[\];a\.upgrades=\[\];/);
+test("while policy is inactive, manual analysis keeps the engine-computed bracket and Game Changers but clears policy-bound recommendations", () => {
+  // Spec change (Jan 2, 2027): the Analysis tab shows the real computed bracket and
+  // Game Changers count even when the protected policy is unavailable.
+  const start = app.indexOf("a.commanderPolicy=null;\n    if(!Number.isInteger(a.bracket))a.bracket=null;");
+  assert.ok(start >= 0, "policy-unavailable branch keeps computed bracket facts");
+  const branch = app.slice(start, app.indexOf("}", start));
+  assert.match(branch, /a\.bracketReasons=\[\];a\.upgrades=\[\];a\.synergyCandidates=\[\];a\.synergyFits=\[\];/);
+  assert.doesNotMatch(branch, /a\.bracket=null;a\.gcCount=null/);
 });
 
 test("Home and Library explicitly label the historical verified ordinal, never as current",()=>{
