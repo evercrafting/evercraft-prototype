@@ -92,6 +92,10 @@ const feed={generated:new Date().toISOString(),as_of:future(0),previews:[],print
      assert.match(await menu.innerText(),/Change commander/,"reproduce the first Commander control in the owner's recording");
      await page.waitForFunction(()=>window.realDotSample!==null);
      const samples=await page.evaluate(()=>window.realDotSample);
+     if(samples.length<3){
+      const visibility=await page.evaluate(()=>document.visibilityState);
+      console.error("Insufficient presented frames",{engine,width,motion,repeat,visibility,samples,loadAverage:require("node:os").loadavg()});
+     }
      assert(samples.length>=3);
      assert(samples.every(x=>Math.abs(x.width-x.startWidth)<.25),"button geometry must not move");
      const duringMenu=samples.filter(x=>x.menu);

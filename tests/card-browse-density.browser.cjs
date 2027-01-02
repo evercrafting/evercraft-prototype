@@ -1,5 +1,6 @@
 const assert=require("node:assert/strict");
 const {validateSheetRasterControls}=require("./support/sheet-raster-controls.cjs");
+const {readDensitySnapshot,hasCommittedDensity}=require("./support/card-density-readiness.cjs");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 (async()=>{
@@ -51,12 +52,22 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     await grid.locator(".directory-card").first().waitFor();
     const compact=width<360?2:3;
     const columns=()=>grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
-    const initialDensity=await grid.evaluate(el=>({
-     columns:getComputedStyle(el).gridTemplateColumns.split(" ").length,
-     saved:JSON.parse(localStorage.ec5).prefs?.cxGridColumns??null,
-     rendered:document.querySelector("#cres")?.dataset.directoryGridColumns??null
-    }));
+    const firstDensity=await grid.evaluate(readDensitySnapshot);
+    // The data attribute is set before the asynchronous directory render
+    // completes. Do not measure a stale/uncommitted grid or poll for the
+    // expected answer. First enforce any already-committed actual geometry.
+    if(hasCommittedDensity(firstDensity)){
+     assert.equal(firstDensity.actualColumns,compact,"initial committed visible viewport "+width+" geometry "+JSON.stringify(firstDensity));
+    }
+    await page.waitForFunction(()=>document.readyState==="complete"&&document.querySelector("#cres")?.getAttribute("aria-busy")==="false");
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    const initialDensity=await grid.evaluate(readDensitySnapshot);
+    if(firstDensity.columns!==compact||firstDensity.actualColumns!==compact){
+     console.log("DENSITY_INITIAL_LAYOUT_TRACE",JSON.stringify({first:firstDensity,committed:initialDensity}));
+    }
+    assert(hasCommittedDensity(initialDensity),"initial viewport "+width+" layout did not commit "+JSON.stringify(initialDensity));
     assert.equal(initialDensity.columns,compact,"initial independent viewport "+width+" density "+JSON.stringify(initialDensity));
+    assert.equal(initialDensity.actualColumns,compact,"initial independent viewport "+width+" actual grid columns "+JSON.stringify(initialDensity));
     const pick=async(label,n)=>{
      await trigger.tap();
      await page.getByRole("menuitemradio",{name:label}).tap();

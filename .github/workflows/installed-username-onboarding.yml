@@ -144,7 +144,8 @@ jobs:
 
   # The append-only cases were previously the serial tail of the sign-out
   # job. They are still mandatory in full, now on their own exact-ref runner.
-  # Partition the entire sorted inventory into three mandatory jobs per engine.
+  # Partition the entire inventory into mandatory measured-balanced jobs:
+  # eight isolated WebKit shards and five isolated Chromium shards.
   # No simultaneous browser processes share a compositor with motion tests.
   additive-browser-regressions:
     runs-on: ubuntu-24.04
@@ -157,6 +158,18 @@ jobs:
         include:
           - device: 'Pixel 7'
             shard: 3
+          - device: 'iPhone 13'
+            shard: 3
+          - device: 'Pixel 7'
+            shard: 4
+          - device: 'iPhone 13'
+            shard: 4
+          - device: 'iPhone 13'
+            shard: 5
+          - device: 'iPhone 13'
+            shard: 6
+          - device: 'iPhone 13'
+            shard: 7
     steps:
       - uses: actions/checkout@v4
         with:
@@ -199,10 +212,11 @@ jobs:
           # checks, failure exit and 18-minute job deadline are unchanged.
           # A missing or failed matrix member fails the existing mobile join.
           if [[ "$EVERCRAFT_QA_ENGINE" == chromium ]]; then
-            export EVERCRAFT_CHROMIUM_REGISTRY_SHARDS=4
-            test "$EVERCRAFT_REGISTRY_SHARD" = 0 || test "$EVERCRAFT_REGISTRY_SHARD" = 1 || test "$EVERCRAFT_REGISTRY_SHARD" = 2 || test "$EVERCRAFT_REGISTRY_SHARD" = 3
+            export EVERCRAFT_CHROMIUM_REGISTRY_SHARDS=5
+            test "$EVERCRAFT_REGISTRY_SHARD" = 0 || test "$EVERCRAFT_REGISTRY_SHARD" = 1 || test "$EVERCRAFT_REGISTRY_SHARD" = 2 || test "$EVERCRAFT_REGISTRY_SHARD" = 3 || test "$EVERCRAFT_REGISTRY_SHARD" = 4
           else
-            test "$EVERCRAFT_REGISTRY_SHARD" = 0 || test "$EVERCRAFT_REGISTRY_SHARD" = 1 || test "$EVERCRAFT_REGISTRY_SHARD" = 2
+            export EVERCRAFT_WEBKIT_REGISTRY_SHARDS=8
+            test "$EVERCRAFT_REGISTRY_SHARD" = 0 || test "$EVERCRAFT_REGISTRY_SHARD" = 1 || test "$EVERCRAFT_REGISTRY_SHARD" = 2 || test "$EVERCRAFT_REGISTRY_SHARD" = 3 || test "$EVERCRAFT_REGISTRY_SHARD" = 4 || test "$EVERCRAFT_REGISTRY_SHARD" = 5 || test "$EVERCRAFT_REGISTRY_SHARD" = 6 || test "$EVERCRAFT_REGISTRY_SHARD" = 7
           fi
           timeout --signal=TERM --kill-after=5s "$registry_budget" node .github/release/run-mobile-regressions.mjs --shard="$EVERCRAFT_REGISTRY_SHARD"
 
