@@ -50,7 +50,8 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     const describe=e=>{
      const c=getComputedStyle(e);
-     return {font:c.fontSize,color:c.color,weight:c.fontWeight,background:c.backgroundColor,padding:c.padding,radius:c.borderRadius,shadow:c.textShadow,text:e.textContent};
+     const art=e.closest(".recent-deck-cover")?.querySelector(".recent-deck-art") || e.closest(".home-resume-tile")?.querySelector(".deck-tile-art");
+     return {fade:getComputedStyle(art,"::after").backgroundImage,font:c.fontSize,color:c.color,weight:c.fontWeight,background:c.backgroundColor,padding:c.padding,radius:c.borderRadius,shadow:c.textShadow,text:e.textContent};
     };
     const hero=root.querySelector("#dt-home-caption-4 .dt-cr .commander-rights-credit");
     const recent=[...root.querySelectorAll('.recent-deck[id^="recent-home-caption-"] [data-home-recent-credit] .commander-rights-credit')].filter(e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0);
@@ -63,9 +64,9 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
     assert.equal(credit.background,"rgba(0, 0, 0, 0)");
     assert.equal(credit.padding,"0px");
     assert.equal(credit.radius,"0px");
-    const offsets=credit.shadow.split(/,(?![^(]*\))/).map(s=>(s.match(/-?\d*\.?\d+px/g)||[]).map(parseFloat));
-    assert.equal(offsets.length,4,"four crisp outline edges, no diffuse shadow");
-    assert.deepEqual(offsets.map(x=>x.join(',')).sort(),[[-.75,0,0],[.75,0,0],[0,-.75,0],[0,.75,0]].map(x=>x.join(',')).sort());
+    assert.equal(credit.shadow,"none");
+    assert.match(credit.fade,/linear-gradient/);
+    assert.equal(credit.fade,result.hero.fade);
     assert.deepEqual({font:credit.font,color:credit.color,weight:credit.weight},{font:result.hero.font,color:result.hero.color,weight:result.hero.weight});
     assert.match(credit.text,/^Art by /);
    }
@@ -89,10 +90,10 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
     assert.equal(item.text,"Art by Alexander Konstantinov & Genevieve de la Fontaine");
     assert.equal(item.font,result.hero.font);assert.equal(item.color,result.hero.color);assert.equal(item.weight,result.hero.weight);
     assert.equal(item.fill,"rgba(0, 0, 0, 0)");assert.equal(item.overflow,"anywhere");
-    assert.equal(item.shadow,result.recent[0].shadow,"same crisp outline on all artwork brightness");
+    assert.equal(item.shadow,result.recent[0].shadow,"consistent unoutlined text on both backgrounds");
    }
 
-   console.log(engine,width,"PASS Recent Decks use the featured artist caption without capsules, crisp outline and long co-artists");
+   console.log(engine,width,"PASS Recent Decks use the featured artist caption with cinematic fades and readable long co-artist credits");
   }
   // Render the real Home view through the ordinary isolated local-library
   // fixture. The classic app's renderer and fitter are deliberately private;
