@@ -29423,7 +29423,6 @@ const routeVisitKey="ecRouteVisit";
 const routeVisitEpoch=Date.now().toString(36)+Math.random().toString(36).slice(2);
 const tabVisits=new Map(),routeVisits=new Map(),workspaceViews=new Map();
 let routeVisit,routeSequence=0,routePosition=0,routeArrival=null,routeNativeDismiss=null,routeDismissReturn=null,routeBackPending=false;
-let libraryDeparture=null;
 const mainTabs=new Set(["home","decks","tools","cards","commanders","new"]);
 function routeTab(route){
   if(route.base==="collections"&&mountedCollectionsSurface())return "collections";
@@ -29509,9 +29508,9 @@ function beginRouteVisit(route,hashEvent){
   // Hash navigation may apply native focus/scroll adjustments before this
   // route render, especially on desktop. Prefer the pre-navigation offset
   // only for the exact Library visit and accepted deck-link destination.
-  const departure=libraryDeparture;
-  libraryDeparture=null;
-  const top=M.base==="decks"&&departure?.visit===old&&departure.hash===hash&&performance.now()-departure.at<=5000?departure.top:re();
+  const departure=old.libraryDeparture;
+  delete old.libraryDeparture;
+  const top=M.base==="decks"&&departure?.hash===hash&&performance.now()-departure.at<=5000?departure.top:re();
   rememberRouteView(M,old,top);
   if(known){
     if(route.base==="new"&&cached.releaseView){
@@ -29682,9 +29681,10 @@ window.addEventListener("click",event=>{
   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||M.base!=="decks"||routeVisit?.hash!==visitHash())return;
   const link=event.target.closest?.('main.decks-screen a[href^="#/list/"]');
   if(!link||link.target||link.hasAttribute("download"))return;
-  const captured=libraryDeparture={visit:routeVisit,hash:link.hash,top:re(),at:performance.now()};
+  const visit=routeVisit;
+  const captured=visit.libraryDeparture={hash:link.hash,top:re(),at:performance.now()};
   // A canceled click must never supply an offset for a later navigation.
-  queueMicrotask(()=>{if(event.defaultPrevented&&visitHash()!==captured.hash&&libraryDeparture===captured)libraryDeparture=null;});
+  queueMicrotask(()=>{if(event.defaultPrevented&&visitHash()!==captured.hash&&visit.libraryDeparture===captured)delete visit.libraryDeparture;});
 },true);
 document.addEventListener("click",event=>{
   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;

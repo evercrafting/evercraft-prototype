@@ -62,11 +62,11 @@ test("Library departure retains the exact accepted link offset, not the later ha
  const start=app.indexOf('window.addEventListener("click",event=>{',app.indexOf("// Snapshot before ordinary hash navigation"));
  const end=app.indexOf('\ndocument.addEventListener("click",event=>{',start);
  assert(start>=0&&end>start);
- const readStart=app.indexOf("  const departure=libraryDeparture;");
+ const readStart=app.indexOf("  const departure=old.libraryDeparture;");
  const readEnd=app.indexOf("  rememberRouteView(M,old,top);",readStart);
  const restoreSource=app.slice(readStart,readEnd);
  const visit={hash:"#/decks"},link={hash:"#/list/gisa",target:"",hasAttribute:()=>false};
- const context={M:{base:"decks"},routeVisit:visit,libraryDeparture:null,now:0,hash:visit.hash,old:visit,offset:866,
+ const context={M:{base:"decks"},routeVisit:visit,now:0,hash:visit.hash,old:visit,offset:866,
   visitHash:()=>context.hash,re:()=>context.offset,performance:{now:()=>context.now},
   queueMicrotask:fn=>context.cleanup=fn,window:{addEventListener:(name,fn,capture)=>{assert.equal(name,"click");assert.equal(capture,true);context.click=fn}}};
  vm.createContext(context);vm.runInContext(app.slice(start,end),context);
@@ -74,10 +74,10 @@ test("Library departure retains the exact accepted link offset, not the later ha
  const depart=()=>context.click(event);
  const read=()=>vm.runInContext("(function(){"+restoreSource+"return top;})()",context);
  depart();context.hash=link.hash;context.offset=831;assert.equal(read(),866);
- assert.equal(context.libraryDeparture,null);assert.equal(read(),831);
+ assert.equal(visit.libraryDeparture,undefined);assert.equal(read(),831);
  context.hash=visit.hash;context.offset=866;depart();context.hash="#/list/another";context.offset=831;assert.equal(read(),831);
  context.hash=visit.hash;context.offset=866;depart();context.hash=link.hash;context.now=5001;context.offset=831;assert.equal(read(),831);
- context.hash=visit.hash;context.now=0;context.offset=866;depart();event.defaultPrevented=true;context.cleanup();assert.equal(context.libraryDeparture,null);
+ context.hash=visit.hash;context.now=0;context.offset=866;depart();event.defaultPrevented=true;context.cleanup();assert.equal(visit.libraryDeparture,undefined);
 });
 test("Library return correction is bounded and immediately yields to user input",()=>{
  const start=app.indexOf("function guardLibraryRouteReturn"),end=app.indexOf("let restoredRouteScreen",start);
